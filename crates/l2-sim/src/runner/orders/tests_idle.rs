@@ -159,7 +159,7 @@ fn a_modern_engine_that_was_struck_goes_on_after_the_fight() {
     assert!(r.fighters[man].target.0 > 20, "the ram itself is sent");
 }
 
-/// `[I]` ours, C384: soldiers merged with a ram at a gate fight, and the ram stays at it. Ablation: `reform_gate = ` in `engage`.
+/// `[I]` ours, C384: when soldiers merged with a ram finish a fight, the ram stays at its gate. Ablation: `reform_gate = ` in `engage`.
 #[test]
 fn a_ram_with_no_point_to_go_on_to_stays_at_its_gate_after_a_fight() {
     for (point, ram_after) in [(None, State::Battering), (Some((30, 20)), State::Idle)] {

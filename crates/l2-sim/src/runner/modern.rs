@@ -454,8 +454,8 @@ impl BattleRunner {
             self.units.get_mut(unit).halted = false;
             // [I] ours, C272: at once, not when `reTarg` runs out, or the men chase on and the queue moves on.
             self.order_unit(unit, dest.0, dest.1);
-            // `[I]` ours, C384: with nowhere to go on to, its engines are left at their work, as `Formation_SendFigure`
-            // (`0x00489B8D`, `00480000.c:3897`) leaves a player's at the 500-frame reform [V]
+            // `[I]` ours, C384: with no attack-move point, its siege engines stay at their work. `Formation_SendFigure`
+            // (`0x00489B8D`, `00480000.c:3897`) passes over a player's at the 500-frame reform [V]
             self.units.get_mut(unit).reform_gate = self.modern.modes[unit].attack_move.is_some();
             self.units.get_mut(unit).reform = u.reform;
             self.reform_unit(unit);

@@ -38,6 +38,11 @@ impl Encode for BattleUnit {
     }
 }
 
+/// `[D]` ours, C385: a number past the table is read as 0, no unit; `Units::get` would panic on it.
+pub(crate) fn unit_number(input: &mut Reader<'_>) -> Result<u16, CodecError> {
+    Ok(Some(input.u16()?).filter(|&u| usize::from(u) <= MAX_UNITS).unwrap_or(0))
+}
+
 impl Decode for BattleUnit {
     fn decode(input: &mut Reader<'_>) -> Result<BattleUnit, CodecError> {
         Ok(BattleUnit {
@@ -49,7 +54,7 @@ impl Decode for BattleUnit {
             last: input.u16()?,
             category: input.u8()?,
             orientation: input.u8()?,
-            last_attacker: input.u16()?,
+            last_attacker: unit_number(input)?,
             hit_memory: input.u8()?,
             in_melee: input.bool()?,
             order_lock: input.u8()?,

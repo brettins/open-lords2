@@ -120,15 +120,15 @@ pub fn ai_field(field: &Battlefield, level: u8, t: &CastleTables, lane: usize, a
     f.staging = t.approach[3];
     f.wall_slot = [t.wall_slot[0], t.wall_slot[1], t.wall_slot[2]];
     // `DAT_0056D590` is 0 in a campaign: `FUN_00497A34` (`0x00497A34`) clears it (`00490000.c:3273`) [V].
-    // [D] the original's holds the last skirmish row picked when the player came straight from one.
+    // [D] ours is always 0; the original keeps the last skirmish row picked until that function clears it.
     f.castle_index = 0;
     // `Battlefield_BuildCastle` `0x0047C4BA` 00470000.c:5254-5262, off the staging row this
     // battle's lane stages on — [`super::layout`].
     f.layout = super::layout(&f.staging, lane);
     // `DAT_00542CD4`, the flag two handlers jump their orders to 100 on:
     f.castle_layout_flag = level == 1;
-    // `DAT_00553274`, the first keep cell, one row north of it when the attacker is a player
-    // (`00470000.c:5241-5250`) [V], and `DAT_00553EE4`,
+    // `DAT_00553274`: the first keep cell for a computer's attack, the cell north of it for a player's
+    // (`Battlefield_BuildCastle` `0x0047C4BA`, `00470000.c:5241-5250`) [V]. `DAT_00553EE4`:
     // one row north and one east of the first curtain block.
     let first = |pred: &dyn Fn(&Cell) -> bool, back: usize| {
         field.cells.iter().position(pred).map(|i| i.saturating_sub(back)).unwrap_or(0)

@@ -19,7 +19,7 @@ fn siege(s: &CastleSheets, level: u8, human: bool) -> BattleRunner {
     )
 }
 
-/// `DAT_00553274` is the first keep cell, a row north of it for a player's attack (`00470000.c:5241-5250`), and
+/// `DAT_00553274` is the first keep cell, or the cell north of it for a player's attack (`00470000.c:5241-5250`), and
 /// `DAT_00553EE4` the cell a row north and one east of the first wall (`:5269-5270`) `[V]`.
 /// Ablation: `DIM` for either attacker in `ai_field`.
 #[test]

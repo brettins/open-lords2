@@ -33,7 +33,7 @@ pub struct AiField {
     /// nine/four/one *used*; the table itself is sixteen wide. **[D]**
     pub wall_slot: [[(i16, i16); 16]; 3],
     /// `0x00553274` and `0x00553EE4`, as cell indices (`y * 80 + x`). The
-    /// builder's code ladder seeds them — the first code-6 cell one row north,
+    /// builder's code ladder seeds them — the first code-6 cell, one row north of it for a player's attack,
     /// the first code-8 cell at `off − 0x278` — so **[V]** on the
     /// [`crate::castle::ai_field`] path and **[I]** on the stand-in's.
     pub castle_objective: [usize; 2],
@@ -62,7 +62,7 @@ pub struct AiField {
     /// 100 on. **[I]**
     pub castle_layout_flag: bool,
     /// `DAT_0056D590`, a skirmish's list row (`Order_ToCastleObjective` 0x0048BFF9, 00480000.c:4897);
-    /// 13 picks the primary objective, a campaign's 0 does not. **[V]** [D] The stand-in castle holds 13.
+    /// 13 sends a unit to the keep even with no gap in the wall; a campaign holds 0. **[V]** [D] The stand-in castle holds 13: C383.
     pub castle_index: u8,
     pub surface: Vec<u8>,
     pub elevation: Vec<u8>,
