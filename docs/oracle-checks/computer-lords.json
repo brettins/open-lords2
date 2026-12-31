@@ -1,4 +1,4 @@
-{ "reviewed": "b23635abc0c3072ff114934f1fc6072ca36b6aeb",
+{ "reviewed": "fe8c6f88149890c0f9f035724c5a1591370e395f",
   "date": "2026-12-31",
   "behaviours": [
     {"file":"crates/l2-game/src/turn/engine/battle.rs","line":27,"address":"0x004AB383","verdict":"departure","note":"[D] recount then Diplo_Offend as in the original, but after FUN_004AD426, FUN_0049DF48 and Defence_Disband, which the original runs after both (004a0000.c:4761-4763, 4813-4815)"},
@@ -15,5 +15,9 @@
     {"file":"crates/l2-kingdom/src/unit/army/combine_part.rs","line":57,"address":"0x004AA181","verdict":"match","note":""},
     {"file":"crates/l2-kingdom/src/units_tick/tick/tick/occupied.rs","line":51,"address":"0x004658C1","verdict":"match","note":""},
     {"file":"crates/l2-kingdom/src/units_tick/tick/tick/tick.rs","line":122,"address":"0x004A1EE1","verdict":"match","note":""},
-    {"file":"crates/l2-kingdom/src/supply.rs","line":62,"address":"0x004292AF","verdict":"departure","note":"[D] Transport_Spawn stores the cargo as shorts (00420000.c:3473-3475), so a load over 32,767 wraps; ours does not"}
+    {"file":"crates/l2-kingdom/src/supply.rs","line":63,"address":"0x004292AF","verdict":"departure","note":"[D] Transport_Spawn stores the cargo as shorts (00420000.c:3473-3475), so a load over 32,767 wraps; ours does not"},
+    {"file":"crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs","line":181,"address":"0x004508DE","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs","line":192,"address":"0x004508DE","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/ai/economy/construction.rs","line":24,"address":"0x0049EDC7","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/save/domain/realm.rs","line":202,"address":"0x004508DE","verdict":"departure","note":"[D] a save before 43 counts the counties with castle work at the load: a castle finished in the last Castle_BuildTick is missed, and work begun since is counted, until the next tick"}
   ] }
