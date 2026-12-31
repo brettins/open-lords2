@@ -24,7 +24,7 @@ fn a_network_game_holds_the_rule_rows_and_leaves_the_presentation_rows() {
     let said = game.net.notice.take().map(|(text, _)| text);
     assert_eq!(said.as_deref(), Some(options::QUIRK_HELD), "a held row says why");
     assert_eq!(game.kingdom.options.quirks, played);
-    options::set_all_quirks(true, &mut game);
+    options::set_quirk_choice(1, &mut game);
     assert_eq!(game.kingdom.options.quirks, played);
     for q in Quirk::ALL {
         l2_game::command::Order::run(l2_game::command::SetQuirk { quirk: *q, reproduced: false }, &mut game);

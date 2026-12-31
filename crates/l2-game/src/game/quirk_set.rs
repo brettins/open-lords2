@@ -179,25 +179,25 @@ impl Quirks {
     pub fn summary(field: &str) -> &str {
         match field {
             // CountyStrip_Draw 0x0040F7D3, Ui_DrawText 0x00402637.
-            "grey_county_name" => "County names use the parchment emboss on the cloudy plate",
+            "grey_county_name" => "The name of a county you do not own has the wrong edge",
             // FUN_004BB978 0x004BB978.
-            "even_game_speed" => "Game Speed jumps at the top notch and stops at 0",
+            "even_game_speed" => "Game Speed hardly changes until the top, and stops at 0",
             // County_ChangeOwner 0x004A72FE.
-            "music_hears_new_county" => "Taking a county moves the music one county late",
+            "music_hears_new_county" => "The music changes one county too late",
             // Map_DrawFrame 0x004050F6: Sprite_TopIt's pass, then Map_DrawArmies 0x00408438.
-            "units_in_depth_order" => "Units on the map cover the herds and flags in front of them",
+            "units_in_depth_order" => "Armies are drawn over herds and flags in front of them",
             // Smk_PlayLoop 0x0042DBC7 ends the film and the clip plays on; Msg_Dismiss 0x00476768, Msg_PlayVoice 0x004B35C1 stop it.
-            "film_waits_for_speech" => "A message after a film cuts off the film's speech",
+            "film_waits_for_speech" => "The next message cuts off a fallen lord's last words",
             // App_WndProc 0x004B29BE, Menu_Quit 0x004343F8, Ui_OpenConfirm 0x0040E6F2.
-            "escape_closes_what_is_open" => "Escape puts the exit box over menus and boxes",
+            "escape_closes_what_is_open" => "Pressing Escape twice leaves you stuck in the exit box",
             // BattleMan_FireMissile 0x00483337, Missile_Spawn 0x0046E767, Dir_FromDeltaOctant 0x0046F525.
-            "bow_faces_its_arrow" => "Some archers face a different way from their arrow",
+            "bow_faces_its_arrow" => "Some archers face one way and shoot another",
             // Msg_HandleInput 0x0047685D closes the letter on the press, Screen_FrameInput 0x0042FF10 screen 0x1C on the release.
-            "end_screen_waits_for_its_click" => "\"You have lost.\" can close as soon as it opens",
+            "end_screen_waits_for_its_click" => "\"You have lost.\" can close before you read it",
             // Battle_UpdateHover 0x0047ED9B, Battle_OrderSelection 0x0043C634.
-            "overview_order_forgets_the_moat" => "Soldiers sent from the overview can give the moat cry",
+            "overview_order_forgets_the_moat" => "Orders on the overview can get the moat answer",
             // Msg_GarrisonSplitClicked 0x004376BB, Msg_Dismiss 0x00476768.
-            "thumbs_down_closes_split_prompt" => "Thumbs-down on the split-your-army box leaves it up",
+            "thumbs_down_closes_split_prompt" => "Thumbs-down leaves the split-your-army box open",
             other => {
                 debug_assert!(
                     !PRESENTATION.iter().any(|(f, _, _)| *f == other),

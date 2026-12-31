@@ -9,13 +9,6 @@ pub struct OptionsScreen {
     pub(super) page: Page,
     /// #276: the bug pointed at, or reached with Up and Down.
     pub(super) hover: Option<usize>,
-    pub(super) hover_parent: bool,
-    /// [D] #303: the explanation box is up; frames the pointer has been on `hover` without one.
-    pub(super) tip: bool,
-    pub(super) rest: u32,
-    pub(super) redraw: bool,
-    /// [D] #303: the highlight last moved down the list, so the rows ahead are below it.
-    pub(super) down: bool,
     pub(super) top: usize,
     /// #276: [`quirk_fine`], read off the window at each event and each draw.
     pub(super) fine: bool,
@@ -27,13 +20,16 @@ pub struct OptionsScreen {
 
 impl OptionsScreen {
     pub fn new(page: Page) -> OptionsScreen {
-        OptionsScreen { page, hover: None, hover_parent: false, tip: false, rest: 0, redraw: false, down: false, top: 0, fine: false, press: Press::new() }
+        OptionsScreen { page, hover: None, top: 0, fine: false, press: Press::new() }
     }
 
     /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
     pub fn widgets(&self) -> Vec<Widget> {
         let mut table = self.page.widgets();
         if self.page.is_quirks() {
+            for (w, (x, y, _)) in table.iter_mut().zip(OptionsScreen::quirk_scroll(self.fine)) {
+                w.rect = Rect::new(x, y, w.rect.w, w.rect.h);
+            }
             for (w, shown) in table.iter_mut().zip(self.quirk_arrows_shown()) {
                 if !shown {
                     w.rect = Rect::new(w.rect.x, w.rect.y, 0, 0);
@@ -93,7 +89,7 @@ impl Screen for OptionsScreen {
         match (self.page.group(), self.page.screen_id()) {
             (Some(g), Some(id)) => format!("{} — screen 0x{id:02X}", ctx.assets.shell.text(g, 0)),
             _ if self.page == Page::Battlefield => BATTLEFIELD_HEADING.to_string(),
-            _ => "The original game's bugs".to_string(),
+            _ => TITLE.to_string(),
         }
     }
 
@@ -108,11 +104,10 @@ impl Screen for OptionsScreen {
     }
 
     fn take_redraw(&mut self) -> bool {
-        std::mem::take(&mut self.redraw) | self.press.take_redraw()
+        self.press.take_redraw()
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        self.rest_quirk();
         for row in self.press.tick(&mut ctx.game.pulses) {
             let t = self.fire(row, ctx);
             if t != Transition::Stay {
@@ -135,15 +130,13 @@ impl Screen for OptionsScreen {
             Event::Pointer { x, y } => {
                 self.press.event(&self.widgets(), event);
                 if self.page.is_quirks() {
-                    // [D] #276: a heading or a gap between rows keeps the last bug's explanation up.
+                    // [D] #276, C444: a heading, a gap between rows or the pane keeps the last bug's explanation up.
                     match OptionsScreen::quirk_at(self.fine, self.top, x, y) {
-                        None if OptionsScreen::quirk_list_area(self.fine).contains(x, y) => {}
-                        at => self.point_quirk(at),
+                        None if OptionsScreen::quirk_list_area(self.fine).contains(x, y) || OptionsScreen::quirk_pane(self.fine).contains(x, y) => {}
+                        at => self.hover = at,
                     }
-                    self.hover_parent = OptionsScreen::parent_hit(self.fine).contains(x, y);
                 } else {
                     self.hover = None;
-                    self.hover_parent = false;
                 }
                 Transition::Stay
             }
@@ -179,13 +172,21 @@ impl Screen for OptionsScreen {
                     return self.fire(i, ctx);
                 }
                 let Event::Click { x, y } = event else { return Transition::Stay };
-                if OptionsScreen::parent_hit(self.fine).contains(x, y) {
-                    let reproduced = quirk_group(ctx.game) == l2_net::Group::AllFixed;
-                    set_all_quirks(reproduced, ctx.game);
+                if let Some(i) = (0..CHOICE_WORDS.len()).find(|i| OptionsScreen::choice_hit(*i).contains(x, y)) {
+                    set_quirk_choice(i, ctx.game);
                     return Transition::Stay;
                 }
                 if let Some(i) = OptionsScreen::quirk_at(self.fine, self.top, x, y) {
                     toggle_quirk(i, ctx.game);
+                }
+                Transition::Stay
+            }
+
+            // [D] C444: as the save list's (C410).
+            // arm: ours/options-quirks-wheel wheel
+            Event::Wheel(notches) if self.page.is_quirks() => {
+                for _ in 0..notches.unsigned_abs() * 3 {
+                    self.scroll_quirks(notches < 0);
                 }
                 Transition::Stay
             }
@@ -250,7 +251,7 @@ impl OptionsScreen {
             pen.body(canvas, row.label_at.0, row.label_at.1, &label, font::TEXT);
 
             if matches!(row.setting, Setting::OriginalBugs) {
-                let word = quirk_fixes_word(ctx.game, true);
+                let word = quirk_fixes_word(ctx.game);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
             } else if matches!(row.setting, Setting::BattleView) {
                 // [D] #267: no such row in the original; word drawn as `Screen_DisplayOptions` 0x004152EA draws its state words.

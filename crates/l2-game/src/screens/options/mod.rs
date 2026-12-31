@@ -157,8 +157,6 @@ mod screen;
 pub use screen::*;
 mod quirks_page;
 pub use quirks_page::*;
-mod quirks_tip;
-pub use quirks_tip::*;
 
 
 use crate::game::PRESENTATION;
@@ -193,7 +191,7 @@ pub struct QuirkRow {
 pub fn quirk_rows() -> Vec<QuirkRow> {
     let mut rows: Vec<QuirkRow> = PRESENTATION
         .iter()
-        .map(|(field, entry, section)| QuirkRow { entry, home: Home::Presentation(field), section: *section })
+        .map(|(field, entry, section)| QuirkRow { entry, home: Home::Presentation(field), section: if crate::game::Quirks::changes_play(field) { l2_kingdom::Section::RuleChanges } else { *section } })
         .collect();
     rows.extend(
         l2_kingdom::Quirk::ALL
@@ -247,7 +245,7 @@ pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
 }
 
 /// [D] #300: the page's note, by whether a network game holds the rule rows.
-pub fn quirk_note(game: &crate::Game) -> &'static str {
+pub fn quirk_note(game: &crate::Game) -> [&'static str; 3] {
     match (game.net.lockstep, game.net.own_fixes) {
         (true, _) => quirks_page::QUIRK_NOTE_ONLINE,
         // After `net::continue_alone` the rows are this game's, not the next one's.
@@ -300,44 +298,46 @@ pub fn quirks_follow_prefs(game: &mut crate::Game) {
     }
 }
 
-pub fn quirk_group(game: &crate::Game) -> l2_net::Group {
+/// [D] C444: whether a row changes how the original plays, not only a plain bug.
+pub fn quirk_changes_play(row: QuirkRow) -> bool {
+    row.section == l2_kingdom::Section::RuleChanges
+}
+
+/// [D] C444: which of `CHOICE_WORDS` this game plays by; `None` is the player's own mix.
+pub fn quirk_choice(game: &crate::Game) -> Option<usize> {
     let rows = quirk_rows();
-    if rows.is_empty() {
-        return l2_net::Group::AllReproduced;
+    if rows.iter().filter(|r| !quirk_changes_play(**r)).all(|r| quirk_ticked(*r, game)) {
+        return Some(0);
     }
-    let mut any_on = false;
-    let mut any_off = false;
-    for row in &rows {
-        if quirk_reproduced(*row, game) {
-            any_on = true;
-        } else {
-            any_off = true;
+    rows.iter().all(|r| !quirk_ticked(*r, game)).then_some(1)
+}
+
+/// [D] C444: the first choice fixes the plain bugs and leaves the rule changes as they are; the second is the original, whole.
+pub fn set_quirk_choice(i: usize, game: &mut crate::Game) {
+    for row in quirk_rows() {
+        if i == 1 || !quirk_changes_play(row) {
+            set_quirk(row, i == 1, game);
         }
     }
-    match (any_on, any_off) {
-        (true, false) => l2_net::Group::AllReproduced,
-        (false, true) => l2_net::Group::AllFixed,
-        _ => l2_net::Group::Mixed,
-    }
 }
 
-pub fn set_all_quirks(reproduced: bool, game: &mut crate::Game) {
-    for row in quirk_rows() {
-        set_quirk(row, reproduced, game);
-    }
+/// [D] C444: how many of the plain bugs, or of the rule changes, are ticked, and how many there are.
+pub fn quirk_tally(game: &crate::Game, changes_play: bool) -> (usize, usize) {
+    let rows: Vec<QuirkRow> = quirk_rows().into_iter().filter(|r| quirk_changes_play(*r) == changes_play).collect();
+    (rows.iter().filter(|r| quirk_ticked(**r, game)).count(), rows.len())
 }
 
-/// #153: "none", "3 of 21" or "all 21", counted from the fixes' side.
-pub fn quirk_fixes_word(game: &crate::Game, capital: bool) -> String {
-    let (kept, total) = quirk_tally(game);
-    let word = match total - kept {
-        0 => "none".to_string(),
-        n if n == total => format!("all {total}"),
-        n => format!("{n} of {total}"),
-    };
-    match capital {
-        true => word[..1].to_uppercase() + &word[1..],
-        false => word,
+pub fn quirk_counts(game: &crate::Game) -> String {
+    let ((bugs, all), (rules, of)) = (quirk_tally(game, false), quirk_tally(game, true));
+    format!("Now: {bugs} of {all} bugs fixed, {rules} of {of} rules changed.")
+}
+
+/// [D] #153, C444: Advanced's word for the row.
+pub fn quirk_fixes_word(game: &crate::Game) -> String {
+    match (quirk_choice(game), quirk_tally(game, false)) {
+        (Some(0), _) => "Fixed".into(),
+        (Some(_), _) => "All kept".into(),
+        (None, (fixed, all)) => format!("{} kept", all - fixed),
     }
 }
 
@@ -352,28 +352,9 @@ pub fn battle_view_word(ctx: &crate::screen::Ctx) -> String {
     }
 }
 
-pub fn quirk_tally(game: &crate::Game) -> (usize, usize) {
-    let rows = quirk_rows();
-    let on = rows.iter().filter(|r| quirk_reproduced(**r, game)).count();
-    (on, rows.len())
-}
-
-/// #153: a tick is a fix; 2 is the mixed mark.
-pub fn quirk_parent_tick(game: &crate::Game) -> u8 {
-    tri(quirk_group(game))
-}
-
 /// #153: a tick is a fix.
 pub fn quirk_ticked(row: QuirkRow, game: &crate::Game) -> bool {
     !quirk_reproduced(row, game)
-}
-
-fn tri(group: l2_net::Group) -> u8 {
-    match group {
-        l2_net::Group::AllReproduced => 0,
-        l2_net::Group::AllFixed => 1,
-        l2_net::Group::Mixed => 2,
-    }
 }
 
 pub fn quirk_summary(row: QuirkRow) -> &'static str {
@@ -388,5 +369,14 @@ pub fn quirk_detail(row: QuirkRow) -> &'static str {
     match row.home {
         Home::Behavioural(q) => q.detail(),
         Home::Presentation(field) => crate::game::Quirks::detail(field),
+    }
+}
+
+/// [D] C444: why a row is on or off when nobody has touched it.
+pub fn quirk_why(row: QuirkRow) -> &'static str {
+    match (quirk_changes_play(row), row.home) {
+        (false, _) => "Fixed by default: this is a plain bug, so Classic and Enhanced both fix it.",
+        (true, Home::Behavioural(q)) if crate::game::enhanced_changes(q) => "Your choice: the fix changes how the original plays. Classic leaves it off, Enhanced turns it on.",
+        (true, _) => "Your choice: the fix changes how the original plays. Classic and Enhanced leave it off.",
     }
 }

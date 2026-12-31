@@ -120,9 +120,8 @@ fn the_quirk_list_is_both_halves_in_a_stable_order() {
         assert_eq!(entries, again, "the quirk list is not in a stable order");
     }
     // Issue #108: display and sound first. Ablation: Quirk::ALL extended after PRESENTATION again.
-    for (i, (_, entry, _)) in PRESENTATION.iter().enumerate() {
-        assert_eq!(rows[i].entry, *entry);
-    }
+    let shown: Vec<&str> = PRESENTATION.iter().filter(|(f, _, _)| !l2_game::game::Quirks::changes_play(f)).map(|(_, entry, _)| *entry).collect();
+    assert_eq!(entries[..shown.len()], shown[..]);
     // #153: grouped, the groups in `Section::ALL`'s order, by number within one. Ablation: the `sort_by_key` in `quirk_rows` keyed on the section alone.
     assert!(rows.windows(2).all(|w| w[0].section <= w[1].section), "a group is split");
     let n = |e: &str| e[1..].trim_end_matches(char::is_alphabetic).parse::<u32>().unwrap();
@@ -135,74 +134,28 @@ fn the_quirk_list_is_both_halves_in_a_stable_order() {
 }
 
 #[test]
-fn a_new_game_reproduces_every_one_of_the_originals_bugs() {
+fn a_bare_kingdom_reproduces_every_one_of_the_originals_bugs() {
     let (game, _) = world();
-    assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced);
-    let (on, total) = options::quirk_tally(&game);
-    assert_eq!(on, total);
+    assert_eq!(options::quirk_choice(&game), Some(1));
     for row in options::quirk_rows() {
         assert!(options::quirk_reproduced(row, &game), "{} is off by default", row.entry);
     }
 }
 
-/// **The parent, through all three states and every transition** — the states a
-/// two-value fixture never reaches. `docs/decisions.md` C26.
+/// Every row's own box and words toggle that row and no other.
 #[test]
-fn the_parent_walks_all_three_states_and_back() {
+fn a_click_on_each_row_fixes_that_row_alone_and_a_second_restores_it() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let (px, py) = mid(OptionsScreen::parent_hit(false));
-
-    assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced);
-
-    click(&mut screen, &mut game, &assets, px, py);
-    assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
-    assert_eq!(options::quirk_tally(&game).0, 0);
-
-    click(&mut screen, &mut game, &assets, px, py);
-    assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced);
-
     let rows = options::quirk_rows();
     for (i, row) in rows.iter().enumerate() {
         let (cx, cy) = mid(hit(&mut screen, &mut game, &assets, i));
         click(&mut screen, &mut game, &assets, cx, cy);
-        assert_eq!(options::quirk_group(&game), l2_net::Group::Mixed, "{} alone", row.entry);
+        let ticked: Vec<&str> = rows.iter().filter(|r| options::quirk_ticked(**r, &game)).map(|r| r.entry).collect();
+        assert_eq!(ticked, [row.entry]);
         click(&mut screen, &mut game, &assets, cx, cy);
-        assert_eq!(options::quirk_group(&game), l2_net::Group::AllReproduced, "{} back", row.entry);
+        assert!(!options::quirk_ticked(*row, &game), "{} back", row.entry);
     }
-
-    let (cx, cy) = mid(hit(&mut screen, &mut game, &assets, 0));
-    click(&mut screen, &mut game, &assets, cx, cy);
-    assert_eq!(options::quirk_group(&game), l2_net::Group::Mixed);
-    click(&mut screen, &mut game, &assets, px, py);
-    assert_eq!(options::quirk_group(&game), l2_net::Group::AllFixed);
-
-    for (i, row) in rows.iter().enumerate() {
-        let (cx, cy) = mid(hit(&mut screen, &mut game, &assets, i));
-        click(&mut screen, &mut game, &assets, cx, cy);
-        let expected = if i + 1 == rows.len() {
-            l2_net::Group::AllReproduced
-        } else {
-            l2_net::Group::Mixed
-        };
-        assert_eq!(options::quirk_group(&game), expected, "after {}", row.entry);
-    }
-}
-
-#[test]
-fn the_parent_does_not_restore_a_previous_mixture() {
-    let (mut game, assets) = world();
-    let mut screen = OptionsScreen::new(Page::Quirks);
-    let first = options::quirk_rows().iter().position(|r| matches!(r.home, options::Home::Behavioural(_))).unwrap();
-    let (cx, cy) = mid(hit(&mut screen, &mut game, &assets, first));
-    click(&mut screen, &mut game, &assets, cx, cy);
-    let mixed = game.kingdom.options.quirks;
-
-    let (px, py) = mid(OptionsScreen::parent_hit(false));
-    click(&mut screen, &mut game, &assets, px, py); // all fixed
-    click(&mut screen, &mut game, &assets, px, py); // all reproduced
-    assert_ne!(game.kingdom.options.quirks, mixed, "the parent restored the old mixture");
-    assert_eq!(game.kingdom.options.quirks, Quirks::FAITHFUL);
 }
 
 #[test]
@@ -233,10 +186,10 @@ fn a_near_miss_on_the_quirks_page_changes_nothing() {
 fn what_the_page_sets_is_what_a_new_game_is_played_with() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let (px, py) = mid(OptionsScreen::parent_hit(false));
+    let (px, py) = mid(OptionsScreen::choice_hit(0));
     click(&mut screen, &mut game, &assets, px, py);
     let chosen = game.kingdom.options.quirks;
-    assert_eq!(chosen, Quirks::FIXED);
+    assert_eq!(chosen, Quirks::PLAIN);
 
     let settings = l2_game::setup::SetupOptions::new().commit(1, chosen);
     assert_eq!(settings.quirks, chosen);

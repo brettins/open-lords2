@@ -1,5 +1,5 @@
 use super::*;
-use l2_game::screens::options::{self, quirk_line, OptionsScreen, QUIRK_LIST_X, QUIRK_LOCK, QUIRK_SCROLL, QUIRK_TEXT_RIGHT};
+use l2_game::screens::options::{self, quirk_line, OptionsScreen, Page, QUIRK_LIST_X, QUIRK_LOCK, QUIRK_SCROLL, QUIRK_TEXT_RIGHT};
 use l2_game::shell::Face;
 
 fn pen(assets: &l2_game::game::Assets) -> l2_game::shell::Pen<'_> {
@@ -7,16 +7,18 @@ fn pen(assets: &l2_game::game::Assets) -> l2_game::shell::Pen<'_> {
 }
 
 /// Issues #110, #111, #276: every unlocked row fits whole in `Fntl2_9.pl8`.
-/// Ablation: `QUIRK_LIST_X` 0x80 further right; B294's summary back to naming the raids at length.
+/// Ablation: `FINE`'s `right` 0x40 less; B294's summary naming the raids at length.
 #[test]
 fn every_quirk_row_fits_left_of_the_arrows_and_ok() {
     let (_, assets) = world!();
     let small = assets.shell.small.as_ref().expect("Fntl2_9.pl8");
     assert!(QUIRK_TEXT_RIGHT < QUIRK_SCROLL[0].0, "the text column reaches the arrows");
+    // C444: drawn fine the column is narrower on the frame and twice as many pixels wide.
+    let fine = OptionsScreen::quirk_list_area(true).w * l2_view::fine::FINE as i32;
+    let room = fine.min(OptionsScreen::quirk_list_area(false).w) - (QUIRK_LIST_X - OptionsScreen::quirk_list_area(false).x);
     for row in options::quirk_rows() {
         let summary = options::quirk_summary(row);
-        let line = quirk_line(summary, "", QUIRK_TEXT_RIGHT - QUIRK_LIST_X, |s| small.width(s));
-        assert_eq!(line, summary, "{} is cut: {} px", row.entry, QUIRK_LIST_X + small.width(summary));
+        assert_eq!(quirk_line(summary, "", room, |s| small.width(s)), summary, "{}: {} px of {room}", row.entry, small.width(summary));
     }
 }
 
@@ -46,41 +48,28 @@ fn every_group_heading_leaves_room_for_its_rule() {
     }
 }
 
-/// #303: the note fits its lines at either size, and every bug's box stays on the list and the
-/// note, clear of its own row, wherever the list is scrolled.
-/// Ablation: `strip_lines` one fewer in either `QuirkLay`; `quirk_tip_at` with `under` alone; `longest` as the row's own width.
+/// #303, C444: every bug's explanation and each note fit the pane at either size, and the choices' words their buttons.
+/// Ablation: either `pane` two lines shorter; `CHOICE`'s widths 0x20 less.
 #[test]
-fn the_note_fits_and_every_explanation_box_stays_on_the_page() {
+fn every_explanation_fits_the_pane_and_the_choices_their_buttons() {
     let (_, assets) = world!();
     let pen = pen(&assets);
-    let rows = options::quirk_rows();
-    for (fine, k) in [(false, 1), (true, l2_view::fine::FINE as i32)] {
-        let (list, strip, lay) = (OptionsScreen::quirk_list_area(fine), OptionsScreen::quirk_strip_area(fine), options::quirk_lay(fine));
-        // #300. Ablation: a third sentence on `QUIRK_NOTE_ONLINE` or `QUIRK_NOTE_ALONE`.
-        for words in [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE] {
-            let note = pen.wrap_in(Face::Small, words, strip.w * k);
-            assert!(note.len() <= lay.strip_lines, "fine {fine}: the note takes {} lines", note.len());
-        }
-        let items = options::quirk_items();
-        let line = |i: usize| quirk_line(options::quirk_summary(rows[i]), "", (QUIRK_TEXT_RIGHT - QUIRK_LIST_X) * k, |s| pen.width_in(Face::Small, s));
-        for top in 0..=items.len().saturating_sub(lay.lines) {
-            let view = || items.iter().skip(top).take(lay.lines).enumerate().filter_map(|(slot, it)| match it {
-                options::QuirkItem::Bug(i) => Some((slot, *i)),
-                options::QuirkItem::Heading(_) => None,
-            });
-            let longest = view().map(|(_, i)| pen.width_in(Face::Small, &line(i))).max().unwrap();
-            for ((slot, i), over) in view().flat_map(|v| [(v, false), (v, true)]) {
-                let (at, words) = OptionsScreen::quirk_tip(fine, top, slot, longest, over, &options::quirk_strip(rows[i]), &pen);
-                let r = OptionsScreen::quirk_hit(fine, top, slot);
-                let what = format!("fine {fine}, top {top}, over {over}: {} at {at:?}", rows[i].entry);
-                assert!(at.x >= list.x * k && at.x + at.w <= (list.x + list.w) * k, "{what}");
-                assert!(at.y >= list.y * k && at.y + at.h <= (strip.y + strip.h) * k, "{what}");
-                let beside = at.x >= r.x * k + QUIRK_LIST_X - list.x + longest;
-                assert!(beside || at.y >= (r.y + r.h) * k || at.y + at.h <= r.y * k, "{what} covers its row");
-                // #303: drawn fine the box is beside every row in view, and covers none.
-                assert!(beside || !fine, "{what} is not beside the rows");
-                assert!(words.iter().all(|w| pen.width_in(Face::Small, w) <= options::TIP_W), "{what}");
-            }
+    let counts = "Now: 88 of 88 bugs fixed, 88 of 88 rules changed.";
+    for fine in [false, true] {
+        let pane = OptionsScreen::quirk_pane(fine);
+        let notes = [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE];
+        let mut pages: Vec<Vec<String>> = notes.iter().map(|n| n.iter().copied().chain([counts]).map(String::from).collect()).collect();
+        pages.extend(options::quirk_rows().into_iter().map(|r| options::quirk_words(r).to_vec()));
+        for words in pages {
+            let lines = OptionsScreen::quirk_pane_lines(fine, &words, &pen);
+            let room = (pane.h - 8) / 13;
+            assert!(lines.len() as i32 <= room, "fine {fine}: {} lines of {room}: {}", lines.len(), words[0]);
         }
     }
+    for (i, words) in options::CHOICE_WORDS.into_iter().enumerate() {
+        let (w, r) = (pen.width_in(Face::Small, words), OptionsScreen::choice_hit(i));
+        assert!(w + 12 <= r.w, "{words} is {w} px of {}", r.w);
+    }
+    let title = Page::Quirks.heading_at().0 + pen.width_in(Face::Heading, options::TITLE);
+    assert!(title + 8 <= OptionsScreen::choice_hit(0).x, "the title ends at {title}");
 }

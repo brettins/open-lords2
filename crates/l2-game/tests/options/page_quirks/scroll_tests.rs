@@ -1,4 +1,5 @@
 use super::*;
+use l2_game::input::Rect;
 
 /// Ablation: `fire` not calling `scroll_quirks` on the quirks page.
 #[test]
@@ -80,37 +81,27 @@ fn a_heading_is_a_line_and_not_a_box() {
     assert_eq!((game.kingdom.options.quirks, game.presentation_quirks), before, "a heading took a press");
 }
 
-/// #276: in every scroll position the last line in view ends above the explanation strip, and
-/// the strip's lines end above the bottom frame; the arrows and OK stay off the frame and right of the rows.
-/// Ablation: the quirks OK back at C283's (0x228, 0x1B0), on the bottom frame; `lines` one more or `strip_lines` two more in either `QuirkLay`.
+/// #276, C444: in every scroll position the last line in view is inside the window, clear of the pane, the arrows and OK.
+/// Ablation: `lines` one more in either `QuirkLay`; either `pane` moved 16 px toward the list; the quirks OK on the bottom frame.
 #[test]
-fn the_quirks_list_arrows_and_ok_sit_inside_the_window() {
+fn the_quirks_list_pane_arrows_and_ok_sit_inside_the_window_and_apart() {
     let (x, y, cols, rows, _) = Page::Quirks.window();
-    let inside = |r: l2_game::input::Rect| {
-        r.x >= x + 16 && r.y >= y + 16 && r.x + r.w <= x + cols * 16 - 16 && r.y + r.h <= y + rows * 16 - 16
-    };
-    let ok = Page::Quirks.close_hit();
-    assert!(inside(ok), "the OK at {ok:?} is on the frame");
-    let arrows = Page::Quirks.widgets();
-    assert_eq!(arrows.len(), 2);
-    for w in &arrows {
-        assert!(inside(w.rect), "an arrow at {:?} is on the frame", w.rect);
-    }
+    let inside = |r: Rect| r.x >= x + 16 && r.y >= y + 16 && r.x + r.w <= x + cols * 16 - 16 && r.y + r.h <= y + rows * 16 - 16;
+    let apart = |a: Rect, b: Rect| a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
     for fine in [false, true] {
-        let lay = options::quirk_lay(fine);
-        let lines = lay.lines.min(options::quirk_items().len());
-        let mut tightest = i32::MAX;
+        let arrows = OptionsScreen::quirk_scroll(fine).map(|(x, y, _)| Rect::new(x, y, 24, 24));
+        let list = OptionsScreen::quirk_list_area(fine);
+        let mut places = vec![list, OptionsScreen::quirk_pane(fine), Page::Quirks.close_hit(), OptionsScreen::choice_hit(0), OptionsScreen::choice_hit(1)];
+        places.extend(arrows);
+        for (i, a) in places.iter().enumerate() {
+            assert!(inside(*a), "fine {fine}: {a:?} is on the frame");
+            assert!(places[i + 1..].iter().all(|b| apart(*a, *b)), "fine {fine}: {a:?} is under another part");
+        }
+        let lines = options::quirk_lay(fine).lines.min(options::quirk_items().len());
         for top in 0..=options::quirk_items().len() - lines {
             let last = OptionsScreen::quirk_hit(fine, top, lines - 1);
-            assert!(inside(last), "top {top}: the last line in view at {last:?} is on the frame");
-            assert!(last.x + last.w <= arrows[0].rect.x.min(ok.x), "top {top}: a row runs under the arrows");
-            tightest = tightest.min(lay.strip_y - (last.y + last.h));
+            assert!(last.y + last.h <= list.y + list.h && last.w <= list.w, "fine {fine}, top {top}: {last:?} leaves the list");
         }
-        let empty = lay.lines.saturating_sub(options::quirk_items().len()) as i32 * last_pitch(fine);
-        assert!((0..last_pitch(fine)).contains(&(tightest - empty)), "fine {fine}: {tightest} px spare above the strip");
-        let strip = OptionsScreen::quirk_strip_area(fine);
-        assert!(inside(strip), "the strip at {strip:?} is on the frame");
-        assert!(strip.x + strip.w <= ok.x, "the strip runs under the OK");
     }
 }
 
@@ -118,7 +109,7 @@ fn last_pitch(fine: bool) -> i32 {
     OptionsScreen::quirk_hit(fine, 0, 1).y - OptionsScreen::quirk_hit(fine, 0, 0).y
 }
 
-/// #371: the large list keeps rows 10 apart and scrolls to its end; ablation: FINE back to a pitch of 9 with 34 lines.
+/// #371: the large list keeps rows 10 apart and scrolls to its end; ablation: FINE at a pitch of 9.
 #[test]
 fn the_fine_list_keeps_its_row_height_and_scrolls() {
     assert!(last_pitch(true) >= 10);
@@ -129,8 +120,11 @@ fn the_fine_list_keeps_its_row_height_and_scrolls() {
     canvas.origin_y = Page::Quirks.lift();
     screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
     assert_eq!(screen.quirk_arrows_shown(), [false, true]);
+    // C444: the arrows stand beside the narrower list. Ablation: `quirk_scroll` out of `OptionsScreen::widgets`.
+    let (x, y, _) = OptionsScreen::quirk_scroll(true)[1];
     for _ in 0..options::quirk_items().len() {
-        arrow(&mut screen, &mut game, &assets, true);
+        click(&mut screen, &mut game, &assets, x + 12, y + 12);
+        screen.handle(Event::Release { x: x + 12, y: y + 12 }, &mut Ctx { game: &mut game, assets: &assets });
     }
     assert_eq!(screen.quirk_top(), options::quirk_items().len() - options::QUIRK_ROWS_FINE);
 }

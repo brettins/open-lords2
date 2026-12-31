@@ -160,9 +160,9 @@ pub const WIDGET_FRAME: usize = 25;
 /// heading and clear of every row.
 pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, system::SCROLL_UP), (0x248, 0x58, system::SCROLL_DOWN)];
 /// [D] #276: the lines of `Fntl2_9.pl8` that fit between the "Bugs fixed" line and the explanation strip.
-pub const QUIRK_ROWS: usize = 22;
+pub const QUIRK_ROWS: usize = 14;
 /// [D] #276, #371: the lines in view drawn fine, `quirk_lay`; the arrows scroll the rest.
-pub const QUIRK_ROWS_FINE: usize = 31;
+pub const QUIRK_ROWS_FINE: usize = 33;
 
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///
@@ -236,7 +236,7 @@ const ADVANCED: &[Row] = &[
         setting: Setting::KeepPointer,
     },
     Row {
-        label: Label::Ours("Original bugs fixed"),
+        label: Label::Ours("Original bugs"),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),

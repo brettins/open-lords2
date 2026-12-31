@@ -16,6 +16,11 @@ const ENHANCED: [Quirk; 7] = [
     Quirk::MercenaryBandOvershoots,
 ];
 
+/// C444: whether Enhanced turns this rule change on.
+pub fn enhanced_changes(q: Quirk) -> bool {
+    ENHANCED.contains(&q)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Experience {
     Classic,
@@ -90,7 +95,7 @@ impl Experience {
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[5] = format!("Bugs and {} odd rules fixed", ENHANCED.len());
+            lines[5] = format!("Bugs fixed, {} rules changed", ENHANCED.len());
         }
         lines
     }
