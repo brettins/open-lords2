@@ -47,7 +47,7 @@ fn the_rams_drive_back_to_where_they_started_once_the_gate_is_open() {
             level,
         );
         let rams = ram_units(&r);
-        assert!(!rams.is_empty());
+        assert_eq!(rams.len(), 1, "both rams are one unit");
         let raised: Vec<(i16, i16)> = rams.iter().map(|&u| (r.units.get(u).x, r.units.get(u).y)).collect();
         let away = |r: &BattleRunner, i: usize| {
             let u = r.units.get(rams[i]);
@@ -57,7 +57,9 @@ fn the_rams_drive_back_to_where_they_started_once_the_gate_is_open() {
             r.step();
             assert!(r.tick < 60_000 && r.conclusion().is_none(), "level {level}: the gate never opened");
         }
-        assert!((0..rams.len()).all(|i| away(&r, i) >= 10), "level {level}: at the gate");
+        // a unit's place is the middle of its rams (`BattleUnit_Recentre` `0x004891AD`), and one ram can still be on its way when the other breaks the gate
+        let front = r.fighters.iter().filter(|f| f.troop == Troop::BatteringRams && r.sim.figures[f.sim].is_alive()).map(|f| f.y).min();
+        assert!(front.is_some_and(|y| raised.iter().all(|&(_, y0)| y0 - i16::from(y) >= 10)), "level {level}: at the gate, row {front:?}");
         let mut home = vec![false; rams.len()];
         while home.contains(&false) {
             r.step();
