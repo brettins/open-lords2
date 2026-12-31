@@ -281,9 +281,6 @@ next monitor, which stopped the scroll. `[D]`, all of it:
 | the row's word reads *Unavailable* while the setting is Yes and the desktop refuses | `options::state_word`, `Assets::pointer_refused` |
 | exit and the crash dialog free it | `App::exiting`, `grab::free_for_crash` |
 
-The mouse wheel is a gesture of ours alone: `App_WndProc` (`0x004B29BE`) stops at `0x206` and has no
-`WM_MOUSEWHEEL` (`0x20A`) case `[V]`. `Event::Wheel` reaches the save list only (C410, `ours/saves-wheel`).
-
 It is `CursorGrabMode::Confined`, never `Locked`, read from winit 0.30.13's source `[V]`: X11
 `XGrabPointer` with `confine_to`; Windows `ClipCursor`; Wayland `zwp_pointer_constraints_v1`,
 `NotSupported` when the compositor lacks it and otherwise applied when the pointer is next over
@@ -291,6 +288,11 @@ the surface, with no word back if the compositor declines; macOS `NotSupported`.
 printed once and asked again only on the next focus or press. The first build had three
 settings and left a window's pointer free by default; the maintainer played it and asked for
 on by default, so a window holds it too and Alt-Tab reaches the title bar and the desktop.
+
+### The wheel
+
+The mouse wheel is a gesture of ours alone: `App_WndProc` (`0x004B29BE`) has no case above
+`0x206` among the mouse messages, so none for `WM_MOUSEWHEEL` (`0x20A`) `[V]`. `Event::Wheel` reaches the save list only (C410, `ours/saves-wheel`).
 
 ## 6. What we reproduce, by kind
 

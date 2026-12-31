@@ -116,13 +116,42 @@ fn saving_over_a_save_asks_and_a_new_name_does_not() {
     assert_eq!(l.name(), "save01");
     assert_eq!(w.send(&mut l, ENTER), Answer::Stay);
     assert_eq!(l.asking(), Some(Ask::Replace(1)));
-    assert_eq!(w.send(&mut l, ENTER), Answer::Go("save01".into()));
+    assert_eq!(w.send(&mut l, ENTER), Answer::Save("save01".into()));
 
     w.click(&mut l, row_box(Mode::Save, 0));
     w.send(&mut l, Event::Text('n'));
     assert_eq!(l.name(), "n", "the name was selected, so typing replaces it");
     assert_eq!(l.selected(), None);
-    assert_eq!(w.send(&mut l, ENTER), Answer::Go("n".into()));
+    assert_eq!(w.send(&mut l, ENTER), Answer::Save("n".into()));
+}
+
+/// Ablation: the `a == b` half of `named`.
+#[test]
+#[cfg(target_os = "linux")]
+fn names_that_differ_in_case_alone_stay_two_saves() {
+    let mut w = World::new("case", 0);
+    for name in ["york", "York"] {
+        saves::write(name, &w.game).expect("write");
+    }
+    let mut l = w.open(Mode::Save);
+    for i in 0..2 {
+        w.click(&mut l, row_box(Mode::Save, i));
+        assert_eq!((l.selected(), l.name()), (Some(i), l.rows()[i].entry.name.clone()));
+    }
+}
+
+/// C257. Ablation: the `now != row.saved` block in `yes`.
+#[test]
+fn a_save_written_again_under_the_question_is_not_deleted_unseen() {
+    let mut w = World::new("moved", 1);
+    let mut l = w.open(Mode::Load);
+    w.send(&mut l, Event::KeyDown(Key::Delete));
+    let file = std::fs::File::options().append(true).open(&l.rows()[0].entry.path).unwrap();
+    file.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(60)).unwrap();
+    w.send(&mut l, ENTER);
+    assert_eq!((l.asking(), w.names().len()), (Some(Ask::Delete(0)), 1));
+    w.send(&mut l, ENTER);
+    assert_eq!(w.names().len(), 0);
 }
 
 /// Ablation: the `matches!(.., Facts::Known(_))` in `can_go`.

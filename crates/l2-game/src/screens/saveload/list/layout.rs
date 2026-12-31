@@ -10,14 +10,14 @@ const TOP: i32 = 90;
 const BOTTOM: i32 = 394;
 pub const LIST_W: i32 = 268;
 pub const ROW: i32 = 30;
-/// Between the list's outline and a row.
 pub const EDGE: i32 = 2;
-/// Between a row's edge and its words.
 pub const PAD: i32 = 4;
 pub const NAME_BOX: Rect = Rect::new(LEFT, TOP, LIST_W, 24);
-/// `Edit_Begin`'s pixel limit (`0x00402009`), the name box's inside less the caret.
-pub const NAME_PIXELS: i32 = LIST_W - 2 * (EDGE + PAD) - 4;
-pub const ARROW: i32 = 24;
+/// `Edit_Begin`'s pixel limit (`0x00402009`), one letter short of the name box.
+pub const NAME_PIXELS: i32 = NAME_ROOM - 18;
+/// `Edit_TypeChar` (`0x00401A20`) measures before it adds, so the last letter goes past the limit.
+pub const NAME_ROOM: i32 = LIST_W - 2 * (EDGE + PAD);
+pub const ARROW: i32 = l2_view::chrome::system::ARROW;
 const RAIL_X: i32 = LEFT + LIST_W + 6;
 pub const SIDE_X: i32 = 344;
 pub const SIDE_R: i32 = 608;
@@ -30,7 +30,7 @@ pub const NAME_STEP: i32 = 18;
 pub const NAME_LINES: usize = 4;
 pub const FACTS_GAP: i32 = 4;
 pub const FACT_STEP: i32 = 12;
-const HAND: i32 = 32;
+const HAND: i32 = super::super::CONFIRM.3;
 pub const YES: Rect = Rect::new(SIDE_R - 2 * HAND - 8, BOTTOM - HAND, HAND, HAND);
 pub const NO: Rect = Rect::new(SIDE_R - HAND, BOTTOM - HAND, HAND, HAND);
 pub const STATUS: (i32, i32) = (LEFT + EDGE + PAD, BOTTOM + 12);
@@ -47,7 +47,6 @@ pub const ASK_ROW: (i32, i32) = (ASK_BOX.0 + (ASK_BOX.2 * 16 - LIST_W) / 2, ASK_
 pub const ASK_YES: Rect = Rect::new(ASK_MID - HAND - 6, ASK_BOX.1 + 94, HAND, HAND);
 pub const ASK_NO: Rect = Rect::new(ASK_MID + 6, ASK_BOX.1 + 94, HAND, HAND);
 
-/// Saving gives one row to the name box.
 pub const fn page_rows(mode: Mode) -> usize {
     match mode {
         Mode::Load => 10,
@@ -60,7 +59,6 @@ pub const fn list_box(mode: Mode) -> Rect {
     Rect::new(LEFT, BOTTOM - h, LIST_W, h)
 }
 
-/// The `i`th row in view.
 pub const fn row_box(mode: Mode, i: usize) -> Rect {
     let l = list_box(mode);
     Rect::new(l.x + EDGE, l.y + EDGE + i as i32 * ROW, l.w - 2 * EDGE, ROW)
@@ -79,7 +77,6 @@ pub const fn down_box() -> Rect {
     Rect::new(RAIL_X, BOTTOM - ARROW, ARROW, ARROW)
 }
 
-/// Between the arrows.
 pub const fn rail_box(mode: Mode) -> Rect {
     let up = up_box(mode);
     Rect::new(RAIL_X + 7, up.y + ARROW + 4, 10, down_box().y - up.y - ARROW - 8)

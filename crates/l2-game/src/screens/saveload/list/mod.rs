@@ -9,6 +9,8 @@ mod input;
 mod layout;
 mod when;
 #[cfg(test)]
+mod screen_tests;
+#[cfg(test)]
 mod tests;
 
 pub use facts::{Facts, Known, Lord, Why};
@@ -43,11 +45,20 @@ impl Row {
     }
 }
 
-/// What the player is asked before a save is lost.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ask {
     Delete(usize),
     Replace(usize),
+}
+
+impl Place {
+    /// `Ui_DrawText` `0x00402637` [V], #186.
+    pub fn shadow(self) -> (u8, u8) {
+        match self {
+            Place::Game => crate::shell::font::SHADOW,
+            Place::Menu => crate::shell::font::SHADOW_GATEWAY,
+        }
+    }
 }
 
 impl Ask {
@@ -58,13 +69,12 @@ impl Ask {
     }
 }
 
-/// What an event asks the box for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
     Stay,
     Close,
-    /// Load this save, or save under this name.
-    Go(String),
+    Load(Entry),
+    Save(String),
     Failed(String),
 }
 
@@ -77,7 +87,6 @@ pub struct SaveList {
     pub(super) pointed: Option<usize>,
     pub(super) ask: Option<Ask>,
     pub(super) name: TextField,
-    /// The game being saved, for the side beside the list.
     pub(super) here: Facts,
     pub(super) press: Press,
     pub(super) selecting: bool,
@@ -85,7 +94,7 @@ pub struct SaveList {
 }
 
 impl SaveList {
-    pub fn open(mode: Mode, place: Place, entries: &[Entry], ctx: &mut Ctx) -> SaveList {
+    pub fn open(mode: Mode, place: Place, entries: &[Entry], ctx: &Ctx) -> SaveList {
         let mut rows: Vec<Row> =
             entries.iter().map(|e| Row { entry: e.clone(), saved: when::saved(&e.path), facts: Facts::Unread }).collect();
         rows.sort_by(|a, b| b.saved.cmp(&a.saved).then_with(|| a.entry.name.cmp(&b.entry.name)));
@@ -107,7 +116,7 @@ impl SaveList {
             here,
             press: Press::new(),
             selecting: false,
-            now: when::now(),
+            now: ctx.assets.wall_clock.unwrap_or(0),
         };
         list.read_shown(ctx);
         list
@@ -142,7 +151,7 @@ impl SaveList {
     }
 
     /// Reads the saves in view, not the whole folder: a file is decoded whole.
-    pub(super) fn read_shown(&mut self, ctx: &mut Ctx) {
+    pub(super) fn read_shown(&mut self, ctx: &Ctx) {
         let shown = self.top..(self.top + self.page()).min(self.rows.len());
         for i in shown.chain(self.selected) {
             let Some(row) = self.rows.get_mut(i).filter(|r| matches!(r.facts, Facts::Unread)) else { continue };
@@ -159,12 +168,12 @@ impl SaveList {
         }
     }
 
-    /// The row whose file a save under `name` replaces.
+    /// [D] C410: the exact name first, then either case; Windows and macOS hold one file for both.
     pub(super) fn named(&self, name: &str) -> Option<usize> {
-        self.rows.iter().position(|r| r.entry.name.eq_ignore_ascii_case(name))
+        let row = |same: fn(&str, &str) -> bool| self.rows.iter().position(|r| same(&r.entry.name, name));
+        row(|a, b| a == b).or_else(|| row(str::eq_ignore_ascii_case))
     }
 
-    /// Whether the thumb up has something to do.
     pub fn can_go(&self) -> bool {
         match self.mode {
             Mode::Load => self.selected.is_some_and(|i| matches!(self.rows[i].facts, Facts::Known(_))),
@@ -177,7 +186,7 @@ impl SaveList {
             return Answer::Stay;
         }
         if self.mode == Mode::Load {
-            return self.selected.map_or(Answer::Stay, |i| Answer::Go(self.rows[i].entry.name.clone()));
+            return self.selected.map_or(Answer::Stay, |i| Answer::Load(self.rows[i].entry.clone()));
         }
         let name = self.name.text().trim().to_string();
         match self.named(&name) {
@@ -185,16 +194,24 @@ impl SaveList {
                 self.ask = Some(Ask::Replace(i));
                 Answer::Stay
             }
-            None => Answer::Go(name),
+            None => Answer::Save(name),
         }
     }
 
     pub(super) fn yes(&mut self) -> Answer {
+        // C257: a network game writes its own saves while the list is up; the question then shows the new one.
+        if let Some(row) = self.ask.and_then(|a| self.rows.get_mut(a.row())) {
+            let now = when::saved(&row.entry.path);
+            if now != 0 && now != row.saved {
+                (row.saved, row.facts) = (now, Facts::Unread);
+                return Answer::Stay;
+            }
+        }
         match self.ask.take() {
             None => Answer::Stay,
-            Some(Ask::Replace(i)) => Answer::Go(self.rows[i].entry.name.clone()),
+            Some(Ask::Replace(i)) => Answer::Save(self.rows[i].entry.name.clone()),
             Some(Ask::Delete(i)) => {
-                if let Err(e) = std::fs::remove_file(&self.rows[i].entry.path) {
+                if let Err(e) = crate::saves::remove_path(&self.rows[i].entry.path) {
                     return Answer::Failed(e.to_string());
                 }
                 self.rows.remove(i);

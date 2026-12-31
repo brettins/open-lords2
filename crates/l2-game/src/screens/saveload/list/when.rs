@@ -7,10 +7,6 @@ fn unix(t: SystemTime) -> i64 {
     t.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-pub fn now() -> i64 {
-    unix(SystemTime::now())
-}
-
 pub fn saved(path: &Path) -> i64 {
     std::fs::metadata(path).and_then(|m| m.modified()).map_or(0, unix)
 }
@@ -90,6 +86,7 @@ mod tests {
         assert_eq!(said(at(2026, 11, 30), now, before), "30 December 2026");
     }
 
+    /// `Tm`'s field order. Ablation: swap `month` and `year` in `local`.
     #[test]
     fn the_clock_library_answers_in_range() {
         let s = local(1_768_503_600);

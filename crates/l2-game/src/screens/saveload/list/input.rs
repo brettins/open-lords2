@@ -21,6 +21,11 @@ impl SaveList {
     }
 
     fn fire(&mut self, widget: usize) -> Answer {
+        // Widget_Test 0x0040DA1E re-tests the rectangle before a held widget repeats (00400000.c:7571) [V]. [D] A
+        // hand's rectangle moves with the question, so one press answers once.
+        if widget < 2 {
+            self.press.release();
+        }
         match (widget, self.ask) {
             (0, Some(_)) => self.yes(),
             (1, Some(_)) => {
@@ -59,7 +64,12 @@ impl SaveList {
     }
 
     pub fn event(&mut self, event: Event, ctx: &mut Ctx) -> Answer {
+        let asked = self.ask;
         let answer = self.answer(event, ctx);
+        // Widget_Test 0x0040DA1E takes a held button onto the widget it reaches [V]. [D] Not onto a question it opened.
+        if self.ask != asked {
+            self.press.release();
+        }
         if self.mode == Mode::Save {
             self.selected = self.named(self.name.text().trim());
         }
@@ -74,6 +84,7 @@ impl SaveList {
             Event::KeyDown(Key::Escape) | Event::RightClick { .. } => {
                 return if self.ask.take().is_some() { Answer::Stay } else { Answer::Close };
             }
+            // arm: ours/saves-enter key
             Event::KeyDown(Key::Enter) => return if self.ask.is_some() { self.yes() } else { self.go() },
             Event::Click { x, y } | Event::DoubleClick { x, y } => return self.click(event, x, y, &m),
             Event::Pointer { x, y } => {

@@ -5,14 +5,15 @@ use l2_view::Canvas;
 
 use super::*;
 use crate::input::Rect;
-use crate::screens::saveload::{Status, ERROR_INDEX, FRONT_END_SYSTEM, GROUP, NETWORK_LINES};
+use crate::screens::saveload::helpers::{draw_widget, fit};
+use crate::screens::saveload::{Status, ERROR_INDEX, GROUP, NETWORK_LINES};
 use crate::shell::{self, font, Face, Pen};
 
 /// `L2.eng` 40/5, *"Loading a game."*, `FUN_0041EF42`'s argument. [V]
 const MENU_HEADING: usize = 5;
 
 impl Ask {
-    /// [D] ours, in the nouns of 40/0 and 40/5; the original deletes no save and replaces one unasked.
+    /// [D] ours, in the nouns of 40/0 and 40/5; the original deletes no save and replaces one unasked [V].
     pub fn question(self, place: Place) -> String {
         let what = match place {
             Place::Game => "conquest",
@@ -25,28 +26,9 @@ impl Ask {
     }
 }
 
-/// `s`, cut to `width` with three dots.
-pub(super) fn fit(pen: &Pen, face: Face, s: &str, width: i32) -> String {
-    if pen.width_in(face, s) <= width {
-        return s.to_string();
-    }
-    let mut chars: Vec<char> = s.chars().collect();
-    while chars.pop().is_some() {
-        let cut = format!("{}...", chars.iter().collect::<String>().trim_end());
-        if pen.width_in(face, &cut) <= width {
-            return cut;
-        }
-    }
-    String::new()
-}
-
 impl SaveList {
     fn pen<'a>(&self, ctx: &'a Ctx) -> Pen<'a> {
-        let shadow = match self.place {
-            Place::Game => font::SHADOW,
-            Place::Menu => font::SHADOW_GATEWAY,
-        };
-        Pen { assets: &ctx.assets.shell, ink: &ctx.assets.ink, chrome: ctx.assets.chrome.as_ref(), shadow: Some(shadow), caps: None }
+        Pen { assets: &ctx.assets.shell, ink: &ctx.assets.ink, chrome: ctx.assets.chrome.as_ref(), shadow: Some(self.place.shadow()), caps: None }
     }
 
     fn window(&self, pen: &Pen, canvas: &mut Canvas, (x, y, cols, rows): (i32, i32, i32, i32)) {
@@ -57,18 +39,8 @@ impl SaveList {
         }
     }
 
-    /// `Widget_Draw` `0x0040CFD2`; the front end's `g_systemSheet` is `System2.pl8`. [V]
     fn widget(&self, ctx: &Ctx, canvas: &mut Canvas, r: Rect, frame: usize) {
-        let drawn = match self.place {
-            Place::Menu => {
-                let f = ctx.assets.shell.sheet(FRONT_END_SYSTEM).and_then(|s| s.frame(frame));
-                f.map(|f| canvas.blit(&f, r.x, r.y)).is_some()
-            }
-            Place::Game => ctx.assets.chrome.as_ref().is_some_and(|c| c.draw_system(canvas, frame, r.x, r.y)),
-        };
-        if !drawn {
-            shell::button_recess(canvas, r.x, r.y, r.w, r.h);
-        }
+        draw_widget(ctx, canvas, self.place == Place::Menu, r, frame);
     }
 
     pub fn draw(&self, ctx: &Ctx, canvas: &mut Canvas, status: &Status) {
@@ -84,7 +56,6 @@ impl SaveList {
         }
         self.draw_list(ctx, canvas, &pen);
         self.draw_side(canvas, &pen);
-        // The question has hands of its own.
         if self.ask.is_none() {
             if self.can_go() {
                 self.widget(ctx, canvas, YES, system::THUMB_UP + usize::from(self.press.is_pressed(0)));
@@ -113,11 +84,11 @@ impl SaveList {
         pen.outline(canvas, b.x, b.y, b.w, b.h, font::TEXT);
         let (x, y) = (b.x + EDGE + PAD, b.y + 5);
         let m = crate::text::FontMetrics::of(&ctx.assets.shell);
-        // An old save's name can be wider than the box: shown cut, and whole in the file's name.
+        // [D] C410: an old save's name can be wider than the box.
         let whole = self.name.text();
-        if pen.body_width(&whole) > NAME_PIXELS {
+        if pen.body_width(&whole) > NAME_ROOM {
             canvas.fill_rect(b.x + EDGE, b.y + EDGE, b.w - 2 * EDGE, b.h - 2 * EDGE, font::TEXT);
-            pen.body(canvas, x, y, &fit(pen, Face::Body, &whole, NAME_PIXELS), font::DISABLED);
+            pen.body(canvas, x, y, &fit(pen, Face::Body, &whole, NAME_ROOM), font::DISABLED);
             return;
         }
         let text: Vec<char> = whole.chars().collect();

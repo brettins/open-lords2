@@ -325,11 +325,14 @@ pub fn run_pending(
 }
 
 pub fn remove(name: &str) -> Result<(), Error> {
-    let path = path_for(name)?;
-    match std::fs::remove_file(&path) {
+    remove_path(&path_for(name)?)
+}
+
+pub fn remove_path(path: &Path) -> Result<(), Error> {
+    match std::fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(io(&path, e)),
+        Err(e) => Err(io(path, e)),
     }
 }
 

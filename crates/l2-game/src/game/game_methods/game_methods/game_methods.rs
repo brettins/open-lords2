@@ -6,6 +6,14 @@ use l2_kingdom::realm::MAX_REALMS;
 use l2_kingdom::Kingdom;
 
 impl Game {
+    /// `Minimap_DrawOverlay` (`0x00410CBD`): the ramp row of a county `owner` holds, 0 for nobody's.
+    pub fn minimap_ramp(&self, owner: u8) -> u8 {
+        match owner {
+            0 => 0,
+            r => l2_view::chrome::realm_colour(self.realm_colour.get(r as usize).copied().unwrap_or(0)),
+        }
+    }
+
     pub fn new(seed: u64) -> Game {
         Game {
             kingdom: Kingdom::new(seed),

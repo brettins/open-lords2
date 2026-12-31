@@ -4238,7 +4238,7 @@
       "screen": "0x35",
       "gesture": "left-press",
       "what": "The bin at the right of a save's row asks whether to delete it.",
-      "why": "Issue 310, C410. The original has no way to delete a save.",
+      "why": "Issue 310, C410. The original has no way to delete a save [V].",
       "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
     },
     {
@@ -4249,7 +4249,7 @@
       "screen": "0x35",
       "gesture": "key",
       "what": "Escape or the right button answers no to the question, and with none asked closes the list.",
-      "why": "Issue 310, C410. The question is ours, so the close belongs to it first.",
+      "why": "Issue 310, C410. Escape is ours; the right button's close with no question asked is Screen_FrameInput's for 0x35 and 0x36 (00420000.c:7547-7551) and setup page 3 (:7462-7467) [V].",
       "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
     },
     {
@@ -4260,7 +4260,7 @@
       "screen": "0x35",
       "gesture": "key",
       "what": "Delete asks whether to delete the chosen save, in the load list.",
-      "why": "Issue 310, C410. The original has no way to delete a save; in the save list the key edits the name.",
+      "why": "Issue 310, C410. The original has no way to delete a save [V]; in the save list the key edits the name.",
       "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
     },
     {
@@ -4271,7 +4271,18 @@
       "screen": "0x35",
       "gesture": "double-click",
       "what": "A double click on a row loads that save, or saves over it once asked.",
-      "why": "Issue 310, C410. The original takes a row, then the thumb up.",
+      "why": "Issue 310, C410. The original takes a row, then the thumb up [V].",
+      "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/saves-enter",
+      "status": "invention",
+      "removed": false,
+      "group": "saveload",
+      "screen": "0x35",
+      "gesture": "key",
+      "what": "Enter answers yes to the question; with none asked it is the thumb up.",
+      "why": "Issue 310, C410. The question is ours; without one this is Edit_Confirm 0x00401C5B, as on the original's box [V].",
       "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
     },
     {
@@ -4315,7 +4326,7 @@
       "screen": "0x35",
       "gesture": "wheel",
       "what": "The wheel moves the list three rows a notch.",
-      "why": "Issue 310, C410. The original predates the wheel message.",
+      "why": "Issue 310, C410. App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
       "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
     },
     {

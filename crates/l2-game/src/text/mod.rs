@@ -367,7 +367,7 @@ impl TextField {
     }
 
     pub fn caret_x(&self, m: &dyn Metrics) -> i32 {
-        m.width(&self.buf[..self.caret.min(self.buf.len())])
+        self.x_of(self.caret, m)
     }
 
     /// `Edit_DrawCaret` (`0x0040ACCE`), at the text origin `(x, y)` the field's

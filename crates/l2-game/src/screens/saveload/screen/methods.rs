@@ -4,7 +4,6 @@ use crate::input::{Event, Rect};
 use crate::press::Press;
 use crate::saves::{self, Entry};
 use crate::screen::{Ctx, Landing, Transition};
-use crate::shell::font;
 
 impl SaveLoadScreen {
     pub fn new(mode: Mode) -> SaveLoadScreen {
@@ -23,6 +22,7 @@ impl SaveLoadScreen {
             shift: (0, 0),
             resume: false,
             list: None,
+            picked: None,
         };
         if mode == Mode::Load {
             screen.select(0);
@@ -56,7 +56,7 @@ impl SaveLoadScreen {
     }
 
     /// C410: the list this box is drawn as, or `None` for `Screen_SaveLoad`'s own.
-    pub fn list(&mut self, ctx: &mut Ctx) -> Option<&mut SaveList> {
+    pub fn list(&mut self, ctx: &Ctx) -> Option<&mut SaveList> {
         if ctx.game.prefs.save_list && self.list.is_none() {
             let place = if self.is_front_end() || self.resume { Place::Menu } else { Place::Game };
             self.list = Some(SaveList::open(self.mode, place, &self.entries, ctx));
@@ -70,7 +70,12 @@ impl SaveLoadScreen {
             Answer::Stay => {}
             Answer::Close => return Transition::Pop,
             Answer::Failed(why) => self.status = Status::Failed(why),
-            Answer::Go(name) => {
+            Answer::Load(entry) => {
+                self.name = begin_name(&entry.name);
+                self.picked = Some(entry.path);
+                self.begin(ctx);
+            }
+            Answer::Save(name) => {
                 self.name = begin_name(&name);
                 self.begin(ctx);
             }
@@ -85,7 +90,7 @@ impl SaveLoadScreen {
     /// `Ui_DrawText` 0x00402637: `cmp eax,0x1f` at 0x402655 on `g_screenId` swaps the pair
     /// 0x10 / 0x1F for 0x36 / 0x2C; page 3 is screen 0x1F, in-game is 0x35 / 0x36. [V] #186
     pub fn shadow(&self) -> (u8, u8) {
-        if self.is_front_end() { font::SHADOW_GATEWAY } else { font::SHADOW }
+        if self.is_front_end() { Place::Menu.shadow() } else { Place::Game.shadow() }
     }
 
     pub fn row(&self, i: usize) -> Rect {
@@ -159,7 +164,7 @@ impl SaveLoadScreen {
         // SaveLoad_Tick 0x004AD9F0 :5791-5794: `if (!FUN_004af767(path)) { DAT_00591548 = 1;
         // DAT_0057d3c4 = 400; }` on the load box, before the sound. [V]
         let name = self.name.text().trim().to_string();
-        if self.mode == Mode::Load && !self.entries.iter().any(|e| e.name == name) {
+        if self.mode == Mode::Load && self.picked.is_none() && !self.entries.iter().any(|e| e.name == name) {
             self.latched = true;
             self.working = FAIL_TICKS;
             self.status = Status::Failed(format!("{name:?} IS NOT A SAVED GAME"));
@@ -229,7 +234,7 @@ impl SaveLoadScreen {
                 let name = self.name.text().trim().to_string();
                 // SaveLoad_Tick 0x004AD9F0 :5746: `g_screenId = g_screenIdSaved` precedes
                 // `Save_Read`, so a load that fails closes the box silently. [V]
-                let Some(i) = self.entries.iter().position(|e| e.name == name) else {
+                let Some(path) = self.path_of(&name) else {
                     return Transition::Pop;
                 };
                 // FUN_004AD9F0 :5712 `g_screenId == 0x1F`: Save_Read, then Setup_StartGame.
@@ -237,7 +242,7 @@ impl SaveLoadScreen {
                 // half-read world is not safe, so a failed read keeps the box up with 40/4.
                 let front = self.is_front_end();
                 let tables = ctx.game.kingdom.tables;
-                match saves::read_path_with(&self.entries[i].path, tables, ctx.assets.custom_maps()) {
+                match saves::read_path_with(&path, tables, ctx.assets.custom_maps()) {
                     Ok(mut game) => {
                         let tips = ctx.game.tips;
                         // A preference is the machine's, never the world's
@@ -305,11 +310,15 @@ impl SaveLoadScreen {
         }
     }
 
+    fn path_of(&mut self, name: &str) -> Option<std::path::PathBuf> {
+        self.picked.take().or_else(|| self.entries.iter().find(|e| e.name == name).map(|e| e.path.clone()))
+    }
+
     /// C263: the lobby's picker. The typed name's save goes to the room, not into this
     /// world; a failed read keeps the box up with its line, as the front end's does.
     fn pick_resume(&mut self, ctx: &mut Ctx) -> Transition {
         let name = self.name.text().trim().to_string();
-        let Some(path) = self.entries.iter().find(|e| e.name == name).map(|e| e.path.clone()) else {
+        let Some(path) = self.path_of(&name) else {
             return Transition::Pop;
         };
         let read = saves::read_path_with(&path, ctx.game.kingdom.tables, ctx.assets.custom_maps());

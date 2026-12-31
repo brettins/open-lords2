@@ -13964,9 +13964,8 @@ Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each
 columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic
 off; Options ▸ Display is full, so it is a line on the preset cards) puts `screens/saveload/list` in
 their place: a save a row, the newest first, with map, turn and date; beside it the minimap, each
-lord's counties, and the crowns.
-`SaveLoadScreen::confirm` still loads and writes, so the network rules (C245, C257) are untouched.
-**One list, five openings.** The front end (`FUN_0041EF42` calls `FUN_004148E4(5)`) and the lobby's
+lord's counties, and the player's crowns.
+The front end (`FUN_0041EF42` calls `FUN_004148E4(5)`) and the lobby's
 *Continue a saved game* are stone and headed 40/5, *"Loading a game."*; screens `0x35` and `0x36`,
 over the map or a battle, are parchment and headed 40/0 and 40/1, *"… a conquest."* `[V]`. Our
 questions use the same noun: *Delete this game?*, *Delete this conquest?*, *Save over this conquest?*
@@ -13974,7 +13973,18 @@ questions use the same noun: *Delete this game?*, *Delete this conquest?*, *Save
 a save that cannot be loaded says why (older, newer, damaged, the missing map's name) and has no thumb up.
 **Files.** A row is read by the loader the load itself uses, the rows in view only. A `prefs.ini` from
 before `SaveList=` takes the list unless it says `Experience=Classic`.
-Tests: `saveload/list/tests.rs`, `list/when.rs`, `text/select.rs`, each with its ablation.
+**One press, one answer.** A held widget repeats, and the question's hands are the list's own two at
+another place, so without a release a held thumb up opens *Save over this conquest?* and answers it. `Widget_Test`
+(`0x0040DA1E`) tests the rectangle again before each repeat `[V]`; `[D]` ours lets go of a hand once
+it has fired, and Enter or Escape held on the list is one press. The list lies over the side panel, so it shows none
+of the panel's tips, which `DAT_004D6FB8` gives `0x35` and `0x36` `[V]`.
+Tests: `saveload/list/tests.rs`, `list/screen_tests.rs`, `list/when.rs`, `text/select.rs`, each with its ablation.
+
+**C411 — Classic's save box cuts a long name to its column. Ours (#310).**
+`Edit_Begin(&DAT_004EA130, 8, 0xA0, 1)` lets the player type eight characters, and the three columns
+are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the box. The name box
+and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
+96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
 
 **C371 — A castle switched off takes no builders.**
 `Labour_Allocate` (`0x0044F6E7`) zeroes the castle ceiling when `+0x1C3` is 0 or `+0x1B0` is 0 `[V]`: the original routine was run on generated counties and agreed with that rule, 464 of them reaching the switch. Ours gated on `+0x1C3` alone, so *"Building off"* moved the share and the builders stayed on the site.

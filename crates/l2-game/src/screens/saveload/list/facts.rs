@@ -7,7 +7,7 @@ use crate::save::LoadError;
 use crate::saves;
 use crate::screen::Ctx;
 use crate::screens::{map, message};
-use l2_view::chrome::{self, Minimap, MINIMAP_DIM};
+use l2_view::chrome::{Minimap, MINIMAP_DIM};
 
 pub enum Facts {
     Unread,
@@ -63,7 +63,7 @@ pub struct Known {
 }
 
 impl Facts {
-    pub fn read(path: &Path, ctx: &mut Ctx) -> Facts {
+    pub fn read(path: &Path, ctx: &Ctx) -> Facts {
         match saves::read_path_with(path, ctx.game.kingdom.tables, ctx.assets.custom_maps()) {
             Ok(mut game) => Facts::Known(Box::new(Known::of(&Ctx { game: &mut game, assets: ctx.assets }))),
             Err(e) => Facts::Bad(why(&e)),
@@ -90,7 +90,7 @@ impl Known {
         let mut lords: Vec<Lord> = (1..k.realms.len() as u8)
             .filter_map(|r| {
                 let counties = owner.iter().filter(|&&o| o == r).count();
-                let colour = chrome::realm_colour(game.realm_colour[r as usize]);
+                let colour = game.minimap_ramp(r);
                 let name = if r == me { "You".to_string() } else { crate::text::shown_name(&message::lord_name(ctx, r)).to_string() };
                 (counties > 0).then_some(Lord { name, realm: r, colour, counties })
             })
@@ -100,6 +100,7 @@ impl Known {
         let marks = minimap.as_ref().map_or_else(Vec::new, |m| middles(&m.counties));
         let battle = game.battle.as_deref();
         Known {
+            // [D] #47: `map_name` appends the file's name when two maps share a name.
             map: game.custom_map.as_ref().map_or_else(|| map::map_name(ctx), |m| m.name.clone()),
             season: map::season_text(ctx.assets, k.season),
             year: k.year,
@@ -138,7 +139,7 @@ impl Known {
             self.map.clone(),
             format!("{} {}", self.season, self.year),
             format!("{mine} of {} counties", self.counties),
-            format!("{} crowns", self.crowns),
+            if self.crowns == 1 { "1 crown".into() } else { format!("{} crowns", self.crowns) },
         ];
         if let Some(c) = &self.battle {
             out.push(format!("Battle in {c}"));
