@@ -227,7 +227,7 @@ impl Quirks {
             // B344 (#519); battlefield/logic/methods/view.rs.
             "overview_order_forgets_the_moat" => "With Classic battle controls, take the pointer from a moat straight off the field, then give an order on the overview: the soldiers answer as if sent into the moat. Fixed: they give the plain order cry.",
             // B349; screens/info/painters/unit.rs.
-            "army_panel_says_when_food_is_short" => "With Army foraging on, your army's panel says \"Fed in your county.\" even when the county cannot feed the men, and they go unfed when the season turns. Fixed: it says in red \"Not enough food here this season.\"",
+            "army_panel_says_when_food_is_short" => "With Army foraging on, your army's panel can say \"Fed in your county.\" when the county cannot feed the men, and they go unfed when the season turns. Fixed: it says in red \"Not enough food here this season.\"",
             other => Self::summary(other),
         }
     }
