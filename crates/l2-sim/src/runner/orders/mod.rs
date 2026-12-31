@@ -14,5 +14,7 @@ mod tests_idle;
 mod tests_beside;
 #[cfg(test)]
 mod tests_engine_fire;
+#[cfg(test)]
+mod tests_bodies;
 
 

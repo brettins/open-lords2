@@ -19,6 +19,8 @@
 mod anim;
 pub use anim::RAM_BEAM_TOP;
 #[cfg(test)]
+mod tests_strength;
+#[cfg(test)]
 mod anim_tests;
 #[cfg(test)]
 mod dying_tests;
@@ -184,8 +186,7 @@ pub struct Fighter {
     ///
     /// `docs/battle.md` §14.2: **state 2 is a corpse**. Its handler steps the
     /// collapse animation and counts `+0x173` to [`CORPSE_FRAMES`] before
-    /// freeing the slot; **state 15 is its siege-engine twin** at
-    /// [`ENGINE_CORPSE_FRAMES`]. Ours does not free the slot — the index is a
+    /// freeing the slot, an engine's too: state 15 (`0x00484B89`, 120) is never written (C405). Ours does not free the slot — the index is a
     /// key here and is not in the original — so the count is what says the body
     /// is gone, and [`BattleRunner::corpse_gone`] is what the renderer asks.
     pub corpse: u16,
@@ -222,7 +223,6 @@ pub struct Fighter {
 }
 
 pub const CORPSE_FRAMES: u16 = 80;
-pub const ENGINE_CORPSE_FRAMES: u16 = 120;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Army<'a> {

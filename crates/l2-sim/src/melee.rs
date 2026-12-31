@@ -85,8 +85,9 @@ pub fn tick(figs: &mut [Figure], idx: usize) {
     }
 
     if me.recovery_counter <= 0 {
-        let band = 0; // strength band; single-band until unit strength lands
-        let incoming = other.stats().attack(band);
+        // `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) loads `meleeAttack` by band; `Melee_Tick` adds it, `00490000.c:1798` [V].
+        // [D] C404: read at the blow, where the original's is as of his own last tick
+        let incoming = other.stats().attack(other.strength_band());
         me.hits = me.hits.saturating_add(incoming);
         // [D] `Melee_Tick` (`0x00494908`, `00490000.c:1795-1799`) writes no `wasHit`; ours does, for a blow that hurts: an engine's is 0
         if incoming > 0 {

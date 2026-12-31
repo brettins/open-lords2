@@ -128,7 +128,8 @@ impl BattleRunner {
                     f.unit = unit as u16;
                     f.owner = army.owner;
                     f.owner_is_human = army.human;
-                    f.full_men = mpf as u16;
+                    // `Battle_LoadStrengthBands` (`0x0047F42D`) indexes by `g_battleSizeClass` [V]
+                    f.full_men = MEN_PER_FIGURE_TABLE[self.size_class as usize] as u16;
                     // `BattleUnit_Create` (`0x00480662`, `00480000.c:260-264`).
                     f.mercenary = mercenary;
                 }

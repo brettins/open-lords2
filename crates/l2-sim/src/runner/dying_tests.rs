@@ -114,11 +114,11 @@ fn a_shovelling_knight_holds_his_horse_mid_stride() {
     }
 }
 
-/// BattleMan_StateDead 0x004830E9, 00480000.c:1337: freed on the 81st run; StateEngineDead :1958 on the 121st.
-/// Ablation: `>` to `>=` in `state_dead` frees on the 80th / 120th.
+/// BattleMan_StateDead 0x004830E9, 00480000.c:1337: freed on the 81st run. No write of state 15, whose handler counts 120 (C405).
+/// Ablation: `>` to `>=` in `state_dead` frees on the 80th.
 #[test]
-fn a_body_is_freed_on_its_eighty_first_dead_run_an_engine_on_its_hundred_and_twenty_first() {
-    for (troop, runs) in [(Troop::Swordsmen, 81u32), (Troop::Catapults, 121)] {
+fn a_body_and_a_wreck_are_freed_on_their_eighty_first_dead_run() {
+    for (troop, runs) in [(Troop::Swordsmen, 81u32), (Troop::Catapults, 81)] {
         let mut r = fight(0x5EED);
         r.fighters[0].troop = troop;
         let sim = r.fighters[0].sim;

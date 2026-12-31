@@ -64,16 +64,15 @@ fn an_arrow_is_stopped_beside_an_engine() {
     assert!(!r.missile_blocked_tests(slot));
 }
 
-/// BattleMan_StateEngineDead 0x00484B89 ends in BattleMan_Destroy 0x0046EBE4, which clears the
-/// 3 x 3. Ablation: the `mark_engine` in `state_dead`.
+/// BattleMan_StateDead 0x004830E9 ends in BattleMan_Destroy 0x0046EBE4, which clears the 3 x 3. Ablation: the `mark_engine` in `state_dead`.
 #[test]
 fn a_dead_engines_marks_go_with_its_wreck() {
     let (mut r, e, (x, y)) = with_engine();
     let sim = r.fighters[e].sim;
     (r.sim.figures[sim].men, r.sim.figures[sim].state) = (0, State::Dead);
-    r.run(r.fighters[e].corpse_frames() as u32 / 2);
+    r.run(u32::from(CORPSE_FRAMES) / 2);
     assert!(marked(&r, x, y - 1), "the wreck still stands");
-    r.run(r.fighters[e].corpse_frames() as u32);
+    r.run(u32::from(CORPSE_FRAMES));
     assert!(!marked(&r, x, y - 1), "and its marks went with it");
 }
 
