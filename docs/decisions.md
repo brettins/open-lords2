@@ -10313,11 +10313,15 @@ rows. Re-derived here from the decompilation because it was a trace and not a fi
 it did not state is the two paragraphs below: how often the *full* pass runs, and that
 `t2_spri.pl8` frame 0 is an erase tile on the same sheet as the men.
 
-**Two dead branches, named so nobody builds them.** `flags & 0x1C == 4` reaches the second tile
+**One dead branch, named so nobody builds it.** `flags & 0x1C == 4` reaches the second tile
 sheet, which for a field battle is `t2_bat2.pl8` — size `0` in the table, absent from the
-install, and skipped outright by the loader's non-siege arm. And column 0 draws the erase tile
-when `g_appPhase == 3`, which is a start-up phase; `App_Draw` has taken it past 8 long before a
-battle.
+install, and skipped outright by the loader's non-siege arm.
+
+**The left edge is not ground (#516).** An empty cell in column 0 draws frame 0 of `t2_spri.pl8`,
+a 2 × 2 chequer, while `g_appPhase == 3` (`0x004BC78E`) `[V]`. This entry called that branch dead,
+taking the phase to be past 8 by then. Nothing writes it above 3: a game in play is 3
+(`0x00432A96`), and so is a skirmish once *Go* has raised it (`0x0043D63C`) `[V]`. The setup and
+skirmish pages are 2, so their picture keeps its ground there. A man in column 0 still shows his colour.
 
 **The schedule is the part that cannot be read off one function.** `Overview_Step`
 (`0x004BC1D1`) advances a row cursor, wraps it at `0x50 − n`, and paints `n` rows.

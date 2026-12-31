@@ -63,7 +63,10 @@ fn expected_panel(g: &Game, bat1: &[u8], spri: &[u8]) -> Vec<u8> {
     for cy in 0..PANEL_CELLS {
         for cx in 0..PANEL_CELLS {
             let colour = occ[cy * PANEL_CELLS + cx];
-            let px = if colour == 0 {
+            // [V] 0x004BC78E: column 0 of an empty cell, `g_appPhase == 3`. #516.
+            let px = if colour == 0 && cx == 0 {
+                t2_pixels(spri, 0)
+            } else if colour == 0 {
                 t2_pixels(bat1, live(g).runner.field.at(cx, cy).gfx as usize)
             } else {
                 t2_pixels(spri, colour as usize)
@@ -132,10 +135,15 @@ fn the_overview_panel_is_t2_bat1_under_t2_spri_with_no_rectangle_on_it() {
         &[(Troop::Swordsmen, 3), (Troop::Archers, 3)],
         &[(Troop::Macemen, 3)],
     );
+    // A man in column 0 shows his colour there. Ablation: `colour == 0` beside `x == 0`.
+    let man = human_figure(&g);
+    let f = &mut g.battle.as_mut().unwrap().runner.fighters[man];
+    f.x = 0;
     let mut canvas = Canvas::screen();
     paint(&mut m, &mut g, &assets, &mut canvas);
 
     let want = expected_panel(&g, &bat1, &spri);
+    assert!(expected_occupants(&g).iter().step_by(PANEL_CELLS).any(|&c| c != 0), "nobody in column 0");
     let stale = stale_rows(&canvas, &want);
     assert!(stale.is_empty(), "the panel disagrees with the install's sheets on cell rows {stale:?}");
 

@@ -391,9 +391,8 @@ fn dock_overlay(
 /// ([`drawn_cell`]): `FUN_00491B1F` moves his cell byte at the start of the
 /// crossing, and `+5` is that byte.
 ///
-/// **And one branch that is dead in a battle**: column 0 draws `t2_spri` frame
-/// 0 when `g_appPhase == 3`, and `g_appPhase` is past 8 by the time `App_Draw`
-/// runs, let alone a battle. **[V]** on `g_appPhase`'s two writes.
+/// `in_play` is `g_appPhase == 3` (`0x004BC78E`): an empty cell in column 0 draws `t2_spri`
+/// frame 0. [V] 3 in every battle, 2 on the skirmish page. C192, #516.
 ///
 /// There is **no viewport rectangle** anywhere in `FUN_004BC51A`, and nothing
 /// else writes inside `(0x1E0, 0x18)`–`(0x280, 0xB8)`.
@@ -404,13 +403,16 @@ pub fn draw_overview_rows(
     sheets: &OverviewSheets,
     row: usize,
     rows: usize,
+    in_play: bool,
 ) {
     for y in row..(row + rows).min(DIM) {
         for x in 0..DIM {
             let (px, py) = (x as i32 * OVERVIEW_SCALE, y as i32 * OVERVIEW_SCALE);
             let colour = occupants.get(y * DIM + x).copied().unwrap_or(0);
             let cell = field.at(x, y);
-            let frame = if colour == 0 {
+            let frame = if colour == 0 && x == 0 && in_play {
+                sheets.men.frame(0)
+            } else if colour == 0 {
                 match cell.tileset() {
                     0 => sheets.tiles.frame(cell.gfx as usize),
                     _ => sheets.tiles2.as_ref().and_then(|s| s.frame(cell.gfx as usize)),

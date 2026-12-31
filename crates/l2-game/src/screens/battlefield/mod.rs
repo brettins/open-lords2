@@ -205,6 +205,7 @@ impl BattlefieldScreen {
             sheets,
             self.overview.row,
             rows,
+            true,
         );
         self.overview.full = false;
         true

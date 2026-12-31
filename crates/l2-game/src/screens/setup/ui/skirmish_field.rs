@@ -78,7 +78,7 @@ impl SetupScreen {
         let raised = self.raise_field(ctx);
         let sheets = art.ground(raised.ground).setup_overview.as_ref()?;
         let mut raster = Canvas::new(OVERVIEW_SIDE, OVERVIEW_SIDE);
-        draw_overview_rows(&mut raster, &raised.field, &[], sheets, 0, DIM);
+        draw_overview_rows(&mut raster, &raised.field, &[], sheets, 0, DIM, false);
         Some(raster)
     }
 }
