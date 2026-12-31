@@ -42,24 +42,28 @@ fn check(s: &mut MapScreen, game: &mut crate::Game, assets: &crate::game::Assets
 
 const DIRS: [Dir; 8] = [Dir::N, Dir::NE, Dir::E, Dir::SE, Dir::S, Dir::SW, Dir::W, Dir::NW];
 
-/// Every direction from views over the whole map, at both widths and zooms.
+/// Every direction from views over the whole map, near and far. The far view shows every row, so it
+/// scrolls sideways only, and at 960 not at all.
 /// Ablation, run: `edges` without the `below` part leaves mountain tops at the view's foot; without
 /// either `dx` part, a stale column.
 #[test]
 fn a_scrolled_view_is_the_view_painted_whole() {
     let (mut game, assets) = world!();
-    for (fw, zoom) in [(640, NEAR), (960, NEAR), (640, FAR), (960, FAR)] {
+    for (fw, zoom) in [(640, NEAR), (960, NEAR), (640, FAR), (853, FAR)] {
         let mut s = at(&mut game, &assets, fw, Viewport::new(0, 0));
         s.zoom_to(zoom);
+        let mut checked = 0;
         for (row, col) in (0..100).step_by(14).flat_map(|r| (0..57).step_by(14).map(move |c| (r, c))) {
             for dir in DIRS {
                 s.view = Viewport::new(row, col).clamped(&s.zoom);
                 s.ensure(&Ctx { game: &mut game, assets: &assets });
                 if s.scroll(dir) {
                     check(&mut s, &mut game, &assets, &format!("{fw} wide, zoom {}, {dir:?}", zoom.id));
+                    checked += 1;
                 }
             }
         }
+        assert!(checked > 100, "{fw} wide, zoom {}: only {checked} scrolls", zoom.id);
     }
 }
 

@@ -10,7 +10,7 @@ struct Cell {
     bank: u8,
     frame: u8,
     county: u8,
-    /// `Map_DrawTileApex` (`0x00406673`) is not called on a tile in the dark. `[V]`
+    /// `Map_DrawTileApex` (`0x00406673`) draws nothing on a tile in the dark. `[V]`
     flat: bool,
     tile: bool,
 }
