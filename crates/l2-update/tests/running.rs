@@ -12,6 +12,10 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
+/// As in `update/main.rs`: Linux refuses to run a file another test's child still has open.
+#[cfg(not(target_os = "macos"))]
+static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn folder(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("l2-running-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -38,6 +42,7 @@ fn ready(u: &Updater) {
 #[cfg(not(target_os = "macos"))]
 fn a_running_copy_updates_itself(name: &str, new_one: &str, want: Outcome, original: bool) {
     use std::io::Write;
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let dir = folder(name);
     let old = fs::read(std::env::current_exe().unwrap()).unwrap();
     let new = [&old[..], b"the new one"].concat();
