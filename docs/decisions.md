@@ -14194,9 +14194,10 @@ The release is made by the same workflow, run on the branch once the maintainer 
 Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
 
 **C429 — In Enhanced an army's panel says when the county cannot feed it.** (#647)
-`bugs.md` B349. The panel asks `county_feeds`, the test `starve` uses, so the two cannot differ. `[D]` The words and the red are the maintainer's choice; `L2.eng` has no such line.
+`bugs.md` B349. The panel asks `county_feeds`, the test `starve` uses. `[D]` The words and the red are the maintainer's choice; `L2.eng` has no such line.
 It shows for the player's own armies in any county. In another lord's county it tells the player that the food there is no more than the army's men can eat, which no other screen shows `[I]`.
-What happens before the season turns can still change the answer: a merchant's purchase, a computer lord's trade, a march or a split. A supply cart sent this turn arrives after the season has turned, too late `[V]` (`Turn_Tick`, `00490000.c:4703`: phase 3 follows phase 7).
+What happens before the season turns can still change the answer: a purchase from a merchant, a computer lord's trade, a march, a split, a supply cart sent out of the county, a trampled pasture. A cart sent in first moves in phase 3 of the next turn, after `Army_Starve` `[V]` (`Turn_AdvancePhase`, `0x0049CE51`, wraps phase 7 to 1).
+Grain kept for sowing does not count, and which season's sowing is kept back depends on the last recount: an army or mob crossing a border anywhere makes `Army_RecountCountyTroops` (`0x004AD6C0`, `004a0000.c:5650`) price every county with `g_seasonNext` `[V]`. So in winter a red line can go away, and in autumn one can appear, with the store unchanged. `Army_Starve` reads the same figure, so ours keeps it `[D]`.
 Tests: `crates/l2-game/tests/screens_info/army_food.rs`, ablated.
 
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
