@@ -1,0 +1,12 @@
+{ "reviewed": "9f32104c338cfd3a4329b1e21a2cac2f71353931",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/ai/world/methods/moves.rs", "line": 39, "address": "0x0048EF45", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/grid.rs", "line": 13, "address": "0x00472392", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 56, "address": "0x0048F079", "verdict": "departure", "note": "C430: a Modern unit of category 9 or 10 is passed over too; the original passes over category 1 only, as ours does for every other unit" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 388, "address": "0x0048EF45", "verdict": "departure", "note": "C272: bows ask (radius = weapon reach, 1) every frame, the original (0x50, 1) on a think" },
+    { "file": "crates/l2-sim/src/runner/modern_notice.rs", "line": 10, "address": "0x00480662", "verdict": "departure", "note": "C430: a Modern unit of category 9 or 10 counts as bows; the original gives them their own wall handlers" },
+    { "file": "crates/l2-sim/src/runner/modern_notice.rs", "line": 29, "address": "0x0048EF45", "verdict": "departure", "note": "C430: one living man, from the nearest man, by a walk; the original measures unit centres, wants minFigures and reads no terrain" },
+    { "file": "crates/l2-sim/src/runner/modern_notice.rs", "line": 44, "address": "0x0047095E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_notice.rs", "line": 43, "address": "0x00490A44", "verdict": "match", "note": "" }
+  ] }
