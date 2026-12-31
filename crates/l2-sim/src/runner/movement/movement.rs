@@ -280,7 +280,7 @@ impl BattleRunner {
     }
 
     /// `BattleMan_Destroy` (`0x0046EBE4`) — **the figure is gone**, not dead:
-    fn destroy_fighter(&mut self, i: usize) {
+    pub(in crate::runner) fn destroy_fighter(&mut self, i: usize) {
         let sim = self.fighters[i].sim;
         {
             let f = &mut self.sim.figures[sim];

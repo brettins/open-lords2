@@ -95,18 +95,8 @@ impl BattleRunner {
         }
         f.corpse += 1;
         if f.corpse > CORPSE_FRAMES {
-            // BattleMan_Destroy 0x0046EBE4 -> BattleMan_Clear 0x0046EB3F zeroes owner +0x2C
-            self.sim.figures[f.sim].owner = 0;
-            // `BattleMan_Destroy` clears the cell's figure byte (`00460000.c:8854`): a body holds its cell until here [V]
-            let cell = f.y as usize * DIM + f.x as usize;
-            if self.occupant[cell] == Some(i as u16) {
-                self.occupant[cell] = None;
-            }
-            // BattleMan_Destroy 0x0046EBE4 00460000.c:8856 FUN_00491F17 for an engine [V]
-            if crate::fire::is_engine(f.troop) {
-                let (x, y) = (f.x, f.y);
-                self.field.mark_engine(x, y, false);
-            }
+            // `BattleMan_Destroy` 0x0046EBE4: a body holds its cell until here (`00460000.c:8854`) [V]
+            self.destroy_fighter(i);
         }
     }
 

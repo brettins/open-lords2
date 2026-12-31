@@ -13982,7 +13982,7 @@ Tests: `runner/orders/tests_beside.rs`, ablated.
 **C376 — A charge leaves each man his enemy, and a Modern unit's men stay at the siege engine they attack (#581, #565).**
 The original `[V]`; ours cleared more in each:
 - `Order_ChargeNearest` (`0x0048C8AF`, `00480000.c:5110-5112`) writes each man's state, `onRoute` and `barred`. His `target` stays, and `BattleMan_StateChase` (`0x00483E55`, `:1660`) looks for another only when `target` is 0 or that man's slot is empty (`owner` 0).
-- `BattleUnit_JoinMelee` (`0x0048F079`, `:6341-6352`) writes the state alone, so a man on a route walks it to its end unless he meets an enemy (`:6416-6431`).
+- `BattleUnit_JoinMelee` (`0x0048F079`, `:6341-6352`) writes the state alone, so a man on a route walks it to its end unless he meets an enemy, or an enemy's body (B346) (`:6416-6431`).
 - `Battle_ChargeAll` (`0x0047A76D`, `00470000.c:4471-4476`) writes `halted` and the state alone.
 `Order_ChargeNearest` and `Battle_ChargeAll` write state 8 over a blocked man's state 1 (`:5110`, `:4474`), so he sets off at once `[V]`; ours left him waiting up to 100 frames.
 Ours `[D]`: a click on an enemy writes each man's `target` (`order_full`), so Charge All then sends them to that enemy, where the original's men (`orderedTarget`, `00470000.c:4376`) choose the nearest.

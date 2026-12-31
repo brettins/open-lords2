@@ -12,7 +12,7 @@ fn kill(r: &mut BattleRunner, i: usize) {
     f.state = State::Dead;
 }
 
-/// Ablation: `self.occupant[cell] = None` out of `state_dead`; then clear it where `anim` becomes `Dying`.
+/// Ablation: the `destroy_fighter` call in `state_dead`; then clear it where `anim` becomes `Dying`.
 #[test]
 fn a_body_holds_its_cell_for_its_eighty_frames() {
     let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Pikemen, 2)]);
@@ -226,4 +226,20 @@ fn a_man_who_walks_at_a_body_leaves_it_on_its_cell() {
     kill(&mut r, body);
     assert!(!r.enter(man, crate::pathfind::Pos::new(21, 20)));
     assert_eq!(r.occupant_of(21, 20), Some(body));
+}
+
+/// `[D]` ours writes each man's `target` on a clicked enemy; `BattleUnit_Order` (`0x00479E90`) does not. Ablation: the `filter` in `order_with`.
+#[test]
+fn men_ordered_onto_a_body_still_charge() {
+    let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Swordsmen, 1)], &[(Troop::Pikemen, 1), (Troop::Peasants, 1)]);
+    let (man, body, foe) = (of(&r, Troop::Swordsmen), of(&r, Troop::Pikemen), of(&r, Troop::Peasants));
+    place(&mut r, man, 20, 20);
+    place(&mut r, body, 20, 26);
+    place(&mut r, foe, 20, 34);
+    kill(&mut r, body);
+    let unit = r.unit_of(man);
+    r.order_full(unit, 20, 26, Some(body), false, Formation::Keep);
+    r.charge_all(r.units.get(unit).owner);
+    r.step_one(man);
+    assert_eq!((state(&r, man), r.sim.figures[r.fighters[man].sim].target), (State::Chasing, Some(r.fighters[foe].sim)));
 }

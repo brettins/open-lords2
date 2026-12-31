@@ -82,11 +82,7 @@ fn open_fight(
     let (a_band, d_band) = (band_of(kingdom, attacker), band_of(kingdom, defender));
     let a = Muster { troops: &a_troops, owner: a_owner, human: a_human, mercenaries: a_band };
     let d = Muster { troops: &d_troops, owner: d_owner, human: d_human, mercenaries: d_band };
-    let (lane, rally) = kingdom.campaign.battle_selectors;
-    let markers = kingdom.campaign.battle_markers;
-    let engagement_budget = Some(kingdom.campaign.field_playlist.budget());
-    let (lane, rally, season) = (lane as usize, rally as usize, kingdom.season);
-    let session = l2_sim::Session { multiplayer, lane, rally, markers, engagement_budget, season, resumed };
+    let session = l2_sim::Session { multiplayer, resumed, ..crate::setup::battle_session(kingdom) };
     let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
     let ruins = ruins_of(kingdom, besieged);
     let mut runner = match castle_level {
