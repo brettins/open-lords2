@@ -1,5 +1,5 @@
 {
-  "reviewed": "526a2f992b2a17f7d194047ae7772d8e2d02856f",
+  "reviewed": "d0804e5918f16f5b75e14a98dad87c0cb6bf6172",
   "date": "2026-12-31",
   "behaviours": [
     {
@@ -158,14 +158,14 @@
     },
     {
       "file": "crates/l2-game/src/screens/battlefield/view/helpers.rs",
-      "line": 52,
+      "line": 53,
       "address": "0x004BC51A",
       "verdict": "departure",
-      "note": "C410 [D]: the painter matches (terrain by flags & 0x1C, men by shieldIndex or 6, no viewport box); its use in the save list, recoloured to another palette, is ours"
+      "note": "C410 [D]: ground and men as the painter draws them (flags & 0x1C, shieldIndex or 6); the chequered edge (frame 0 on flag 2 and on column 0, 004b0000.c:8234-8243, 8268-8278) is left out, and the save list's palette is ours"
     },
     {
       "file": "crates/l2-game/src/screens/battlefield/view/helpers.rs",
-      "line": 39,
+      "line": 40,
       "address": "0x004987B7",
       "verdict": "match",
       "note": ""
