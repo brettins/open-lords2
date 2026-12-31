@@ -1,3 +1,4 @@
+use crate::kingdom::Kingdom;
 use crate::realm::{Realm, MAX_REALMS};
 use crate::tables::WEAPON_TYPE_COUNT;
 use l2_net::canonical::{Canonical, CodecError, Decode, Encode, Reader};
@@ -176,4 +177,30 @@ impl Decode for Realm {
         r.peak_counties = input.u8()?;
         Ok(r)
     }
+}
+
+/// Version 43, the last section so that an older body is this one without it (C239, C397).
+pub(crate) fn encode_castles_building(kingdom: &Kingdom, out: &mut Canonical) {
+    out.section("castles_building");
+    for realm in &kingdom.realms {
+        out.u8(realm.castles_building);
+    }
+}
+
+/// `[D]` A save before 43 counts its counties as they stand: a castle finished in the last season is missed, and work
+/// begun since then is in. `Castle_BuildTick` (`0x004508DE`) counts once a season, so its next pass puts both right.
+pub(crate) fn decode_castles_building(kingdom: &mut Kingdom, input: &mut Reader<'_>, version: u32) -> Result<(), CodecError> {
+    let Kingdom { counties, realms, county_count, .. } = kingdom;
+    if version >= 43 {
+        for realm in realms.iter_mut() {
+            realm.castles_building = input.u8()?;
+        }
+        return Ok(());
+    }
+    for county in counties[1..=*county_count].iter().filter(|c| c.castle_degraded != 0 && c.owner != 0) {
+        if let Some(realm) = realms.get_mut(county.owner as usize) {
+            realm.castles_building += 1;
+        }
+    }
+    Ok(())
 }

@@ -171,6 +171,7 @@ pub(super) fn accessors() -> Vec<(&'static str, Get)> {
         at("Realm+0x04C", |k, i, _| {
             k.realms[i].score_inputs[l2_kingdom::tables::SCORE_INPUT_CASTLES] as i64
         }),
+        at("Realm+0x04D", |k, i, _| k.realms[i].castles_building as i64),
         at("Realm+0x050", |k, i, _| k.realms[i].score as i64),
         at("Realm+0x054", |k, i, _| k.realms[i].total_men as i64),
         at("Realm+0x058", |k, i, _| k.realms[i].mean_health as i64),

@@ -56,7 +56,7 @@ pub fn update_realm_totals(
     realm.county_count = 0;
     realm.population_total = 0;
     let mut sum_happiness: i64 = 0;
-    let mut sum_health: i64 = 0;
+    let mut sum_health: u8 = 0;
     for id in 1..=county_count {
         if counties[id].owner != realm_id {
             continue;
@@ -64,7 +64,8 @@ pub fn update_realm_totals(
         realm.county_count += 1;
         realm.population_total += counties[id].population;
         sum_happiness += counties[id].happiness as i64;
-        sum_health += counties[id].health_meter as i64;
+        // B347: the sum is kept in realm `+0x58` itself, one byte (`0x0049D30E`, `0x0049D332` move `cl`). [V]
+        sum_health = sum_health.wrapping_add(counties[id].health_meter as u8);
     }
     let n = realm.county_count as i64;
     if n == 0 {
@@ -77,7 +78,7 @@ pub fn update_realm_totals(
         realm.share_of_map_pct =
             crate::industry::pct_of(realm.county_count as i32, county_count as i32);
         realm.mean_happiness = (sum_happiness / n) as i32;
-        realm.mean_health = (sum_health / n) as i32;
+        realm.mean_health = (sum_health as i64 / n) as i32;
     }
     realm.army_count = armies;
     realm.total_men = total_men;

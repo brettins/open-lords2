@@ -69,7 +69,7 @@ fn enhanced_with_a_view_row_changed_still_gets_a_fix_that_joined_later() {
     use crate::game::{fixes_are_enhanced, Experience};
     let mut p = Prefs::default();
     Experience::Enhanced.apply(&mut p);
-    p.video_scanlines = true;
+    p.battle_zoomed_out = false;
     let saved = encode(&p);
     assert!(saved.contains("\nExperience=Custom") && saved.contains("\nFixesFrom=Enhanced"));
     let shorter = saved.replace("B2,B3,", "B2,");

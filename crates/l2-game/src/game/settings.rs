@@ -109,9 +109,6 @@ pub struct Prefs {
     /// C410, `[D]` ours, #310: saves as one list with maps; off is `Screen_SaveLoad` (`0x00414819`) as drawn. Off by default:
     /// a new install answers *Classic or Enhanced*, and `prefs::decode` turns it on for a file from before the key.
     pub save_list: bool,
-    /// #163, C299, `[D]` ours: a `0x02` film's odd rows left black, as `_SmackToBuffer@28`
-    /// (`0x403AF0`) leaves them. Off by default: each row is written twice.
-    pub video_scanlines: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
     /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
@@ -182,7 +179,6 @@ impl Default for Prefs {
             sharp_text: false,
             wide: true,
             save_list: false,
-            video_scanlines: false,
             battle_zoomed_out: false,
             minimap_view: None,
             battle_controls: BattleControls::Classic,

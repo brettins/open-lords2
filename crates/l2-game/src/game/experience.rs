@@ -50,7 +50,6 @@ struct Rows {
     save_list: bool,
     battle_zoomed_out: bool,
     minimap_view: bool,
-    video_scanlines: bool,
     battle_controls: BattleControls,
     fixes: l2_net::Quirks,
     screen_fixes: Quirks,
@@ -62,7 +61,6 @@ impl Rows {
         p.save_list = self.save_list;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.minimap_view = Some(self.minimap_view);
-        p.video_scanlines = self.video_scanlines;
         p.battle_controls = self.battle_controls;
         p.fixes = self.fixes;
         p.screen_fixes = self.screen_fixes;
@@ -74,7 +72,6 @@ impl Rows {
             save_list: p.save_list,
             battle_zoomed_out: p.battle_zoomed_out,
             minimap_view: p.minimap_view_on(),
-            video_scanlines: p.video_scanlines,
             battle_controls: p.battle_controls,
             fixes: p.fixes,
             screen_fixes: p.screen_fixes,
@@ -93,14 +90,13 @@ impl Experience {
     }
 
     /// C315: the card's words, in the order of `Rows`.
-    pub fn lines(self) -> [String; 7] {
-        let own: [&str; 7] = match self {
+    pub fn lines(self) -> [String; 6] {
+        let own: [&str; 6] = match self {
             Experience::Classic => [
                 "4:3 picture, as in 1996",
                 "Save screen as in 1996",
                 "Battles at original size",
-                "Battle minimap, no box",
-                "Films with scanlines",
+                "Battle minimap as in 1996",
                 "Classic battle controls",
                 "Original bugs kept",
             ],
@@ -108,15 +104,14 @@ impl Experience {
                 "Wide screen",
                 "Save screen with maps",
                 "Battles open zoomed out",
-                "Battle minimap view box",
-                "Films without scanlines",
+                "Battle minimap, white box",
                 "Modern battle controls",
                 "",
             ],
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[6] = format!("{} original bugs fixed", FIXED.len() + SCREEN_FIXED.len());
+            lines[5] = format!("{} original bugs fixed", FIXED.len() + SCREEN_FIXED.len());
         }
         lines
     }
@@ -133,8 +128,6 @@ impl Experience {
             save_list: on,
             battle_zoomed_out: on,
             minimap_view: on,
-            // C299: the scanlines are `_SmackToBuffer@28`'s (`0x403AF0`), so Classic keeps them.
-            video_scanlines: !on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
             fixes,
             screen_fixes,
@@ -251,7 +244,7 @@ mod tests {
         assert_eq!(Experience::of(&Prefs::default()), None);
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
-        p.video_scanlines = true;
+        p.battle_zoomed_out = false;
         assert_eq!(Experience::of(&p), None);
     }
 
@@ -267,7 +260,6 @@ mod tests {
             back.save_list = before.save_list;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.minimap_view = before.minimap_view;
-            back.video_scanlines = before.video_scanlines;
             back.battle_controls = before.battle_controls;
             back.fixes = before.fixes;
             back.screen_fixes = before.screen_fixes;
@@ -379,10 +371,10 @@ mod tests {
     fn a_changed_view_row_does_not_stop_the_next_fix_and_is_kept() {
         for (saved, list) in [(Written::Custom, Some(true)), (Written::Custom, None), (Written::Absent, None)] {
             let mut p = enhanced_with_list(BEFORE_THIS);
-            p.video_scanlines = true;
+            p.battle_zoomed_out = false;
             p.battle_controls = BattleControls::Classic;
             carry_to(&mut p, saved, list, one_more_fix());
-            let want = Rows { video_scanlines: true, battle_controls: BattleControls::Classic, ..one_more_fix() };
+            let want = Rows { battle_zoomed_out: false, battle_controls: BattleControls::Classic, ..one_more_fix() };
             assert_eq!(Rows::of(&p), want, "{saved:?} {list:?}");
         }
     }
@@ -392,10 +384,10 @@ mod tests {
     fn a_custom_file_from_before_the_key_gets_the_fixes_it_missed() {
         for list in [BEFORE_B94, BEFORE_B300] {
             let mut p = enhanced_with_list(list);
-            p.video_scanlines = true;
+            p.battle_zoomed_out = false;
             carry_forward(&mut p, Written::Custom, None);
             assert!(fixes_are_enhanced(&p), "{list}");
-            assert!(p.video_scanlines);
+            assert!(!p.battle_zoomed_out);
         }
     }
 
@@ -403,7 +395,7 @@ mod tests {
     #[test]
     fn a_custom_file_from_before_the_key_with_an_edited_list_is_left_alone() {
         let mut p = enhanced_with_list(BEFORE_THIS);
-        p.video_scanlines = true;
+        p.battle_zoomed_out = false;
         p.fixes.set_reproduced(Quirk::DeadHumanCanStillWin, true);
         let before = p;
         carry_forward(&mut p, Written::Custom, None);

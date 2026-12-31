@@ -416,6 +416,8 @@ pub struct RealmState {
     pub total_men: i32,
     /// `+0x4C` — the castle count, [`l2_kingdom::tables::SCORE_INPUT_CASTLES`].
     pub castle_count: i32,
+    /// `+0x4D`, [`l2_kingdom::realm::Realm::castles_building`].
+    pub castles_building: u8,
     pub offer_pending: bool,
     pub ally_candidate: u8,
     pub ally: u8,

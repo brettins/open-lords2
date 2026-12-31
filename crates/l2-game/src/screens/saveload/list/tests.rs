@@ -226,9 +226,8 @@ fn every_part_is_inside_the_box_and_clear_of_the_others() {
     let bevel = 12 + 8;
     let (x, y, w, h) = (STONE.0 + bevel, STONE.1 + bevel, STONE.2 * 16 - 2 * bevel, STONE.3 * 16 - 2 * bevel);
     assert!(HEAD.0 >= x && HEAD.1 >= y && SIDE_R <= x + w && STATUS.1 + 12 <= y + h);
-    let row = crate::input::Rect::new(ASK_ROW.0, ASK_ROW.1, LIST_W, ROW);
-    apart(row, ASK_YES);
-    for r in [row, ASK_YES, ASK_NO] {
+    apart(ASK_LIST, ASK_YES);
+    for r in [ASK_LIST, ASK_YES, ASK_NO] {
         assert!(r.x >= ASK_BOX.0 + bevel && r.x + r.w <= ASK_BOX.0 + ASK_BOX.2 * 16 - bevel && r.y + r.h <= ASK_BOX.1 + ASK_BOX.3 * 16 - bevel);
     }
     assert_eq!((ASK_BOX.0 * 2 + ASK_BOX.2 * 16, ASK_BOX.1 * 2 + ASK_BOX.3 * 16), (640, 480), "in the middle");

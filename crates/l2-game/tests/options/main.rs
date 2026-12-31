@@ -1,7 +1,12 @@
 
+#[macro_use]
+#[path = "../common/mod.rs"]
+mod common;
+
 mod widget_tests;
 mod page_quirks;
 mod slider_tests;
+mod experience_cards;
 
 use l2_game::game::Assets;
 use l2_game::input::Event;

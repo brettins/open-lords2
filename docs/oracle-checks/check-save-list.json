@@ -1,5 +1,5 @@
 {
-  "reviewed": "d0804e5918f16f5b75e14a98dad87c0cb6bf6172",
+  "reviewed": "125a57d13c0f332f4f9bdd05555fa69dcd3e88bc",
   "date": "2026-12-31",
   "behaviours": [
     {
@@ -46,7 +46,7 @@
     },
     {
       "file": "crates/l2-game/src/screens/saveload/list/draw.rs",
-      "line": 211,
+      "line": 213,
       "address": "0x00410CBD",
       "verdict": "match",
       "note": ""

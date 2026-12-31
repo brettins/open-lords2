@@ -210,7 +210,9 @@ impl SaveList {
         self.window(pen, canvas, ASK_BOX);
         pen.body_centred(canvas, ASK_BOX.0, ASK_BOX.1 + 22, ASK_BOX.2 * 16, &ask.question(self.place), font::TEXT);
         if let Some(row) = self.rows.get(ask.row()) {
-            self.draw_row(canvas, pen, Rect::new(ASK_ROW.0, ASK_ROW.1, LIST_W, ROW), row, font::TEXT, false);
+            let l = ASK_LIST;
+            pen.outline(canvas, l.x, l.y, l.w, l.h, font::TEXT);
+            self.draw_row(canvas, pen, ASK_ROW, row, font::TEXT, false);
         }
         self.widget(ctx, canvas, ASK_YES, system::THUMB_UP + usize::from(self.press.is_pressed(0)));
         self.widget(ctx, canvas, ASK_NO, system::THUMB_DOWN + usize::from(self.press.is_pressed(1)));

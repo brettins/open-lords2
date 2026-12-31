@@ -76,7 +76,6 @@ const KEYS: &[(&str, &str)] = &[
     ("SharpText", "ours"), // [D] ours: C259 sharp text.
     ("Wide", "ours"), // [D] ours: C282 widescreen.
     ("SaveList", "ours"), // [D] ours: C410 the save screen as a list.
-    ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
     ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
     ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
@@ -215,7 +214,6 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
         "SaveList" => i32::from(p.save_list),
-        "VideoScanlines" => i32::from(p.video_scanlines),
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
@@ -241,7 +239,6 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
         "SaveList" => p.save_list = v != 0,
-        "VideoScanlines" => p.video_scanlines = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,

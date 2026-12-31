@@ -2657,7 +2657,7 @@
       "gesture": "left-press",
       "addr": "0x0043BD02",
       "what": "CHARGE -- FUN_0047A76D puts every one of the local player's figures of troop type under 7 into free pursuit and halts its unit, which switches the every-500-frame reform off. Guarded by DAT_0055322C, so it fires ONCE in a battle.",
-      "note": "Not Order_ChargeNearest (0x0048C8AF), which is the AI's and also clears the withdraw flag and the figures' targets.",
+      "note": "Not Order_ChargeNearest (0x0048C8AF), which is the AI's and also clears the withdraw flag and each man's route and barred count.",
       "ours": "crates/l2-game/src/battlefield/mod.rs",
       "evidence": "V"
     },
@@ -3967,7 +3967,7 @@
       "screen": "0x43",
       "gesture": "left-press-delayed",
       "what": "Display options row 5, 'Battlefield view': a button that opens the Battlefield view page, a page of ours drawn over the Display panel's box, holding 'Zoom out (Z)' and 'Minimap box, drag'.",
-      "why": "C307, C291: Display is full, so the battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
+      "why": "C307, C291: Display had no room left, so the battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4028,18 +4028,6 @@
       "gesture": "left-press-delayed",
       "what": "Help options row 4, 'Tips once' Yes/No: Prefs::tips_once. Yes, the default, keeps the tips read in prefs.ini (TipsRead=) so each shows once, ever; No is the original, every tip again on each launch.",
       "why": "C301, #187: FUN_00476A5D from App_WinMain (00400000.c:8251) clears g_tipShown on every launch and the table is outside g_options, so the original has no such record. On by default is the maintainer's choice.",
-      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
-      "evidence": "V"
-    },
-    {
-      "id": "ours/opt-video-scanlines",
-      "status": "invention",
-      "removed": false,
-      "group": "options-panels",
-      "screen": "0x43",
-      "gesture": "left-press-delayed",
-      "what": "Display options row 5, 'Video scanlines' On/Off: Prefs::video_scanlines. On leaves the odd rows of intro.smk, credits.smk and lom.smk black, as Smackw32's _SmackToBuffer@28 does.",
-      "why": "#163, C299: the three films store half their rows; ours writes each row twice by default and the original's look needs a row.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },

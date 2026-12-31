@@ -9,6 +9,8 @@ mod tests_chase;
 #[cfg(test)]
 mod tests_leave;
 #[cfg(test)]
+mod tests_charge;
+#[cfg(test)]
 mod tests_idle;
 #[cfg(test)]
 mod tests_engine_fire;

@@ -162,7 +162,7 @@ fn a_suppressed_county_still_shows_what_people_would_pay() {
     }
     k.set_tax_rate(1, 30);
     assert!(k.counties[1].tax_shown > 0, "the panel shows the rate's worth");
-    let banked = crate::tax::collect(&k.tables, &mut k.counties[1], 0);
+    let banked = crate::tax::collect(&k.tables, &mut k.counties[1], 0, k.options.quirks);
     assert_eq!(banked, 0, "and the treasury gets none of it");
     assert_eq!(k.counties[1].tax_collected, 0);
 }

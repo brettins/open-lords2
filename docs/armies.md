@@ -113,7 +113,7 @@ offset anything in the binary references. The 150 is the loop bound in `Path_Cop
 | `+0x14E` | u8 | ignoreSettlements | [D] | when set, a settlement tile stops blocking. |
 | `+0x14F` | u8 | **nameIndex** *sh* | [V] | index into `L2.eng` group `93 + owner` — 24 army names a lord. For a merchant this same byte is the route number, **zero-based**: `L2.eng` group 5's route 1 is `nameIndex` 0. §8b.5. |
 | `+0x150` | u8 | needsDestination *sh* | [V] | 1 = idle, no orders. |
-| `+0x151` | u8 | destCounty *sh* | [V] | the county the current order leads to. |
+| `+0x151` | u8 | destCounty *sh* | [V] | the county a computer lord's army, a merchant, a cart or a mob is bound for. Written by their own routines and by `Army_GarrisonApply` (`0x004A79A3`); `Unit_OrderMove` (`0x004A98FE`) and the path routines never write it, so a player's march leaves it alone. C397. |
 | `+0x152` | u8 | **mergeTarget** | [V] | the unit to merge into on arrival — §8.5. Not an "order mode". |
 | `+0x153` | i8 | **movesUsed** | [V] | this season. `L2.eng` 31/22 prints `15 − movesUsed` as *"moves left."* |
 | `+0x154` | i8 | **moveAllowance** | [V] | **15** for an army, 10 for the other three types. |
@@ -575,7 +575,7 @@ only a small force gets the outrage.
 **An owned county** whose owner is not the army's sends message `0xAA` = group 170,
 *"Invasion of"* — sixteen variants indexed by `lord * 4 + realm[+0x159] - 4`, a counter cycling
 0 … 3 so a lord does not repeat himself. It fires only when the county is the army's declared
-destination (`+0x151`), so marching *through* does not trigger it. **[V]**, and four things
+destination (`+0x151`), so marching *through* does not trigger it, and a player's own march never does (C397). **[V]**, and four things
 the paragraph did not say: the letter is **category 1**, a lord's letter; it is **from the
 invader to the county's owner**, so a player sees a lord's invasion of him and never his own of a
 lord; the greeting above is **category 2**, to the army's owner; and **posting the invasion

@@ -127,6 +127,10 @@ impl LiveBattle {
         self.castle_level.is_some()
     }
 
+    pub fn ground(&self) -> l2_view::scene::Ground {
+        l2_view::scene::Ground::for_battle(self.is_siege().then(|| self.runner.stone_castle()))
+    }
+
     /// The outcome banner has had its frames: the screen settles the battle.
     pub fn over(&self) -> bool {
         self.mode == Mode::Outcome && self.outcome_ticks > OUTCOME_FRAMES

@@ -67,9 +67,12 @@ impl BattleRunner {
                 continue;
             }
             f.state = State::Chasing;
-            f.target = None;
-            self.fighters[j].path.clear();
-            self.fighters[j].barred = 0;
+            // His target, route and `barred` stay (`00480000.c:6341-6352`) [V]. [I] ours, C376: a Modern unit's men turn at once
+            if u.human {
+                f.target = None;
+                self.fighters[j].drop_route();
+                self.fighters[j].barred = 0;
+            }
         }
     }
 

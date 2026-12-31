@@ -125,7 +125,7 @@ impl Quirk {
                 "One barrel buys full ale happiness under ten people"
             }
             Quirk::InflowListHasNoBreak => {
-                "The migration panel names the wrong county"
+                "A county records only its first source of newcomers"
             }
             Quirk::ExtinctCountyRecordsNegativeDeaths => {
                 "A county that dies out reports negative deaths"
