@@ -59,6 +59,7 @@ impl Scenario {
                 army_count: _,
                 total_men: _,
                 castle_count: _,
+                castles_building: _,
                 offer_pending: _,
                 ally_candidate: _,
                 ally: _,

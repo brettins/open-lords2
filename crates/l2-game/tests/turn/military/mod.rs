@@ -1,6 +1,7 @@
 mod army_movement;
 mod combat;
 mod tile_effects;
+mod warnings;
 mod merchants_and_mobs;
 mod purity;
 

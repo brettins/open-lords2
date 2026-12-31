@@ -27,7 +27,7 @@ was not tested.
 Read the PR and each issue it names (`Fixes`, `Closes`, `Refs`).
 
 - Tooling, docs, tests, a refactor, or a rule no screen, sound or control shows: write one
-  line on the PR, `No QA needed: <why>`, and stop.
+  line on the PR, `No QA needed: <why>`, then do sections 8 and 9 and stop.
 - Anything a player sees, hears or feels: go on. Section 6 says whether it ends closed or in
   review.
 
@@ -217,7 +217,7 @@ Unless the result is `Fix not confirmed` (section 7), decide what the run settle
   Read it back: `issue(number:<n>){state status{name}}` reads `CLOSED` and `Done`.
 
 - **A fact fix whose result is `Could not test`**: it ends open, with Status `In review` and its
-  note, and no `needs play check`. It is not on the play checklist (section 9). A later run of
+  note, and no `needs play check`. It is not on the play checklist (section 10). A later run of
   the real game that settles it closes it under the first bullet, with its result in place of
   the note (section 5).
 
@@ -290,7 +290,29 @@ posted. On 2026-12-14 these were left from earlier close-outs: two headless game
 displays, a private pipewire and wireplumber, four idle Xvfb and a recording script that
 started over when its first run was stopped (#329).
 
-## 9. Report
+## 9. Remove the worktree, the build and the branch
+
+Every merged PR ends here, docs and tooling too. Copy out first any git-ignored file the note
+still needs, such as a picture in `docs/shots/`. Then, in the PR's worktree and in each worktree
+this close-out made:
+
+```bash
+bash tools/run/retire.sh <PR>     # the close-out's own worktrees first, the PR's last
+cd <main checkout>                # the folder you were in is gone
+```
+
+It checks that the PR is merged and that nothing here is uncommitted, unpushed or stashed, then
+stops what the sandbox started and removes the worktree, its sandbox (build output included) and
+the local branch. Run from the main checkout, it keeps the checkout and switches it to `main`.
+When it refuses over work, push the work to a new branch, or drop it if it is yours and finished
+with. Then put the worktree back at the PR's head, on the PR's branch or detached as it was, and
+run it again; never force it.
+
+It acts only on the worktree it is run from. Never run it in, or delete, a worktree this session
+did not make. A target folder you made outside the sandbox and an unpacked nightly are yours to
+delete by hand.
+
+## 10. Report
 
 One row per PR: PR, issue, build commit, result, note posted. Then what needed no QA and
 why, and every **Not covered**.

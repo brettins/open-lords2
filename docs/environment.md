@@ -319,6 +319,7 @@ bash tools/run/agent.sh stop [name]            # ends what this worktree started
 bash tools/run/agent.sh status
 bash tools/run/agent.sh prune [--delete]       # sandboxes whose worktree is gone
 bash tools/run/agent.sh reap [--stop]          # leftovers no session owns, any worktree's
+bash tools/run/retire.sh <PR>                  # after the merge: removes this worktree, its sandbox and its branch
 ```
 
 Each worktree gets one sandbox, `$LORDS2_AGENT_DIR/<worktree name>-<hash of its path>`,

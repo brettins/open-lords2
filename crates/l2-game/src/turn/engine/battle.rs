@@ -21,6 +21,18 @@ pub(crate) fn record(game: &mut Game, report: Option<BattleReport>) {
     let Some(report) = report else { return };
     crate::arrival::post_captures(game, &report.aftermath.captures);
     game.recount_realm(report.aftermath.loser_owner);
+    // `Battle_ReturnToCampaign` (`0x004AB383`, `004a0000.c:4761-4763`, `:4808-4810`): `Diplo_Offend(loser, winner, 20)`
+    // follows the recount and enqueues its own warnings [V]. [D] The original does both before `FUN_004AD426`,
+    // `Panels_RefreshAll`, `FUN_0049DF48` and `Defence_Disband` (:4813-4815); here `engagement` has run those. C397.
+    if let Some((loser, winner)) = report.aftermath.offence {
+        let letters = l2_kingdom::diplomacy::offend(
+            &mut game.kingdom.realms,
+            loser,
+            winner,
+            l2_kingdom::diplomacy::offence::BATTLE,
+        );
+        crate::turn::ai_part::post_letters(game, &letters);
+    }
     if let Some(p) = game.turn.as_mut() {
         // Battle_ChooseSettlement 0x004A6A30: no ownerIsHuman side returns 0, autocalc, no 0x13 [V].
         if report.settlement != l2_kingdom::battle::Settlement::Silently {
