@@ -27,13 +27,6 @@ impl Screen for RaiseArmyScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        if ctx.game.levy.county != self.county {
-            ctx.game.levy.county = self.county;
-            let percent = ctx.game.levy.percent;
-            ctx.game.set_levy_percent(percent);
-            ctx.game.seed_levy_basket();
-            ctx.game.levy.hire = false;
-        }
         // `Widget_Test`'s countdown over `DAT_004DD340`.
         for widget in self.press.tick(&mut ctx.game.pulses) {
             match widget {

@@ -1,6 +1,7 @@
 mod raising_flow;
 mod armoury_controls;
 mod refusals;
+mod reopening;
 
 use super::*;
 use l2_game::game::Assets;

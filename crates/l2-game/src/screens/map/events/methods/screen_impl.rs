@@ -202,8 +202,13 @@ impl Screen for MapScreen {
                     let SidebarAction::Screen(id) = b.action;
                     let gated = matches!(id, 0x17 | 0x18 | 0x1B);
                     if gated && !ctx.game.is_players(ctx.game.selected) {
-                        self.status = "NOT YOUR COUNTY".into();
+                        // `Sidebar_Button` (`0x0043AE30`), 00430000.c:6232 and :6249, and `Castle_OpenScreen` (`0x00436A88`) [V]. #621.
+                        MapScreen::no_right_of_rule(ctx);
                         return Transition::Stay;
+                    }
+                    if id == 0x17 {
+                        // `Sidebar_Button` (`0x0043AE30`), 00430000.c:6221-6225 [V]: every click, same county included. #618.
+                        ctx.game.open_levy(ctx.game.selected);
                     }
                     return Transition::Push(sidebar_destination(id, ctx.game.selected));
                 } else if let Some(title) = menubar::title_at(&*ctx, x, y) {
