@@ -156,6 +156,10 @@ impl BattleRunner {
         let ids = self.units_of_men(realm, &men);
         let mut dests = self.group_dests(&ids, at, target.filter(|&t| self.goes_at(verb, t)));
         self.off_the_huts(at, &mut dests);
+        if target.is_none() && matches!(verb, Verb::Move | Verb::AttackMove) {
+            let bridge = self.bridge_dests(&ids, at);
+            dests.iter_mut().zip(bridge).for_each(|(d, b)| *d = b.unwrap_or(*d));
+        }
         // [I] ours, C437: Line, Column, Stop and Hold keep the chosen units in one block, round their middle.
         let places: Vec<Option<(i16, i16)>> = ids.iter().map(|&u| self.place_kept(u, &ids, verb)).collect();
         for ((&unit, &dest), place) in ids.iter().zip(&dests).zip(places) {
