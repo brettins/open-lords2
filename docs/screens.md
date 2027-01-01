@@ -982,7 +982,7 @@ into the gitignored `out/` so it can be looked at.
   throttle; ours (#155, `ours/map-wasd-pan`, off in Options ▸ Advanced). The original binds no
   key here; the arrow keys were ours and were removed 2026-09-23;
 * **`Z` and the mouse wheel** zoom the near view out; ours (C422, `ours/map-zoom-key`,
-  `ours/map-zoom-wheel`), off until the player uses it;
+  `ours/map-zoom-wheel`), off by default;
 * **the pointer is kept in the window** while the game has focus, so the edge above is a wall
   as it was in the original's exclusive full screen; ours (#192, `ours/opt-keep-pointer`,
   Options ▸ Advanced, on by default). Alt-Tab lets it out, as does F10 (`ours/pointer-release`), and

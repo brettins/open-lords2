@@ -9,8 +9,8 @@ use crate::input::Key;
 impl MapScreen {
     pub(super) fn refit(&mut self, game: &Game, assets: &Assets) {
         let out = Ratio::zoomed(assets.window_scale);
-        // C422: the Options row can ask in a fade, which holds the old art; a new window scale does not wait,
-        // C424's whole pixels.
+        // C422: the Options row can ask in a fade, which holds the old art; a new window scale applies
+        // at once (C424).
         let held = self.holding_art_for_the_dark() && [Ratio::ONE, out].contains(&self.ratio);
         let ratio = match game.prefs.map_zoomed_out {
             _ if held => self.ratio,

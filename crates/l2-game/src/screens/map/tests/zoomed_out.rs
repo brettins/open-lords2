@@ -224,7 +224,7 @@ fn the_far_map_comes_back_to_the_size_chosen() {
     assert_eq!(s.view, s.centred_view(&s.zoom, 40));
 }
 
-/// The far map's round trip ends the hold, and a fade holds the size. Ablations, run: `keep_county` left
+/// The far map's round trip ends the county hold, and a fade holds the size. Ablations, run: `keep_county` left
 /// by `show_far_at`; `held` false in `refit`; `held` without its ratio test.
 #[test]
 fn the_far_map_ends_the_hold_and_a_fade_keeps_the_size() {
@@ -236,7 +236,7 @@ fn the_far_map_ends_the_hold_and_a_fade_keeps_the_size() {
     assert!(s.keep_county);
     s.toggle_zoom(&mut Ctx { game: &mut game, assets: &assets });
     s.toggle_zoom(&mut Ctx { game: &mut game, assets: &assets });
-    assert!(!s.keep_county, "the county in view is selected again, as the original does");
+    assert!(!s.keep_county, "the county in view is selected again [V] (C314)");
     s.fading = Some(Fading { phase: 1, status: String::new() });
     game.prefs.map_zoomed_out = false;
     s.refit(&game, &assets);
@@ -244,7 +244,7 @@ fn the_far_map_ends_the_hold_and_a_fade_keeps_the_size() {
     game.prefs.map_zoomed_out = true;
     window(&mut assets, (853, 3));
     s.refit(&game, &assets);
-    assert_eq!(s.ratio, Ratio::zoomed(3), "no scale draws a part of a pixel");
+    assert_eq!(s.ratio, Ratio::zoomed(3), "a new window scale applies in a fade");
     s.fading = None;
     game.prefs.map_zoomed_out = false;
     s.refit(&game, &assets);

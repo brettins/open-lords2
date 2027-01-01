@@ -3948,8 +3948,8 @@
       "group": "campaign-map",
       "screen": "0x00",
       "gesture": "key",
-      "what": "Z zooms the county map out and back, an art pixel taking half as many screen pixels, rounded up, about the place under the pointer; Prefs::map_zoomed_out (MapZoomedOut= in prefs.ini) remembers it. Not at the original's far zoom, not in the season's fade, and not in a window under 1280x960. The selected county stays.",
-      "why": "C422, #638. FUN_00451FCC (0x00451FCC) has a middle case, zoom 1, that no caller asks for, so the original goes from the near view to the far one [V]. App_WndProc 0x004B29BE reads no Z (ours/battle-zoom-key) [V].",
+      "what": "Z zooms the county map out and back about the place under the pointer; zoomed out, an art pixel takes half as many screen pixels, rounded up; Prefs::map_zoomed_out (MapZoomedOut= in prefs.ini) remembers it. Not at the original's far zoom, not in the season's fade, and not in a window under 1280x960. The selected county stays.",
+      "why": "C422, #638. Map_SetZoom (0x00451FCC) has a middle case, zoom 1, that no caller asks for, so the original goes from the near view to the far one [V]. App_WndProc 0x004B29BE reads no Z (ours/battle-zoom-key) [V].",
       "ours": "crates/l2-game/src/screens/map/reduced.rs"
     },
     {
@@ -4006,7 +4006,7 @@
       "screen": "0x43",
       "gesture": "left-press-delayed",
       "what": "Display options row 6, 'Battlefield view': a button that opens the Battlefield view page, a page of ours drawn over the Display panel's box, holding 'Zoom out (Z)' and 'Minimap box, drag'.",
-      "why": "C307, C291: Display had no room left, so the battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
+      "why": "C307, C291: The battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },

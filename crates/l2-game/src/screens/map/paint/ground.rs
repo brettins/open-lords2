@@ -73,7 +73,7 @@ pub(crate) fn draw_ground(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx) {
         }
     }
 
-    // [D] `FUN_00405602` draws each tile's herd or flag (`FUN_004071A0`) in one lattice-ordered pass; ours draws every herd, then
+    // [D] `FUN_00405602` draws each tile's herd or flag (`FUN_004071A0`) in one lattice-ordered pass [V]; ours draws every herd, then
     // every flag, so a town's 32 × 24 banner lies over the 58 × 30 meadow down and to its right.
     // Map_DrawFrame 0x004050F6 00400000.c:2830: the Sprite_TopIt pass (FUN_00405602) before the armies (FUN_00405487).
     if ctx.game.presentation_quirks.units_in_depth_order {
