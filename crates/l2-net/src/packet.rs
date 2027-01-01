@@ -12,6 +12,7 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` C393: 27, since a seed gives other starting counties.
 // `[D]` C455: 27, `ToggleOption` carries a fifth option.
 // `[D]` 27 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
+// `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
 pub const PROTOCOL_VERSION: u16 = 27;
 
 /// `[D]` ours; any free port serves.
