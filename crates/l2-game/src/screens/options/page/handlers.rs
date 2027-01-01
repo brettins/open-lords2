@@ -48,7 +48,7 @@ impl Page {
             Page::Sound => (0x30, 0x60, 0x18, 0x0C, crate::shell::BOX_SET),
             Page::Display => (0x30, 0x90, 0x18, 0x0A + ours, crate::shell::BOX_SET),
             Page::Help => (0x60, 0x80, 0x16, 0x0B + ours, crate::shell::BOX_SET),
-            Page::Quirks => (0x10, 0x20, 0x26, 0x1B, crate::shell::BOX_SET),
+            Page::Quirks => (0x10, 0x20, 0x26, 0x1C, crate::shell::BOX_SET),
             // [D] C307: Display's box, heading and OK, so the fold covers the panel it opens from.
             Page::Battlefield => Page::Display.window(),
         }
@@ -76,7 +76,7 @@ impl Page {
             Page::Display => (0x188, 0x100 + ours),
             Page::Help => (0x194, 0x106 + ours),
             // [D] C283: 16 right of the edge and 24 above the bottom, as Sound's (0x188, 0xF0).
-            Page::Quirks => (0x248, 0x1A0),
+            Page::Quirks => (0x248, 0x1B0),
             Page::Battlefield => Page::Display.close_at(),
         }
     }
