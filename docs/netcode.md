@@ -1607,7 +1607,7 @@ takes over after two rounds with no host there (`ROUNDS`). A round in which noth
 because the relay or this computer's own network is down, counts for nothing. The rest try the next host's address too, and stop after `TIMEOUT`,
 or twice that once a host has answered that the game runs: it may not have missed the seat yet.
 
-**Taking over.** The host changes at one tick on every seat: the new host's next, where the world stands until the others are in it or given up. `Session::take_over` drops every packet not yet run but its own: the lost
+**Taking over.** The host changes at one tick on every seat, the new host's next. The world stands there until each other seat has rejoined or been given up. `Session::take_over` drops every packet not yet run but its own: the lost
 host's may never come, and a seat is taken back only once its own have run. The world is not
 advanced, so nobody has to agree on what was in flight: each seat comes back by C260's `Rejoin` into the new host's world.
 The host answers `Held` at once and every `BEAT`, so a seat waiting its turn does not try elsewhere; `TIMEOUT` without one and it does. `Claim::Host` follows `Link::host`. The Advanced options are that seat's to change too (#719).

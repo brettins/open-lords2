@@ -29,8 +29,7 @@ impl Resume {
             .map(|(i, r)| {
                 let owner = game.owners.iter().find(|(o, _)| *o as usize == i).map_or([0; 16], |(_, id)| id.0);
                 // #728: a realm handed to a lord keeps no name.
-                let name = Some(game.player_names[i].as_str().to_string()).filter(|n| !n.is_empty());
-                let name = name.unwrap_or_else(|| crate::shell::lord_title(shell, r.lord));
+                let name = crate::screens::message::realm_name(game, shell, i as u8);
                 SavedRealm { realm: i as u8, name, shield: r.shield_index, owner }
             })
             .collect();
@@ -79,7 +78,7 @@ pub fn build(assets: &crate::game::Assets, start: &Start, me: PlayerSlot, tables
         }
     }
     for p in start.roster.players.iter().filter(|p| p.realm != 0) {
-        game.player_names[p.realm as usize] = super::start::realm_name(&p.name);
+        game.player_names[p.realm as usize] = super::start::seat_name(&p.name);
     }
     crate::turn::seat_lords(&mut game);
     for r in 0..game.kingdom.realms.len() as u8 {

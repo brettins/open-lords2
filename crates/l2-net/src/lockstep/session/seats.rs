@@ -71,8 +71,8 @@ impl Session {
     /// `[D]` C403: this seat goes on for a lost host. A resync the host had begun is dropped, and
     /// every claim with it: the others come back to this world (`Rejoin`). So does every packet
     /// not yet run: the lost host's may never come, and a seat is taken back only once its own have run.
-    /// The change is at one tick on every seat, this session's next: no tick runs until the others are in this
-    /// world, and one who ran further under the old host drops that world.
+    /// The host changes at one tick on every seat, this session's next. No tick runs until the others are in this
+    /// world or given up. A seat that ran further under the old host drops its world.
     pub fn take_over(&mut self) {
         self.authority = self.local;
         let (now, me) = (self.tick.0, self.local.index());

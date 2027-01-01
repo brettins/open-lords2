@@ -37,7 +37,7 @@ fn resume() {
 
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
     let resume = Resume::of(&saved, bytes, &assets.shell);
-    // #728. Ablation: `lord_title` there.
+    // #728. Ablation: `player_names[i]` there.
     let bishop = resume.saved.iter().find(|r| r.realm == realms[2]).unwrap();
     assert_eq!(bishop.name, "The Bishop", "the room's list has a blank row");
     // #300. Ablation: `fixes` in `Resume::of`.
