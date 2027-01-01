@@ -27,12 +27,13 @@ use l2_view::chrome::system;
 use l2_view::Canvas;
 
 use crate::input::{Event, Rect};
-use crate::press::Press;
+use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::battlefield::{
     CONFIRM_BOX, CONFIRM_COLS, CONFIRM_ROWS, CONFIRM_WIDGETS, GROUP_CONFIRM,
 };
-use crate::shell::{font, Pen};
+use crate::screens::saveload::draw_hands;
+use crate::shell::{font, Pen, WINDOW_SHEET};
 
 /// `L2.eng` group 10 index 0, *"Exit the game?"* — `Menu_Quit`'s prompt.
 pub const QUIT_PROMPT: usize = 0;
@@ -41,10 +42,20 @@ pub const NEW_GAME_PROMPT: usize = 1;
 
 const PROMPT_INSET: i32 = 0x20;
 
+/// [D] C466: CONFIRM_BOX's size, centred on the page.
+pub const STONE_BOX: (i32, i32, i32, i32) = (208, 176, CONFIRM_COLS, CONFIRM_ROWS);
+/// [D] C466: thumb up, thumb down; 48 apart as saveload::CONFIRM and saveload::CANCEL.
+pub const STONE_WIDGETS: [Widget; 2] = [
+    Widget::new(Rect::new(280, 240, 32, 32), CONFIRM_WIDGETS[0].kind),
+    Widget::new(Rect::new(328, 240, 32, 32), CONFIRM_WIDGETS[1].kind),
+];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ask {
     /// `Menu_Quit` → `FUN_0043441C`.
     Quit,
+    /// [D] C466: Quit from a setup page; App_WndProc 0x004B29BE sets g_quitRequest = 1 unasked. [V]
+    QuitSetup,
     /// `Menu_NewGame` → `FUN_00433DEB`.
     NewGame,
     /// `Battle_AutocalcButton` 0x0043BD67 → `FUN_0043BDCD`, 10/9.
@@ -71,7 +82,7 @@ impl Ask {
     /// The `L2.eng` group 10 index `Ui_OpenConfirm` was passed.
     pub fn prompt(self) -> usize {
         match self {
-            Ask::Quit => QUIT_PROMPT,
+            Ask::Quit | Ask::QuitSetup => QUIT_PROMPT,
             Ask::NewGame => NEW_GAME_PROMPT,
             Ask::Autocalc => 9,
             Ask::Surrender => 11,
@@ -99,7 +110,7 @@ impl Ask {
     /// fallback.
     fn ours(self) -> &'static str {
         match self {
-            Ask::Quit => "Exit the game?",
+            Ask::Quit | Ask::QuitSetup => "Exit the game?",
             Ask::NewGame => "Start a new game?",
             Ask::Autocalc => "Autocalc battle?",
             Ask::Surrender => "Surrender castle?",
@@ -128,6 +139,20 @@ pub struct ConfirmScreen {
 impl ConfirmScreen {
     pub fn new(ask: Ask) -> ConfirmScreen {
         ConfirmScreen { ask, press: Press::default(), redraw: true, spoke: false, locked: false }
+    }
+
+    fn widgets(&self) -> &'static [Widget; 2] {
+        if self.ask == Ask::QuitSetup { &STONE_WIDGETS } else { &CONFIRM_WIDGETS }
+    }
+
+    /// [D] C466: the load page's stone (`FUN_004148E4`) and hands (`Widget_Draw` `0x0040CFD2`, 004b0000.c:7067).
+    fn draw_stone(&self, ctx: &Ctx, canvas: &mut Canvas) {
+        let p = Pen { shadow: Some(font::SHADOW_GATEWAY), ..Pen::for_screen(ctx) };
+        let (x, y, cols, rows) = STONE_BOX;
+        p.window_from(canvas, WINDOW_SHEET, x, y, cols, rows);
+        let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
+        p.body_centred(canvas, x, y + 34, cols * 16, &s, font::TEXT);
+        draw_hands(ctx, canvas, true, &self.press, STONE_WIDGETS.map(|w| w.rect));
     }
 
     /// `Ui_ConfirmClicked` (`0x00434E1F`) is `g_confirmAnswer = g_uiHotspotId;
@@ -163,7 +188,7 @@ impl ConfirmScreen {
             return if self.locked { Transition::Stay } else { Transition::Pop };
         }
         match self.ask {
-            Ask::Quit => Transition::Quit,
+            Ask::Quit | Ask::QuitSetup => Transition::Quit,
             // FUN_0043BAF9 / FUN_0043BB68 / FUN_0043BDCD: `g_screenId = g_screenIdSaved;`, then on
             // yes `Battle_GiveUp` 0x0043BE65. [I] ours settles on the battlefield's next frame.
             // [V] Retreat/surrender's yes also writes `DAT_005653F4 = 1`/`2` (00430000.c:6783/6762):
@@ -210,6 +235,10 @@ impl Screen for ConfirmScreen {
         crate::screen::Frame::Centred
     }
 
+    fn darkens(&self) -> bool {
+        self.ask == Ask::QuitSetup
+    }
+
     // [V] Screen_HandleInput 0x004BA9C8 `004b0000.c:7311` runs Widget_Test over g_confirmWidgets; kind 5
     // plays Sound_RestartSlot(1) (`00400000.c:7627`), Press::press_delayed's click.
     fn take_clicks(&mut self) -> u8 {
@@ -222,7 +251,8 @@ impl Screen for ConfirmScreen {
         // [V] B300, not fixed: `Menu_Quit` 0x004343F8 runs again over the box: `Ui_OpenConfirm` 0x0040E6F2 saves
         // `g_screenId` (`0x1E`), and writes the exit prompt and callback over this box's own.
         if event == Event::KeyDown(crate::input::Key::Escape) {
-            let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open;
+            // C466: B300 is `Menu_Quit`'s, which the setup pages never reach.
+            let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open || self.ask == Ask::QuitSetup;
             if fixed && self.press.busy() {
                 return Transition::Stay;
             }
@@ -240,7 +270,7 @@ impl Screen for ConfirmScreen {
             self.spoke = false;
             return Transition::Stay;
         }
-        let fired = self.press.event(&CONFIRM_WIDGETS, event);
+        let fired = self.press.event(self.widgets(), event);
         if fired.is_some() || self.press.busy() {
             self.redraw = true;
         }
@@ -275,6 +305,9 @@ impl Screen for ConfirmScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        if self.ask == Ask::QuitSetup {
+            return self.draw_stone(ctx, canvas);
+        }
         let p = Pen::for_screen(ctx);
         p.window(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y, CONFIRM_COLS, CONFIRM_ROWS, crate::shell::BOX_SET);
         // Rule 6: the player's own `L2.eng` group 10 says the words.

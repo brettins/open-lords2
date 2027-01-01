@@ -1,6 +1,6 @@
 use super::*;
 use l2_view::{text, Canvas};
-use crate::press::Widget;
+use crate::press::{Press, Widget};
 use crate::input::Rect;
 use crate::saves;
 use crate::screen::Ctx;
@@ -30,6 +30,13 @@ pub(super) fn draw_widget(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, r: Re
     };
     if !drawn {
         crate::shell::button_recess(canvas, r.x, r.y, r.w, r.h);
+    }
+}
+
+/// `Widget_Draw` (`0x0040CFD2`): the thumb up and the thumb down, frame + 1 while held.
+pub(crate) fn draw_hands(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, press: &Press, at: [Rect; 2]) {
+    for (i, frame) in [system::THUMB_UP, system::THUMB_DOWN].into_iter().enumerate() {
+        draw_widget(ctx, canvas, front_end, at[i], frame + usize::from(press.is_pressed(i)));
     }
 }
 
