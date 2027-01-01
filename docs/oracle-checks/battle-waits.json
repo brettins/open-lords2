@@ -1,0 +1,11 @@
+{
+ "reviewed": "6854cb69e6ce589ff4e8ae13e547a75813c6616b",
+ "date": "2027-01-01",
+ "behaviours": [
+  {"file": "crates/l2-game/src/net/sim.rs", "line": 78, "address": "0x0043E330", "verdict": "departure", "note": "C475: no wait for a seat outside the two sides, as the original in a battle two people fight; with fewer, the original slows down for every human seat (Net_MinPeerTick 0x0043E50D)"},
+  {"file": "crates/l2-net/src/lockstep/session/watch.rs", "line": 9, "address": "0x0043E330", "verdict": "departure", "note": "C475: each tick waits for the fighters; the original compares clocks, slows by rows and stops past 400 ticks"},
+  {"file": "crates/l2-net/src/lockstep/session/watch.rs", "line": 15, "address": "0x0043E330", "verdict": "departure", "note": "C475: the host is always waited for; the original has no such rule"},
+  {"file": "crates/l2-net/src/lockstep/session/watch.rs", "line": 33, "address": "0x0043E330", "verdict": "departure", "note": "C475: the host waits for a seat more than 625 ticks behind; the original never waits for a seat outside a two-person battle"},
+  {"file": "crates/l2-net/src/lockstep/session/watch.rs", "line": 58, "address": "0x0043E330", "verdict": "departure", "note": "C475: a seat not waited for gives no order to the battle's ticks; the original's clock test drops none"}
+ ]
+}
