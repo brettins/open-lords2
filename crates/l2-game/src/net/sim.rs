@@ -73,12 +73,12 @@ pub fn step_game(game: &mut Game, malformed: &mut u32, commands: &[Command]) {
     frame(game);
 }
 
-/// C475: a battle's ticks wait for its two sides' seats; `Net_MinPeerTickExcept` (`0x0043E330`) `[V]`.
-/// Not `battle_sides`: its fallback is this seat's own realm.
+/// C475, `[D]`: a battle's ticks wait for its two sides' seats. `Net_MinPeerTickExcept` (`0x0043E330`) counts
+/// only theirs `[V]`. Not `battle_sides`: its fallback is this seat's own realm.
 pub(crate) fn awaits(game: &Game, slot: l2_net::PlayerSlot) -> bool {
-    let Some(b) = game.battle.as_deref().filter(|b| !b.skirmish) else { return true };
-    let owner = |u: usize| game.kingdom.campaign.units.get(u).map(|u| u.owner);
-    let (Some(a), Some(d)) = (owner(b.attacker), owner(b.defender)) else { return true };
+    let Some(b) = game.battle.as_deref() else { return true };
+    let owner = |side| command::side_owner(game, b, side);
+    let (Some(a), Some(d)) = (owner(l2_sim::SIDE_A), owner(l2_sim::SIDE_B)) else { return true };
     game.realm_of(slot).is_none_or(|r| r == a || r == d)
 }
 

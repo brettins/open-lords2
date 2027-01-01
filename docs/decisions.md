@@ -14504,7 +14504,7 @@ With the setting off the prompt stays, as ours had it; that departs from the ori
 Tests: `l2-game/tests/net_game/others_fight.rs`, each ablated.
 
 **C475 — A battle between two players waits for nobody else.**
-A tick waited for every seat's packet, and the slowest link set everyone's input delay, in a battle too. So a player who was not fighting could slow or freeze two who were. In the original a battle counts only the two fighters' clocks (`Net_MinPeerTickExcept`, `0x0043E330`) `[V]`.
+A tick waited for every seat's packet, and the slowest link set everyone's input delay, in a battle too. So a player who was not fighting could slow or freeze two who were. In the original a battle between two people counts only their clocks (`Net_MinPeerTickExcept`, `0x0043E330`) `[V]`. One against the computer still slows for everyone's (`Net_MinPeerTick`, `0x0043E50D`) `[V]`; ours does not `[D]`.
 Now a battle's ticks wait for the two sides' seats and the host. The others run the same ticks a little later and catch up. `netcode.md` §4 has the rules and the measurement: with a third player 250 ms away, an order in a battle took 304 ms to land, now 32 ms; with one whose game stops for a second every four, the battle ran at 79 % speed, now at 100 %.
 What it costs, all `[D]` ours:
 - A player who is behind when the battle ends is waited for then: at most ten seconds behind, caught up at twice the speed.

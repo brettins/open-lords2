@@ -1,7 +1,7 @@
 //! C475: while two seats fight, no tick waits for the others, and every seat still runs every tick alike.
 
 use super::common::{Order, ToySim};
-use l2_net::{Advance, Canonical, Command, Config, PlayerSlot, Session, SessionError, Simulation, Tick, TickPacket};
+use l2_net::{Advance, Canonical, Command, Config, PlayerSlot, Rejoin, Roster, Session, SessionError, Simulation, Tick, TickPacket};
 use std::collections::VecDeque;
 
 const HOST: usize = 0;
@@ -243,4 +243,30 @@ fn a_late_packet_counts_once() {
     let s = &mut t.seats[HOST].session;
     assert!(s.receive(p.clone()).is_ok());
     assert_eq!(s.receive(p.clone()), Err(SessionError::AlreadySimulated { tick: p.tick }));
+}
+
+/// Four seats or more: one comes back while another's late packets are still relayed. Ablation: `s.owed` in `Session::rejoin`.
+#[test]
+fn a_seat_that_comes_back_takes_another_watchers_late_packets() {
+    let mut t = Star::new([0, 1]);
+    t.rounds(40, ALL);
+    t.rounds(10, &[0, 1]);
+    t.round(&[2]);
+    let (_, p) = t.seats[HOST].inbox.iter().find(|m| m.1.from.index() == 2).cloned().expect("a late packet");
+    let host = &t.seats[HOST].session;
+    let r = Rejoin {
+        slot: PlayerSlot::new(1),
+        authority: host.authority(),
+        slots: host.slots().to_vec(),
+        retired: Vec::new(),
+        seed: host.seed(),
+        next: host.tick(),
+        hash: l2_net::state_hash(&t.seats[HOST].world),
+        roster: Roster::default(),
+        state: Vec::new(),
+        delay: 2,
+    };
+    assert!(p.tick < r.next);
+    let mut back = Session::rejoin(Config::battle(), &r, &t.seats[HOST].world);
+    assert_eq!(back.receive(p), Ok(()));
 }

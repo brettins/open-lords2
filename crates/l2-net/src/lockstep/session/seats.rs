@@ -57,6 +57,8 @@ impl Session {
             s.retire(slot, from);
         }
         s.tick = r.next;
+        // C475: what the others owe from before `next` is still on its way here.
+        s.owed = s.slots.iter().filter(|&&o| o != r.slot).map(|o| (o.index(), 0)).collect();
         s.next_seal = r.next.0;
         if let Some(prev) = r.next.0.checked_sub(1).map(Tick) {
             s.simulated = Some(prev);

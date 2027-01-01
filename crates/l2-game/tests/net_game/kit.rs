@@ -97,6 +97,11 @@ impl Seat {
     }
 }
 
+/// The seat's player, as the boxes name it.
+pub fn name_of(s: &Seat) -> String {
+    s.game.net.roster.get(s.game.net.me.expect("a seat")).expect("in the room").name.clone()
+}
+
 /// A bare connection to a host's port, with no lobby behind it.
 pub fn raw(port: u16) -> TcpTransport {
     let addr = format!("127.0.0.1:{port}").parse().unwrap();

@@ -1,6 +1,6 @@
-//! C475: while two seats fight, a tick waits for the fighters and the host alone; the other seats run the
-//! same ticks a little later. `Net_MinPeerTickExcept` (`0x0043E330`) counts only the two fighters
-//! while `g_battlePhase == 2` `[V]`.
+//! C475: in a battle a tick waits for the seats that fight it and the host alone; the other seats run the
+//! same ticks a little later. `Net_MinPeerTickExcept` (`0x0043E330`) counts only the two sides' clocks
+//! while `g_battlePhase == 2` `[V]`; the wait is ours `[D]`.
 
 use super::*;
 use crate::lockstep::SessionError;
@@ -34,6 +34,14 @@ impl Session {
         self.local == self.authority
             && !self.absent.contains(&slot)
             && self.owed.get(&slot.index()).is_some_and(|&t| self.tick.0 - t > self.config.watch_lag)
+    }
+
+    /// The excused seats so far behind that a host standing still is waiting for them: a joiner's guess, `lead_slack` short.
+    pub fn lagging(&self) -> Vec<PlayerSlot> {
+        let far = |s: &PlayerSlot| {
+            self.owed.get(&s.index()).is_some_and(|&t| self.tick.0 - t + self.config.lead_slack > self.config.watch_lag)
+        };
+        self.slots.iter().copied().filter(|&s| self.is_excused(s)).filter(far).collect()
     }
 
     /// The host runs up to `watch_lag` ahead of a seat it does not wait for; no seat runs ahead of the host.

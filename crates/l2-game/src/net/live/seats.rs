@@ -120,7 +120,7 @@ impl Live {
     /// C260: the waiting box's *Let the computer play*, drained here; C262 a silent seat too.
     pub(super) fn control(&mut self, game: &mut Game) {
         if std::mem::take(&mut game.net.computer_plays) && self.is_host() {
-            for slot in self.waiting.clone().into_iter().chain(self.quiet.clone()) {
+            for slot in self.held().into_iter().chain(self.quiet.clone()) {
                 self.to_computer(game, slot);
             }
         }
@@ -140,6 +140,11 @@ impl Live {
         for slot in slots {
             self.away(slot);
         }
+    }
+
+    /// C475: the dropped seats the game stands still for now; a battle goes on without one that does not fight it.
+    pub(super) fn held(&self) -> Vec<PlayerSlot> {
+        self.waiting.iter().copied().filter(|&s| !self.session.is_excused(s)).collect()
     }
 
     fn away(&mut self, slot: PlayerSlot) {
@@ -178,6 +183,10 @@ impl Live {
         self.stalled += 1;
         if self.stalled >= QUIET {
             let host = self.session.authority();
+            // C475: a host that still beats stands still for a seat too far behind a battle.
+            let behind = if self.is_host() { Vec::new() } else { self.session.lagging() };
+            let waits = self.hush < QUIET && !behind.is_empty();
+            let missing = if waits { &behind } else { missing };
             let host_quiet = missing.contains(&host) || self.hush >= QUIET;
             self.quiet = match self.is_host() || !host_quiet {
                 true => missing.iter().copied().filter(|s| !self.waiting.contains(s)).collect(),
@@ -187,10 +196,8 @@ impl Live {
         if self.stalled < TIMEOUT {
             return;
         }
+        // A joiner's time runs on `hush`: a stalled host beats (C389).
         if !self.is_host() {
-            if missing.contains(&self.session.authority()) {
-                self.session.halt(HaltReason::Timeout);
-            }
             return;
         }
         for &slot in missing {

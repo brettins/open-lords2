@@ -7,6 +7,7 @@ use crate::slow_link::{self, delay, Slow};
 use l2_game::battlefield::BattleOp;
 use l2_game::command as cmd;
 use l2_game::game::Assets;
+use l2_game::net::{QUIET, TIMEOUT};
 use l2_game::screen::Ctx;
 use l2_game::screens::leave::LeaveScreen;
 use l2_game::{turn, Game};
@@ -186,6 +187,60 @@ fn a_third_seat_comes_back_into_the_running_battle() {
         let ran = t.seats[0].tick() - was;
         assert!(ran < l2_net::WATCH_LAG + 20, "waited for again past ten seconds: {ran}");
     });
+}
+
+/// The third program freezes with its connection open. Ablations: `waits` in `Live::silent` (the fighter's box names the host);
+/// `pace_battle`'s `!battle` (the delay of the seat that has gone comes back).
+#[test]
+fn a_frozen_third_seat_is_named_to_both_fighters_and_given_to_the_computer() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let _scope = kit::scope("watch-frozen");
+    let mut t = fight_after(&assets, 16, 250, 600);
+    let third = kit::name_of(&t.seats[2]);
+    let freeze = |t: &mut Slow, n| (0..n).for_each(|_| t.frame(&assets, &mut |i, _| i != 2));
+    freeze(&mut t, l2_net::WATCH_LAG + QUIET + 60);
+    for s in &t.seats[..2] {
+        assert_eq!(s.game.net.quiet, [third.clone()]);
+    }
+    t.seats[0].game.net.computer_plays = true;
+    let was = t.seats[0].tick();
+    freeze(&mut t, 200);
+    assert!(t.seats[0].tick() - was > 150, "the battle goes on");
+    assert!(delay(&t.seats[0]) <= 5, "at the fighters' delay: {}", delay(&t.seats[0]));
+}
+
+/// The same for over a minute: the host lets its connection go. Ablation: a joiner's halt at `TIMEOUT` put back in `Live::silent`.
+#[test]
+fn a_third_seat_frozen_for_over_a_minute_stops_no_fighter() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let _scope = kit::scope("watch-minute");
+    let mut t = fight(&assets, 16, 16);
+    // The host loses a frame in a hundred, so its own minute ends after the other fighter's.
+    for f in 0..l2_net::WATCH_LAG + TIMEOUT + 200 {
+        t.frame(&assets, &mut |i, _| i != 2 && (i != 0 || f % 100 != 0));
+    }
+    assert!(t.seats[..2].iter().all(|s| !s.live().session.is_halted() && !s.game.net.stalled));
+    let was = t.seats[1].tick();
+    (0..100).for_each(|_| t.frame(&assets, &mut |i, _| i != 2));
+    assert!(t.seats[1].tick() - was > 90);
+}
+
+/// Ablation: `self.held()` in `Live::control` (a realm no box names is given away for good).
+#[test]
+fn the_computer_takes_only_the_seat_the_box_names() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let _scope = kit::scope("watch-named");
+    let mut t = fight(&assets, 0, 0);
+    let fighter = kit::name_of(&t.seats[1]);
+    for _ in 0..2 {
+        drop(t.seats.pop());
+        frames(&mut t, &assets, 40);
+    }
+    assert_eq!(t.seats[0].game.net.waiting, [fighter]);
+    t.seats[0].game.net.computer_plays = true;
+    frames(&mut t, &assets, 40);
+    let human = |r: usize| t.seats[0].game.kingdom.realms[r].is_human;
+    assert!(!human(2) && human(3), "{} {}", human(2), human(3));
 }
 
 fn frames(t: &mut Slow, assets: &Assets, n: u32) {

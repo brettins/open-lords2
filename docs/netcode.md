@@ -770,21 +770,22 @@ Why the host alone can judge:
 ### A battle waits for its fighters (C475)
 
 Every seat runs every battle, so before C475 a seat with no side in one held it up: its packet was waited for each tick,
-and its link set the delay. The original counts only the two fighters' clocks while `g_battlePhase == 2`
-(`Net_MinPeerTickExcept`, `0x0043E330`), and with fewer than two people fighting it never stops hard
-(`Net_BattleFreeRun`, `0x0043E433`) `[V]`. Now (`Session`'s `watch.rs`) a tick asks the world it starts from whom it
+and its link set the delay. The original waits for no tick: it compares clocks and slows or stops (`Net_Pacing`, `0x0043DE70`). With two
+people fighting it counts only their clocks (`Net_MinPeerTickExcept`, `0x0043E330`). With fewer it has no hard stop of its own
+(`Net_BattleFreeRun`, `0x0043E433`) but still slows for every person's clock (`Net_MinPeerTick`, `0x0043E50D`) `[V]`; ours leaves the
+others out of those battles too `[D]`. Now (`Session`'s `watch.rs`) a tick asks the world it starts from whom it
 waits for (`Simulation::awaits`, `net::awaits`): the two sides' seats while a battle is on the field, every seat otherwise.
 - That answer comes from hashed state alone, so every seat leaves and rejoins the wait at the same tick and no message says so.
-- A seat not waited for gives no orders to those ticks, on any copy, whether its packet came or not. Its own copy keeps them, in order, and
+- `[D]` A seat not waited for gives no orders to those ticks, on any copy, whether its packet came or not. Its own copy keeps them, in order, and
   seals them when it is waited for again, so each runs once.
 - It runs the same ticks as the packets reach it, at 2× at most when it has fallen behind (*Pacing*, rule 2).
 - Its packets come late and are still forwarded, and their hashes still compared. A mismatch is noticed when its hash arrives, or, for
   a seat more than `HISTORY` = 256 ticks (4 s) behind, once it is nearer than that.
 - The host is always waited for `[D]`: every packet passes through it, and its orders hand seats over.
 - At `WATCH_LAG` = 625 ticks (10 s) behind, the host waits for it after all `[D]`. That bounds what it must buffer and the wait at the
-  battle's end, where everyone stands until it has caught up. A dropped seat holds nobody until the battle is over; then the waiting box comes.
+  battle's end, where everyone stands until it has caught up. The joiners' boxes name that seat too, not the host, as long as the host beats (C389). A dropped seat holds nobody until the battle is over; then the waiting box comes.
 - The host paces the battle by the fighters: the delay falls by what their packets have to spare, every 256 ms until nothing is, and the
-  campaign's delay comes back with the campaign (`Pace::fight`, `Pace::resume`).
+  campaign's delay comes back when the battle is over (`Pace::fight`, `Pace::resume`).
 
 Measured in a real battle over TCP in virtual time, the two fighters 16 ms away, 1,000 frames after 600
 (`cargo test -p l2-game --test net_game slow_third -- --ignored --nocapture`):
@@ -1554,7 +1555,7 @@ hiccupped should not come back to find the computer spent their treasury. A seat
 silent on an open connection (a laptop asleep, a frozen process) is named in the same box
 after five seconds (`net::QUIET`, C262), and the box goes when it answers; past `TIMEOUT` the host drops the connection
 and waits for a rejoin as above. A joiner whose host is the silent one names the host alone, and
-stops after `TIMEOUT`, whoever's packet is missing: a stalled host sends its input delay every second
+stops after `TIMEOUT` with nothing heard from it, whoever's packet is missing: a stalled host sends its input delay every second
 (`net::live::BEAT`) as a sign of life (C389).
 
 **In a battle a leaver is waited for too** (C388). While a battle is on the field or asked, whoever fights it

@@ -200,14 +200,12 @@ impl Live {
             }
             self.exchange(game);
             if self.is_host() {
-                self.judge(ran);
+                self.judge(ran, game.battle.is_some());
             }
             self.diverged(game);
             self.admit(game);
         }
-        // C475: a battle goes on without a dropped seat that does not fight; the box comes with the wait.
-        let held = self.waiting.iter().filter(|&&s| !self.session.is_excused(s));
-        game.net.waiting = held.map(|&s| name_of(game, s)).collect();
+        game.net.waiting = self.held().into_iter().map(|s| name_of(game, s)).collect();
         game.net.quiet = self.quiet.iter().map(|&s| name_of(game, s)).collect();
         if let Some((_, left)) = &mut game.net.notice {
             *left = left.saturating_sub(1);
@@ -215,7 +213,7 @@ impl Live {
                 game.net.notice = None;
             }
         }
-        game.net.stalled = self.stalled >= STALL_GRACE && self.waiting.is_empty() && self.quiet.is_empty();
+        game.net.stalled = self.stalled >= STALL_GRACE && game.net.waiting.is_empty() && self.quiet.is_empty();
         game.net.beat.frame(self.session.tick().0);
         if let Some(reason) = self.session.halt_reason().cloned() {
             self.report(game, reason);
