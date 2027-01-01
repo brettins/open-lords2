@@ -166,6 +166,36 @@ fn two_units_sent_at_one_hut_burn_it_and_both_stop() {
     assert!(r.members(mine[1]).iter().all(|&m| near(r.fighters[m].target)));
 }
 
+/// Ablate `self.gather(u, &foot, None)` in `burn_ordered_huts`: each unit stops round its own middle. Ablate `burns_men` in
+/// `block_slots`: a man's place is in the fire.
+#[test]
+fn a_block_that_burns_a_hut_stops_as_one_block_out_of_the_fire() {
+    let mut r = duel(&[(Troop::Swordsmen, 24), (Troop::Macemen, 24)], &[(Troop::Pikemen, 4)]);
+    r.siege.is_siege = true;
+    let mine: Vec<usize> = (1..=MAX_UNITS).filter(|&u| r.units.get(u).is_live() && r.units.get(u).owner == ME).collect();
+    let foe = unit_of_troop(&r, Troop::Pikemen);
+    put(&mut r, foe, 70, 5);
+    for (k, &unit) in mine.iter().enumerate() {
+        put(&mut r, unit, 20, 36 + 3 * k as u8);
+        r.units.get_mut(unit).side = SIDE_B;
+        for m in r.members(unit) {
+            r.fighters[m].side = SIDE_B;
+        }
+    }
+    hut_at(&mut r, HUT.0, HUT.1);
+    r.command(ME, &men(&r, &mine), Verb::Move, (HUT.0 + 1, HUT.1 + 1), None, false).unwrap();
+    while standing(&r) > 0 {
+        r.step();
+        assert!(r.tick < 1_200);
+    }
+    assert!(mine.len() > 1 && mine.iter().all(|&u| r.unit_dest(u) == r.unit_dest(mine[0])));
+    (0..=crate::unit::REFORM_ON_ORDER).for_each(|_| r.step());
+    for m in mine.iter().flat_map(|&u| r.members(u)) {
+        let (x, y) = r.fighters[m].target;
+        assert!(!fire::burns_men(r.field.cells[cell(x, y)].surface), "{x},{y}");
+    }
+}
+
 /// Ablate `forget_hut` in `charge_all` or in `command`: the hut order outlives the charge or the merge.
 #[test]
 fn a_charge_or_a_merge_ends_an_order_at_a_hut() {
@@ -199,7 +229,9 @@ fn modern_men_do_not_trade_places_into_fire() {
         let man = man_at(&mut r, mine, (50, 40), (55, 40));
         let comrade = r.members(mine)[1];
         place(&mut r, comrade, 51, 40);
-        r.fighters[comrade].target = (51, 40);
+        // Waiting on his way, so `trade_places` leaves the two to the swap.
+        r.fighters[comrade].target = (51, 45);
+        r.fighters[comrade].delay = 50;
         fire::ignite(&mut r.field, &mut r.missiles, alight, 40, 0);
         r.enter(man, Pos::new(51, 40));
         assert_eq!((r.fighters[comrade].x, r.fighters[comrade].y), (51, 40), "fire at {alight}");

@@ -56,6 +56,21 @@ fn stop_and_hold_leave_a_block_as_it_stands() {
     }
 }
 
+/// Ablate `reform_gate` in `place_kept`: the men still rest at the old place, and the block marches to the click.
+#[test]
+fn stop_right_after_a_move_keeps_the_block_from_leaving() {
+    let mut r = duel(&[(Troop::Archers, 36)], &[(Troop::Peasants, 1)]);
+    let mine = units_of(&r, ME);
+    send(&mut r, &mine, (40, 40));
+    r.run(1000);
+    r.command(ME, &men(&r, &mine), Verb::Move, (60, 60), None, false);
+    r.run(1);
+    r.command(ME, &men(&r, &mine), Verb::Stop, (0, 0), None, false);
+    r.run(1000);
+    let near = |&(x, y): &(u8, u8)| (35..=46).contains(&x) && (38..=44).contains(&y);
+    assert!(stand(&r, &mine).iter().all(near), "{:?}", stand(&r, &mine));
+}
+
 /// Ablate the `own` place in `engage`'s release: each unit forms up round its own middle.
 #[test]
 fn a_block_that_leaves_to_fight_comes_back_to_its_place() {

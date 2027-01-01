@@ -120,6 +120,8 @@ impl BattleRunner {
                     let cell = self.field.at(x as usize, y as usize);
                     // `Formation_SlotIsUsable` (`0x0048A672`): men sent to a rampart stay on it `[V]`
                     !cell.impassable()
+                        // [I] ours, C442: no man is given a place in a fire
+                        && !crate::fire::burns_men(cell.surface)
                         && !taken[y as usize * DIM + x as usize]
                         && (!rampart || cell.surface == SURFACE_RAMPART_WALK)
                         && !(garrison && cell.surface < SURFACE_RAMPART_WALK)

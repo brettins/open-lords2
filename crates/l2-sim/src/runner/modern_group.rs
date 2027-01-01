@@ -81,19 +81,27 @@ impl BattleRunner {
         let dest = self.unit_dest(unit);
         // [I] ours, C437: units sent to different places stop apart.
         let with = if halts { self.block_units(unit)? } else { ids.to_vec() };
-        if halts && self.members(unit).iter().all(|&m| self.at_rest(m)) {
+        // `reform_gate`: an order the men have not been sent on yet, so they still rest at the last one's place.
+        if halts && !self.units.get(unit).reform_gate && self.members(unit).iter().all(|&m| self.at_rest(m)) {
             return Some(dest);
         }
         let foot: Vec<usize> = ids.iter().copied().filter(|&u| self.is_foot(u) && with.contains(&u)).collect();
-        if foot.len() < 2 {
+        // A block already there turns round its own centre, which its last row puts a cell from the mean.
+        let there = foot.iter().all(|&u| self.unit_dest(u) == dest).then_some(dest);
+        self.gather(unit, &foot, there)
+    }
+
+    /// The middle of `foot`'s men, or `there` when it is within 2 cells of that, if `unit` is near enough to join them and a man can stand on it.
+    /// `[I]` ours, C437.
+    pub(super) fn gather(&self, unit: usize, foot: &[usize], there: Option<(i16, i16)>) -> Option<(i16, i16)> {
+        if foot.len() < 2 || !foot.contains(&unit) {
             return None;
         }
         let men: Vec<usize> = foot.iter().flat_map(|&u| self.members(u)).collect();
         let mean = |of: fn(&Fighter) -> u8| men.iter().map(|&m| of(&self.fighters[m]) as usize).sum::<usize>() / men.len().max(1);
         let mut middle = (mean(|f| f.x) as i16, mean(|f| f.y) as i16);
-        // A block already there turns round its own centre, which its last row puts a cell from the mean.
-        if foot.iter().all(|&u| self.unit_dest(u) == dest) && chebyshev(middle.0, middle.1, dest.0, dest.1) <= 2 {
-            middle = dest;
+        if let Some(t) = there.filter(|t| chebyshev(middle.0, middle.1, t.0, t.1) <= 2) {
+            middle = t;
         }
         let u = self.units.get(unit);
         let (x, y) = (middle.0 as usize, middle.1 as usize);

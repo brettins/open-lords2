@@ -90,11 +90,14 @@ impl BattleRunner {
             let sent: Vec<usize> = (1..=MAX_UNITS)
                 .filter(|&u| self.units.get(u).is_live() && self.ordered_hut(u).is_some_and(|c| hut.contains(&c)))
                 .collect();
+            // [I] ours, C437: the men near each other stop as one block.
+            let foot: Vec<usize> = sent.iter().copied().filter(|&u| self.is_foot(u)).collect();
+            let places: Vec<Option<(i16, i16)>> = sent.iter().map(|&u| self.gather(u, &foot, None)).collect();
             self.bridge_fire_at((lit % DIM) as i32, (lit / DIM) as i32);
-            for u in sent {
+            for (u, place) in sent.into_iter().zip(places) {
                 self.modern.modes[u].attack_move = None;
-                let (x, y) = (self.units.get(u).x as u8, self.units.get(u).y as u8);
-                self.order_unit(u, x, y);
+                let (x, y) = place.unwrap_or((self.units.get(u).x, self.units.get(u).y));
+                self.order_unit(u, x as u8, y as u8);
             }
         }
     }
