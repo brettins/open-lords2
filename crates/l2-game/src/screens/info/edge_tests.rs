@@ -72,7 +72,7 @@ fn fixed_the_edge_leaves_the_panel_and_the_map_alone() {
     }
 }
 
-/// C426: a wheel turn reaches no screen but a save list and the bugs page. Ablation, run: drop the `Event::Wheel` return in
+/// C426: a wheel turn reaches no screen but a save list, the bugs page and the map (C422). Ablation, run: drop the `Event::Wheel` return in
 /// `Machine::handle` and the Info row fails (it redraws).
 #[test]
 fn the_wheel_closes_no_box_and_moves_no_map() {

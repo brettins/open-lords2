@@ -13282,6 +13282,14 @@ The other two things drawn at half size follow the rule: at an odd k the bugs pa
 Left alone: sharp text (C259) is still averaged where k is not a multiple of 3.
 Tests: `scene/wide.rs`, `rgba_tests.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`, `input.rs`, `card_check.rs`, `options/experience_cards.rs`, `options/page_quirks/scroll_tests.rs`.
 
+**C422 — The county map zooms out. Ours (#638).**
+A player asked for the county map zoomed out and still playable; the maintainer approved the design on 2027-01-01. The original has two views, `g_mapZoom` 0 and 2. At 2 a click only zooms in and nothing scrolls `[V]`. `Map_SetZoom` (`0x00451FCC`) also has a case for zoom 1, never asked for `[V]` (`docs/screens.md`).
+`[D]` Ours draws zoom 0's art on C424's finer plane at `Ratio::zoomed`, so an art pixel is always a whole number of screen pixels: four times as much map at 1920 x 1080 and 3840 x 2160, 2.25 times at 2560 x 1440. At scale 1 there is no smaller size and the map stays as it is.
+It is zoom 0 to every rule (`campaign::Zoom::reduced` keeps its id): clicks, routes, the right button, edge scrolling and the sounds do what they do zoomed in. A scroll step is two columns or four rows. The panel, the menu bar and every box keep their size.
+**The switch**: Z and the mouse wheel over the map, and Options ▸ Display *Map zoom-out (Z)*. `Prefs::map_zoomed_out` (`MapZoomedOut=`) is off by default; neither Classic nor Enhanced sets it. It is each player's own in a network game, and is not in the save or the digest. At the original's far view Z and the wheel do nothing.
+**The selected county.** `Map_DrawFrame` (`0x004050F6`) selects the county that fills the original's 8 x 30 window at zoom 0 `[V]` (C314). Zoomed out, `orig_row` and `orig_col` keep that window in the middle of the view; at the map's edges the window moves on where the view stops, as C314's column does, so the counties there can be selected. A zoom about the pointer moves the window, so `keep_county` holds the selection until the view next moves or the far view is opened.
+Tests: `map/tests/zoomed_out.rs`, `l2_view::campaign` `a_reduced_view_fills_the_map_area_and_reaches_the_last_row`, each ablated.
+
 **C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
 `Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).
 Ours left them out, so a loaded skirmish counted from empty armies: "Killed" was negative and both scores were wrong. `save/skirmish.rs` writes the side and both armies while a skirmish runs (`l2_game::save::VERSION` 14); the opponent follows from the player (`skirmish_opponent`).
@@ -14430,7 +14438,7 @@ Tests: `crates/l2-game/tests/screens_info/army_food.rs`, ablated.
 **C426 — The edge of the screen leaves the information panel open; the seam across its top stays.** (#640)
 `bugs.md` B348, a plain bug (C444): fixed unless the player keeps it. The original's 0x04 arm closes the panel on any edge, unless a letter is open or the map is at the far zoom `[V]` (C323). Fixed, `InfoScreen::update` ignores
 `Game::scroll_dir`; the map does not move, since only the top screen steps it `[D]`.
-`[D]` `Machine::handle` drops a wheel turn unless a save list (C410) or the bugs page (C444) is on top; `App_WndProc` (`0x004B29BE`) has no wheel arm `[V]`.
+`[D]` `Machine::handle` drops a wheel turn unless a save list (C410), the bugs page (C444) or the county map (C422) is on top; `App_WndProc` (`0x004B29BE`) has no wheel arm `[V]`.
 The seam across the panel's paper, 16 pixels below its top, is the original's and stays. `Ui_DrawBox` (`0x00409397`) puts the
 top border, `Panels.pl8` frames 4 to 15, directly above the texture's first row, frames 52 to 63 `[V]`, and the two do not
 join: neighbouring pixels across the seam differ by a mean 39 (red, green and blue summed), against 21 to 34 between neighbouring rows of the texture `[V]`.
@@ -14539,6 +14547,15 @@ Left alone: an order to ground outside, men without bows who attack an enemy out
 Measured on one motte and bailey siege, ten archers ordered at each of 42 enemies in turn: of 420 archer-orders, 312 took the archer out of the castle without the change, 0 with it. On all five castles, 9 targets each for archers and crossbowmen: 0.
 The surface line was checked by a flood from the field over `castle::build` of all five `stnfield.pl8` castles, gates shut: it reached surface 1 only `[V]`.
 Tests: `runner/inside_tests.rs`, each with its ablation; `tests/castle_layout/garrison_tests.rs`, all five castles.
+
+**C473 — The drawing and route loops in plain Rust; no assembly, no C.**
+Measured at 3840x2160 on one 2.1 GHz core, a frame's drawing before and after: zoomed-out battle 2.7 and 0.70 ms, battle 0.38 and 0.14 ms, campaign map while it scrolls 0.77 and 0.38 ms. Sieges run in two thirds of the time. Battle digests equal main's every 250 ticks over 150 field battles and 120 sieges under Classic controls, and 30 battles under attack-move and move orders; the hashes of the drawn battles and maps equal main's.
+`Canvas::fill_rect` and `fine_claim_at` go by rows, `blit_full` copies through a mask: with an `if` for each pixel rustc, gcc 13 and clang all left it one pixel at a time, AVX2 on or off.
+`nearest_reached_near` asks each square's rim, and the flood fill in `search_with` takes its arrays at a fixed length.
+Tried, same output, left out. The masked copy of a 32x32 figure: 376 ns in plain Rust, 274 with SSE2 intrinsics, 236 with AVX2 ones, 246 in AVX2 assembly. That is under a tenth of a millisecond a frame, for `unsafe` code, a second copy for ARM and a check of the processor. The flood over a whole map: 100 us in Rust, 85 in C.
+Left as they are: a season of the largest map, 15 ms; a save, 0.35 ms, and a load, 0.1; the game's files at the start, 12 ms; palette to RGBA on the processor, with no graphics card, 2 to 3 ms.
+Tests: `blit_tests.rs`, `fine.rs` and `pathfind/tests_rim.rs`, each with its ablation; `battle_picture/cost.rs` holds the frames to a budget in a release build.
+`the_same_battle_fought_twice_gives_the_same_answer` failed, on main too, when another test read `batfield.pl8` between its two battles; it now reads the file first.
 
 **C460 — The route marks count every field at 6, as the march does.**
 `bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so what a march costs is unchanged.

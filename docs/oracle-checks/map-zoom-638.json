@@ -1,0 +1,18 @@
+{ "reviewed": "9a1bd299189e7e0fe997f15915305b95b54541a1",
+  "date": "2027-01-01",
+  "behaviours": [
+    {"file":"crates/l2-game/src/screen/types.rs","line":181,"address":"0x004B29BE","verdict":"departure","note":"[D] C422: the campaign map takes the wheel; App_WndProc has no 0x20A case, as the comment says"},
+    {"file":"crates/l2-game/src/screens/map/reduced.rs","line":2,"address":"0x00451FCC","verdict":"departure","note":"[D] C422: a third size that keeps the near view's id; Map_SetZoom has cases 0, 1 and 2 and no caller passes 1"},
+    {"file":"crates/l2-game/src/screens/map/reduced.rs","line":38,"address":"0x004B29BE","verdict":"departure","note":"[D] C422: Z and the wheel zoom; App_WndProc has neither arm, as the comment says"},
+    {"file":"crates/l2-game/src/screens/map/camera.rs","line":24,"address":"0x00434FD5","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/screens/map/camera.rs","line":57,"address":"0x00429B1D","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/screens/map/camera.rs","line":79,"address":"0x0043278B","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/screens/map/wide.rs","line":41,"address":"0x00429B1D","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/screens/map/reselect.rs","line":7,"address":"0x004050F6","verdict":"departure","note":"C422: keep_county skips the reselection after a Z or wheel zoom until the view moves or the far view opens, also once zoomed back in; the original reselects on every Map_DrawFrame at g_mapZoom 0"},
+    {"file":"crates/l2-game/src/screens/map/panel.rs","line":177,"address":"0x004976A1","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/screens/map/units.rs","line":17,"address":"0x00429BA4","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/screens/map/paint/ground.rs","line":76,"address":"0x004071A0","verdict":"departure","note":"[D] every herd, then every flag, where the original draws both in one lattice-ordered pass"},
+    {"file":"crates/l2-game/src/screens/map/paint/ground.rs","line":78,"address":"0x00405602","verdict":"match","note":""},
+    {"file":"crates/l2-view/src/campaign/view.rs","line":212,"address":"0x00429B1D","verdict":"match","note":""},
+    {"file":"crates/l2-view/src/campaign/view.rs","line":281,"address":"0x0043278B","verdict":"match","note":""}
+  ] }

@@ -145,6 +145,8 @@ fn an_ai_battle_is_settled_silently_whatever_the_player_would_have_answered() {
     }
 }
 
+/// `batfield.pl8` (`0x0047AAA3`) is published for the whole process, by any test that reads it.
+/// Ablation, run: `publish_from` moved between the two battles.
 #[test]
 fn the_same_battle_fought_twice_gives_the_same_answer() {
     let run = || {
@@ -165,6 +167,7 @@ fn the_same_battle_fought_twice_gives_the_same_answer() {
         .unwrap();
         (r.attacker_men, r.defender_men, r.verdict.attacker_won, r.resolution)
     };
+    crate::batfield::publish_from(l2_testkit::read_install);
     assert_eq!(run(), run());
 }
 

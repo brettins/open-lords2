@@ -81,14 +81,20 @@ impl Kingdom {
     /// `FUN_004A5389` — the AI's garrison levy, which is **not**
     /// `FUN_004A50AE` and does not equip the same way.
     fn raise_garrison_levy(&mut self, county: u8, percent: i32, year: i32) -> Option<usize> {
-        let realm = self.counties.get(county as usize)?.owner;
-        let population = self.counties.get(county as usize)?.population;
+        self.levy_share(county, percent, year, |basket| {
+            for troop in GARRISON_EQUIP_ORDER {
+                basket.equip(troop, i32::MAX);
+            }
+        })
+    }
+
+    /// `FUN_004A50AE`, `FUN_004A5389`, `FUN_004A5003`.
+    fn levy_share(&mut self, county: u8, percent: i32, year: i32, equip: impl FnOnce(&mut LevyBasket)) -> Option<usize> {
+        let c = self.counties.get(county as usize)?;
+        let (realm, men) = (c.owner, pct(c.population, percent));
         let happiness_cost = self.tables.army_happiness_cost(percent);
-        let men = pct(population, percent);
         let mut basket = LevyBasket::seed(self.realms.get(realm as usize)?, men);
-        for troop in GARRISON_EQUIP_ORDER {
-            basket.equip(troop, i32::MAX);
-        }
+        equip(&mut basket);
         let (difficulty, restore) = (self.options.difficulty, self.restore());
         let Kingdom { tables, counties, realms, campaign, .. } = self;
         levy::create_army(
@@ -195,30 +201,11 @@ impl Kingdom {
         if c.population < FRONTIER_LEVY_MIN_POPULATION {
             return None;
         }
-        let (realm, population) = (c.owner, c.population);
-        let happiness_cost = self.tables.army_happiness_cost(FRONTIER_LEVY_PCT);
-        let men = pct(population, FRONTIER_LEVY_PCT);
-        let mut basket = LevyBasket::seed(self.realms.get(realm as usize)?, men);
-        if armed {
-            basket.auto_equip();
-        }
-        let (difficulty, restore) = (self.options.difficulty, self.restore());
-        let Kingdom { tables, counties, realms, campaign, .. } = self;
-        levy::create_army(
-            tables,
-            &campaign.map,
-            counties,
-            realms,
-            &mut campaign.units,
-            &mut campaign.names,
-            &basket,
-            Muster { realm, county, happiness_cost, year },
-            None,
-            &mut campaign.explored,
-            difficulty,
-            restore,
-        )
-        .ok()
+        self.levy_share(county, FRONTIER_LEVY_PCT, year, |basket| {
+            if armed {
+                basket.auto_equip();
+            }
+        })
     }
 
     /// AI step 9 — `FUN_0049F977`, **raise the main army and point it at
@@ -285,28 +272,9 @@ impl Kingdom {
         if c.population < FRONTIER_LEVY_MIN_POPULATION {
             return None;
         }
-        let (realm, population) = (c.owner, c.population);
-        let happiness_cost = self.tables.army_happiness_cost(percent);
-        let men = pct(population, percent);
-        let mut basket = LevyBasket::seed(self.realms.get(realm as usize)?, men);
-        basket.auto_equip();
-        let (difficulty, restore) = (self.options.difficulty, self.restore());
-        let Kingdom { tables, counties, realms, campaign, .. } = self;
-        levy::create_army(
-            tables,
-            &campaign.map,
-            counties,
-            realms,
-            &mut campaign.units,
-            &mut campaign.names,
-            &basket,
-            Muster { realm, county, happiness_cost, year },
-            None,
-            &mut campaign.explored,
-            difficulty,
-            restore,
-        )
-        .ok()
+        self.levy_share(county, percent, year, |basket| {
+            basket.auto_equip();
+        })
     }
 
     /// `FUN_004A03F2` — pick the county to march on, into realm `+0x4B`.
@@ -446,28 +414,7 @@ impl Kingdom {
 
     /// `FUN_004A5003` — [`RAID_MEN`] men, unequipped.
     fn raise_raiding_party(&mut self, county: u8, year: i32) -> Option<usize> {
-        let c = self.counties.get(county as usize)?;
-        let (realm, population) = (c.owner, c.population);
-        let percent = crate::industry::pct_of(RAID_MEN, population);
-        let happiness_cost = self.tables.army_happiness_cost(percent);
-        let men = pct(population, percent);
-        let basket = LevyBasket::seed(self.realms.get(realm as usize)?, men);
-        let (difficulty, restore) = (self.options.difficulty, self.restore());
-        let Kingdom { tables, counties, realms, campaign, .. } = self;
-        levy::create_army(
-            tables,
-            &campaign.map,
-            counties,
-            realms,
-            &mut campaign.units,
-            &mut campaign.names,
-            &basket,
-            Muster { realm, county, happiness_cost, year },
-            None,
-            &mut campaign.explored,
-            difficulty,
-            restore,
-        )
-        .ok()
+        let percent = crate::industry::pct_of(RAID_MEN, self.counties.get(county as usize)?.population);
+        self.levy_share(county, percent, year, |_| {})
     }
 }

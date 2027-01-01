@@ -136,7 +136,7 @@ impl<'a> Pl8<'a> {
         // - byte 0 - with identical frame records. So dispatch on the per-frame
 // shape byte for every family.
         let end = if self.storage == Storage::Rle {
-            self.decode_rle(index, info, &mut indices, &mut opaque)?
+            self.decode_rle_rows(index, info.offset as usize, w, info.height as usize, &mut indices, &mut opaque)?
         } else {
             match info.shape {
                 Shape::Rect => {
@@ -243,58 +243,6 @@ impl<'a> Pl8<'a> {
                     row: y as u16,
                     got: x,
                     want: w as u16,
-                });
-            }
-        }
-        Ok(p)
-    }
-
-
-    fn decode_rle(
-        &self,
-        index: usize,
-        info: &FrameInfo,
-        indices: &mut [u8],
-        opaque: &mut [bool],
-    ) -> Result<usize> {
-        let (w, h) = (info.width as usize, info.height as usize);
-        let mut p = info.offset as usize;
-        let next = |p: &mut usize| -> Result<u8> {
-            let b = *self.data.get(*p).ok_or(Error::Truncated {
-                needed: *p + 1,
-                have: self.data.len(),
-            })?;
-            *p += 1;
-            Ok(b)
-        };
-        for y in 0..h {
-            let mut x: u32 = 0;
-            while x < info.width as u32 {
-                let op = next(&mut p)?;
-                if op == 0 {
-                    let skip = next(&mut p)?;
-                    if skip == 0 {
-                        return Err(Error::ZeroLengthRun { frame: index, row: y as u16 });
-                    }
-                    x += skip as u32;
-                } else {
-                    for k in 0..op as usize {
-                        let v = next(&mut p)?;
-                        let xi = x as usize + k;
-                        if xi < w {
-                            indices[y * w + xi] = v;
-                            opaque[y * w + xi] = v != 0;
-                        }
-                    }
-                    x += op as u32;
-                }
-            }
-            if x != info.width as u32 {
-                return Err(Error::RowOverrun {
-                    frame: index,
-                    row: y as u16,
-                    got: x,
-                    want: info.width,
                 });
             }
         }

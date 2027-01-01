@@ -259,9 +259,7 @@ impl Canvas {
                 let from = (x0 - ox) as usize;
                 self.pixels[dst + x0 as usize..dst + x1 as usize]
                     .copy_from_slice(&src[from..from + (x1 - x0) as usize]);
-                for i in dst + x0 as usize..dst + x1 as usize {
-                    self.touch(i);
-                }
+                self.touch_run(dst + x0 as usize, (x1 - x0) as usize);
             }
         }
     }
@@ -332,29 +330,33 @@ impl Canvas {
                 self.touch_run(dst, n);
                 continue;
             }
-            for i in 0..n {
-                if mask && !frame.opaque[src + i] {
-                    continue;
+            let (indices, opaque) = (&frame.indices[src..src + n], &frame.opaque[src..src + n]);
+            let Some((tags, id)) = tags.as_mut() else {
+                // C473: an `if` for each pixel is not vectorized.
+                for ((p, &c), &o) in self.pixels[dst..dst + n].iter_mut().zip(indices).zip(opaque) {
+                    let m = u8::from(o).wrapping_neg();
+                    *p = (c & m) | (*p & !m);
                 }
-                self.pixels[dst + i] = frame.indices[src + i];
+                self.touch_masked(dst, opaque);
+                continue;
+            };
+            for i in (0..n).filter(|&i| !mask || opaque[i]) {
+                self.pixels[dst + i] = indices[i];
                 self.touch(dst + i);
-                if let Some((tags, id)) = tags.as_mut() {
-                    let tx = x0 + i as i32 + tags.origin;
-                    if tx >= 0 && (tx as usize) < tags.width && cy < tags.height {
-                        tags.ids[cy * tags.width + tx as usize] = *id;
-                    }
+                let tx = x0 + i as i32 + tags.origin;
+                if tx >= 0 && (tx as usize) < tags.width && cy < tags.height {
+                    tags.ids[cy * tags.width + tx as usize] = *id;
                 }
             }
         }
     }
 
     pub fn fill_rect(&mut self, x: i32, y: i32, w: i32, h: i32, index: u8) {
-        let (x, y) = (x + self.origin, y + self.origin_y);
-        for yy in y.max(0)..(y + h).min(self.height as i32) {
-            for xx in x.max(0)..(x + w).min(self.width as i32) {
-                self.pixels[yy as usize * self.width + xx as usize] = index;
-                self.touch(yy as usize * self.width + xx as usize);
-            }
+        let (x0, y0, x1, y1) = self.clipped(x, y, x + w, y + h);
+        for y in y0..y1 {
+            let (dst, n) = (y * self.width + x0, x1.saturating_sub(x0));
+            self.pixels[dst..dst + n].fill(index);
+            self.touch_run(dst, n);
         }
     }
 }

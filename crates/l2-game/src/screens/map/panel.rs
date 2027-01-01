@@ -8,6 +8,9 @@ impl MapScreen {
             view,
             saved: view,
             orig_col: view.col,
+            orig_row: view.row,
+            ratio: Ratio::ONE,
+            keep_county: false,
             base: Canvas::screen(),
             tags: Tags::screen(),
             frame_w: CANVAS_W,
@@ -174,7 +177,7 @@ impl MapScreen {
         // FUN_004976A1 0x004976A1: a load keeps the saved g_mapStartRow/Col [V].
         if let Some((row, col)) = g.loaded_view {
             let near = Viewport::new(row, col).clamped(&NEAR);
-            self.orig_col = near.col;
+            (self.orig_row, self.orig_col, self.keep_county) = (near.row, near.col, false);
             self.view = self.centred_view(&self.zoom, near.row);
             self.saved = self.view;
             return;
@@ -210,7 +213,7 @@ impl MapScreen {
         self.set_zoom(ctx, self.zoom.base());
         let g = &mut ctx.game;
         (g.loaded_view, g.loaded_far, g.loaded_far_view) = (None, false, None);
-        let far = self.zoom.id == FAR.id;
-        g.map_near_view = Some((if far { self.saved.row } else { self.view.row }, self.orig_col));
+        let near = self.original_view();
+        g.map_near_view = Some((near.row, near.col));
     }
 }

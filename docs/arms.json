@@ -3942,6 +3942,28 @@
       "ours": "crates/l2-game/src/edge_scroll.rs"
     },
     {
+      "id": "ours/map-zoom-key",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "Z zooms the county map out and back about the place under the pointer; zoomed out, an art pixel takes half as many screen pixels, rounded up; Prefs::map_zoomed_out (MapZoomedOut= in prefs.ini) remembers it. Not at the original's far zoom, not in the season's fade, and not in a window under 1280x960. The selected county stays.",
+      "why": "C422, #638. Map_SetZoom (0x00451FCC) has a middle case, zoom 1, that no caller asks for, so the original goes from the near view to the far one [V]. App_WndProc 0x004B29BE reads no Z (ours/battle-zoom-key) [V].",
+      "ours": "crates/l2-game/src/screens/map/reduced.rs"
+    },
+    {
+      "id": "ours/map-zoom-wheel",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "wheel",
+      "what": "The wheel turned down zooms the county map out as Z does, turned up zooms it in. Only with the map on top.",
+      "why": "C422, #638. App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
+      "ours": "crates/l2-game/src/screens/map/reduced.rs"
+    },
+    {
       "id": "ours/message-keyboard-dismiss",
       "status": "invention",
       "removed": true,
@@ -3983,8 +4005,8 @@
       "group": "options-panels",
       "screen": "0x43",
       "gesture": "left-press-delayed",
-      "what": "Display options row 5, 'Battlefield view': a button that opens the Battlefield view page, a page of ours drawn over the Display panel's box, holding 'Zoom out (Z)' and 'Minimap box, drag'.",
-      "why": "C307, C291: Display had no room left, so the battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
+      "what": "Display options row 6, 'Battlefield view': a button that opens the Battlefield view page, a page of ours drawn over the Display panel's box, holding 'Zoom out (Z)' and 'Minimap box, drag'.",
+      "why": "C307, C291: The battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -3997,6 +4019,18 @@
       "gesture": "left-press-delayed",
       "what": "Advanced options, the row under WASD scrolls map, 'Keep mouse in game' Yes/No: Prefs::keep_pointer (KeepMouse= in prefs.ini; the first build's 1 Full screen and 2 Always both load as Yes). Yes by default. Full screen holds on focus; a window holds from the first left press after focus (#286). The word reads 'Unavailable' while the setting is Yes and the desktop refuses. Nothing on the page names a key.",
       "why": "#192: every setting has a row. Display_Init 0x0042E5C0 forces exclusive full screen, where the pointer cannot pass Map_EdgeScroll 0x00432221's outermost pixel; ours is a window on a desktop that may have a second monitor. The maintainer, having played it in full screen on KDE Wayland: 'alt tab is the primary method for escaping, also I think it should be on by default'; so two states, on in a window too, where Alt-Tab reaches the title bar and the desktop. #133 will fold it into its Classic or Enhanced choice.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-map-zoom",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x43",
+      "gesture": "left-press-delayed",
+      "what": "Display options row 5, 'Map zoom-out (Z)' Yes/No: Prefs::map_zoomed_out, the same switch as Z on the county map (ours/map-zoom-key).",
+      "why": "C422: the row shows the key.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
