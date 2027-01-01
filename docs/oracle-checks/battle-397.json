@@ -1,0 +1,13 @@
+{ "reviewed": "8298de29e04d6fb04f5571341f6f282690561f39",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 149, "address": "0x00482F91", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/mod.rs", "line": 256, "address": "0x0040490D", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 306, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/combat/castle.rs", "line": 172, "address": "0x0048F1DD", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 55, "address": "0x0047095E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 300, "address": "0x0047ED9B", "verdict": "mismatch", "note": "not changed by the branch: an empty cell at elevation 2 with DAT_00553ef0 != 0 sets g_battleHoverEnemy to the cell offset (00470000.c:6458-6461); ours leaves no enemy" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/modern.rs", "line": 78, "address": "0x00491B1F", "verdict": "departure", "note": "[I] ours, B399: Modern answers for the engine's picture and its nine cells; Classic reads the middle cell alone" },
+    { "file": "crates/l2-view/src/scene/engine_parts.rs", "line": 30, "address": "0x004BE7BE", "verdict": "match", "note": "" },
+    { "file": "crates/l2-view/src/scene/engine_parts.rs", "line": 36, "address": "0x004BEAB9", "verdict": "match", "note": "" }
+  ] }

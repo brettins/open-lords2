@@ -59,6 +59,19 @@ pub mod window {
 }
 
 impl Event {
+    /// Where the pointer is, for an event that says.
+    pub fn at(self) -> Option<(i32, i32)> {
+        match self {
+            Event::Pointer { x, y }
+            | Event::Click { x, y }
+            | Event::RightClick { x, y }
+            | Event::DoubleClick { x, y }
+            | Event::Release { x, y }
+            | Event::RightPress { x, y } => Some((x, y)),
+            Event::KeyDown(_) | Event::Text(_) | Event::PointerLeft | Event::Wheel(_) => None,
+        }
+    }
+
     /// C282: the pointer's x mapped by `f`; an event without a pointer is unchanged.
     pub fn map_x(self, f: impl Fn(i32) -> i32) -> Event {
         match self {

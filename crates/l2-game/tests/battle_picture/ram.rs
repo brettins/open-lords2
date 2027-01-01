@@ -69,3 +69,37 @@ fn a_ram_at_a_gate_swings_its_beam_in_every_view() {
         assert_eq!(seen.len(), 9, "frame {fw}, zoomed out {far}: the beam's nine pictures");
     }
 }
+
+/// B399, #710: with Modern controls the pointer on the ram's picture outside its 3 x 3 is on the ram, near and far; with Classic it is not.
+/// Ablations: `drawn_engine` in `BattlefieldScreen::refit`; `to_plane` there, and the far view misses.
+#[test]
+fn the_pointer_finds_a_ram_by_the_end_of_its_picture() {
+    let Some((mut assets, _)) = install() else {
+        l2_testkit::skip!("no game install, so no Engine.pl8");
+    };
+    use l2_game::game::BattleControls::{Classic, Modern};
+    for (fw, far, controls) in [(640, false, Modern), (960, true, Modern), (960, true, Classic)] {
+        (assets.frame_w, assets.window_scale) = (fw, 2);
+        let (mut g, mut m, ram) = ram_at_the_gate();
+        let battle = g.battle.take().expect("a live battle");
+        let (cam, at) = (battle.cam, (battle.runner.fighters[ram].x, battle.runner.fighters[ram].y));
+        let mut live = LiveBattle::new(battle.runner, 0, 0, 0, Some(1), 2, 2);
+        (live.cam, live.paused) = (cam, true);
+        let man = live.runner.fighters.iter().position(|f| f.troop == Troop::Peasants).expect("a peasant");
+        live.runner.select_figure(man, 2);
+        live.sel = vec![man as u8];
+        g.battle = Some(Box::new(live));
+        (g.player, g.prefs.battle_zoomed_out, g.prefs.battle_controls) = (2, far, controls);
+        let mut past = 0;
+        for (x, y) in (30..470).step_by(2).flat_map(|y| (4..fw - 170).step_by(8).map(move |x| (x, y))) {
+            send(&mut m, &mut g, &assets, Event::Pointer { x, y });
+            let hover = g.battle.as_deref().expect("a live battle").hover;
+            let gap = hover.cell.0.abs_diff(at.0).max(hover.cell.1.abs_diff(at.1));
+            if hover.enemy == Some(ram) {
+                assert!(gap < 4, "{fw} far {far}: ({x}, {y}) is {gap} cells off");
+                past += usize::from(gap > 1);
+            }
+        }
+        assert_eq!(past > 0, controls == Modern, "{fw} far {far} {controls:?}: {past}");
+    }
+}

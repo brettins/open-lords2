@@ -63,7 +63,7 @@ impl Screen for BattlefieldScreen {
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
         let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let view_box = ctx.game.prefs.minimap_view_on();
-        BattlefieldScreen::refit(ctx);
+        BattlefieldScreen::refit(ctx, event.at());
         match event {
             Event::Pointer { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
@@ -221,6 +221,9 @@ impl Screen for BattlefieldScreen {
                 let zoom = zoom(ctx.game, ctx.assets);
                 if let Some(b) = ctx.game.battle.as_deref_mut() {
                     b.fit(ctx.assets.frame_w, zoom);
+                }
+                BattlefieldScreen::refit(ctx, None);
+                if let Some(b) = ctx.game.battle.as_deref_mut() {
                     b.update_hover();
                 }
                 self.redraw = true;

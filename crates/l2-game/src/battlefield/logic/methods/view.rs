@@ -63,6 +63,7 @@ impl LiveBattle {
             abandoned: false,
             pan: false,
             forget_surface: false,
+            drawn_engine: None,
         }
     }
 
@@ -296,12 +297,8 @@ impl LiveBattle {
             woodland: surface == 15,
             ..Hover::default()
         };
-        let Some(fig) = self.runner.occupant_of(cell.0, cell.1) else { return };
-        let owner = self.runner.fighters[fig].side;
-        let mine = self.runner.selected_by(fig) == self.owner
-            || self.runner.sim.figures[self.runner.fighters[fig].sim].owner == self.owner;
-        let _ = owner;
-        if mine {
+        let Some(fig) = self.runner.occupant_of(cell.0, cell.1).or_else(|| self.engine_round(cell)) else { return };
+        if self.is_ours(fig) {
             if picked > 0 {
                 self.hover.friendly_picked = Some(fig);
             } else {

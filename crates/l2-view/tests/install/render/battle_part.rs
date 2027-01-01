@@ -163,3 +163,28 @@ fn the_horse_is_drawn_from_the_figures_own_frame() {
     runner.fighters.iter_mut().for_each(|f| f.horse_frame = 13);
     assert!(before.diff_count(&shot(&runner)) > 0, "the horses kept their old pose");
 }
+
+/// B399, #710: what `draw_figures` paints of an engine is what `engine_at` answers for. Ablations: the catapult arm in `engine_parts`; `+ dy` in its
+/// `placed`; `p.opaque` in `engine_at`.
+#[test]
+fn every_painted_pixel_of_an_engine_answers_for_one_and_no_other_does() {
+    let Some(dir) = asset_dir() else {
+        l2_testkit::skip!("LORDS2_DIR not set - skipping");
+    };
+    let assets = load_assets(&dir);
+    for troop in [Troop::BatteringRams, Troop::Catapults, Troop::SiegeTowers] {
+        let runner = BattleRunner::deploy(battle::blank_field(), &[(troop, 1)], &[(Troop::Swordsmen, 1)]);
+        let e = runner.fighters.iter().find(|f| f.troop == troop).unwrap();
+        let (x, y) = (e.x as i32, e.y as i32);
+        let cam = Camera::centred_on(x as usize, y as usize);
+        let bare = Canvas::screen();
+        let mut c = bare.clone();
+        scene::draw_figures(&mut c, &runner, &assets, cam);
+        let (left, top) = (cam.wide.x(x - cam.x as i32), cam.wide.y(y - cam.y as i32));
+        for (py, px) in (top - 64..top + 128).flat_map(|py| (left - 64..left + 128).map(move |px| (py, px))) {
+            let k = py as usize * c.width + px as usize;
+            let found = scene::engine_at(&runner, &assets, cam, (px, py), |_| true);
+            assert_eq!(found.is_some(), c.pixels[k] != bare.pixels[k], "{troop:?} at {px}, {py}");
+        }
+    }
+}

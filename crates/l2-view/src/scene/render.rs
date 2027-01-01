@@ -154,80 +154,44 @@ pub fn draw_figures(
             }
         }
 
-        let index = match f.troop.is_siege() {
-            true => match engines::frame(f.troop, f.anim, f.facing, f.polar, f.phase) {
-                Some(i) => i,
-                None => continue,
-            },
-            // `docs/battle.md` §13.8: `dirc` (`+0x18`) drives the sub-cell
-            // offset and the **walk** frame; `dirc2` (`+0x19`), copied to
-            // `facingDrawn` (`+0x0D`) at the end of every handler, drives the
-            // **strike** frame and is what `Anim_StandA2`'s fidget turns.
-            false => {
-                let facing = match f.anim {
-                    Anim::Walking => f.facing,
-                    // `Anim_DyingA2` (`00480000.c:3009`) takes the half-facing
-                    // band from `dirc` as well — `(dirc & 6) >> 1` — and only
-                    // then copies it into `facingDrawn` (`3017`).
-                    Anim::Dying | Anim::Shovelling => f.facing,
-                    // **A knight stands at `dirc`.** `Anim_StandA2`'s knight
-                    // arm (`00480000.c:2896-2900`) overwrites the frame the
-                    // fidget just computed with the bare `dirc`, so a standing
-                    // knight's body never follows the shuffle — only the men
-                    // on foot do. The horse sheet reads `dirc` too.
-                    Anim::Idle if f.troop == Troop::Knights => f.facing,
-                    Anim::Shooting => shooting_facing(assets.bow_by_arrow.get(), runner, i),
-                    _ => f.facing_drawn,
-                };
-                figures::frame(f.troop, f.anim, facing, figures::pose_of(runner, i))
+        if f.troop.is_siege() {
+            let parts = engine_parts::engine_parts(runner, assets, cam, i);
+            for (frame, x, y) in &parts {
+                canvas.blit_clipped(frame, *x, *y, cam.wide.clip());
             }
+            drawn += usize::from(!parts.is_empty());
+            continue;
+        }
+
+        // `docs/battle.md` §13.8: `dirc` (`+0x18`) drives the sub-cell
+        // offset and the **walk** frame; `dirc2` (`+0x19`), copied to
+        // `facingDrawn` (`+0x0D`) at the end of every handler, drives the
+        // **strike** frame and is what `Anim_StandA2`'s fidget turns.
+        let facing = match f.anim {
+            Anim::Walking => f.facing,
+            // `Anim_DyingA2` (`00480000.c:3009`) takes the half-facing
+            // band from `dirc` as well — `(dirc & 6) >> 1` — and only
+            // then copies it into `facingDrawn` (`3017`).
+            Anim::Dying | Anim::Shovelling => f.facing,
+            // **A knight stands at `dirc`.** `Anim_StandA2`'s knight
+            // arm (`00480000.c:2896-2900`) overwrites the frame the
+            // fidget just computed with the bare `dirc`, so a standing
+            // knight's body never follows the shuffle — only the men
+            // on foot do. The horse sheet reads `dirc` too.
+            Anim::Idle if f.troop == Troop::Knights => f.facing,
+            Anim::Shooting => shooting_facing(assets.bow_by_arrow.get(), runner, i),
+            _ => f.facing_drawn,
         };
+        let index = figures::frame(f.troop, f.anim, facing, figures::pose_of(runner, i));
         let Some(frame) = sheet.frame(index) else { continue };
         let w = frame.width as i32;
         canvas.blit_clipped(
             &frame,
             cell_x + (TILE / 2 - w / 2),
-            cell_y - w / 2 + 8 + engines::body_y_nudge(f.troop),
+            cell_y - w / 2 + 8,
             cam.wide.clip(),
         );
         drawn += 1;
-
-        // **The catapult's arm** — `FUN_004BE7BE`, a second sprite from
-        // `Catarm1/2.pl8` over the carriage, from the *unnudged* cell corner
-        // (the painter restores `g_drawX`/`g_drawY` before it calls this).
-        if f.troop == Troop::Catapults {
-            let swing = runner.sim.figures[f.sim].reload_counter;
-            let arm = engines::arm_frame(f.facing, swing);
-            if let Some(sheet) = assets.catarm[engines::arm_sheet(f.facing)].as_ref() {
-                if let Some(frame) = sheet.frame(arm) {
-                    let w = frame.width as i32;
-                    canvas.blit_clipped(
-                        &frame,
-                        cell_x + (TILE / 2 - w / 2),
-                        cell_y - w / 2 + 8,
-                        cam.wide.clip(),
-                    );
-                }
-            }
-        }
-
-        // **The ram's beam** — `FUN_004BEAB9`, two more `Engine.pl8` frames
-        // above and below the carriage, and only while it is beating on a
-        // gate. Neither carries the `+ 8` the body and the arm do.
-        if f.troop == Troop::BatteringRams {
-            if let Some(strips) = engines::ram_strips(runner.sim.figures[f.sim].state == l2_sim::figure::State::Battering, f.phase) {
-                for (index, dy) in [strips.0, strips.1] {
-                    let Some(frame) = sheet.frame(index) else { continue };
-                    let w = frame.width as i32;
-                    canvas.blit_clipped(
-                        &frame,
-                        cell_x + (TILE / 2 - w / 2),
-                        cell_y - w / 2 + dy,
-                        cam.wide.clip(),
-                    );
-                }
-            }
-        }
     }
     drawn
 }

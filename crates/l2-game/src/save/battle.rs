@@ -196,6 +196,7 @@ impl Decode for LiveBattle {
             abandoned: false,
             pan: false,
             forget_surface: false,
+            drawn_engine: None,
         })
     }
 }

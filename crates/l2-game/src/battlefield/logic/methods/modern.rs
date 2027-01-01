@@ -5,6 +5,7 @@
 
 use super::super::*;
 use crate::game::BattleControls;
+use l2_sim::pathfind::Pos;
 
 impl LiveBattle {
     pub fn is_modern(&self) -> bool {
@@ -60,6 +61,37 @@ impl LiveBattle {
     /// `A` is armed and can still fire: the cursor, the clicks and Escape all read this. [I] ours, C272.
     pub fn is_armed(&self) -> bool {
         self.armed && self.mode == Mode::Field && !self.live_sel().is_empty()
+    }
+
+    /// Figure `fig` is this seat's, or picked by it: `Battle_UpdateHover`'s `owner == g_localPlayer`.
+    pub(super) fn is_ours(&self, fig: usize) -> bool {
+        self.runner.selected_by(fig) == self.owner || self.runner.sim.figures[self.runner.fighters[fig].sim].owner == self.owner
+    }
+
+    /// A living enemy engine, for [`Self::drawn_engine`].
+    pub(crate) fn is_enemy_engine(&self, fig: usize) -> bool {
+        let f = &self.runner.fighters[fig];
+        l2_sim::fire::is_engine(f.troop) && self.runner.sim.figures[f.sim].is_alive() && !self.is_ours(fig)
+    }
+
+    /// The enemy engine drawn at the pointer, or standing on `cell`. `[I]` ours, B399: an engine's figure is on its middle cell alone
+    /// (`FUN_00491B1F` `0x00491B1F`), the one `Battle_UpdateHover` reads (`00470000.c:6452`) `[V]`.
+    pub(super) fn engine_round(&self, cell: (u8, u8)) -> Option<usize> {
+        let over = |f: &usize| {
+            let m = &self.runner.fighters[*f];
+            self.is_enemy_engine(*f) && l2_sim::pathfind::chebyshev(Pos::new(m.x, m.y), Pos::new(cell.0, cell.1)) < 2
+        };
+        if !self.is_modern() {
+            return None;
+        }
+        self.drawn_engine.filter(|&f| self.is_enemy_engine(f)).or_else(|| (0..self.runner.fighters.len()).find(over))
+    }
+
+    /// Where a click at `(x, y)` sends the men: an engine's middle from any part of it. `[I]` ours, B399.
+    fn aim_at(&self, x: i32, y: i32) -> ((u8, u8), Option<usize>) {
+        let target = self.hover.enemy.filter(|_| self.hover.on_field);
+        let middle = target.filter(|&t| self.is_enemy_engine(t)).map(|t| (self.runner.fighters[t].x, self.runner.fighters[t].y));
+        (middle.unwrap_or_else(|| self.cell_at(x, y)), target)
     }
 
     /// A right click here sends the held men to burn a hut. [I] ours, C442.
@@ -122,7 +154,7 @@ impl LiveBattle {
         self.last_group = None;
         if self.disarm() {
             // [I] ours, C459: on an enemy, archers shoot him; the others attack-move to the place.
-            let (cell, target) = (self.cell_at(x, y), self.hover.enemy.filter(|_| self.hover.on_field));
+            let (cell, target) = self.aim_at(x, y);
             return self.issue(Verb::AttackMove, cell, target, shift);
         }
         self.press_field(x, y)
@@ -247,7 +279,7 @@ impl LiveBattle {
         if self.disarm() {
             return true;
         }
-        let (cell, target) = (self.cell_at(x, y), self.hover.enemy);
+        let (cell, target) = self.aim_at(x, y);
         self.issue(Verb::Move, cell, target, shift)
     }
 

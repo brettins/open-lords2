@@ -311,7 +311,7 @@ impl BattlefieldScreen {
             Event::RightPress { x, y } => (x, y, true),
             _ => return false,
         };
-        BattlefieldScreen::refit(ctx);
+        BattlefieldScreen::refit(ctx, event.at());
         let shift = ctx.game.shift_held;
         let Some(live) = BattlefieldScreen::live(ctx) else { return false };
         // `Battle_Frame` (`0x004B99C0`) runs `Battle_UpdateHover` (`0x0047ED9B`) under any screen
@@ -324,7 +324,8 @@ impl BattlefieldScreen {
     }
 
     /// C300, C272: the battle takes the frame's width and the seat's scheme before it reads an event.
-    fn refit(ctx: &mut Ctx) {
+    /// B399: `at` is the pointer, for the engine drawn under it.
+    fn refit(ctx: &mut Ctx, at: Option<(i32, i32)>) {
         let scheme = ctx.game.prefs.battle_controls;
         let zoom = zoom(ctx.game, ctx.assets);
         let forget = ctx.game.presentation_quirks.overview_order_forgets_the_moat;
@@ -332,6 +333,12 @@ impl BattlefieldScreen {
             b.fit(ctx.assets.frame_w, zoom);
             b.latch_controls(scheme);
             b.forget_surface = forget;
+            let (x, y) = at.unwrap_or(b.pointer);
+            let at = (b.wide.scale.to_plane(x), b.wide.scale.to_plane(y));
+            let art = ctx.assets.battle.as_ref().filter(|_| b.is_modern() && b.view().contains(x, y));
+            b.drawn_engine = art.and_then(|art| {
+                l2_view::scene::engine_at(&b.runner, art, b.wide.camera(b.cam.0, b.cam.1), at, |f| b.is_enemy_engine(f))
+            });
         }
     }
 }

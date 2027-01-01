@@ -389,5 +389,7 @@ pub struct LiveBattle {
     pub pan: bool,
     /// not-encoded: B344 fixed, `Quirks::overview_order_forgets_the_moat`, read from the preferences by `refit`.
     pub forget_surface: bool,
+    /// not-encoded: B399, the living enemy engine whose picture is under the pointer, found by `refit`. Modern only.
+    pub drawn_engine: Option<usize>,
 }
 

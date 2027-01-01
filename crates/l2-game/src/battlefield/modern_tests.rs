@@ -12,6 +12,7 @@ const ME: u8 = 1;
 const FOE: u8 = 2;
 
 mod arm_tests;
+mod engine_tests;
 
 fn seat() -> LiveBattle {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);

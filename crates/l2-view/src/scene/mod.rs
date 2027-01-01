@@ -29,8 +29,10 @@
 //!   field, where nothing repaints them: the *"ghosting"*.
 
 mod arches;
+mod engine_parts;
 mod render;
 pub use arches::draw_arches;
+pub use engine_parts::engine_at;
 pub use render::*;
 mod wide;
 pub use wide::*;
