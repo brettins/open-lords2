@@ -1115,9 +1115,8 @@ nobody over, and a castle whose share is 0 gets nobody from them.
 
 The human's way out is to click the buildings off on the campaign map. The AI's is
 `AI_ChooseIndustry`, which switches iron and the blacksmith off outright while a castle is up
-and keeps wood and stone only while `+0x1D4` / `+0x1D0` are still owed — a rule that looks
-like an odd strategic preference until you see it is the only way an AI lord ever finishes
-anything. `docs/kingdom.md` §7.5.2.
+and keeps wood and stone only while `+0x1D4` / `+0x1D0` are still owed, which
+leaves the builders more people. `docs/kingdom.md` §7.5.2.
 
 **Correction, and half of this entry goes with it.** `Castle_Order` (`0x00436D02`) ends
 with `Labour_ToggleIndustryShare(county, 3, 1)`, so in the original the castle job leaves
