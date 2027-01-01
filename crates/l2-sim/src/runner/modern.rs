@@ -203,6 +203,11 @@ impl BattleRunner {
                 // [I] ours: a Modern move, attack-move, stop or hold lets the last enemy go; the original keeps him, except onto a wood.
                 self.units.get_mut(unit).ordered_target = None;
                 self.order_with(unit, dest.0, dest.1, target, woodland, Formation::Keep, false);
+                if self.has_men(unit, true) && !self.may_stand(unit, dest.0 as i32, dest.1 as i32) {
+                    // [I] ours, C458: the fight over, a garrison's bows stay at the place inside, not on to the enemy's cell.
+                    let place = self.unit_dest(unit);
+                    self.modern.modes[unit].attack_move = (verb == Verb::AttackMove).then_some((place.0 as u8, place.1 as u8));
+                }
             }
             Verb::Stop | Verb::Hold => {
                 mode.passive = verb == Verb::Hold;
