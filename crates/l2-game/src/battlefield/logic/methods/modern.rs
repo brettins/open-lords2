@@ -62,6 +62,11 @@ impl LiveBattle {
         self.armed && self.mode == Mode::Field && !self.live_sel().is_empty()
     }
 
+    /// A right click here sends the held men to burn a hut. [I] ours, C442.
+    pub(super) fn aims_at_hut(&self) -> bool {
+        self.is_modern() && self.live_sel().iter().any(|&m| self.runner.may_burn(m as usize, self.hover.cell))
+    }
+
     /// Ends the arm; true only when it could still have fired.
     pub(super) fn disarm(&mut self) -> bool {
         let was = self.is_armed();
