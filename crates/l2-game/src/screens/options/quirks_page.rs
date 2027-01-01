@@ -72,7 +72,7 @@ pub fn quirk_words(row: QuirkRow) -> [String; 5] {
         quirk_summary(row).into(),
         format!("In the original: {was}"),
         format!("With the fix: {fixed}"),
-        quirk_why(row).into(),
+        quirk_why(row),
         format!("Bug number {}", row.entry),
     ]
 }

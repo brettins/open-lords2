@@ -6,18 +6,7 @@ impl MapScreen {
     ///
     /// // arm: 0x0043CE1A/foreign-county-refusal left-release
     pub(super) fn no_right_of_rule(ctx: &mut Ctx) {
-        let player = ctx.game.player;
-        let record = crate::message::Record {
-            to: player,
-            from: 0,
-            group: crate::message::group::NO_RIGHT_OF_RULE,
-            variant: 0,
-            category: 0,
-            county: 0,
-            spare: 0,
-            payload: 0,
-        };
-        ctx.game.messages.enqueue(record, player);
+        crate::message::tell_player(ctx.game, crate::message::group::NO_RIGHT_OF_RULE);
     }
 
     pub fn pick_tile(&self, x: i32, y: i32) -> Option<(u8, u8)> {

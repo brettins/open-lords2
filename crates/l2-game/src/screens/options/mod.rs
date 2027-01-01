@@ -392,11 +392,12 @@ pub fn quirk_detail(row: QuirkRow) -> &'static str {
 }
 
 /// [D] C444: why a row is on or off when nobody has touched it.
-pub fn quirk_why(row: QuirkRow) -> &'static str {
-    match (quirk_changes_play(row), row.home) {
+pub fn quirk_why(row: QuirkRow) -> String {
+    let said = match (quirk_changes_play(row), row.home) {
         (false, _) => "Fixed by default: this is a plain bug, so Classic and Enhanced both fix it.",
-        (true, Home::Behavioural(q)) if q.fixed_online() => "Your choice: the fix changes how the original plays. Classic leaves it off, Enhanced turns it on. Network games always have it.",
         (true, Home::Behavioural(q)) if crate::game::enhanced_changes(q) => "Your choice: the fix changes how the original plays. Classic leaves it off, Enhanced turns it on.",
         (true, _) => "Your choice: the fix changes how the original plays. Classic and Enhanced leave it off.",
-    }
+    };
+    let online = matches!(row.home, Home::Behavioural(q) if q.fixed_online() && q.changes_play());
+    format!("{said}{}", if online { " Network games always have it." } else { "" })
 }
