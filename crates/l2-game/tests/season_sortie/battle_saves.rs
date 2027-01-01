@@ -121,7 +121,8 @@ fn a_battle_with_another_waiting_is_saved_after_the_last() {
 fn the_seasons_own_autosave_covers_a_battle_that_ended_it() {
     let (mut g, _) = world(true);
     assert_eq!(season(&mut g).len(), 2);
-    assert!(g.after_battle.save.is_none() );
+    let _ = turn::open_turn(&mut g);
+    assert!(g.after_battle.save.is_none());
 }
 
 /// Ablations: `AUTOSAVES` for `BATTLE_SAVES` in `write_battle`; the `lockstep` test there.

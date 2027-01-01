@@ -77,7 +77,7 @@ pub fn open_turn(game: &mut Game) -> TurnStep {
     advance(game, Resume::Start, true)
 }
 
-/// [`resume_sweep`] for an original save, which holds `g_siegeCursor` (`0x0057CAD4`) alone; `Turn_Tick` (`0x0049A010`) goes on from it.
+/// [`resume_sweep`] for an original save, which holds `g_siegeCursor` (`0x0057CAD4`) alone; `Turn_Tick` (`0x0049A010`) goes on from it `[V]`.
 pub fn resume_siege(game: &mut Game, at: usize) {
     resume_sweep(game, SiegePhase::resume(at));
 }

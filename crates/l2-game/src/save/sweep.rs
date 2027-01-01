@@ -10,7 +10,7 @@ use l2_net::{Canonical, Reader};
 const SINCE: u32 = 22;
 
 /// [D] only between two sieges: under a question or a battle the cursor stands on the one being settled, and our save
-/// holds neither the question nor the turn. `Save_Write` (`0x004ADE93`) writes the cursor whatever the turn is doing.
+/// holds neither the question nor the turn. `Save_Write` (`0x004ADE93`) writes the cursor whatever the turn is doing `[V]`.
 pub(super) fn encode(game: &Game, out: &mut Canonical) {
     out.section("siege-sweep");
     let between = game.battle.is_none() && crate::turn::pending_question(game).is_none();

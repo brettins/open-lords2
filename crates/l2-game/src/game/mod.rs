@@ -348,7 +348,6 @@ pub struct Game {
     pub chosen_gold: i32,
     /// **`g_multiplayer`** (`0x00553030`): set by `net::start`, `net::resume` and `net::resync`,
     /// cleared by `net::link`.
-    ///
     /// not-encoded: a property of the session, not of the world.
     pub multiplayer: bool,
     /// Lobby slot → realm, from `lobby::Start`; empty in single player, where
