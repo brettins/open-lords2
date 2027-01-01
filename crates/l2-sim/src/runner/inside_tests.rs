@@ -2,6 +2,7 @@
 //! removal turns it red. Surface 4 and up is the castle: `Formation_SlotIsUsable` (`0x0048A672`).
 
 use super::modern_tests::*;
+use super::movement::place;
 use super::*;
 use crate::siege::{SURFACE_BAILEY, SURFACE_FIELD};
 
@@ -178,4 +179,56 @@ fn a_man_sent_to_a_place_inside_does_not_swap_with_a_comrade_outside() {
         r.friendly_step(man, mate, 36 * DIM + 21);
         assert_eq!(r.fighters[man].x == 20, inside, "sent to {target:?}");
     }
+}
+
+/// The yard's corner: two units whose middle, or one unit whose own, is the field at (23, 33).
+fn round_the_corner(troops: &[(Troop, u16)]) -> (BattleRunner, Vec<usize>) {
+    let (yard, _, _) = yard(60);
+    let mut r = duel(troops, &[(Troop::Pikemen, 1)]);
+    r.siege.is_siege = true;
+    r.field = yard.field;
+    let units: Vec<usize> = (1..=MAX_UNITS).filter(|&u| r.units.get(u).is_live() && r.units.get(u).owner == ME).collect();
+    let all: Vec<usize> = units.iter().flat_map(|&u| r.members(u)).collect();
+    for (k, &m) in all.iter().enumerate() {
+        let (x, y) = if k < all.len() / 2 { (20, 35 + k as u8) } else { (26, 30 + (k - all.len() / 2) as u8 % 2) };
+        place(&mut r, m, x, y);
+        r.fighters[m].side = SIDE_A;
+    }
+    for &u in &units {
+        r.units.get_mut(u).side = SIDE_A;
+    }
+    r.settle();
+    (r, units)
+}
+
+/// Ablate `stop_inside` in `command`: the block, and the lone unit, are sent to the field between their men.
+#[test]
+fn stop_and_hold_keep_a_garrison_inside_where_the_wall_bends_in() {
+    for troops in [&[(Troop::Archers, 2), (Troop::Crossbowmen, 2)][..], &[(Troop::Archers, 4)][..]] {
+        for verb in [Verb::Stop, Verb::Hold] {
+            let (mut r, units) = round_the_corner(troops);
+            let men = men(&r, &units);
+            for &u in &units {
+                let u = r.units.get_mut(u);
+                (u.target_x, u.target_y) = (15, 35);
+            }
+            assert!(r.command(ME, &men, verb, (0, 0), None, false).is_some());
+            for &u in &units {
+                let (x, y) = r.unit_dest(u);
+                assert!(r.in_castle(y as usize * DIM + x as usize), "{verb:?}: unit {u} is sent to ({x}, {y})");
+            }
+        }
+    }
+}
+
+/// Ablate `stop_inside` in `engage`: the fight over, the unit reforms on the field between its men.
+#[test]
+fn a_garrison_unit_round_a_corner_reforms_inside() {
+    let (mut r, units) = round_the_corner(&[(Troop::Archers, 4)]);
+    r.modern.realms = 1 << ME;
+    r.modern.modes[units[0]].engaged = true;
+    r.engage(units[0]);
+    assert!(!r.modern.modes[units[0]].engaged);
+    let (x, y) = r.unit_dest(units[0]);
+    assert!(r.in_castle(y as usize * DIM + x as usize), "({x}, {y})");
 }
