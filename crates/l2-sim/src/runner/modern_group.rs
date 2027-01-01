@@ -3,7 +3,6 @@
 use super::modern_block::{edge, shape};
 use super::*;
 use crate::formation::SLOTS;
-use crate::siege::SURFACE_WATER;
 
 /// Units farther than this from the middle of the selection stop, hold and turn where they are. `[I]` ours, C437.
 const GATHER: i32 = 8;
@@ -17,7 +16,7 @@ impl BattleRunner {
         let mut dests = vec![at; ids.len()];
         let castle = ids.first().is_some_and(|&u| self.units.get(u).side == SIDE_B)
             && (self.is_castle(at.0 as usize, at.1 as usize) || self.is_hut(at.1 as usize * DIM + at.0 as usize));
-        let water = self.field.at(at.0 as usize, at.1 as usize).surface == SURFACE_WATER;
+        let water = self.dest_is_water((at.0 as i16, at.1 as i16));
         if ids.len() < 2 || target.is_some() || castle || water {
             return dests;
         }
@@ -106,7 +105,7 @@ impl BattleRunner {
         let u = self.units.get(unit);
         let (x, y) = (middle.0 as usize, middle.1 as usize);
         let cell = self.field.at(x, y);
-        let usable = cell.surface != SURFACE_WATER && !cell.path_blocked() && !(u.side == SIDE_B && self.is_castle(x, y));
+        let usable = !self.dest_is_water(middle) && !cell.path_blocked() && !(u.side == SIDE_B && self.is_castle(x, y));
         (usable && chebyshev(u.x, u.y, middle.0, middle.1) as i32 <= GATHER).then_some(middle)
     }
 }

@@ -4,10 +4,11 @@
 
 use super::*;
 use crate::formation::SLOTS;
-use crate::siege::{SURFACE_RAMPART_WALK, SURFACE_WATER};
+use crate::pathfind::levels_allow;
+use crate::siege::SURFACE_RAMPART_WALK;
 
-/// `Formation_FindNearbySlot` (`0x0048A38E`, `00480000.c:4087`) searches 20 rings `[V]`; the block spreads as far.
-const SPREAD: i32 = 20;
+/// The block spreads as far as the original searches. `[I]` ours, C437.
+const SPREAD: i32 = formation::RINGS;
 
 /// Columns and rows for `n` men, about twice as wide as deep; `V` turns it. `[I]` ours, C437.
 pub(super) fn shape(n: usize, column: bool) -> (i32, i32) {
@@ -34,10 +35,9 @@ impl BattleRunner {
     /// The Modern units of one player on their way to, or at, `unit`'s place, when they are two or more. `[I]` ours, C437.
     pub(super) fn block_units(&self, unit: usize) -> Option<Vec<usize>> {
         let dest = self.unit_dest(unit);
-        let cell = self.field.at(dest.0 as usize, dest.1 as usize);
         let owner = self.units.get(unit).owner;
         if !self.is_modern(unit)
-            || cell.surface == SURFACE_WATER
+            || self.dest_is_water(dest)
             || self.attacks_castle(unit)
         {
             return None;
@@ -70,7 +70,7 @@ impl BattleRunner {
     }
 
     /// `i` and `other` swap destinations: `other` walks on to `i`'s, and `i` takes the cell `other` leaves. `[I]` ours, C437.
-    /// The original's `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6442`) asks for one unit and `BattleMen_SwapPlaces` (`0x0049005F`) for one
+    /// The original's `BattleMan_Step` (`0x0048F1DD`, `00480000.c:6452`) asks for one unit and `BattleMen_SwapPlaces` (`0x0049005F`) for one
     /// troop, then moves both men, and the comrade pushes back `[V]`.
     pub(crate) fn trade_places(&mut self, i: usize, other: usize) -> bool {
         if !self.can_trade(i, other) {
@@ -168,7 +168,7 @@ impl BattleRunner {
                 }
                 let cell = self.field.at(nx as usize, ny as usize);
                 let seen = &mut seen[ny as usize * DIM + nx as usize];
-                if !*seen && !cell.path_blocked() && cell.elevation.abs_diff(level) <= 1 {
+                if !*seen && !cell.path_blocked() && levels_allow(level, cell.elevation) {
                     *seen = true;
                     cells.push((nx, ny));
                 }
@@ -226,12 +226,6 @@ impl BattleRunner {
         let units = self.block_units(unit)?;
         let men: Vec<usize> = units.iter().flat_map(|&u| self.members(u)).collect();
         let slots = self.block_slots(&units, self.unit_dest(unit), men.len())?;
-        let claimed: Vec<(i32, i32)> = men
-            .iter()
-            .filter(|&&m| m != i)
-            .map(|&m| (self.fighters[m].target.0 as i32, self.fighters[m].target.1 as i32))
-            .collect();
-        let (x, y) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
-        slots.into_iter().filter(|s| !claimed.contains(s)).min_by_key(|s| (s.0 - x).abs() + (s.1 - y).abs())
+        self.nearest_unclaimed(i, slots, &self.claimed_by_others(i, &men))
     }
 }

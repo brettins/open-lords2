@@ -2,7 +2,7 @@
   "date": "2026-12-31",
   "behaviours": [
     { "file": "crates/l2-sim/src/formation.rs", "line": 67, "address": "0x00489F9D", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 10, "address": "0x0048A38E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/formation.rs", "line": 69, "address": "0x0048A38E", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 13, "address": "0x0048A1C9", "verdict": "departure", "note": "C437: twice as wide as deep over all the units, where the original keeps the troop's figures per row, or 2 in column" },
     { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 35, "address": "0x00478987", "verdict": "departure", "note": "C437: the units stay separate and share one destination, where the original regroups the selection into one unit" },
     { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 75, "address": "0x0049005F", "verdict": "departure", "note": "C437: targets are traded, not cells, also inside a single Modern unit" },
