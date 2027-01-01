@@ -1,11 +1,16 @@
 const TOPICS_WITHOUT_A_SWITCH = ["Computer lords", "Moving on the map", "Saving and network"];
+// site/bugs.json names a topic by v0.4.1's headings; C444 renamed them for v0.4.2.
+const RENAMED = {
+  "Armies and battles": "Battles and sieges", "Screen and sound": "Drawing and sound", "Winning": "Winning and losing",
+  "Farming and food": "Counties and castles", "Counties and people": "Counties and castles", "Trade and building": "Counties and castles",
+};
 const NETWORK = { always: "Always fixed", host: "Host's choice", own: "Your own choice", none: "No effect" };
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const number = id => Number(id.match(/\d+/)[0]);
 const order = (a, b) => a.id[0].localeCompare(b.id[0]) || number(a.id) - number(b.id) || a.id.localeCompare(b.id);
 
-/// `words` is site/bugs.json. A switch in the source wins over a row there.
+/// `words` is site/bugs.json, one file for every version: a switch in the source wins over a row there.
 function rows(facts, words) {
   const problems = [], out = [], topics = [...facts.topics, ...TOPICS_WITHOUT_A_SWITCH];
   for (const id of facts.ids) {
@@ -16,36 +21,22 @@ function rows(facts, words) {
       continue;
     }
     if (places[0] !== "kept") continue;
-    const [topic, title, bug] = words.kept[id];
+    const [named, title, bug] = words.kept[id], topic = facts.topics.includes(named) ? named : RENAMED[named] || named;
     if (!topics.includes(topic)) problems.push(`${id}: "${topic}" is not a topic (${topics.join(", ")})`);
-    out.push({ id, kind: "kept", topic, title, bug, enhanced: false, network: null });
+    out.push({ id, kind: "kept", topic, title, bug, classic: false, enhanced: false, network: null });
   }
   for (const id of Object.keys(facts.switches)) if (!facts.ids.includes(id)) problems.push(`${id} has a switch and no entry in docs/bugs.md`);
-  for (const k of ["kept", "never", "left_out"]) for (const id of Object.keys(words[k])) if (!facts.ids.includes(id)) problems.push(`site/bugs.json has ${id} under ${k}; docs/bugs.md does not`);
   if (problems.length) throw new Error(`the bug page and docs/bugs.md disagree:\n  ${problems.join("\n  ")}`);
   return out.sort(order);
 }
 
-const enhancedWord = s => s && s.enhanced ? "Fixed" : "Kept";
-const networkWord = s => s ? NETWORK[s.network] : "Kept";
+const fixed = on => on ? "Fixed" : "Kept";
 
-function inRelease(row, release) {
-  if (!release) return "";
-  const old = release.switches[row.id];
-  if (row.kind !== "switch") return old ? "has a switch" : "";
-  if (!old) return "kept, with no switch";
-  const parts = [];
-  if (old.enhanced !== row.enhanced) parts.push(`${enhancedWord(old).toLowerCase()} in Enhanced`);
-  if (old.network !== row.network) parts.push(`${networkWord(old).toLowerCase()} in network games`);
-  return parts.join(", ");
-}
-
-function html(row, release, tag) {
-  const old = inRelease(row, release);
+function html(row) {
   const cell = (label, word) => `<span class="s${word === NETWORK.none ? " x" : /fixed/i.test(word) ? " f" : word === "Kept" ? " k" : ""}"><span class="lab">${label}: </span>${esc(word)}</span>`;
-  return `<details id="${row.id}" data-kind="${row.kind}" data-topic="${esc(row.topic)}"${row.enhanced ? " data-enhanced" : ""}${row.network === "always" ? " data-online" : ""}>`
-    + `<summary><span class="id">${row.id}</span><span class="t">${esc(row.title)}${old ? ` <mark>Changed since ${tag}</mark>` : ""}</span>${cell("Classic", "Kept")}${cell("Enhanced", enhancedWord(row))}${cell("Network game", networkWord(row.kind === "switch" && row))}</summary>`
-    + `<div class="more"><p>${esc(row.bug)}</p>${row.fixed ? `<p><b>When fixed:</b> ${esc(row.fixed)}</p>` : ""}${old ? `<p><b>In ${tag}:</b> ${old}.</p>` : ""}<p class="topic">${esc(row.topic)}</p></div></details>`;
+  return `<details id="${row.id}" data-kind="${row.kind}" data-topic="${esc(row.topic)}"${row.classic ? " data-classic" : ""}${row.enhanced ? " data-enhanced" : ""}${row.network === "always" ? " data-online" : ""}>`
+    + `<summary><span class="id">${row.id}</span><span class="t">${esc(row.title)}</span>${cell("Classic", fixed(row.classic))}${cell("Enhanced", fixed(row.enhanced))}${cell("Network game", row.kind === "switch" ? NETWORK[row.network] : "Kept")}</summary>`
+    + `<div class="more"><p>${esc(row.bug)}</p>${row.fixed ? `<p><b>When fixed:</b> ${esc(row.fixed)}</p>` : ""}<p class="topic">${esc(row.topic)}</p></div></details>`;
 }
 
-module.exports = { rows, html, inRelease, esc };
+module.exports = { rows, html, esc };

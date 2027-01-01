@@ -2,6 +2,7 @@
 const PAGE = 15;
 const VIEWS = {
   online: ["These are fixed in every network game, whichever fixes the host has chosen.", r => "online" in r.dataset],
+  classic: ["These are fixed in both Classic and Enhanced.", r => "classic" in r.dataset],
   enhanced: ["These are fixed when you choose Enhanced.", r => "enhanced" in r.dataset],
   switch: ["You can turn the fix for each of these on or off in the game.", r => r.dataset.kind === "switch"],
   kept: ["These still happen in our game, the way they did in 1996, and there is no setting that changes them.", r => r.dataset.kind === "kept"],

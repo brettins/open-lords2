@@ -7,9 +7,10 @@ show the original's art and are credited in the home page's footer (`NOTICE`). C
 - Build: `node tools/site/build.js <output folder>`. Preview: `python3 -m http.server -d <output folder>`.
 - Hosting: GitHub Pages. `.github/workflows/site.yml` builds and publishes on each push to `main`,
   and again after a release or nightly build. The repository's Settings > Pages > Source is *GitHub Actions*.
-- The bug list comes from `l2_net::Quirk`, `PRESENTATION`, the Enhanced lists and `docs/bugs.md`.
+- The bug list comes from `l2_net::Quirk`, `PRESENTATION`, the Enhanced lists and `docs/bugs.md`, all read from the last
+  release's tag. In the pages, `<!--plain-->a<!--or-->b<!--end-->` shows `a` once that release has C444, and `b` before.
   `bugs.json` holds the plain words for a kept bug without a switch, and a title for one our game never had, which the page only counts. A new `docs/bugs.md` entry with
-  no line there fails `tools/site/site.test.js`.
+  no line there fails `tools/site/site.test.js`. Keep a line whose entry is renumbered or gets a switch until the release has the change too.
 - The address comes from the Pages setting, so a domain set there needs no change here. The
   README's links name the address too; GitHub forwards the old one.
 - Download links go to GitHub's `releases/latest`, so a release needs no change here.

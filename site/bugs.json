@@ -93,6 +93,8 @@
     "N515": ["Armies and battles", "A siege engine left standing blocks its spot in the next assault", "The ground where it stood stays closed to soldiers, though the engine is gone."]
   },
   "never": {
+    "B390": "The route marks promise a march the army cannot finish",
+    "B395": "The menu bar answers only on its words",
     "B5": "Route searches in battle remember the last search",
     "B56": "The check for games drifting apart skips battle units",
     "B71": "An army that disbands itself is told to move",
