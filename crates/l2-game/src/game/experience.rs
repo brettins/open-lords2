@@ -153,6 +153,11 @@ impl Experience {
             Experience::Classic => p.put_away = own,
             Experience::Enhanced => (p.fixes, p.screen_fixes) = with_extras((p.fixes, p.screen_fixes), own),
         }
+        // C469: `of` does not read the sizes; changing one keeps the Experience.
+        (p.small_menus, p.small_panel) = match self {
+            Experience::Classic => (Some(false), false),
+            Experience::Enhanced => (None, false),
+        }
     }
 
     /// C315: read off the rows; `None` is neither. C471: Enhanced with the player's own rule changes is still Enhanced.
@@ -288,6 +293,7 @@ mod tests {
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.battle_controls = before.battle_controls;
             back.fixes = before.fixes;
+            (back.small_menus, back.small_panel) = (before.small_menus, before.small_panel);
             back.screen_fixes = before.screen_fixes;
             assert_eq!(back, before, "{e:?}");
         }

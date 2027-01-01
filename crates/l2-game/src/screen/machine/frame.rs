@@ -54,16 +54,21 @@ impl Machine {
         if !reach && self.tooltips.drop_tip() {
             self.dirty = true;
         }
+        // C469: the tool tip keeps its size and stands by the pointer; the place it names is the map screen's.
+        let small = self.nav(ctx.game, ctx.assets).map(|nav| nav.for_map(self.pointer.0, self.pointer.1));
         let game: &Game = ctx.game;
-        let resolve = |x: i32, y: i32| match crate::tooltip::ladder_of(byte.filter(|_| reach)) {
-            crate::tooltip::ladder::CAMPAIGN if crate::screens::map::season_arrow(game).is_some_and(|r| r.contains(x, y)) => {
-                crate::tooltip::SEASON
+        let resolve = |x: i32, y: i32| {
+            let (x, y) = small.unwrap_or((x, y));
+            match crate::tooltip::ladder_of(byte.filter(|_| reach)) {
+                crate::tooltip::ladder::CAMPAIGN if crate::screens::map::season_arrow(game).is_some_and(|r| r.contains(x, y)) => {
+                    crate::tooltip::SEASON
+                }
+                crate::tooltip::ladder::CAMPAIGN => {
+                    crate::tooltip::campaign_tip(&crate::tooltip::Sidebar::of(game, minimap), x, y)
+                }
+                crate::tooltip::ladder::BATTLE => crate::tooltip::battle_tip(x, y),
+                _ => 0,
             }
-            crate::tooltip::ladder::CAMPAIGN => {
-                crate::tooltip::campaign_tip(&crate::tooltip::Sidebar::of(game, minimap), x, y)
-            }
-            crate::tooltip::ladder::BATTLE => crate::tooltip::battle_tip(x, y),
-            _ => 0,
         };
         let at = (self.pointer.0 - self.tip_origin(ctx.assets.frame_w), self.pointer.1);
         self.tooltips.rests_again = ctx.game.presentation_quirks.tool_tip_rests_again;

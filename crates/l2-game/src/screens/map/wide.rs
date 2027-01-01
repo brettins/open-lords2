@@ -9,24 +9,29 @@ impl MapScreen {
     /// C282: the zoom, viewport and caches for a frame `fw` wide. The far view's original
     /// 480 columns keep showing what they showed; the near view re-centres, C320.
     /// C422: `ratio` is the near art's.
+    #[cfg(test)]
     pub(crate) fn fit(&mut self, fw: i32, ratio: Ratio) {
-        if (fw, ratio) == (self.frame_w, self.ratio) {
+        self.fit_round(fw, ratio, self.around);
+    }
+
+    pub(crate) fn fit_round(&mut self, fw: i32, ratio: Ratio, around: Around) {
+        if (fw, ratio, around) == (self.frame_w, self.ratio, self.around) {
             return;
         }
         self.orig_row = self.original_view().row;
-        let (old, extra) = (Frame::wide_origin(self.frame_w), Frame::wide_origin(fw));
-        let moved = |z: Zoom| z.widened(old).shift(&z) - z.widened(extra).shift(&z);
+        let extra = Frame::wide_origin(fw);
         let base = self.zoom.base();
-        let near = NEAR.reduced(extra, ratio);
+        let near = NEAR.around(extra, ratio, around);
         if base.id == NEAR.id {
             self.zoom = near;
             self.view = self.centred_view(&near, self.orig_row);
         } else {
-            self.zoom = base.widened(extra);
-            self.view = Viewport::new(self.view.row, self.view.col + moved(base)).clamped(&self.zoom);
+            let was = self.zoom.shift(&base);
+            self.zoom = base.around(extra, Ratio::ONE, around);
+            self.view = Viewport::new(self.view.row, self.view.col + was - self.zoom.shift(&base)).clamped(&self.zoom);
         }
         self.saved = self.centred_view(&near, self.orig_row);
-        (self.frame_w, self.ratio) = (fw, ratio);
+        (self.frame_w, self.ratio, self.around) = (fw, ratio, around);
         self.lay_planes();
     }
 

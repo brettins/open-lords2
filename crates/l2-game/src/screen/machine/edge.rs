@@ -36,8 +36,8 @@ impl Machine {
         // [D] ours, C470: a press on a menu word at the screen's edge is the menu's. `0x29` tests `Menu_OpenDropdown`
         // before `Map_EdgeScroll` (`00420000.c:7421`), screen 0 after it (`:6791`) [V].
         // The move-order arm `0x10` opens no menu at all (`:7325`) [V]; ours opens it there, at the edge as elsewhere on the bar.
-        let bar = crate::screens::menubar::bar_left(ctx);
-        if matches!(event, Event::Click { .. }) && crate::screens::menubar::title_at(ctx, x + bar, y).is_some() {
+        let (bx, by) = self.map_place((x, y), -crate::screens::menubar::bar_left(ctx), ctx);
+        if matches!(event, Event::Click { .. }) && crate::screens::menubar::title_at(ctx, bx, by).is_some() {
             return false;
         }
         crate::edge_scroll::dir(Some((x, y)), shown, ctx.game.messages.is_open(), ctx.game.map_zoom_far && !battle)

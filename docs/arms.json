@@ -4094,6 +4094,30 @@
       "evidence": "V"
     },
     {
+      "id": "ours/opt-small-menus",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Enhanced options row 6, 'Menus' Small/Normal: Prefs::small_menus (SmallMenus= in prefs.ini), the menu bar, its menus, and the boxes, letters and county pages over the campaign map, small.",
+      "why": "C469: at 3840x2160 the original's 24-pixel bar and 448-pixel boxes stand four screen pixels to one. Until pressed, Enhanced follows the window, small from 2560x1440 up; Classic is Normal.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-small-panel",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Enhanced options row 7, 'Side panel' Small/Normal: Prefs::small_panel (SmallPanel= in prefs.ini), the campaign map's side panel, small, the map in the room it leaves.",
+      "why": "C469: its own row, because a player may want small menus and a Normal side panel. Normal in both modes.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
       "id": "ours/opt-wide",
       "status": "invention",
       "removed": false,

@@ -5,6 +5,7 @@
 use super::*;
 use crate::game::{Assets, Game};
 use crate::input::Key;
+use crate::screen::nav::{on_the_frame, on_the_map, Nav, UNDER};
 
 impl MapScreen {
     pub(super) fn refit(&mut self, game: &Game, assets: &Assets) {
@@ -17,22 +18,27 @@ impl MapScreen {
             true => out,
             false => Ratio::ONE,
         };
-        self.fit(assets.frame_w, ratio);
+        self.fit_round(assets.frame_w, ratio, Nav::of(game, assets).around());
     }
 
     pub(super) fn in_plane(&self, x: i32, y: i32) -> (i32, i32) {
+        let y = on_the_map(y);
         (self.zoom.ratio.to_plane(x), self.zoom.ratio.to_plane(y))
     }
 
     pub(super) fn on_map(&self, x: i32, y: i32) -> bool {
-        self.map_in_frame().contains(x, y)
+        on(self.map_in_frame(), x, y)
     }
 
     pub(super) fn map_in_frame(&self) -> Clip {
         if self.zoom.ratio == Ratio::ONE {
             return self.map_clip();
         }
-        Clip::new(self.left(), TOP_BAR, PANEL_X, CANVAS_H)
+        self.whole_area()
+    }
+
+    fn whole_area(&self) -> Clip {
+        Clip::new(self.left(), self.around.top, self.around.edge, CANVAS_H)
     }
 
     /// Z and the wheel. `App_WndProc` (`0x004B29BE`) has no wheel arm and no Z arm [V].
@@ -45,7 +51,7 @@ impl MapScreen {
             Event::Wheel(by) => by < 0,
             _ => return false,
         };
-        let smaller = Ratio::zoomed(ctx.assets.window_scale) != Ratio::ONE;
+        let smaller = Ratio::zooms(ctx.assets.window_scale);
         if smaller && self.fading.is_none() && self.zoom.id == NEAR.id && ctx.game.prefs.map_zoomed_out != out {
             self.zoom_about_pointer(ctx, out);
         }
@@ -57,11 +63,11 @@ impl MapScreen {
     fn zoom_about_pointer(&mut self, ctx: &mut Ctx, out: bool) {
         let (x, y) = self.pointer;
         // C422: one area for both sizes; a 640 frame's near view stops at 474, `Clip_Vertical` (C305).
-        let area = Clip::new(self.left(), TOP_BAR, PANEL_X, CANVAS_H);
-        let at = if area.contains(x, y) {
+        let area = self.whole_area();
+        let at = if on(area, x, y) {
             (x, y)
         } else {
-            ((area.x0 + area.x1) / 2, (area.y0 + area.y1) / 2)
+            ((area.x0 + self.around.east) / 2, (area.y0 + area.y1) / 2)
         };
         let from_corner = |s: &MapScreen| {
             let (x, y) = s.in_plane(at.0, at.1);
@@ -82,4 +88,9 @@ impl MapScreen {
         (self.orig_row, self.orig_col, self.keep_county) = (middle.row, middle.col, true);
         self.scrolled = true;
     }
+}
+
+/// C469: the bar's and the panel's own places are not the map's, wherever those stand.
+fn on(area: Clip, x: i32, y: i32) -> bool {
+    (y >= UNDER || !on_the_frame(x, y)) && area.contains(x, on_the_map(y))
 }

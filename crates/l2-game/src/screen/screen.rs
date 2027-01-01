@@ -134,6 +134,9 @@ pub trait Screen {
     /// screen beneath.
     fn frame(&self) -> Frame;
 
+    /// C469: what it draws over the campaign map's side panel, in the original's place for that; before [`Screen::draw`].
+    fn draw_on_panel(&mut self, _ctx: &Ctx, _canvas: &mut Canvas) {}
+
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas);
 }
 
@@ -210,6 +213,7 @@ impl Placement {
     }
 
     /// C282: the top screen's x 0.
+    #[cfg(test)]
     pub(crate) fn top(&self) -> i32 {
         self.origins.last().copied().unwrap_or(0)
     }

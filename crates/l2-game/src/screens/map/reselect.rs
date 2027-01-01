@@ -42,7 +42,7 @@ pub(super) fn busiest_county(map: &CampaignMap, view: Viewport, zoom: &Zoom, sel
     }
     for dr in 1..zoom.rows {
         let first = dr & 1;
-        for dc in first..zoom.cols {
+        for dc in first..zoom.cols - zoom.spill {
             let Some((x, y)) = campaign::cell_to_tile(view.row + dr, view.col + dc) else { continue };
             let t = l2_kingdom::map::index(x as u8, y as u8);
             let add = if map.flags.get(t).is_some_and(|f| f & 0x40 != 0) { 5 } else { 1 };

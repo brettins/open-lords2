@@ -1,7 +1,7 @@
 use super::*;
 use l2_game::game::BattleControls;
 
-fn row(page: Page, setting: Setting) -> l2_game::screens::options::Row {
+pub(super) fn row(page: Page, setting: Setting) -> l2_game::screens::options::Row {
     *page.rows().iter().find(|r| r.setting == setting).unwrap()
 }
 

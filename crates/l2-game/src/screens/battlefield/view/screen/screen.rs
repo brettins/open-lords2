@@ -213,7 +213,7 @@ impl Screen for BattlefieldScreen {
                     return Transition::Stay;
                 }
                 // [D] #639: at 1 screen pixel to the frame's one there is no smaller whole size.
-                if l2_view::fine::Ratio::zoomed(ctx.assets.window_scale) == l2_view::fine::Ratio::ONE {
+                if !l2_view::fine::Ratio::zooms(ctx.assets.window_scale) {
                     return Transition::Stay;
                 }
                 ctx.game.prefs.battle_zoomed_out ^= true;

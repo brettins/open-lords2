@@ -13,3 +13,4 @@ mod wide;
 mod wasd;
 mod repaint;
 mod zoomed_out;
+mod small_nav;

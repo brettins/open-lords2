@@ -1,3 +1,5 @@
+use crate::screen::nav::Nav;
+use l2_view::fine::Ratio;
 use super::*;
 
 use crate::input::Rect;
@@ -51,7 +53,7 @@ impl Page {
             Page::Quirks => (0x10, 0x20, 0x26, 0x1C, crate::shell::BOX_SET),
             Page::Enhanced => {
                 let (x, y, cols, rows, set) = Page::Advanced.window();
-                (x, y, cols, rows + 1 + OURS_ROW_H / 16, set)
+                (x, y, cols, rows + 1 + ENHANCED_MORE * OURS_ROW_H / 16, set)
             }
         }
     }
@@ -79,7 +81,7 @@ impl Page {
             Page::Help => (0x194, 0x106 + ours),
             // [D] C283: 16 right of the edge and 24 above the bottom, as Sound's (0x188, 0xF0).
             Page::Quirks => (0x248, 0x1B0),
-            Page::Enhanced => (Page::Advanced.close_at().0, Page::Advanced.close_at().1 + OURS_ROW_H + ENHANCED_DOWN),
+            Page::Enhanced => (Page::Advanced.close_at().0, Page::Advanced.close_at().1 + ENHANCED_MORE * OURS_ROW_H + ENHANCED_DOWN),
         }
     }
 
@@ -189,6 +191,8 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::TipsOnce => ctx.game.prefs.tips_once,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::WasdPan => ctx.game.prefs.wasd_pan,
+        Setting::SmallMenus => Nav::of(ctx.game, ctx.assets).menus,
+        Setting::SmallPanel => Nav::of(ctx.game, ctx.assets).panel,
         Setting::KeepPointer => ctx.game.prefs.keep_pointer,
         Setting::Mode => crate::game::Experience::of(&ctx.game.prefs) == Some(crate::game::Experience::Enhanced),
         Setting::StartGameHelp => true,
@@ -263,6 +267,10 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };
         }
         Setting::WasdPan => ctx.game.prefs.wasd_pan = !on,
+        // C469: a window with no smaller whole size keeps the choice it had.
+        Setting::SmallMenus | Setting::SmallPanel if !Ratio::zooms(ctx.assets.window_scale) => {}
+        Setting::SmallMenus => ctx.game.prefs.small_menus = Some(!on),
+        Setting::SmallPanel => ctx.game.prefs.small_panel = !on,
         Setting::KeepPointer => ctx.game.prefs.keep_pointer = !on,
         Setting::StartGameHelp => {}
         Setting::Mode => {

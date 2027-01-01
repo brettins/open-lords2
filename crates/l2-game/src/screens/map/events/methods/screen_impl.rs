@@ -396,9 +396,21 @@ impl Screen for MapScreen {
             canvas.fine_claim_at(ratio, self.map_in_frame());
         }
 
-        draw_paused(canvas, ctx, self.map_in_frame());
-        draw_menu_bar(canvas, ctx, false);
-        draw_right_panel(self, canvas, ctx);
+        let map = self.map_in_frame();
+        draw_paused(canvas, ctx, Clip { x1: map.x1.min(self.around.east), ..map });
+        let nav = crate::screen::nav::Nav::of(ctx.game, ctx.assets);
+        if nav.menus {
+            let mut bar = nav.bar_art();
+            draw_menu_bar(&mut bar, ctx, false);
+            nav.stamp(canvas, &bar, nav.bar_place(&bar));
+        } else {
+            draw_menu_bar(canvas, ctx, false);
+        }
+        if nav.any() {
+            nav.on_the_panel(canvas, |c| draw_right_panel(self, c, ctx));
+        } else {
+            draw_right_panel(self, canvas, ctx);
+        }
         draw_unit_banner(self, canvas, ctx);
     }
 }

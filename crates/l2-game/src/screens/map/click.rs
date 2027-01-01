@@ -53,7 +53,7 @@ impl MapScreen {
                     let on = ctx.issue(crate::command::ToggleIndustry { county, what });
                     // C282: the map's x 0 is frame column `-left()`.
                     let group = industry::toggle_message_group(what, on);
-                    crate::message::post_tip(ctx.game, group, (x - self.left(), y));
+                    crate::message::post_tip(ctx.game, group, (x - self.left(), crate::screen::nav::on_the_map(y)));
                     self.status = format!("{} {}", toggle_name(what), if on { "ON" } else { "OFF" });
                 }
                 None => self.status = "NOTHING TO SWITCH THERE".into(),

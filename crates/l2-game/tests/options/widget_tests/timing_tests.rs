@@ -33,7 +33,9 @@ fn every_row_goes_down_on_the_press_and_acts_twenty_ticks_later() {
     let mut seen = 0;
     for page in ORIGINALS.into_iter().chain([Page::Enhanced]) {
         for (i, row) in page.rows().iter().enumerate() {
-            let (mut game, assets) = world();
+            let (mut game, mut assets) = world();
+            // C469: the size rows do nothing at a window with no smaller size.
+            assets.window_scale = 2;
             let mut screen = OptionsScreen::new(page);
             let before = value(row.setting, &mut game, &assets);
             let (x, y) = mid(row.hit());
@@ -81,7 +83,7 @@ fn every_row_goes_down_on_the_press_and_acts_twenty_ticks_later() {
             }
         }
     }
-    assert_eq!(seen, 21, "every row but the one button acts on the twentieth tick");
+    assert_eq!(seen, 23, "every row but the one button acts on the twentieth tick");
 }
 
 /// `+0x0D` is a byte of each 24-byte record, and `Widget_Test`'s countdown loop

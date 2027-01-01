@@ -218,7 +218,7 @@ fn a_file_without_the_magic_is_discarded_whole() {
     assert_eq!(decode(""), Prefs::default());
     // C444: a file from before the question is asked, so it differs from the defaults in the save list, the castle click, the held boxes and the season's scroll alone.
     // C410: and takes the save list. Ablation: the `!save_list` block in `decode`.
-    let kept = Prefs { save_list: true, castle_opens: true, boxes_hold: true, season_scroll: true, ..Prefs::default() };
+    let kept = Prefs { save_list: true, castle_opens: true, boxes_hold: true, season_scroll: true, small_menus: None, ..Prefs::default() };
     let old = "[Options]\nMagic=2028\nTipScreens=junk\n";
     assert_eq!(decode(old), kept);
     assert!(!decode(&format!("{old}Experience=Classic\n")).save_list, "Classic keeps the 1996 box");

@@ -46,7 +46,7 @@ impl Machine {
             return false;
         }
         let base = (map..=top).rev().find(|&i| !self.stack[i].frame().is_overlay()).unwrap_or(map);
-        let mx = x - at[base];
+        let (mx, y) = self.map_place((x, y), at[base], ctx);
         if !l2_view::chrome::minimap_hit_area().contains(mx, y) {
             return false;
         }

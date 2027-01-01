@@ -38,6 +38,8 @@ pub struct Machine {
     /// `Msg_HandleInput` (`0x0047685D`) returned 1 since the last frame's `Map_EdgeScroll`: the frame
     /// reaches none (`00420000.c:6787-6788`). #132.
     pub(crate) msg_took_input: bool,
+    /// C469: where the last draw put each box over the map, for the pointer.
+    pub(crate) boxes: super::machine::Boxes,
 }
 
 

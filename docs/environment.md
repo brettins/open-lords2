@@ -496,6 +496,9 @@ the whole game (Linux only). `DRAWING` paints the 8-bit picture, `COLOURS` turns
 On the county map Z and the mouse wheel zoom out and back (C422); Options ▸ Display *Map zoom-out (Z)*
 is the same switch, `MapZoomedOut=`. In a window under 1280 wide or 960 high the map does not zoom out.
 
+**Options ▸ Enhanced** has *Menus* and *Side panel*, Small or Normal (C469), kept as `SmallMenus=` (-1 follows the
+window) and `SmallPanel=`; the same smallest window applies.
+
 ## Gotchas
 
 - **Backslashes are eaten** by the shell layer inside `sed`, `awk` and inline `node -e`.

@@ -100,6 +100,10 @@ pub enum Setting {
     WasdPan,
     /// [D] ours, #192: `Prefs::keep_pointer`.
     KeepPointer,
+    /// [D] ours, C469: `Prefs::menus_small`.
+    SmallMenus,
+    /// [D] ours, C469: `Prefs::small_panel`.
+    SmallPanel,
     /// [D] ours, C471: `Experience::of`; Custom when it is neither.
     Mode,
 }
@@ -209,9 +213,11 @@ const ADVANCED: &[Row] = &[
     },
 ];
 
-/// [D] ours, C471: named and laid out as `Screen_AdvancedOptions` (`0x00414F68`), four rows there and five here. No painter, no group.
+/// [D] ours, C471: named and laid out as `Screen_AdvancedOptions` (`0x00414F68`), four rows there and seven here. No painter, no group.
 /// `Screen_AdvancedOptions` has its heading 4 pixels under the roll and its last row 18 above the other; here both are 19.
 pub const ENHANCED_DOWN: i32 = 15;
+/// The rows past `Screen_AdvancedOptions`'s four.
+pub const ENHANCED_MORE: i32 = (ENHANCED.len() - ADVANCED.len()) as i32;
 pub const ENHANCED_HEADING: &str = "Enhanced options.";
 const fn enhanced_row(first: (i32, i32), n: i32) -> (i32, i32) {
     (first.0, first.1 + ENHANCED_DOWN + OURS_ROW_H * n)
@@ -261,6 +267,24 @@ const ENHANCED: &[Row] = &[
         kind: crate::arm!("ours/opt-wasd-pan", Delayed),
         words: Words::OnOff,
         setting: Setting::WasdPan,
+    },
+    Row {
+        label: Label::Ours("Menus"),
+        label_at: enhanced_row(ADVANCED[0].label_at, 5),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 5),
+        kind: crate::arm!("ours/opt-small-menus", Delayed),
+        words: Words::Sizes,
+        setting: Setting::SmallMenus,
+    },
+    Row {
+        label: Label::Ours("Side panel"),
+        label_at: enhanced_row(ADVANCED[0].label_at, 6),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 6),
+        kind: crate::arm!("ours/opt-small-panel", Delayed),
+        words: Words::Sizes,
+        setting: Setting::SmallPanel,
     },
 ];
 

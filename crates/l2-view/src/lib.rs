@@ -16,6 +16,7 @@ pub mod scene;
 pub mod sheet;
 pub mod sharp;
 pub mod shrink;
+pub mod small;
 pub mod text;
 pub mod village;
 
