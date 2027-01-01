@@ -1,9 +1,11 @@
 //! Modern controls: a besieger's order at a raised drawbridge. `[I]` ours, C463.
 //! `Cell_TryEnter` (`0x00490A44`, `00490000.c:287`) answers 0 for `0x40`, the raised drawbridge: a man never hits it, a ram does (`Cell_TryEnterEngineOrtho`
 //! `0x00490FA2`, `:485`) `[V]`. The manual, p. 89: hacking the gate *"will not work on Drawbridges"*. In the original, and in Classic, men sent
-//! there side-step below it for good: `FUN_004904EC` (`0x004904EC`) finds a free cell each time, and a step clears `barred` (`00480000.c:6582`) `[V]`.
+//! there keep moving: one beside his own cell takes any free cell (`FUN_004904EC` `0x004904EC`, `00490000.c:106`), and each step clears `barred`
+//! (`00480000.c:6582`), the count that would stop him `[V]`.
 
 use super::modern_block::{edge, shape};
+use super::modern_group::middle;
 use super::*;
 use crate::formation::SLOTS;
 use crate::pathfind::levels_allow;
@@ -14,12 +16,11 @@ const GATEHOUSE: i32 = 3;
 
 impl BattleRunner {
     /// Where each of `ids` goes for an order at the raised drawbridge; `None` for a unit that keeps the order as it is.
-    /// Men form up beside the bridge, out of a ram's way; rams go to it. `[I]` ours, C463.
+    /// Men form up beside the bridge, out of a ram's way; rams go to it. An order at the moat is one to fill it. `[I]` ours, C463.
     pub(super) fn bridge_dests(&self, ids: &[usize], at: (u8, u8)) -> Vec<Option<(u8, u8)>> {
-        let Some(bridge) = self.raised_bridge_near(at) else { return vec![None; ids.len()] };
+        let water = self.dest_is_water((at.0 as i16, at.1 as i16));
+        let Some(bridge) = self.raised_bridge_near(at).filter(|_| !water) else { return vec![None; ids.len()] };
         let foot: Vec<usize> = ids.iter().copied().filter(|&u| self.is_foot(u)).collect();
-        let size = self.foot_rect(&foot);
-        let from = mean(foot.iter().flat_map(|&u| self.members(u)).map(|m| (self.fighters[m].x as i32, self.fighters[m].y as i32)));
         ids.iter()
             .map(|&u| {
                 let walk = self.besieger_walk(u)?;
@@ -27,7 +28,7 @@ impl BattleRunner {
                     return None;
                 }
                 match foot.contains(&u) {
-                    true => self.beside_bridge(&walk, &bridge, size, from),
+                    true => self.beside_bridge(&walk, &bridge, &foot),
                     false if self.is_ram_unit(u) => Some(ram_cell(at, &bridge)),
                     false => None,
                 }
@@ -35,8 +36,9 @@ impl BattleRunner {
             .collect()
     }
 
-    /// A Modern unit of rams sent at a raised bridge: each goes at the one cell. `Formation_ComputeRect` (`0x0048A1C9`) sends two to the
-    /// bridge's ends, where the first gives up within 3 cells of its own (`00480000.c:6574`) and blocks the other `[V]`. `[I]` ours, C463.
+    /// A Modern unit of rams sent at a raised bridge: each goes at the one cell. `Formation_ComputeRect` (`0x0048A1C9`) gives two
+    /// the cells 2 west and 1 east of the click, and a refused ram closer than 3 to its own stops for good (`00480000.c:6575`) `[V]`. `[I]` ours, C463.
+    /// A unit that men were merged into is none, and keeps the order as it was.
     pub(crate) fn rams_at_bridge(&self, unit: usize) -> bool {
         let (x, y) = self.unit_dest(unit);
         self.is_modern(unit)
@@ -46,14 +48,15 @@ impl BattleRunner {
     }
 
     fn is_ram_unit(&self, unit: usize) -> bool {
-        self.members(unit).first().is_some_and(|&m| self.fighters[m].troop == Troop::BatteringRams)
+        let members = self.members(unit);
+        !members.is_empty() && members.iter().all(|&m| self.fighters[m].troop == Troop::BatteringRams)
     }
 
     /// The raised bridge's cells, when one is within [`GATEHOUSE`] of `at`.
     fn raised_bridge_near(&self, at: (u8, u8)) -> Option<Vec<(i32, i32)>> {
         let cells = self.field.cells.iter().enumerate().filter(|(_, c)| c.flags & FLAG_DRAWBRIDGE != 0);
         let bridge: Vec<(i32, i32)> = cells.map(|(c, _)| ((c % DIM) as i32, (c / DIM) as i32)).collect();
-        let near = |&(x, y): &(i32, i32)| (x - at.0 as i32).abs().max((y - at.1 as i32).abs()) <= GATEHOUSE;
+        let near = |&(x, y): &(i32, i32)| chebyshev(x as i16, y as i16, at.0 as i16, at.1 as i16) as i32 <= GATEHOUSE;
         (self.siege.is_siege && bridge.iter().any(near)).then_some(bridge)
     }
 
@@ -68,53 +71,47 @@ impl BattleRunner {
         })
     }
 
-    /// Columns and rows `reform_unit` gives these units.
-    fn foot_rect(&self, foot: &[usize]) -> (i32, i32) {
-        let men: usize = foot.iter().map(|&u| self.members(u).len()).sum();
-        match *foot {
-            [only] => {
-                let cols = self.unit_geometry(only, &self.members(only)).1.clamp(1, men.max(1) as i32);
-                (cols, (men as i32 + cols - 1) / cols)
-            }
-            _ => shape(men.max(1), self.in_column(foot)),
+    /// Left, top, columns and rows of the rectangle `reform_unit` makes of `foot` sent to `(x, y)`.
+    fn foot_rect(&self, foot: &[usize], men: usize, (x, y): (i32, i32)) -> (i32, i32, i32, i32) {
+        if let [only] = *foot {
+            let (footprint, cols) = self.unit_geometry(only, &self.members(only));
+            let rect = formation::compute_rect((x as i16, y as i16), men, footprint, cols);
+            return (rect.origin_x, rect.origin_y, rect.cols, (men.max(1) as i32 - 1) / rect.cols + 1);
         }
+        let (wide, deep) = shape(men.max(1), self.in_column(foot));
+        (edge(x, wide), edge(y, deep), wide, deep)
     }
 
-    /// The cell whose rectangle is open, clear of the bridge's columns and one more each side, with its middle nearest the bridge; the side
-    /// the men come `from` breaks near ties. With no such room, the best cell they can walk to by the same measure.
-    fn beside_bridge(
-        &self,
-        walk: &[u16],
-        bridge: &[(i32, i32)],
-        (wide, deep): (i32, i32),
-        from: (i32, i32),
-    ) -> Option<(u8, u8)> {
+    /// The cell whose rectangle is open, free of comrades who stay, clear of the bridge's columns and one more each side, with its middle
+    /// nearest the bridge; the side the men come from breaks near ties. With no such room, the best cell they can walk to by the same measure.
+    fn beside_bridge(&self, walk: &[u16], bridge: &[(i32, i32)], foot: &[usize]) -> Option<(u8, u8)> {
         let (west, east) = (bridge.iter().map(|b| b.0).min()? - 1, bridge.iter().map(|b| b.0).max()? + 1);
+        let members: Vec<usize> = foot.iter().flat_map(|&u| self.members(u)).collect();
+        let from = middle(members.iter().map(|&m| &self.fighters[m]));
+        let taken = self.taken_by_others(foot);
         let open = |x: i32, y: i32| {
             let c = y as usize * DIM + x as usize;
             walk[c] != 0 && self.field.cells[c].flags & crate::siege::FLAG_WALL == 0
         };
-        let room = |x: i32, y: i32| {
-            let (ox, oy) = (edge(x, wide), edge(y, deep));
-            (ox > east || ox + wide - 1 < west) && (oy..oy + deep).all(|y| (ox..ox + wide).all(|x| open(x, y)))
+        let rect = |at: (i32, i32)| self.foot_rect(foot, members.len(), at);
+        let room = |at: (i32, i32)| {
+            let (ox, oy, wide, deep) = rect(at);
+            let free = |x: i32, y: i32| SLOTS.contains(&x) && SLOTS.contains(&y) && open(x, y) && !taken[y as usize * DIM + x as usize];
+            (ox > east || ox + wide - 1 < west) && (oy..oy + deep).all(|y| (ox..ox + wide).all(|x| free(x, y)))
         };
         // In half cells, so that both sides of the bridge measure the same.
         let apart = |a: (i32, i32), b: (i32, i32)| (a.0 - b.0).abs() + (a.1 - b.1).abs();
         let gate = (west + east, 2 * bridge[0].1);
-        let far = |&&(x, y): &&(i32, i32)| {
-            let middle = (2 * edge(x, wide) + wide - 1, 2 * edge(y, deep) + deep - 1);
-            (8 * apart(middle, gate) + apart(middle, (2 * from.0, 2 * from.1)), y, x)
+        let far = |&&at: &&(i32, i32)| {
+            let (ox, oy, wide, deep) = rect(at);
+            let centre = (2 * ox + wide - 1, 2 * oy + deep - 1);
+            (8 * apart(centre, gate) + apart(centre, (2 * from.0, 2 * from.1)), at.1, at.0)
         };
         let cells: Vec<(i32, i32)> = SLOTS.flat_map(|y| SLOTS.map(move |x| (x, y))).filter(|&(x, y)| open(x, y)).collect();
-        let roomy = cells.iter().filter(|&&(x, y)| room(x, y)).min_by_key(far);
+        let roomy = cells.iter().filter(|&&at| room(at)).min_by_key(far);
         let best = roomy.or_else(|| cells.iter().min_by_key(far));
         best.map(|&(x, y)| (x as u8, y as u8))
     }
-}
-
-fn mean(cells: impl Iterator<Item = (i32, i32)>) -> (i32, i32) {
-    let (n, x, y) = cells.fold((0, 0, 0), |s, c| (s.0 + 1, s.1 + c.0, s.2 + c.1));
-    (x / n.max(1), y / n.max(1))
 }
 
 /// The bridge cell nearest `at` with bridge on both sides of it: a ram three cells wide meets no gatepost there.

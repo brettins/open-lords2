@@ -113,7 +113,8 @@ fn every_unit_of_a_group_sent_at_any_part_of_a_castle_is_sent_at_the_castle() {
         (SURFACE_RAMPART_WALK, 0, true),
         (SURFACE_KEEP, 0, true),
         (SURFACE_BAILEY, FLAG_KEEP, true),
-        (SURFACE_DRAWBRIDGE, FLAG_DRAWBRIDGE, true),
+        // C463: no man can hit it, so men are not sent at it.
+        (SURFACE_DRAWBRIDGE, FLAG_DRAWBRIDGE, false),
         (SURFACE_BAILEY, 0, false),
     ] {
         let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Macemen, 4)], &[(Troop::Pikemen, 4)]);

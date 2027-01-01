@@ -1,0 +1,13 @@
+{
+  "reviewed": "a0226c1a825c297462460695f184a4761f0998ec",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 2, "address": "0x00490A44", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 3, "address": "0x00490FA2", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 4, "address": "0x004904EC", "verdict": "mismatch", "note": "comment says a free cell is found each time; 00490000.c:106 tries cells only when the man is under 2 cells from his target, else answers 8 and BattleMan_Step searches a route" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 18, "address": "0x00490A44", "verdict": "departure", "note": "C463 [I]: Modern men sent at a raised bridge form up beside it; the original has no such redirect" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 39, "address": "0x0048A1C9", "verdict": "mismatch", "note": "comment: slots are the target's x-2 and x+1, the bridge's ends for one click column only; the give-up is distance < 3 and only on a refused step (00480000.c:6575)" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 40, "address": "0x0048A1C9", "verdict": "departure", "note": "C463 [I]: Modern rams at a raised bridge all go at one cell, not at rectangle slots" },
+    { "file": "crates/l2-sim/src/runner/orders/slots.rs", "line": 33, "address": "0x00489981", "verdict": "match", "note": "" }
+  ]
+}

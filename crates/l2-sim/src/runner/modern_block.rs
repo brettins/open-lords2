@@ -94,17 +94,7 @@ impl BattleRunner {
         let (wide, deep) = shape(n, self.in_column(units));
         let at = self.nearest_open(at)?;
         let (ox, oy) = (edge(at.0 as i32, wide), edge(at.1 as i32, deep));
-        let owner = self.units.get(units[0]).owner;
-        // `Formation_SlotIsUsable` (`0x0048A672`) refuses a cell any man of another own unit is on `[V]`. `[D]` ours, C437: only one
-        // he stays on or is sent to, so men walking through do not break the block.
-        let mut taken = vec![false; DIM * DIM];
-        for i in (0..self.fighters.len()).filter(|&i| self.is_alive(i) && !units.contains(&self.unit_of(i))) {
-            let f = &self.fighters[i];
-            if self.sim.figures[f.sim].owner == owner {
-                taken[f.target.1 as usize * DIM + f.target.0 as usize] = true;
-                taken[f.y as usize * DIM + f.x as usize] |= self.at_rest(i);
-            }
-        }
+        let taken = self.taken_by_others(units);
         let surface = self.field.at(at.0 as usize, at.1 as usize).surface;
         let rampart = surface == SURFACE_RAMPART_WALK;
         // `Formation_SlotIsUsable` (`0x0048A672`): a garrison's search gives no empty open ground `[V]`. `[D]` ours, C437: none
@@ -141,6 +131,21 @@ impl BattleRunner {
             return Some(found);
         }
         None
+    }
+
+    /// `Formation_SlotIsUsable` (`0x0048A672`) refuses a cell any man of another own unit is on `[V]`. `[D]` ours, C437: only one
+    /// he stays on or is sent to, so men walking through do not break the block.
+    pub(super) fn taken_by_others(&self, units: &[usize]) -> Vec<bool> {
+        let mut taken = vec![false; DIM * DIM];
+        let Some(owner) = units.first().map(|&u| self.units.get(u).owner) else { return taken };
+        for i in (0..self.fighters.len()).filter(|&i| self.is_alive(i) && !units.contains(&self.unit_of(i))) {
+            let f = &self.fighters[i];
+            if self.sim.figures[f.sim].owner == owner {
+                taken[f.target.1 as usize * DIM + f.target.0 as usize] = true;
+                taken[f.y as usize * DIM + f.x as usize] |= self.at_rest(i);
+            }
+        }
+        taken
     }
 
     /// `at`, or the nearest cell to it that is not `path_blocked`. `[I]` ours, C437.
