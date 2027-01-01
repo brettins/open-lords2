@@ -16,6 +16,9 @@ const COLS: i32 = 0x16;
 const X: i32 = 0x40;
 const Y: i32 = 0x70;
 const HEAD_DY: i32 = 0x14;
+/// `[D]` C468: 9 or 10 pixels from the top roll to the letters, from them to the inset, and from it to the bottom roll.
+const EVEN_HEAD_DY: i32 = 0x19;
+const EVEN_LIST_DY: i32 = 0x39;
 const TEXT_DY: i32 = 0x30;
 pub const INSET_DX: i32 = 0x18;
 const GAP: i32 = 10;
@@ -32,6 +35,7 @@ pub const TEXT_W: i32 = COLS * 16 - 2 * INSET_DX;
 pub struct ChoiceBox {
     lines: Vec<String>,
     names: bool,
+    even: bool,
     step: i32,
     rows: usize,
 }
@@ -39,12 +43,26 @@ pub struct ChoiceBox {
 impl ChoiceBox {
     pub fn new(ctx: &Ctx, text: &str, rows: usize) -> ChoiceBox {
         let pen = Pen::for_screen(ctx);
-        ChoiceBox { lines: pen.wrap(text, TEXT_W), names: false, step: pen.line_step(), rows }
+        ChoiceBox { lines: pen.wrap(text, TEXT_W), names: false, even: false, step: pen.line_step(), rows }
     }
 
     /// C359 `[D]`: `names` a line each, in an inset of their own ([`Pen::player_name`]).
     pub fn of_names(names: Vec<String>, rows: usize) -> ChoiceBox {
-        ChoiceBox { lines: names, names: true, step: NAME_STEP, rows }
+        ChoiceBox { lines: names, names: true, even: false, step: NAME_STEP, rows }
+    }
+
+    /// C468 `[D]`: even gaps round the heading; `text` may be empty.
+    pub fn question(ctx: &Ctx, text: &str, rows: usize) -> ChoiceBox {
+        let text = ChoiceBox::new(ctx, text, rows);
+        ChoiceBox { lines: text.lines.into_iter().filter(|l| !l.is_empty()).collect(), even: true, ..text }
+    }
+
+    fn head_dy(&self) -> i32 {
+        if self.even { EVEN_HEAD_DY } else { HEAD_DY }
+    }
+
+    fn text_dy(&self) -> i32 {
+        self.head_dy() + TEXT_DY - HEAD_DY
     }
 
     fn text_h(&self) -> i32 {
@@ -58,7 +76,11 @@ impl ChoiceBox {
     /// `[D]` 8 pixels past the last row, as `Diplo_DrawScreen`'s 0xD0 for four; its 0xA0 for three and
     /// 0x130 for six are literals 2 taller and 4 shorter.
     pub fn list(&self) -> Rect {
-        let y = self.names_box().map_or(Y + TEXT_DY + self.text_h(), |b| b.y + b.h) + GAP;
+        let y = match self.names_box() {
+            Some(b) => b.y + b.h + GAP,
+            None if self.even && self.lines.is_empty() => Y + EVEN_LIST_DY,
+            None => Y + self.text_dy() + self.text_h() + GAP,
+        };
         Rect::new(X + INSET_DX, y, TEXT_W, self.rows as i32 * menu_row_step() + 8)
     }
 
@@ -89,7 +111,7 @@ impl ChoiceBox {
         let pen = Pen::for_screen(ctx);
         let (x, y, cols, rows) = self.window();
         pen.window(canvas, x, y, cols, rows, BOX_SET);
-        pen.heading(canvas, x + INSET_DX, y + HEAD_DY, heading, font::TEXT);
+        pen.heading(canvas, x + INSET_DX, y + self.head_dy(), heading, font::TEXT);
         let names = self.names_box();
         if let Some(b) = names {
             pen.inset(canvas, b);
@@ -99,7 +121,7 @@ impl ChoiceBox {
             match names {
                 Some(b) => pen.player_name(canvas, b.x + LABEL_DX, b.y + NAME_PAD + NAME_DY + down, l, b.w - 2 * LABEL_DX, font::TEXT),
                 None => {
-                    pen.body(canvas, x + INSET_DX, y + TEXT_DY + down, l, font::TEXT);
+                    pen.body(canvas, x + INSET_DX, y + self.text_dy() + down, l, font::TEXT);
                 }
             }
         }

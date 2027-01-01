@@ -93,7 +93,8 @@ impl SeasonLetters {
 /// [D] C451: the list of a loaded world for the seat that plays it, and no scroll without one.
 pub fn from_the_save(game: &mut Game) {
     let counties = &game.kingdom.counties;
-    game.season = game.last_report.as_ref().map(|r| SeasonLetters::loaded(r, game.player, counties)).unwrap_or_default();
+    let report = crate::turn::newest_report(game);
+    game.season = report.map(|r| SeasonLetters::loaded(r, game.player, counties)).unwrap_or_default();
     if game.season.is_empty() {
         game.messages.drop_season_scroll();
     }

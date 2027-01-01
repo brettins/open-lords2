@@ -72,6 +72,21 @@ impl Machine {
         game.net.lockstep && game.battle_zoomed_out() && self.stack.iter().any(|s| s.id() == ScreenId::Battlefield)
     }
 
+    /// C474 `[D]` ours: the window's close button in a game opens the way out, and a second press closes.
+    /// `App_WndProc` (`0x004B29BE`) sets `g_quitRequest = 3` unasked `[V]`; Classic keeps that outside a network game.
+    pub fn holds_close(&mut self, ctx: &Ctx) -> bool {
+        let ids = self.ids();
+        let asked = |id: &ScreenId| matches!(id, ScreenId::Leave | ScreenId::ExitToMenu | ScreenId::Confirm(crate::screens::confirm::Ask::ToMenu));
+        let waits = matches!(self.top_id(), Some(ScreenId::NetHalt | ScreenId::NetWait));
+        let held = ids.iter().any(|id| is_map(*id)) && !ids.iter().any(asked) && !waits
+            && (ctx.game.net.lockstep || ctx.game.prefs.exit_to_menu);
+        if held {
+            self.push(crate::screens::exit_menu::ask(ctx.game));
+            self.trace_screen(ctx.game);
+        }
+        held
+    }
+
     pub fn ids(&self) -> Vec<ScreenId> {
         self.stack.iter().map(|s| s.id()).collect()
     }
@@ -186,7 +201,7 @@ impl Machine {
         // No returns to the menu; Escape twice leaves a box that No does not close (`ConfirmScreen::handle`).
         // [D] ours, C313, B300, fixed: Escape closes the open menu and opens no exit box; over a yes/no box it answers No.
         let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open;
-        let leaving = self.ids().iter().any(|id| matches!(id, ScreenId::Leave | ScreenId::Confirm(_)));
+        let leaving = self.ids().iter().any(|id| matches!(id, ScreenId::Leave | ScreenId::ExitToMenu | ScreenId::Confirm(_)));
         let in_game = self.ids().iter().any(|id| is_map(*id));
         if fixed
             && event == Event::KeyDown(crate::input::Key::Escape)
@@ -209,19 +224,14 @@ impl Machine {
         };
         if event == Event::KeyDown(crate::input::Key::Escape)
             && !(fixed && leaving)
-            && !matches!(self.top_id(), Some(ScreenId::Leave | ScreenId::Confirm(_)))
+            && !matches!(self.top_id(), Some(ScreenId::Leave | ScreenId::ExitToMenu | ScreenId::Confirm(_)))
             && !armed
             && !listing
             && !matches!(self.top_id(), Some(ScreenId::NetHalt | ScreenId::NetWait))
             && in_game
         {
             // C257 [D]: FUN_0043441C leaves or quits on Yes; ours asks what to do with the game.
-            let ask = if ctx.game.net.lockstep {
-                ScreenId::Leave
-            } else {
-                ScreenId::Confirm(crate::screens::confirm::Ask::Quit)
-            };
-            self.push(ask);
+            self.push(crate::screens::exit_menu::ask(ctx.game));
             self.trace_screen(ctx.game);
             return;
         }

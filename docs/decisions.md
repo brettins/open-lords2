@@ -14587,6 +14587,21 @@ Measured on one motte and bailey siege, ten archers ordered at each of 42 enemie
 The surface line was checked by a flood from the field over `castle::build` of all five `stnfield.pl8` castles, gates shut: it reached surface 1 only `[V]`.
 Tests: `runner/inside_tests.rs`, each with its ablation; `tests/castle_layout/garrison_tests.rs`, all five castles.
 
+**C474 — A save keeps a battle asked or waiting, and closing the window asks. Ours.**
+`[D]` A save written under a battle question, during a battle or with battles waiting holds the turn in hand (`save/held_turn.rs`), so after a load the question is asked again or the battle goes on, the turn continues from there, and a siege already passed by phase 2 is not built twice. Game save version 23; 12 to 22 still load. Classic and Enhanced alike, *File*, *Save* and the exit box alike. No load of the original opens the question: `g_screenId` is in no block, and `Game_StartTurnClock` (`0x004976A1`) sets it to 0 `[V]`. A siege in phase 2 may still be asked again there, since `g_siegeCursor`, phase and step are saved `[V]` and the sweep goes on from that siege `[I]`.
+`[D]` A load in phase 4 gives the player the turn back once its battles are settled, as the original's does: it writes `aiStep = 1` for every realm with strength (`00490000.c:3114-3118`) `[V]`.
+The save after a battle (C447) still waits for the last battle in a row. A skirmish save holds no turn.
+`[D]` The window's close button in a game opens the exit question in Enhanced; a second press closes the program. In a network game it opens the leave box (C257) under both schemes, since others are playing. `App_WndProc` (`0x004B29BE`) sets `g_quitRequest = 3` unasked `[V]`, and Classic keeps that outside a network game. Left alone: the title page, and the network halt and wait boxes.
+Tests: `season_sortie/held_saves.rs`, `tests/exit_menu.rs`, `turn/engine/after_battle.rs`, each with its ablation.
+
+**C468 — Leaving a game leads to the main menu, with a chance to save. Ours, Enhanced.**
+In a game `Menu_Quit` (`0x004343F8`) asks *"Exit the game?"* and `FUN_0043441C`'s yes ends the program, except on the old Sierra service (`DAT_00568464`), where it goes to the title page `[V]`. `[D]` With `Prefs::exit_to_menu` Escape and *File*, *Quit* ask *"Exit to main menu?"* and lead to the main menu (the title page), from which C466's question ends the program. Classic keeps the original's. A `prefs.ini` from before `ExitToMenu=` turns it on unless it says `Experience=Classic`, as with `CastleOpens=` (C454).
+`[D]` One box with three rows (`screens/exit_menu.rs`): *Save and exit*, *Exit without saving*, *Return to the game*. The original has draw code for such a box, `ExitConfirm_Draw` (`0x00414790`, `L2.eng` group 48) `[V]`, with no known caller `[I]`. The save is named by season and year, or *Skirmish*, with a number when that name is taken. If it cannot be written the box says *"File error. Operation canceled."* (`L2.eng` 40/4) and the game goes on.
+`[D]` Two thumbs ask when there is nothing to save: no order given since the game began, was loaded or was last saved by the player (`Game::unsaved`), and no battle asked or fought. They also ask when the world would not load again (`link_check`, C311), without saying why. An autosave does not count as a save here, since the next game's autosaves push it out.
+`[D]` The title page gets the world it starts with (`scenario::title_world`), so no turn, battle, letter or order reaches the next game. A skirmish left this way has no ratings sheet.
+The box speaks `S010_01.wav`, as the original's question does `[V]`. Left alone: the network game's leave box (C257), *New Game*'s question, and the end of a battle or a game.
+Tests: `tests/exit_menu.rs`, `prefs_tests.rs`, `saveload/tests.rs`, each with its ablation.
+
 **C466 — Escape on a setup page asks before the game closes. Ours.**
 Outside a game `App_WndProc` (`0x004B29BE`, `004b0000.c:1914`) sets `g_quitRequest = 1` on Escape and the program ends with no question `[V]`; ours did the same on every setup page (#96).
 `[D]` One press lost a skirmish being set up, so every setup page asks *"Exit the game?"* (`L2.eng` 10/0), in Classic too, with no switch: the in-game bug list has no room for a line. Escape again, or the thumb down, goes back to the page as it was.

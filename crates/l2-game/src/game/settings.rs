@@ -116,6 +116,8 @@ pub struct Prefs {
     /// C451, `[D]` ours: a season's letters about your counties as one scroll, the county named on each, and the map moving
     /// behind a letter; off is `Msg_Pump` (`0x00472E46`) and `FUN_004BB978` (`0x004BB978`).
     pub season_scroll: bool,
+    /// C468, `[D]` ours: in a game, Escape and File, Quit lead to the main menu; off is `Menu_Quit`'s (`0x004343F8`) end of the program.
+    pub exit_to_menu: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
     /// C422, `[D]` ours: the county map zoomed out. Off by default, and no row of a Classic or Enhanced card.
@@ -200,6 +202,7 @@ impl Default for Prefs {
             castle_opens: false,
             boxes_hold: false,
             season_scroll: false,
+            exit_to_menu: false,
             battle_zoomed_out: false,
             map_zoomed_out: false,
             small_menus: Some(false),

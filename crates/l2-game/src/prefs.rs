@@ -79,6 +79,7 @@ const KEYS: &[(&str, &str)] = &[
     ("CastleOpens", "ours"), // [D] ours: C454 a click on your castle.
     ("BoxesHold", "ours"), // [D] ours: C465 an open box holds the screen.
     ("SeasonScroll", "ours"), // [D] ours: C451 the season's letters on one scroll.
+    ("ExitToMenu", "ours"), // [D] ours: C468 leaving a game.
     ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
     ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
@@ -232,6 +233,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "CastleOpens" => i32::from(p.castle_opens),
         "BoxesHold" => i32::from(p.boxes_hold),
         "SeasonScroll" => i32::from(p.season_scroll),
+        "ExitToMenu" => i32::from(p.exit_to_menu),
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
@@ -264,6 +266,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "CastleOpens" => p.castle_opens = v != 0,
         "BoxesHold" => p.boxes_hold = v != 0,
         "SeasonScroll" => p.season_scroll = v != 0,
+        "ExitToMenu" => p.exit_to_menu = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
@@ -329,7 +332,7 @@ pub fn decode(text: &str) -> Prefs {
     let mut card = crate::game::Written::Absent;
     let mut fixes_from = None;
     let (mut kept_bugs, mut left_off) = (None, None);
-    let (mut save_list, mut castle_opens, mut boxes_hold, mut season_scroll) = (false, false, false, false);
+    let (mut save_list, mut castle_opens, mut boxes_hold, mut season_scroll, mut exit_to_menu) = (false, false, false, false, false);
     let mut small_menus = false;
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
@@ -384,10 +387,11 @@ pub fn decode(text: &str) -> Prefs {
             boxes_hold |= key == "BoxesHold";
             season_scroll |= key == "SeasonScroll";
             small_menus |= key == "SmallMenus";
+            exit_to_menu |= key == "ExitToMenu";
             set(&mut p, key, v);
         }
     }
-    // C410, C451, C454, C465, C469: a file from before one of these keys takes it unless it chose Classic.
+    // C410, C451, C454, C465, C468, C469: a file from before one of these keys takes it unless it chose Classic.
     let enhanced = card != crate::game::Written::Card(crate::game::Experience::Classic);
     if !save_list {
         p.save_list = enhanced;
@@ -403,6 +407,9 @@ pub fn decode(text: &str) -> Prefs {
     }
     if !small_menus {
         p.small_menus = if enhanced { None } else { Some(false) };
+    }
+    if !exit_to_menu {
+        p.exit_to_menu = enhanced;
     }
     crate::game::carry_forward(&mut p, card, fixes_from);
     crate::game::fixes::fix_plain(&mut p, kept_bugs);
