@@ -357,6 +357,8 @@ independently:
 > update, so the unit never enters those tiles — anything it is charged comes from the
 > handler. [D]
 
+> **The field row agrees only for a standing field.** On terrain below 2 or from `0x17` up the cost map says 3 and the stepper charges 6 `[V]`: `bugs.md` B390, C460.
+
 **[V] Road 1, ground 3, field 6 agree exactly between two unrelated functions**, and the
 field's 6 is assembled in the stepper from two separate `+3`s that land on a single literal
 `6` in the cost map. The player's account — every army has the same budget, terrain changes

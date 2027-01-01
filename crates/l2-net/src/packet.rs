@@ -9,7 +9,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` C386: 15 adds `Chat`.
 // `[D]` C431: 24, a battle's report is its seat's own. 16 to 23 and 25 are reserved.
 // `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step.
-pub const PROTOCOL_VERSION: u16 = 26;
+// `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
+pub const PROTOCOL_VERSION: u16 = 27;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

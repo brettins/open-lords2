@@ -124,6 +124,20 @@ impl CampaignMap {
         CostMap { cost }
     }
 
+    /// C460, B390: [`Self::cost_map`] for a player's army, every field square at the 6
+    /// `Unit_CrossField` (`0x0046673C`) charges whatever grows there [V]; `Move_BuildCostMap`
+    /// (`0x0046FF43`) writes 3 for terrain below 2 or from 0x17 up [V].
+    pub fn army_cost_map(&self) -> CostMap {
+        let mut map = self.cost_map();
+        for (i, c) in map.cost.iter_mut().enumerate() {
+            let field = self.flags[i] & (flags::FARMLAND | flags::ROAD) == flags::FARMLAND;
+            if field && *c != MOVE_COST_IMPASSABLE as i16 {
+                *c = (crate::tables::STEP_COST_OPEN + crate::tables::STEP_COST_FIELD_EXTRA) as i16;
+            }
+        }
+        map
+    }
+
     /// Is this tile a standing crop — the test `Unit_CrossField` makes before
     /// it destroys anything. `[D]` — terrain 2…0x16 on a farmland tile, the
     /// same window the cost map charges 6 for.
