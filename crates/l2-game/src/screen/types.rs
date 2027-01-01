@@ -180,9 +180,9 @@ impl ScreenId {
         matches!(self, ScreenId::SaveLoad(_) | ScreenId::Lobby | ScreenId::Setup(crate::screens::setup::SetupPage::Load))
     }
 
-    /// [D] C410, C444, C422: a save list and the bugs page scroll on the wheel and the county map zooms; `App_WndProc` (`0x004B29BE`) has no wheel arm [V].
+    /// [D] C410, C444, C422: a save list, the bugs page and C477's list scroll on the wheel and the county map zooms; `App_WndProc` (`0x004B29BE`) has no wheel arm [V].
     pub fn takes_wheel(self) -> bool {
-        self.has_save_list() || self == ScreenId::Campaign || matches!(self, ScreenId::Options(page) if page.is_quirks())
+        self.has_save_list() || matches!(self, ScreenId::Campaign | ScreenId::Experience) || matches!(self, ScreenId::Options(page) if page.is_quirks())
     }
 
     /// [D] C410: a held Enter would answer the question its own first press opened; Escape never repeats (C443, `input::delivers`).

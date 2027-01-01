@@ -18,7 +18,7 @@ use crate::screens::battlefield::BattlefieldScreen;
 use crate::shell::font;
 
 const SHRINK: usize = 4;
-const H: i32 = (HEIGHT / SHRINK) as i32;
+pub const H: i32 = (HEIGHT / SHRINK) as i32;
 const SEED: u64 = 7;
 /// The two armies' start cells, `terrain::build`'s layer codes `0x04` and `0x0F`, and the camera's middle between them.
 const STARTS: [(u8, (usize, usize)); 2] = [(0x04, (40, 38)), (0x0F, (40, 29))];

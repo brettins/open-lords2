@@ -23,7 +23,7 @@ pub(super) const BIG_H: i32 = 0x28;
 pub(super) const TICK: u8 = 0xFA;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Look {
+pub(in crate::screens) enum Look {
     Plain,
     Selected,
     Disabled,
@@ -115,7 +115,7 @@ pub(super) fn symbol(canvas: &mut Canvas, pens: &Pens, r: Rect, c: char, ink: u8
     pens.body.body_centred(canvas, r.x, r.y + (r.h - h) / 2, r.w, &c.to_string(), ink);
 }
 
-pub(super) fn button(canvas: &mut Canvas, pen: &Pen, r: Rect, label: &str, look: Look) {
+pub(in crate::screens) fn button(canvas: &mut Canvas, pen: &Pen, r: Rect, label: &str, look: Look) {
     shell::button_recess(canvas, r.x, r.y, r.w, r.h);
     pen.body_centred(canvas, r.x, r.y + ITEM_TEXT, r.w, label, look.ink());
 }

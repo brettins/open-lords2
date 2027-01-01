@@ -101,30 +101,25 @@ impl Experience {
         }
     }
 
-    /// C315: the card's words, in the order of `Rows`; `castle_opens` (C454), `season_scroll` (C451), `boxes_hold` (C465) and `exit_to_menu` (C468) have none.
-    pub fn lines(self) -> [String; 5] {
-        let own: [&str; 5] = match self {
-            Experience::Classic => [
-                "4:3 picture, as in 1996",
-                "Save screen as in 1996",
-                "Battles at original size",
-                "Classic battle controls",
-                "Bugs fixed, original rules",
-            ],
-            Experience::Enhanced => [
-                "Wide screen",
-                "Save screen with maps",
-                "Battles open zoomed out",
-                "Modern battle controls",
-                "",
-            ],
-        };
-        let mut lines = own.map(String::from);
-        if self == Experience::Enhanced {
-            lines[4] = format!("Bugs fixed, {} rules changed", ENHANCED.len() + SCREEN_ENHANCED.len());
+    /// C477: the card's words.
+    pub fn lines(self) -> [&'static str; 2] {
+        match self {
+            Experience::Classic => ["The original,", "with all its bugs"],
+            Experience::Enhanced => ["The same game with a wide", "screen and modern controls"],
         }
-        lines
     }
+
+    /// C477: every row of [`Rows`] but the fixes: what it is, in Classic, in Enhanced.
+    pub const DIFFERENT: [[&'static str; 3]; 8] = [
+        ["Picture shape", "4:3", "Wide"],
+        ["Battle controls", "Classic", "Modern"],
+        ["Battles open", "Close up", "Zoomed out"],
+        ["List of saved games", "Names only", "With maps"],
+        ["County letters each season", "One by one", "On one scroll"],
+        ["Clicking the small map with a box open", "Closes the box", "Does nothing"],
+        ["Clicking your castle", "Starts or stops work", "Opens its panel"],
+        ["Leaving a game", "Closes the program", "Opens the main menu"],
+    ];
 
     fn rows(self) -> Rows {
         let on = self == Experience::Enhanced;
@@ -254,6 +249,19 @@ mod tests {
         assert!(first_start(&new, Some(OsStr::new("ask"))));
         assert!(!first_start(&new, Some(OsStr::new("skip"))));
         assert!(!first_start(&asked, None));
+    }
+
+    /// C477: a row added to `Rows` needs a line in `DIFFERENT`. Ablation: any line of it.
+    #[test]
+    fn more_info_has_a_line_for_every_row_but_the_fixes() {
+        let Rows {
+            wide: _, save_list: _, castle_opens: _, boxes_hold: _, season_scroll: _, exit_to_menu: _,
+            battle_zoomed_out: _, battle_controls: _, fixes: _, screen_fixes: _,
+        } = Experience::Enhanced.rows();
+        assert_eq!(Experience::DIFFERENT.len(), 8);
+        let named = Experience::ALL.map(|e| e.rows().battle_controls.name());
+        assert!(Experience::DIFFERENT.contains(&["Battle controls", named[0], named[1]]));
+        assert!(Experience::DIFFERENT.iter().all(|[_, classic, enhanced]| classic != enhanced));
     }
 
     /// Ablation: drop any one assignment in `apply` and that preset reads `None`.

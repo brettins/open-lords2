@@ -170,7 +170,7 @@ impl SaveList {
     }
 
     pub(super) fn scroll(&mut self, by: i32) {
-        self.top = (self.top as i32 + by).clamp(0, self.max_top() as i32) as usize;
+        self.top = scrolled(self.top, by, self.rows.len(), self.page());
     }
 
     /// Reads the saves in view, not the whole folder: a file is decoded whole.

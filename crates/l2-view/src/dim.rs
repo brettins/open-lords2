@@ -6,10 +6,15 @@ pub const LEFT: u32 = 40;
 
 /// Every colour to the palette's nearest to `LEFT` percent of it.
 pub fn table(palette: &l2_formats::Palette) -> [u8; 256] {
+    between(palette, palette, LEFT)
+}
+
+/// Every colour of `from` to `to`'s nearest to `left` percent of it.
+pub fn between(from: &l2_formats::Palette, to: &l2_formats::Palette, left: u32) -> [u8; 256] {
     let mut t = [0u8; 256];
     for (i, slot) in t.iter_mut().enumerate().skip(1) {
-        let want = palette.rgb(i as u8).map(|v| (u32::from(v) * LEFT / 100) as u8);
-        *slot = crate::ink::nearest(palette, want);
+        let want = from.rgb(i as u8).map(|v| (u32::from(v) * left / 100) as u8);
+        *slot = crate::ink::nearest(to, want);
     }
     t
 }
@@ -18,7 +23,7 @@ pub fn table(palette: &l2_formats::Palette) -> [u8; 256] {
 mod tests {
     use super::*;
 
-    /// Ablation: `* LEFT / 100`.
+    /// Ablation: `* left / 100`.
     #[test]
     fn each_colour_goes_to_the_nearest_darker_one() {
         let mut six = [0u8; 768];

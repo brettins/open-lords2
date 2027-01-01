@@ -154,8 +154,7 @@ impl SaveList {
         // arm: ours/saves-rail left-press
         if self.max_top() > 0 && rail_box(self.mode).contains(x, y) {
             let grip = grip_box(self.mode, self.top, self.rows.len());
-            let page = self.page() as i32;
-            self.scroll(if y < grip.y { -page } else if y >= grip.y + grip.h { page } else { 0 });
+            self.scroll(rail_step(grip, y, self.page()));
             return Answer::Stay;
         }
         let Some(i) = self.row_at(x, y) else { return Answer::Stay };

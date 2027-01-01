@@ -143,9 +143,7 @@ impl SaveList {
             let down = |i| usize::from(self.press.is_pressed(i));
             self.widget(ctx, canvas, up_box(self.mode), system::SCROLL_UP + down(2));
             self.widget(ctx, canvas, down_box(), system::SCROLL_DOWN + down(3));
-            let (r, g) = (rail_box(self.mode), grip_box(self.mode, self.top, self.rows.len()));
-            pen.outline(canvas, r.x, r.y, r.w, r.h, font::TEXT);
-            canvas.fill_rect(g.x, g.y, g.w, g.h, font::TEXT);
+            draw_rail(canvas, pen, rail_box(self.mode), grip_box(self.mode, self.top, self.rows.len()));
         }
     }
 

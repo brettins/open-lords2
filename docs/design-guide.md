@@ -77,6 +77,9 @@ the rim, 16 pixels in from the corner `Ui_DrawBox` (`0x00409397`) is given: as m
 line as below the last, as much left as right, and even gaps between the parts. The same goes for a
 panel cut into the stone.
 
+**Words cut into stone are embossed.** The stone's spots are as big as small letters, so a long list in
+small type goes on parchment, where flat letters can be read (C477).
+
 ## Check the spacing of every picture
 
 Do this whenever you draw a box or review a picture of one. Measure in pixels of the game, from the
@@ -104,4 +107,5 @@ Seasons"* (71/8). Ours first said "No builders until next season." The lord want
 repair is happening, so it says "Repairs start next season."
 
 **The bugs page** (C444) is the least like the original of anything we have: about 70 lines on one
-scroll. It is a reference, opened on purpose and never needed while playing. Nothing else copies it.
+scroll. It is a reference, opened on purpose and never needed while playing. *More info* on
+*Classic or Enhanced* (C477) lists its bugs for reading. No other page copies its look.
