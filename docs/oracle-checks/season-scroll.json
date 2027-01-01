@@ -1,0 +1,17 @@
+{ "reviewed": "0c05e93bffdbff6d46965a30cdff111a55d37de5",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-game/src/message/season.rs", "line": 11, "address": "0x00472E46", "verdict": "departure", "note": "C451 [D]: the original keeps no list; FUN_00472B40 empties the slot as Msg_Pump opens it." },
+    { "file": "crates/l2-game/src/message/season.rs", "line": 30, "address": "0x00449889", "verdict": "departure", "note": "C451 [D]: the original passes category 0 and county 0; category 0x10 draws the county line over the title." },
+    { "file": "crates/l2-game/src/message/season.rs", "line": 46, "address": "0x00448D7E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/message/queue/actions.rs", "line": 95, "address": "0x00448D7E", "verdict": "departure", "note": "C451 [D]: the event waits while the scroll is open or due; with season_scroll off no scroll is ever posted." },
+    { "file": "crates/l2-game/src/season_letters.rs", "line": 37, "address": "0x00448440", "verdict": "departure", "note": "C451 [D]: one scroll for two letters or more; with season_scroll off the same letters in the same order." },
+    { "file": "crates/l2-game/src/screen/tick_gate.rs", "line": 40, "address": "0x004BB978", "verdict": "departure", "note": "C451 [D]: with season_scroll off any open letter holds a single player's ticks, as the original." },
+    { "file": "crates/l2-game/src/screens/map/camera.rs", "line": 77, "address": "0x0043253A", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/message/season.rs", "line": 2, "address": "0x00416CF3", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/message/season.rs", "line": 29, "address": "0x004DD940", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/message/season.rs", "line": 87, "address": "0x00434346", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/report.rs", "line": 149, "address": "0x00449889", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/message/season.rs", "line": 20, "address": "0x0040328E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-view/src/chrome/mod.rs", "line": 143, "address": "0x00418653", "verdict": "match", "note": "" }
+  ] }

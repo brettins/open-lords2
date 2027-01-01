@@ -21,7 +21,7 @@ pub(super) fn widgets(shift: (i32, i32)) -> [Widget; 4] {
 }
 
 /// `Widget_Draw` `0x0040CFD2`: `g_systemSheet`, which the front end fills from `System2.pl8`. [V]
-pub(super) fn draw_widget(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, r: Rect, frame: usize) {
+pub(in crate::screens) fn draw_widget(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, r: Rect, frame: usize) {
     let drawn = if front_end {
         let f = ctx.assets.shell.sheet(FRONT_END_SYSTEM).and_then(|s| s.frame(frame));
         f.map(|f| canvas.blit(&f, r.x, r.y)).is_some()

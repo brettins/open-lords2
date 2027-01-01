@@ -51,6 +51,9 @@ impl Machine {
         let minimap = self.stack.iter().find_map(|s| s.minimap_mode()).unwrap_or(0);
         let game: &Game = ctx.game;
         let resolve = |x: i32, y: i32| match crate::tooltip::ladder_of(byte) {
+            crate::tooltip::ladder::CAMPAIGN if crate::screens::map::season_arrow(game).is_some_and(|r| r.contains(x, y)) => {
+                crate::tooltip::SEASON
+            }
             crate::tooltip::ladder::CAMPAIGN => {
                 crate::tooltip::campaign_tip(&crate::tooltip::Sidebar::of(game, minimap), x, y)
             }
@@ -80,7 +83,7 @@ impl Machine {
         } else if waits {
             return;
         }
-        // [D] C428: a letter open when a network game's season turns stays open over the fade; Msg_Pump would drop it unread.
+        // [D] C428: a letter open when the season turns stays open over the fade; Msg_Pump would drop it unread.
         if self.top_id() == Some(ScreenId::Message) {
             if ctx.game.messages.advance(ctx.game.multiplayer) == crate::message::Tick::TimedOut {
                 // `Msg_Pump`'s two timeouts call `Msg_Dismiss`, and so reach

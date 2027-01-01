@@ -13806,6 +13806,7 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Wide screen (C282) | No | Yes |
 | Save screen as a list (C410) | No | Yes |
 | A click on your castle opens the information panel (C454) | No | Yes |
+| A season's letters about your counties on one scroll (C451) | No | Yes |
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Battle controls (C272) | Classic | Modern |
@@ -14425,6 +14426,19 @@ The Readme says a castle switched off is given no wood or stone. `Castle_Deliver
 A `prefs.ini` from before `CastleOpens=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
 Tests: `screens/map/tests/castle_click.rs`, `prefs_tests.rs`, each with its ablation.
 
+**C451 — In Enhanced, a season's letters about your counties come as one scroll. Ours.**
+The original opens them one after another and keeps none: `Msg_Pump` (`0x00472E46`) empties each ring slot as it opens it, and no screen lists them `[V]`. Drought and flood pass county 0 (`Weather_UpdateAll`, `0x00449889`), and a random event's letter draws no county either `[V]`.
+With `Prefs::season_scroll` (Enhanced on, Classic off; no row in the options, no line on the preset card), `[D]` ours:
+- Two or more become one scroll with a row for each county, in `L2.eng`'s own titles. One alone opens as before. Letters about no county, the letter for a county that broke away (`0x7F`) and the lords' letters keep their own scroll.
+- A row's arrow goes to the county and opens its letters. The list is drawn as the diplomacy screen's, in name order: rows at least 50 apart, `System.pl8` frame 64, and two arrows below when it is too long for the screen.
+- A random event still waits until its county is visited (`Event_Post`, `0x00448D7E`). Its row reads `L2.eng` 108/0, *"A message has arrived."*, until then.
+- A small arrow before the year opens the scroll again until the season ends. The lords' shields stand 16 pixels further left to make room for it.
+- Drought, flood and event letters name their county above the title.
+- In a single player game the map keeps moving behind a letter. `FUN_004BB978` (`0x004BB978`) stops every tick under one `[V]`; here only a yes or no question and the letter that ends the game do. The turn's time limit does not run while a letter is open.
+A save keeps the season's report and not its letters, so after a load the list is made again: it goes by who owns each county then, leaves out one lost to revolt, and shows a repaired castle's letter as a new castle's. A scroll still open or waiting when the next season comes is dropped. One saved unread in Enhanced still opens when the save is loaded in Classic.
+A `prefs.ini` from before `SeasonScroll=` takes it unless it says `Experience=Classic`, as with `CastleOpens=` (C454).
+Tests: `season_letters/scroll.rs`, `prefs_tests.rs`, each with its ablation.
+
 **C455 — The original campaign plays without the Siege Pack's events. Ours.**
 The maintainer's rule: off by default there, in Classic and Enhanced. The Siege Pack's campaign, custom games and network games keep all twenty-four.
 Lords2.exe 2.03 has no such rule `[V]`: `Event_RollAll` (`0x00448819`) tests the owner's `isHuman` and the year, and `g_eventTable` (`0x004D6108`) has no other reference in the image.
@@ -14436,7 +14450,7 @@ Tests: `event::tests` `without_the_siege_pack_only_the_first_eight_come_and_as_o
 **C428 — A letter waits for the season's fade.**
 `Msg_Pump` (`0x00472E46`, `00470000.c:1469`) pulls only on `g_screenId` `0`, `0x27`, `0x29` and `0x0F` with job 8 `[V]`. The season's fade is `0x23` and `0x24` `[V]`, so a letter raised then stays in the message ring.
 Ours asked only whether the campaign map was on top. The first letter of every season opened on the frame the fade began, covered it, and took a right click meant for the map before the new season had been shown.
-`[D]` ours: a letter already open when a network game's season turns stays open over the fade. `Msg_Pump` dismisses it `[V]`, and it would be lost unread.
+`[D]` ours: a letter already open when the season turns stays open over the fade, in a network game and, with C451, in a single player's. `Msg_Pump` dismisses it `[V]`, and it would be lost unread.
 `[D]` ours opens the letter in the frame the fade ends; `FUN_004B0E03` (`0x004B0E03`) hands the screen back after that frame's `Msg_Pump`, so the original's opens a frame later `[V]`.
 `[D]` ours opens letters during a move order, `0x10`, where `Msg_Pump` pulls nothing `[V]`. End Turn ends the original's move order (`FUN_0043AD25`, `00430000.c:6185`) `[V]`; ours outlasts it and would hold letters for the whole turn.
 Test: `season_letters/fade.rs`, ablated.

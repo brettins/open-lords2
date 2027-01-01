@@ -111,6 +111,9 @@ pub struct Prefs {
     pub save_list: bool,
     /// C454, `[D]` ours: a click on your castle opens the information panel, `0x04`; off is `Map_Click`'s (`0x0043CE1A`) building switch.
     pub castle_opens: bool,
+    /// C451, `[D]` ours: a season's letters about your counties as one scroll, the county named on each, and the map moving
+    /// behind a letter; off is `Msg_Pump` (`0x00472E46`) and `FUN_004BB978` (`0x004BB978`).
+    pub season_scroll: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
     /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
@@ -184,6 +187,7 @@ impl Default for Prefs {
             wide: true,
             save_list: false,
             castle_opens: false,
+            season_scroll: false,
             battle_zoomed_out: false,
             minimap_view: None,
             battle_controls: BattleControls::Classic,

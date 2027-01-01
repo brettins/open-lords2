@@ -4370,6 +4370,39 @@
       "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
     },
     {
+      "id": "ours/season-list-reopens",
+      "status": "invention",
+      "removed": false,
+      "group": "messages",
+      "screen": "0x00",
+      "gesture": "left-press",
+      "what": "The small arrow before the year opens the season's scroll again.",
+      "why": "C451. The original keeps no list of a season's letters: Msg_Pump 0x00472E46 empties each ring slot as it opens it.",
+      "ours": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs"
+    },
+    {
+      "id": "ours/season-list-scroll",
+      "status": "invention",
+      "removed": false,
+      "group": "messages",
+      "screen": "none",
+      "gesture": "left-press-repeat",
+      "what": "The two arrows under a list too long for the scroll.",
+      "why": "C451. The original keeps no list of a season's letters: Msg_Pump 0x00472E46 empties each ring slot as it opens it.",
+      "ours": "crates/l2-game/src/screens/message/season.rs"
+    },
+    {
+      "id": "ours/season-row-visits",
+      "status": "invention",
+      "removed": false,
+      "group": "messages",
+      "screen": "none",
+      "gesture": "left-press-delayed",
+      "what": "A row's arrow goes to the county and opens its letters.",
+      "why": "C451. The original keeps no list of a season's letters: Msg_Pump 0x00472E46 empties each ring slot as it opens it.",
+      "ours": "crates/l2-game/src/screens/message/season.rs"
+    },
+    {
       "id": "ours/setup-key-activate",
       "status": "invention",
       "removed": true,

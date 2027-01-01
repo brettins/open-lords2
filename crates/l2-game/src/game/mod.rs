@@ -323,16 +323,14 @@ pub struct Game {
     /// **The message ring and the window over it.** `g_messageQueue`,
     /// `g_messageGroup`, `g_messageTimer` and their cursors.
     ///
-/// Here and **out of the digest on purpose**:
+    /// Out of the digest: `Msg_Enqueue` keeps a record only when `to == 0 || to == g_localPlayer`, so two
+    /// peers of one game hold different rings. See [`crate::message`].
     ///
-    /// `Msg_Enqueue` keeps a record only when `to == 0 || to == g_localPlayer`,
-    /// so two peers of one game hold different rings by construction. See
-    /// [`crate::message`], which has the whole argument.
-    ///
-    /// not-encoded: per-peer display state. The original saves from the campaign
-    /// map with `Msg_Pump` running,
-    /// never during one.
+    /// not-encoded: per-peer display state.
     pub messages: crate::message::MessageQueue,
+    /// C451: the season's letters about this seat's counties.
+    /// not-encoded: per-peer display state, read off `last_report` on a load.
+    pub season: crate::message::SeasonLetters,
     /// **The tip screens** — `g_tipShown`, the twenty-frame re-arm, whether
     /// `g_screenId` is the tip's `0x27`, and the invasion flag. See
     /// [`crate::tip`].
