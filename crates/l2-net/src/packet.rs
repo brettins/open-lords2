@@ -8,7 +8,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #360: 14 adds `Finished`.
 // `[D]` C386: 15 adds `Chat`.
 // `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step. 16 to 25 are other branches'.
-pub const PROTOCOL_VERSION: u16 = 26;
+// `[D]` #600: 27 adds battle order 12, Retreat (C417), and the step's B76 and B381 (C445).
+pub const PROTOCOL_VERSION: u16 = 27;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

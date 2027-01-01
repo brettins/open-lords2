@@ -9,6 +9,7 @@ mod battle;
 mod no_orders;
 pub use no_orders::*;
 mod no_orders_field;
+mod fight_out;
 mod realm;
 
 use l2_formats::save::Save;

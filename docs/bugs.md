@@ -377,10 +377,25 @@ does not perform a retreat: it auto-resolves, and a player who loses the ladder 
 **destroyed**, not withdrawn with half its men (`armies.md` §7.4a). The withdrawal
 rules are reachable only from `UnitOrder_SiegeAttKnight`.
 
-**Reproduced?** **Yes, the single-player arm**, which is the only one that exists here:
-`l2_game::turn::finish_battle` drops the runner and re-runs the autocalc from the campaign
-records. The multiplayer arm is catalogue-only until replication lands, and §6.4 is where a
-switch would go. `armies.md` §7.1.
+**Switchable**, the Autocalc half, fixed unless the player keeps it (C445). Behavioural switch
+`Quirk::AutocalcRevivesTheDead`: `BattleOrder::run` (`command/battle.rs`) writes the casualties back before
+`l2_game::turn::finish_battle` runs the sum, as the original does in a network game (C417). Kept, a single-player Autocalc
+drops the battle. A Retreat drops it in both modes, switch or not. `armies.md` §7.1.
+
+### B381 — Autocalc in a running battle ignores the battle
+
+**What the original does.** The Autocalc confirm (`FUN_0043BDCD`, `0x0043BDCD`) ends in `Battle_GiveUp` (`0x0043BE65`),
+which settles by `Battle_AutoResolve` (`0x004AAD07`): each side's men by troop weight, and for a garrison 160 to 400 per
+cent by castle level. Nothing it reads says where anybody stands, which walls are down or whether the besiegers are
+inside. **[V]**
+
+**Why it is a bug.** A garrison being cut down in its own yard is still multiplied by its walls. Over 119 measured sieges with
+the player's garrison down to half its men, the sum saved the castle in 48; fought on, in none. **[I]** on
+calling it a mistake: the sum is the one used before a battle, where it is right.
+
+**Switchable**, a rule change: off in Classic, on in Enhanced, always fixed in a network game (C445). Behavioural switch
+`Quirk::AutocalcIgnoresTheBattle`: once the opening pause has ended, `engagement::fight_out` fights the battle to its end
+from where it stands. **[D]** ours.
 
 ## 2.6 Victory, defeat and the score
 

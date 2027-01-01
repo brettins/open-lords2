@@ -145,6 +145,14 @@ impl Quirk {
             Quirk::EarlyTurnEndSpendsTheNext => {
                 "The clock keeps running while the other lords move, so your next turn can be over as it starts. Fixed: Every turn starts with the full time."
             }
+            // B76; l2-game command/battle.rs.
+            Quirk::AutocalcRevivesTheDead => {
+                "In single player, Autocalc during a battle also counts the soldiers who have died in it. Fixed: It counts only the soldiers still standing."
+            }
+            // B381; l2-game engagement/fight/fight_out.rs.
+            Quirk::AutocalcIgnoresTheBattle => {
+                "Autocalc during a battle compares the armies and the castle, even with the enemy inside. Fixed: The computer fights the battle to its end."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one already on its way, can join the garrison during a siege. Fixed: The army is turned away."

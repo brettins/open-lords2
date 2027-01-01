@@ -14,6 +14,24 @@ impl BattleRunner {
         }
     }
 
+    /// `humanControlled` of a side's units and `ownerIsHuman` of its men, as `BattleUnit_Create`
+    /// (`0x00480662`) copies both: `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
+    /// Changing them in mid-battle is ours, C445. `[D]`
+    pub fn set_commander(&mut self, side: Side, human: bool) {
+        for u in 1..=MAX_UNITS {
+            if self.units.get(u).is_live() && self.units.get(u).side == side {
+                self.units.get_mut(u).human = human;
+                if !human {
+                    // Else `modern_sweep` gives the player's queued orders over the computer's.
+                    self.modern.modes[u] = Default::default();
+                }
+            }
+        }
+        for f in self.fighters.iter().filter(|f| f.side == side) {
+            self.sim.figures[f.sim].owner_is_human = human;
+        }
+    }
+
     pub fn unit_of(&self, fighter: usize) -> usize {
         self.sim.figures[self.fighters[fighter].sim].unit as usize
     }

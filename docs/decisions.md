@@ -13822,6 +13822,25 @@ shape, so the frame does not widen there until Full screen is No; on a desktop i
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
 
+**C445 — Autocalc in a running battle fights the battle on. Ours.**
+Reported from a single-player siege: 30 archers and 150 invaders left, and Autocalc counted over 250. Two faults, two switches.
+**The dead (B76), a plain bug.** An Autocalc writes the casualties back before the sum in single player too, the original's
+own network rule (C417), so only the men still standing count.
+**The field (B381), a rule change.** The sum knows troop weights and the castle's level, not that the gate is down. After the
+opening pause Autocalc runs the battle to its end at once (`engagement::fight_out`), and its banner, report and castle damage
+follow as for any battle. In the pause it is still the sum, the answer the question's thumb down gives. Enhanced takes it, and
+network games always have it. Taking the button away once the fighting starts was the other choice; this keeps the button.
+**Who leads.** The computer lord's men go on as they were. A player's besiegers take the computer's siege orders; a player's
+other men go at the nearest enemy every 200 ticks, C186's stand-in, and a garrison only once its gate is down. The computer
+cannot lead both armies in a field: its strength reading (`0x0047FC01`) compares its men with a human's, so two such armies
+hold back, and 300 peasants against 300 stood still for 40,000 ticks.
+**Measured** `[D]`, over 1,076 sieges and battles on a bare field at four moments, and 720 more on the 48 battlefields: 9 did not end
+within 40,000 ticks. Those are settled by the sum with the men still standing. In five of the seven sieges the gate had held.
+**What it costs.** The stand-in is a plain general. With equal armies in the open the player's side won 38 of 288 against a
+computer lord, where the sum gives a tie to the attacker.
+A second Autocalc after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat is unchanged.
+Tests: `net_game/autocalc.rs`, `net_game/fight_on.rs`, `seam/fight_out.rs`, each ablated.
+
 **C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**
 The maintainer, 2026-12-31: leaving a functional fix out of Classic is wrong, and players get "the option to have the
 full buggy experience". C315's "Classic keeps every bug" was our own addition.
@@ -13836,7 +13855,7 @@ the bugs page is `all`, and *Fix the bugs* undoes it.
 word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
 its other bits stand. The world version does not move.
 **Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
-them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The presentation
+them, but the four that let a player cheat (five since C445) are fixed in every network game (`Quirk::fixed_online`). The presentation
 rows (`game::Quirks`) are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
 **The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. The groups
 and the rows in them run from what hurts a player most to what hurts least (`WORST_FIRST`), replacing #108's display and
@@ -13845,7 +13864,7 @@ at an even window scale; at an odd one half a pixel is not a whole number of scr
 where centring would put it over the side panel (`Frame::ClearOfPanel`).
 **Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
 first start (C414's screen).
-**Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
+**Not here.** Retreat (B76's other half) keeps the original's rule: a fix would change what retreating is worth.
 
 **C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
@@ -14185,6 +14204,12 @@ Read against the decompilation: AI steps 0 to 14, the six army missions, the uni
 
 Measured over 88 games of 60 turns, all computer lords together, the first seven rules, after (before): finished castles 8.4 (7.8), castles building 0.4 (0.8), men 2,670 (2,528; standard error 83), counties 9.0 (9.1). The castle count alone, measured on top of the other seven, changed 26 of the 88 games and no average beyond the spread: finished castles 8.4 (8.4), men 2,650 (2,670; standard error 42).
 Tests: `l2-kingdom/tests/ai_lord_rules.rs`, `units_tick/tests/tests/occupied.rs`, `l2-game/tests/turn/military/warnings.rs`; for the castle count `ai/tests.rs`, `pipeline/castle_tests.rs` and `l2-game/tests/save/older_world.rs`; each ablated.
+
+**C417 — Autocalc in a network battle keeps the dead; Retreat does not.**
+Ours settled every early exit from the two armies as they marched on, which is the original's single-player rule (B76). In a network game the Autocalc confirm, `FUN_0043BDCD` (`0x0043BDCD`), calls `Battle_WriteBackCasualties` (`0x0047F474`), sends the counts (`0x33`) and then gives up the battle (`0x3F`); the Retreat confirms, `FUN_0043BAF9` (surrender) and `FUN_0043BB68` (retreat), send `0x3E`, which is `Battle_GiveUp` (`0x0043BE65`) alone `[V]`.
+Our Autocalc, Retreat and Surrender confirms sent one order, so the peers could not tell them apart. `BattleOp::Retreat` is a new order, hence a new protocol number, 27 (#600). The casualties are written on the tick the Autocalc order lands, as the original writes them at the confirm `[V]`.
+The report's bracketed counts stay the armies that marched on: screen 0x13 reads them from `DAT_00568420` and `DAT_0056843C`, which the battle's question wrote (`FUN_004224E7`, `0x004224E7`) and the write-back leaves alone `[V]`. Ours takes them from the question too, which also corrects the report of a battle settled for a departed player (C388).
+Tests: `net_game/autocalc.rs`, `screens/confirm.rs`, each ablated.
 
 **C331 — Raising or disbanding an army deals the county's jobs again at once (#451).**
 `Army_Create` (`0x004A9A9A`, `004a0000.c:4121-4149`) takes the men out of the county, hires the band and recounts the troops, then runs `Labour_Allocate` (`0x0044F6E7`), `Ration_Apply` (`0x0044DF5F`) and `County_RefreshEstimates` (`0x004485A5`) twice, and charges the happiness after them `[V]`.

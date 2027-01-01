@@ -275,6 +275,16 @@ pub enum Quirk {
     /// **B99** — `Turn_Tick` (`0x0049A010`) counts the time limit down before it restarts it, and its phase-2 arm
     /// clears the restart before a siege assault `[D]`.
     EarlyTurnEndSpendsTheNext = 40,
+
+    // Bit 41 is taken by an open branch: B108.
+
+    /// **B76** — in single player the Autocalc confirm `FUN_0043BDCD` (`0x0043BDCD`) skips
+    /// `Battle_WriteBackCasualties` (`0x0047F474`), so the armies that marched on are settled `[V]`.
+    AutocalcRevivesTheDead = 42,
+
+    /// **B381** — Autocalc in a running battle, `Battle_GiveUp` (`0x0043BE65`), settles by `Battle_AutoResolve`'s sum
+    /// (`0x004AAD07`): troop weights and a castle bonus, never the field `[V]`. Always fixed online ([`Quirk::fixed_online`]).
+    AutocalcIgnoresTheBattle = 43,
 }
 
 /// **Which of the original's defects this game reproduces.**

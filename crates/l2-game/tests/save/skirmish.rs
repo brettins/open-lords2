@@ -46,7 +46,7 @@ fn half_fought(side: Side) -> Game {
 
 /// `Battle_CheckOutcome`'s skirmish arm, reached by the autocalc button's yes.
 fn finish(game: &mut Game) {
-    game.battle.as_mut().expect("a battle").confirm_autocalc();
+    assert!(game.issue(l2_game::command::BattleOrder { op: l2_game::battlefield::BattleOp::Autocalc }));
     let assets = Assets::placeholder();
     let t = BattlefieldScreen::new().update(&mut Ctx { game, assets: &assets });
     assert_eq!(t, Transition::Replace(ScreenId::Ratings));

@@ -103,11 +103,23 @@ impl LiveBattle {
         self.redraw = true;
         if self.conclusion.is_none() {
             if let Some(c) = self.runner.conclusion() {
-                self.conclusion = Some(c);
-                self.mode = Mode::Outcome;
-                self.outcome_ticks = 0;
+                self.conclude(c);
             }
         }
+    }
+
+    fn conclude(&mut self, c: Conclusion) {
+        self.conclusion = Some(c);
+        self.mode = Mode::Outcome;
+        self.outcome_ticks = 0;
+    }
+
+    /// [D] C445, B381: Autocalc once the clock has run. `false` when the battle never ends.
+    pub(crate) fn fight_out(&mut self) -> bool {
+        let Some(c) = crate::engagement::fight_out(&mut self.runner) else { return false };
+        self.conclude(c);
+        self.redraw = true;
+        true
     }
 
     pub fn take_redraw(&mut self) -> bool {

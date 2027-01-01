@@ -107,13 +107,4 @@ impl LiveBattle {
         Some(9)
     }
 
-    /// What the two confirm boxes do when they are answered yes: `FUN_0043BE65`
-    /// (`0x0043BE65`), and the return to the
-    /// campaign. Declining a battle and giving up on one you are watching are
-    /// the same code.
-    pub fn confirm_autocalc(&mut self) {
-        self.act(BattleOp::Autocalc);
-    }
-
-
 }

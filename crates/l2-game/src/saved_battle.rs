@@ -68,6 +68,8 @@ pub fn resume(save: &Save, game: &mut Game) -> Option<usize> {
     game.kingdom.campaign.battle_selectors = saved_selectors(save)?;
     let seed = crate::scenario::SEED;
     let mut runner = crate::engagement::resume_fight(&mut game.kingdom, attacker, defender, castle_level, seed)?;
+    // [D] C445: a saved battle has left its opening pause behind; the save holds no frame count of ours.
+    runner.tick = runner.tick.max(1);
     keep_ai(save, &mut runner.ai).ok()?;
     let agreed = lay_over(save, &mut runner)?;
     let mut live = LiveBattle::new(runner, attacker, defender, county, castle_level, game.player, choice_owner);

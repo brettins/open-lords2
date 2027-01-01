@@ -16,6 +16,9 @@ pub enum BattleOp {
     Charge,
     Sally,
     Autocalc,
+    /// Retreat and Surrender: the original's command `0x3E`, `Battle_GiveUp` alone (`FUN_0043BB68`,
+    /// `FUN_0043BAF9`) [V]. C417.
+    Retreat,
     SkipOutcome,
     /// C272: every Modern order. `men` are fighter indices; the sim refuses the whole op when one
     /// is another seat's. `at` is the clicked cell, `target` an enemy figure.
@@ -138,7 +141,7 @@ impl LiveBattle {
                 self.sallied = true;
                 false
             }
-            BattleOp::Autocalc => {
+            BattleOp::Autocalc | BattleOp::Retreat => {
                 self.autocalc = true;
                 false
             }

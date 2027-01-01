@@ -190,7 +190,7 @@ pub struct QuirkRow {
 /// [D] C444: within a group the bugs that hurt a player most come first; one not named here follows, by number.
 const WORST_FIRST: &[&str] = &[
     // Battles.
-    "B278", "B340", "B277", "B325", "B358", "B102", "B267", "B295", "B322",
+    "B76", "B278", "B340", "B277", "B325", "B358", "B102", "B267", "B295", "B322",
     // Stuck or lost.
     "B300", "B357", "B99", "B343", "B81", "B360", "B94", "B63", "B329", "B299", "B101",
     // Winning.
@@ -202,7 +202,7 @@ const WORST_FIRST: &[&str] = &[
     // Drawing and sound.
     "B298", "B294", "B324", "B62", "B293", "B344", "B107", "B64",
     // Rule changes.
-    "B309", "B276", "B279", "B109", "B1", "B2", "B280", "B4", "B17", "B42", "B3", "B10",
+    "B381", "B309", "B276", "B279", "B109", "B1", "B2", "B280", "B4", "B17", "B42", "B3", "B10",
 ];
 
 /// [D] #153: by group, in `Section::ALL`'s order, then by [`WORST_FIRST`].

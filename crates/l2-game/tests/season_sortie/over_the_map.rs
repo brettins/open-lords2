@@ -75,9 +75,7 @@ fn play(thumb: (i32, i32, usize, i32), speed: Option<i32>) -> Seen {
             }
             Some(ScreenId::Battlefield) => {
                 seen.fields += u32::from(new);
-                if let Some(b) = ctx.game.battle.as_mut() {
-                    b.confirm_autocalc();
-                }
+                ctx.issue(l2_game::command::BattleOrder { op: l2_game::battlefield::BattleOp::Autocalc });
             }
             Some(ScreenId::Message) => drop(l2_game::message::dismiss(ctx.game)),
             _ => {}

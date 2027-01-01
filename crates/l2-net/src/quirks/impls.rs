@@ -39,6 +39,8 @@ impl Quirk {
         Quirk::RepairIsBilledAgain,
         Quirk::WaitingLetterLosesItsNumber,
         Quirk::EarlyTurnEndSpendsTheNext,
+        Quirk::AutocalcRevivesTheDead,
+        Quirk::AutocalcIgnoresTheBattle,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -83,6 +85,8 @@ impl Quirk {
             Quirk::RepairIsBilledAgain => "B84",
             Quirk::WaitingLetterLosesItsNumber => "B104",
             Quirk::EarlyTurnEndSpendsTheNext => "B99",
+            Quirk::AutocalcRevivesTheDead => "B76",
+            Quirk::AutocalcIgnoresTheBattle => "B381",
         }
     }
 
@@ -128,6 +132,8 @@ impl Quirk {
             Quirk::RepairIsBilledAgain => "RepairIsBilledAgain",
             Quirk::WaitingLetterLosesItsNumber => "WaitingLetterLosesItsNumber",
             Quirk::EarlyTurnEndSpendsTheNext => "EarlyTurnEndSpendsTheNext",
+            Quirk::AutocalcRevivesTheDead => "AutocalcRevivesTheDead",
+            Quirk::AutocalcIgnoresTheBattle => "AutocalcIgnoresTheBattle",
         }
     }
 
@@ -170,6 +176,8 @@ impl Quirk {
             Quirk::WaitingLetterLosesItsNumber => "A plague or wedding letter opened late shows 0 people",
             // Turn_Tick 0x0049A010.
             Quirk::EarlyTurnEndSpendsTheNext => "With a time limit, ending a turn early can end your next one at once",
+            Quirk::AutocalcRevivesTheDead => "Autocalc during a battle brings dead soldiers back",
+            Quirk::AutocalcIgnoresTheBattle => "Autocalc during a battle ignores where everyone is",
         }
     }
 
@@ -202,7 +210,9 @@ impl Quirk {
             | Quirk::SeasonSortieIsNeverAsked
             | Quirk::EnginesCannotBeReached
             | Quirk::EngineMarksOutliveTheSiege
-            | Quirk::FireWithNoSlotNeverDies => Section::Battles,
+            | Quirk::FireWithNoSlotNeverDies
+            | Quirk::AutocalcRevivesTheDead
+            | Quirk::AutocalcIgnoresTheBattle => Section::Battles,
             Quirk::EarlyTurnEndSpendsTheNext => Section::StuckOrLost,
             Quirk::EmptyGameIsWonBySlotZero
             | Quirk::DeadHumanCanStillWin
@@ -226,6 +236,7 @@ impl Quirk {
                 | Quirk::FullHealthBandsGood
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::AiRallyOutlivesBattle
+                | Quirk::AutocalcIgnoresTheBattle
         )
     }
 
@@ -245,6 +256,7 @@ impl Quirk {
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::MergeFreesMercenaryBand
                 | Quirk::BesiegedCastleTakesArmies
+                | Quirk::AutocalcIgnoresTheBattle
         )
     }
 }
