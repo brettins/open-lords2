@@ -315,7 +315,7 @@ impl SaveLoadScreen {
                 // dump, so the battle goes into it. `crate::save::battle` now
                 // writes it, and the refusal that stood here is gone.
                 // [D] C257: the host's save is the game's; a joiner keeps no copy.
-                if ctx.game.net.lockstep && !ctx.game.net.hosting {
+                if ctx.game.net.is_joiner() {
                     self.status = Status::NetworkGame;
                     return Transition::Stay;
                 }

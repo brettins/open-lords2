@@ -132,6 +132,11 @@ impl Link {
         format!("127.0.0.1:{DEFAULT_PORT}")
     }
 
+    /// `g_multiplayer != 0 && g_netIsMaster == 0` (`Menu_AdvancedOptions`, `0x004344F2`).
+    pub fn is_joiner(&self) -> bool {
+        self.lockstep && !self.hosting
+    }
+
     /// C260, C262: the game waits for a dropped or a silent player.
     pub fn awaits(&self) -> bool {
         !self.waiting.is_empty() || !self.quiet.is_empty()
