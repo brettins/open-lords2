@@ -244,7 +244,7 @@ fn shoot_quirks_page() {
             panel.handle(Event::Release { x, y }, &mut ctx);
         }
         if point {
-            // #276: the pointer on the fourth line, so the strip explains that bug.
+            // #276: the pointer on the fourth line, so its tip is up.
             let r = OptionsScreen::quirk_hit(false, 0, 3);
             panel.handle(Event::Pointer { x: r.x + 40, y: r.y + r.h / 2 }, &mut ctx);
         }

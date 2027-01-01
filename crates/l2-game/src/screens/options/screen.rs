@@ -10,6 +10,7 @@ pub struct OptionsScreen {
     /// #276: the bug pointed at, or reached with Up and Down.
     pub(super) hover: Option<usize>,
     pub(super) top: usize,
+    pub(super) pointer: Option<(i32, i32)>,
     /// #276: [`quirk_fine`], read off the window at each event and each draw.
     pub(super) fine: bool,
     /// **`Widget_Test`'s per-record state for the page's table** — the press
@@ -20,16 +21,13 @@ pub struct OptionsScreen {
 
 impl OptionsScreen {
     pub fn new(page: Page) -> OptionsScreen {
-        OptionsScreen { page, hover: None, top: 0, fine: false, press: Press::new() }
+        OptionsScreen { page, hover: None, top: 0, pointer: None, fine: false, press: Press::new() }
     }
 
     /// [D] issue #107: a hidden arrow takes no press; its record stays so the indices hold.
     pub fn widgets(&self) -> Vec<Widget> {
         let mut table = self.page.widgets();
         if self.page.is_quirks() {
-            for (w, (x, y, _)) in table.iter_mut().zip(OptionsScreen::quirk_scroll(self.fine)) {
-                w.rect = Rect::new(x, y, w.rect.w, w.rect.h);
-            }
             for (w, shown) in table.iter_mut().zip(self.quirk_arrows_shown()) {
                 if !shown {
                     w.rect = Rect::new(w.rect.x, w.rect.y, 0, 0);
@@ -134,18 +132,14 @@ impl Screen for OptionsScreen {
             Event::Pointer { x, y } => {
                 self.press.event(&self.widgets(), event);
                 if self.page.is_quirks() {
-                    // [D] #276, C444: a heading, a gap between rows or the pane keeps the last bug's explanation up.
-                    match OptionsScreen::quirk_at(self.fine, self.top, x, y) {
-                        None if OptionsScreen::quirk_list_area(self.fine).contains(x, y) || OptionsScreen::quirk_pane(self.fine).contains(x, y) => {}
-                        at => self.hover = at,
-                    }
-                } else {
-                    self.hover = None;
+                    self.pointer = Some((x, y));
+                    self.point_again();
                 }
                 Transition::Stay
             }
             Event::PointerLeft => {
                 self.press.event(&self.widgets(), event);
+                (self.pointer, self.hover) = (None, None);
                 Transition::Stay
             }
 
@@ -182,6 +176,8 @@ impl Screen for OptionsScreen {
                 }
                 if let Some(i) = OptionsScreen::quirk_at(self.fine, self.top, x, y) {
                     toggle_quirk(i, ctx.game);
+                    // [D] C444: the tip is the pressed row's, not one the keys left over it.
+                    (self.pointer, self.hover) = (Some((x, y)), Some(i));
                 }
                 Transition::Stay
             }
@@ -191,6 +187,7 @@ impl Screen for OptionsScreen {
                 for _ in 0..notches.abs() * crate::input::WHEEL_LINES {
                     self.scroll_quirks(notches < 0);
                 }
+                self.point_again();
                 Transition::Stay
             }
 

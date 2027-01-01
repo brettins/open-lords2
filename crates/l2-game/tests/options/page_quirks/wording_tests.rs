@@ -40,13 +40,13 @@ fn rule_changes_are_apart_from_the_plain_bugs() {
 }
 
 /// #153: the page and its window title carry no developer wording.
-/// Ablation: "Reproducing all of them" in `quirk_counts`, or " — ours" in `title`.
+/// Ablation: "Reproduce every bug" in `CHOICE_WORDS`, or " — ours" in `title`.
 #[test]
 fn the_page_speaks_a_players_words() {
     let (mut game, assets) = world();
     let screen = OptionsScreen::new(Page::Quirks);
     let ctx = Ctx { game: &mut game, assets: &assets };
-    for s in options::quirk_counts(ctx.game).into_iter().chain([screen.title(&ctx)]) {
+    for s in options::CHOICE_WORDS.map(String::from).into_iter().chain([screen.title(&ctx)]) {
         let low = s.to_lowercase();
         assert!(!low.contains("reproduc") && !low.contains("ours") && !low.contains("quirk"), "{s}");
     }

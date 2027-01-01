@@ -13840,7 +13840,10 @@ them, but the four that let a player cheat are fixed in every network game (`Qui
 rows (`game::Quirks`) are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
 **The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. The groups
 and the rows in them run from what hurts a player most to what hurts least (`WORST_FIRST`), replacing #108's display and
-sound first. A note is one sentence for the original and one for the fix; a rule change also says which choice takes it. The page does not explain its ticks or buttons (the maintainer's word). The list is at half size only
+sound first. A note is one sentence for the original and one for the fix; a rule change also says which choice takes it. The page does not explain its ticks or buttons (the maintainer's word), and no room is set aside for
+notes: a note is up only while its bug is pointed at or reached with the arrow keys, in a box like the original's tool tip (`ToolTip_Draw` `0x00476E95`), as big as
+its words and never over its own row. At half size the list is two columns and all of it is in view. In a network game a press on a held row says why it does not
+move (`QUIRK_HELD`); the page itself no longer does. The list is at half size only
 at an even window scale; at an odd one half a pixel is not a whole number of screen pixels (#639). The page moves left
 where centring would put it over the side panel (`Frame::ClearOfPanel`).
 **Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the

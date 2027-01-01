@@ -159,10 +159,10 @@ pub const WIDGET_FRAME: usize = 25;
 /// [D] C241: the help viewer's arrows, the save box's (`SaveLoad_Scroll` `0x00434346`), right of the
 /// heading and clear of every row.
 pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, system::SCROLL_UP), (0x248, 0x58, system::SCROLL_DOWN)];
-/// [D] #276: the lines of `Fntl2_9.pl8` that fit between the "Bugs fixed" line and the explanation strip.
-pub const QUIRK_ROWS: usize = 14;
-/// [D] #276, #371: the lines in view drawn fine, `quirk_lay`; the arrows scroll the rest.
-pub const QUIRK_ROWS_FINE: usize = 33;
+/// [D] #276, C444: the lines of `Fntl2_9.pl8` that fit under the title, the first page ending on a group's last bug.
+pub const QUIRK_ROWS: usize = 22;
+/// [D] #276, #371, C444: a column's lines drawn fine, `quirk_lay`.
+pub const QUIRK_ROWS_FINE: usize = 35;
 
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///
