@@ -1108,11 +1108,10 @@ this is `[I]`.
 **Reproduced, and it is the rule, not a defect — filed here because it reads as one.**
 **[V].**
 
-`Labour_Allocate` serves the industry half of a county as a round robin over wood, stone,
-iron and the blacksmith, with **castle building as the tail**, reached only when all four are
-at their ceilings. `Industry_LabourEstimate` gives wood, iron and stone a ceiling of
-**100,000** wherever the site exists, so they are never full and the tail is never reached.
-**A county with its industries running never puts one man on the walls, for ever.**
+`Labour_Allocate` serves the industry half of a county by quota, then deals the people left over one
+each to wood, stone, iron and the blacksmith and one to the castle, on every pass. `Industry_LabourEstimate`
+gives wood, iron and stone a ceiling of **100,000** wherever the site exists, so their quotas leave
+nobody over, and a castle whose share is 0 gets nobody from them.
 
 The human's way out is to click the buildings off on the campaign map. The AI's is
 `AI_ChooseIndustry`, which switches iron and the blacksmith off outright while a castle is up

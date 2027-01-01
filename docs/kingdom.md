@@ -1711,20 +1711,19 @@ on the map as it goes up.
 1655: county's population** — so a motte and bailey upgraded to a Norman keep (150 archers each)
 yields nothing at all, and a small county gets nothing however big the castle.
 
-#### 7.5.2 You have to close the mines to build a castle  **[V]**
+#### 7.5.2 A castle with no labour share gets only the people left over  **[V]**
 
-Not a quirk of any fixture. `Labour_Allocate` serves the industry half by quota first; the people
-the quotas leave over go one each to wood, stone, iron and the blacksmith and then one to **castle
-building**, on every pass (`0x0044FEF1`, §7 step 5). `Industry_LabourEstimate` gives wood, iron and
-stone a ceiling of **100,000** in any owned county that has the site (§7.4), so their quotas are
-always filled and little is left over. A castle whose share is 0 gets next to nobody while one of
-those is running.
+`Labour_Allocate` serves the industry half by quota first; the people the quotas leave over go one
+each to wood, stone, iron and the blacksmith and then one to **castle building**, on every pass
+(`0x0044FEF1`, §14.2 step 5). `Industry_LabourEstimate` gives wood, iron and stone a ceiling of
+**100,000** in any owned county that has the site (§7.4), so their quotas leave nobody over; the
+blacksmith's ceiling is finite, and his can. `Castle_Order` (`0x00436D02`) gives the castle a share
+of its own, `Labour_ToggleIndustryShare(county, 3, 1)`, so a castle can be built with the mines open.
 
-That is what `AI_ChooseIndustry` is *for*: it switches iron and the blacksmith off outright
-the moment a lord orders a castle, and keeps wood and stone only while `+0x1D4` / `+0x1D0`
-are still above zero. Read on its own it looks like an odd strategic preference; read beside
-the allocator it is the only way an AI lord ever finishes anything. For a human the switch
-is a click on the building on the campaign map.
+`FUN_0049E77D` switches iron and the blacksmith off for an AI lord while a castle is being built, and
+keeps wood and stone only while `+0x1D4` / `+0x1D0` are still above zero, which leaves the builders
+more people. For a human the switch is a click on the building on the campaign map; in Enhanced a
+click on the castle does not switch it (C454).
 
 ### 7.6 The merchant, and what he will not sell you  **[V]**
 
