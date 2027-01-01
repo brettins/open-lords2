@@ -92,6 +92,8 @@ const CONTROLS_KEY: &str = "BattleControls";
 const FIXES_KEY: &str = "Fixes";
 /// [D] ours, C444: `fixes::kept`.
 const KEPT_BUGS_KEY: &str = "KeptBugs";
+/// [D] ours, C464: `fixes::left_off`.
+const LEFT_OFF_KEY: &str = "LeftOff";
 /// [D] ours, C315, #404: the card the rows read as when saved, or `Custom`.
 const EXPERIENCE_KEY: &str = "Experience";
 /// [D] ours, C315, #437: `Enhanced` when the fix list was Enhanced's when saved, whatever the card, or `Custom`.
@@ -278,6 +280,7 @@ pub fn encode(p: &Prefs) -> String {
     out.push_str(&format!("{CONTROLS_KEY}={}\t; ours, C272\n", p.battle_controls.name()));
     out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
     out.push_str(&format!("{KEPT_BUGS_KEY}={}\t; ours, C444\n", crate::game::fixes::kept(p)));
+    out.push_str(&format!("{LEFT_OFF_KEY}={}\t; ours, C464\n", crate::game::fixes::left_off(p)));
     let card = crate::game::Experience::of(p).map_or("Custom", |e| e.name());
     out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
     let from = if crate::game::fixes_are_enhanced(p) { "Enhanced" } else { "Custom" };
@@ -305,7 +308,7 @@ pub fn decode(text: &str) -> Prefs {
     let mut magic = None;
     let mut card = crate::game::Written::Absent;
     let mut fixes_from = None;
-    let mut kept_bugs = None;
+    let (mut kept_bugs, mut left_off) = (None, None);
     let (mut save_list, mut castle_opens) = (false, false);
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
@@ -324,6 +327,10 @@ pub fn decode(text: &str) -> Prefs {
         }
         if key == KEPT_BUGS_KEY {
             kept_bugs = Some(before_comment(value));
+            continue;
+        }
+        if key == LEFT_OFF_KEY {
+            left_off = Some(before_comment(value));
             continue;
         }
         if key == EXPERIENCE_KEY {
@@ -358,6 +365,7 @@ pub fn decode(text: &str) -> Prefs {
     }
     crate::game::carry_forward(&mut p, card, fixes_from);
     crate::game::fixes::fix_plain(&mut p, kept_bugs);
+    crate::game::fixes::join_newer(&mut p, left_off);
     if magic == Some(MAGIC) { p } else { Prefs::default() }
 }
 

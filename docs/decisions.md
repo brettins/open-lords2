@@ -13827,7 +13827,7 @@ save's rules.
 `Experience=` (the card the rows read as when saved, or `Custom`) and `FixesFrom=` (`Enhanced` when the fix list
 alone was Enhanced's when saved, or `Custom`). `game::carry_forward` runs at load: a list saved as Enhanced's and
 within today's gets today's, whatever the view rows and the controls say, and only the fixes are written.
-`FixesFrom=Custom` is left alone. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
+`carry_forward` leaves `FixesFrom=Custom` alone; C464 adds the rule changes it never saw. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
 With `Experience=Custom` or no `Experience=`, the list is taken as Enhanced's only when it is exactly one of the three
 in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a view row or the controls differ from Enhanced's too.
 `[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
@@ -13888,6 +13888,19 @@ where centring would put it over the side panel (`Frame::ClearOfPanel`).
 **Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
 first start (C414's screen).
 **Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
+
+**C464 — A rule change newer than the player's settings joins the ticks they have. Ours.**
+The maintainer, 2027-01-01: a player who took Enhanced keeps what was selected after an update, and has "the new thing selected as well". C315 did that
+only while the fix list was exactly Enhanced's. One tick changed by hand made it `FixesFrom=Custom`, and no rule change that joined Enhanced
+later reached that player: B349 was off in a file with every box ticked.
+`prefs.ini` now writes `LeftOff=`, the rule changes left unticked. One in neither `Fixes=` nor `LeftOff=` is newer than the file and
+takes Enhanced's value when more than half of Enhanced's rule changes the file knew are ticked (`fixes::join_newer`), else Classic's, which is off. A tick
+outside Enhanced's list is as far from both and does not count. Every other tick stays. Plain bugs need none of this: `KeptBugs=` (C444) does it.
+`[D]` In a file from before `LeftOff=`, B349 alone is taken as newer. No nightly or numbered version had it, so only a build of `main` from
+2027-01-01 can have switched it off by hand, and there it comes back on once.
+A save holds `Quirk`s and not the screen's switches, and each of Enhanced's `Quirk`s is older than the fault, so no save misses one. A rule change that
+joins Enhanced as a `Quirk` later will need its own mark in the save.
+Tests: `game/fixes.rs`, `prefs_tests.rs` `an_update_turns_its_new_fixes_on_and_keeps_every_other_choice`, each ablated.
 
 **C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
