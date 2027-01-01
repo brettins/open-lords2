@@ -14380,6 +14380,13 @@ are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the bo
 and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
 96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
 
+**C457 — A random event gets its own row on the happiness page. Ours (B388).**
+`Event_RollAll` (`0x00448819`) moves county `+0x0C` before `Happiness_UpdateAll` (`0x0044BAEA`) copies it to
+*"Last season"*, so the witch's +10 sits in that figure and *"From events"* (`+0x17`) is blank `[V]`.
+`[D]` Ours clears `+0x17` at the roll, records the event's change in it, and leaves that change out of *"Last season"*.
+The happiness is the same; only `+0x0D` and `+0x17` differ from the original, for *Witch !!*, *Holy Relic* and *No songs*.
+Always on, with no switch: it corrects a report, never play. Tests: `event/tests/tests/happiness_row.rs`, ablated.
+
 **C428 — A letter waits for the season's fade.**
 `Msg_Pump` (`0x00472E46`, `00470000.c:1469`) pulls only on `g_screenId` `0`, `0x27`, `0x29` and `0x0F` with job 8 `[V]`. The season's fade is `0x23` and `0x24` `[V]`, so a letter raised then stays in the message ring.
 Ours asked only whether the campaign map was on top. The first letter of every season opened on the frame the fade began, covered it, and took a right click meant for the map before the new season had been shown.
