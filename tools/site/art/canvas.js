@@ -17,8 +17,9 @@ function random(seed) {
 }
 
 class Canvas {
-  constructor(w, h) { this.w = w; this.h = h; this.px = new Array(w * h).fill(null); }
-  set(x, y, c) { x = Math.round(x); y = Math.round(y); if (c && x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c; }
+  // `top` rows lie above y = 0.
+  constructor(w, h, top = 0) { this.w = w; this.h = h; this.top = top; this.px = new Array(w * h).fill(null); }
+  set(x, y, c) { x = Math.round(x); y = Math.round(y) + this.top; if (c && x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c; }
   rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, typeof c === "function" ? c(i, j) : c); }
   // `v` from 0 (first colour) to 1 (last), mixed between neighbours by ordered dither.
   shade(x, y, v, ramp) {

@@ -5,7 +5,7 @@ const S = require("./shapes.js"), { rnd, noise } = S;
 // A beetle in the wheat, and the men sent to deal with it.
 function field() {
   const W = 640, H = 104, c = new Canvas(W, H), top = x => 48 - S.hills(31, 60, 14)(x);
-  for (let y = 0; y < 56; y++) for (let x = 0; x < W; x++) c.shade(x, y, 0.3 + y / 70 + S.haze(x, y), P.sky);
+  S.clouds(c, 56, 44);
   S.land(c, x => 40 - S.hills(41, 80, 20)(x), P.far, { fall: 60, base: 0.6, tuft: 0.02 });
   S.land(c, top, P.mid, { fall: 90, base: 0.7 });
   for (const [x, h] of [[30, 18], [42, 23], [54, 17], [596, 22], [608, 17]]) S.pine(c, x, Math.round(top(x)) + 4, h);
@@ -28,15 +28,8 @@ function field() {
 // A square of stone that repeats without a seam. Like the original's panels it is mottled, with
 // soft dents lit from the upper left and a few thin cracks.
 function stone(ramp, relief, cracks) {
-  const N = 256, c = new Canvas(N, N), ease = f => f * f * (3 - 2 * f);
-  const lattice = n => {
-    const t = Array.from({ length: n * n }, rnd), at = (i, j) => t[(j % n + n) % n * n + (i % n + n) % n];
-    return (x, y) => {
-      const u = x * n / N, v = y * n / N, i = Math.floor(u), j = Math.floor(v), f = ease(u - i), g = ease(v - j);
-      return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
-    };
-  };
-  const [bendX, bendY, broad, dent, chip, grit, tone] = [29, 29, 19, 53, 97, 128, 7].map(lattice);
+  const N = 256, c = new Canvas(N, N);
+  const [bendX, bendY, broad, dent, chip, grit, tone] = [29, 29, 19, 53, 97, 128, 7].map(n => S.lattice(n, N));
   const high = (x, y) => { const u = x + bendX(x, y) * 9, v = y + bendY(x, y) * 9; return broad(u, v) * 1.1 + dent(u, v) * 0.8 + chip(u, v) * 0.75 + grit(x, y) * 0.6; };
   const lit = new Float64Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) lit[y * N + x] = 0.5 + (high(x + 1, y + 1) - high(x - 1, y - 1)) * relief + (tone(x, y) - 0.5) * 0.3 + (rnd() - 0.5) * 0.4;

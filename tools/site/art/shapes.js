@@ -6,7 +6,24 @@ const rnd = random(1996);
 const noise = (() => { const r = random(7), t = Array.from({ length: 512 }, r); return x => { const i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f); return t[i & 511] * (1 - s) + t[(i + 1) & 511] * s; }; })();
 const hills = (seed, size, high) => x => (noise(x / size + seed) * 0.7 + noise(x / size * 2.7 + seed * 3) * 0.3) * high;
 
-const haze = (x, y) => (noise(x / 80 + y / 9) - 0.5) * 0.07;
+// Two-way noise on an `n` by `n` grid that repeats every `size` pixels.
+function lattice(n, size) {
+  const t = Array.from({ length: n * n }, rnd), at = (i, j) => t[(j % n + n) % n * n + (i % n + n) % n], ease = f => f * f * (3 - 2 * f);
+  return (x, y) => {
+    const u = x * n / size, v = y * n / size, i = Math.floor(u), j = Math.floor(v), f = ease(u - i), g = ease(v - j);
+    return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g;
+  };
+}
+// Heavy broken cloud over a pale gap at `low`, as behind the castle in the original's county panel
+// [V: site/shots/campaign.png].
+function clouds(c, h, low) {
+  const [a, b, d, e] = [10, 23, 48, 96].map(n => lattice(n, 640));
+  const thick = (x, y) => { const u = x + (b(y * 3, x) - 0.5) * 40, v = y * 2.3; return a(u, v) * 0.42 + b(u, v) * 0.3 + d(u, v) * 0.18 + e(u, v) * 0.1; };
+  for (let y = -c.top; y < h; y++) for (let x = 0; x < c.w; x++) {
+    const t = Math.max(0, Math.min(1, y / low)), lit = (thick(x, y + 3) - thick(x, y - 3)) * 1.1;
+    c.shade(x, y, 0.22 + t ** 1.5 * 0.66 + (thick(x, y) - 0.5) * (1.5 - t * 0.5) + lit + (rnd() - 0.5) * 0.05, P.sky);
+  }
+}
 // A hard black shadow to the right, as the original's figures have [V: site/shots/campaign.png].
 function shadow(c, x, y, w, h) { for (let j = 0; j < h; j++) c.rect(x + j * 2, y - j, w, 1, P.shade); }
 // The original's pennant: one colour, darker at the pole [V: site/shots/campaign.png]. The caller draws the pole.
@@ -96,12 +113,12 @@ function chapel(c, x, y) {
 function diamond(c, cx, cy, hw, paint) {
   for (let y = -hw / 2; y <= hw / 2; y++) for (let x = -hw; x <= hw; x++) {
     const d = Math.abs(x) / hw + Math.abs(y) * 2 / hw;
-    if (d <= 1) d > 0.9 ? c.set(cx + x, cy + y, d > 0.95 ? P.ink : P.pasture[0]) : paint(cx + x, cy + y);
+    if (d <= 1) d > 0.93 ? c.set(cx + x, cy + y, P.pasture[0]) : paint(cx + x, cy + y);
   }
 }
 const pasture = c => (x, y) => c.shade(x, y, 0.55 + (rnd() - 0.5) * 0.5, P.pasture);
 const grain = c => (x, y) => c.shade(x, y, ((x + y * 2) % 6 + 6) % 6 < 3 ? 0.75 + (rnd() - 0.5) * 0.4 : 0.25, P.wheat);
-const fallow = c => (x, y) => { const t = rnd(); c.set(x, y, t < 0.08 ? P.red[3] : t < 0.14 ? "#f4f4f0" : t < 0.18 ? "#7a2f9a" : t < 0.5 ? P.mid[1] : t < 0.8 ? P.mid[2] : P.wood[2]); };
+const fallow = c => (x, y) => { const t = rnd(); c.set(x, y, t < 0.02 ? P.red[3] : t < 0.05 ? P.bone : t < 0.45 ? P.mid[2] : t < 0.75 ? P.mid[3] : P.soil[2]); };
 // Bare trodden earth under a village, inside a fence of stakes.
 function plot(c, cx, cy, hw) {
   for (let y = -hw * 0.45; y <= hw * 0.45; y++) for (let x = -hw; x <= hw; x++) {
@@ -111,4 +128,4 @@ function plot(c, cx, cy, hw) {
   for (let i = 0; i <= hw; i += 4) for (const s of [-1, 1]) c.rect(cx + s * i, cy - hw * 0.45 + i * 0.45 - 3, 1, 4, P.road[0]);
 }
 
-module.exports = { haze, shadow, pennant, rnd, noise, hills, land, wall, battlement, slit, tower, crown, tree, pine, cottage, chapel, diamond, pasture, grain, fallow, plot };
+module.exports = { lattice, clouds, shadow, pennant, rnd, noise, hills, land, wall, battlement, slit, tower, crown, tree, pine, cottage, chapel, diamond, pasture, grain, fallow, plot };

@@ -1,6 +1,6 @@
 // Each letter is one pixel.
 const P = require("./palette.js");
-const key = { y: P.gold, k: P.ink, s: P.steel[1], S: P.steel[2], d: P.steel[0], f: P.skin, b: P.blue, B: P.slate[1], w: P.wood[3], c: "#f4f4f0", n: P.wood[2], r: P.red[3], R: P.red[1], m: "#94877a", M: "#62584e", h: "#80522c", o: P.wheat[2], u: P.skin };
+const key = { y: P.gold, k: P.ink, s: P.steel[1], S: P.steel[2], d: P.steel[0], f: P.skin, b: P.rock[2], B: P.rock[1], w: P.wood[3], c: P.bone, n: P.wood[2], r: P.red[3], R: P.red[1], m: "#756a5c", M: "#4c443b", h: "#5c3f27", o: P.wheat[2], u: P.skin };
 
 const pikeman = [
   "........S",
@@ -53,18 +53,13 @@ const knight = [
   ".....kk...kk.........",
 ];
 const cow = [
-  "....kkkkkkkkkkk...",
-  ".kkkccckkkccccck..",
-  "kkckcckkkkcccckck.",
-  "kkkkcckkkkcccccckk",
-  ".kkkccckkcckkcck.k",
-  "..k.kccccckkkkck..",
-  "....kccccccckkck..",
-  "....kccckkkkucck..",
-  "....kck....kkcck..",
-  "....kck......kck..",
-  "....kck......kck..",
-  "....kk.......kk...",
+  ".k...........",
+  "kkkkcckkkccck",
+  "ckkcckkkkccck",
+  ".k.ccckkccckk",
+  "...ccccccccc.",
+  "...ck.....ck.",
+  "...k.......k.",
 ];
 const farmer = [
   "..ooo....",

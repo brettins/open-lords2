@@ -6,7 +6,7 @@ const scene = require("./art/scene.js"), parts = require("./art/parts.js"), { ti
 // For a build by hand; site.yml passes the address the Pages setting holds.
 const ADDRESS = "https://brettins.github.io/open-lords2/";
 const ROOT = path.join(__dirname, "..", ".."), SITE = path.join(ROOT, "site");
-const ART = { castle: scene.draw, flag: scene.flag, ...parts, title: () => title("OPEN LORDS 2"), "bug-title": () => title("THE BUG LIST") };
+const ART = { castle: scene.draw, flag: scene.flag, ...parts, title: () => title("Open Lords 2"), "bug-title": () => title("The Bug List") };
 const NOT_SERVED = ["README.md", "bugs.json"];
 
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }).trim();

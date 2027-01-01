@@ -1,33 +1,10 @@
-// The home page's picture: a castle over its village, fields and river, in the colours of the original's campaign map.
+// The home page's picture: a castle over its village, fields and river, under the heavy sky of the original's county panel.
 const { Canvas } = require("./canvas.js"), P = require("./palette.js"), F = require("./sprites.js");
 const S = require("./shapes.js"), { rnd, noise } = S;
 const { castle, mound, bridge } = require("./castle.js");
 
-const W = 640, H = 232;
-
-function sky(c) {
-  for (let y = 0; y < 150; y++) for (let x = 0; x < W; x++) c.shade(x, y, y / 132 + S.haze(x, y), P.sky);
-  for (const [x, y, n, r] of [[60, 40, 9, 9], [215, 22, 12, 10], [300, 58, 7, 6], [560, 34, 13, 11], [508, 74, 6, 5], [130, 78, 6, 5]]) cloud(c, x, y, n, r);
-}
-function cloud(c, cx, cy, n, r) {
-  const puffs = Array.from({ length: n }, (_, i) => { const u = (i / (n - 1)) * 2 - 1; return [cx + u * n * r * 0.36, cy - (1 - u * u) * r * 0.5 * rnd(), r * (0.45 + (1 - u * u) * 0.55)]; });
-  for (const [x, y, q] of puffs) for (let j = -q; j <= Math.min(q, cy + r * 0.35 - y); j++) for (let i = -q; i <= q; i++)
-    if (i * i + j * j <= q * q) c.shade(x + i, y + j, 0.55 - j / q * 0.42 - i / q * 0.2, P.cloud);
-}
-
-function peak(c, px, py, half) {
-  for (let y = py; y < 150; y++) {
-    const d = y - py, rag = (noise(y / 3 + px) - 0.5) * 7, l = px - d * half / 60 + rag, r = px + d * half / 52 - rag;
-    const ridge = px + (noise(y / 6 + px * 3) - 0.35) * Math.min(d, 26) * 0.9;
-    for (let x = Math.round(l); x < r; x++) {
-      const crag = noise((x + (x < ridge ? 1 : -1) * y * 1.1) / 4 + px) - 0.5, crest = d < 11 + crag * 14;
-      c.shade(x, y, (x < ridge ? 0.72 : 0.12) + crag * 0.5 + d / 160, crest ? P.crest : P.peak);
-    }
-  }
-}
-function peaks(c) {
-  for (const [x, y, h] of [[20, 74, 66], [262, 82, 60], [118, 86, 60], [330, 90, 50], [66, 96, 50], [190, 95, 56], [560, 66, 62], [632, 84, 50], [506, 94, 44], [600, 98, 40]]) peak(c, x, y, h);
-}
+// SKY: rows above the wide page's picture, for the phone's title.
+const W = 640, H = 232, SKY = 12;
 
 const hill = x => 158 - 40 * Math.exp(-(((x - 434) / 118) ** 2)) - S.hills(11, 50, 9)(x);
 
@@ -52,11 +29,15 @@ function river(c) {
   }
 }
 
-const far = S.hills(5, 70, 26), ridge = x => 134 - far(x);
+const far = S.hills(5, 70, 18), ridge = x => 134 - far(x), back = S.hills(23, 120, 34);
+// A farther ridge, paler toward its foot where mist lies.
+function distance(c) {
+  for (let x = 0; x < W; x++) for (let y = Math.round(122 - back(x)); y < 136; y++) c.shade(x, y, (y - 92) / 52 + (noise(x / 9 + y * 3.1) - 0.5) * 0.25, P.ridge);
+}
 function countryside(c) {
   S.land(c, ridge, P.far, { fall: 90, base: 0.6, tuft: 0.02 });
   for (let i = 0; i < 90; i++) { const x = rnd() * W, y = ridge(x) - 4 + rnd() * 14; S.crown(c, x, y, 3, P.far, 4); }
-  S.land(c, hill, P.mid, { fall: 95, base: 0.72 });
+  S.land(c, hill, P.mid, { fall: 150, base: 0.72 });
   for (const [x, y] of [[250, 166], [280, 181], [220, 181], [40, 176], [70, 191]]) S.diamond(c, x, y, 30, S.grain(c));
   for (const [x, y] of [[100, 176], [310, 166], [610, 178]]) S.diamond(c, x, y, 30, S.fallow(c));
   river(c); mound(c, hill); road(c); bridge(c);
@@ -69,17 +50,15 @@ function village(c) {
   S.cottage(c, 482, 192, 28, 12);
   for (const [x, y] of [[446, 184], [476, 172], [514, 194]]) c.sprite(x, y - 10, F.farmer, F.key);
 }
-// Four cows to a pasture.
+// A few cows, loose in two pastures.
 function herd(c) {
-  for (const [x, y] of [[366, 164], [452, 200], [482, 215], [422, 215]]) {
-    S.diamond(c, x, y, 30, S.pasture(c));
-    for (const [i, j] of [[-9, -14], [-22, -7], [4, -7], [-9, 0]]) { S.shadow(c, x + i + 6, y + j + 11, 14, 4); c.sprite(x + i, y + j, F.cow, F.key); }
-  }
+  for (const [x, y] of [[366, 164], [452, 202]]) S.diamond(c, x, y, 30, S.pasture(c));
+  for (const [x, y, flip] of [[349, 158, 0], [370, 164, 1], [432, 198, 1], [450, 190, 0], [455, 205, 0]]) { S.shadow(c, x + 3, y + 6, 11, 2); c.sprite(x, y, F.cow, F.key, flip); }
 }
 
 function draw() {
-  const c = new Canvas(W, H);
-  sky(c); peaks(c); countryside(c);
+  const c = new Canvas(W, H + SKY, SKY);
+  S.clouds(c, 140, 118); distance(c); countryside(c);
   for (const [x, y, h] of [[318, 142, 20], [327, 146, 25], [309, 147, 17], [534, 146, 18], [562, 144, 23], [571, 148, 19], [22, 154, 22], [34, 158, 27], [48, 153, 19], [620, 146, 21]]) S.pine(c, x, y, h);
   castle(c);
   for (const [x, y, r] of [[346, 134, 6], [524, 136, 7], [534, 140, 6]]) S.tree(c, x, y, r);
