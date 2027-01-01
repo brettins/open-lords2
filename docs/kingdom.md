@@ -784,7 +784,8 @@ county.happinessSum += county.happiness;
 county.happinessAvg  = county.happinessSum / g_turnCount;
 ```
 
-**[V]** and reproduced exactly from the save — §9.
+**[V]** and reproduced exactly from the save — §9. `[D]` One departure, B388: a random event that moved
+the happiness this season shows in `shownEvents`, and `happinessLast` is without it (C457).
 
 The *army* and *ale* terms are **zeroed** by this pass, because they are written when the
 player acts, not once a season. Both writers are traced now.

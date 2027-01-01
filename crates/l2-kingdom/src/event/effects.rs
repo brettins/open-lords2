@@ -185,7 +185,10 @@ fn apply(
             county.health_meter = (county.health_meter + delta).min(cap).max(0);
         }
         Effect::Happiness(d) => {
-            county.happiness = crate::math::clamp(county.happiness + d, 0, 100)
+            // `[D]` B388: `FUN_00449438`, `FUN_0044949B` and `FUN_00449826` write `+0x0C` alone.
+            let before = county.happiness;
+            county.happiness = crate::math::clamp(before + d, 0, 100);
+            county.shown_events += county.happiness - before;
         }
         Effect::Gold(d) => purse.gold += d,
         Effect::Stone(d) => purse.stone += d,

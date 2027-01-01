@@ -92,6 +92,8 @@ pub fn roll_all(
         counties[id].event_grain_pct = 0;
         counties[id].event_herd_pct = 0;
         counties[id].tax_suppressed = false;
+        // `[D]` B388: ours; `Event_RollAll` leaves `+0x17` alone.
+        counties[id].shown_events = 0;
 
         index += 1;
         if index > EVENT_DECK_SLOTS - 1 {
