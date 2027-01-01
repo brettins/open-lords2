@@ -104,4 +104,27 @@ fn the_picked_drop_down_caption_is_flat() {
     assert_eq!(emboss, 0, "the picked caption carries the emboss pair");
 }
 
-
+/// `Ui_DrawMenuTitles` (`0x0040C5B0`): `FUN_004b414a(x - 2, y - 3, 0x3f)`, `(textWidth + 4) / 16 + 2` cells by 0x12,
+/// under the open menu's word in 0x18; the other words keep 0x3F on the bar.
+/// Ablation, run: `Style::new(colour)` in `draw_titles` embosses it; drop `draw_titles` from `DropdownScreen::draw`.
+#[test]
+fn the_open_menus_word_stands_on_a_black_plate() {
+    use l2_game::screens::menubar::{title_text, titles, DropdownScreen};
+    let (mut game, assets) = world!();
+    for menu in 0..3 {
+        let (t, word) = {
+            let ctx = Ctx { game: &mut game, assets: &assets };
+            (titles(&ctx), title_text(&ctx, menu))
+        };
+        let canvas = draw(&mut DropdownScreen::new(menu), &mut game, &assets);
+        let w = (assets.shell.body.as_ref().expect("the body font").width(&word) + 4) / 16 * 16 + 32;
+        let (x0, y0) = (t[menu].x - 2, 3);
+        let ink = |x: i32, y: i32| canvas.at(x as usize, y as usize);
+        let inks: Vec<u8> = (y0..y0 + 18).flat_map(|y| (x0..x0 + w).map(move |x| (x, y))).map(|(x, y)| ink(x, y)).collect();
+        assert!(inks.iter().all(|c| [font::TEXT, 0x18].contains(c)), "{word}: something else on the plate");
+        assert!(inks.contains(&0x18), "{word}: no word on the plate");
+        for (x, y) in [(x0 - 1, y0), (x0 + w, y0), (x0, y0 - 1), (x0, y0 + 18)] {
+            assert_ne!(ink(x, y), font::TEXT, "{word}: the plate runs past ({x}, {y})");
+        }
+    }
+}
