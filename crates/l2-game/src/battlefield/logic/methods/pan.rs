@@ -16,8 +16,8 @@ pub fn view_cells(cam: Camera) -> ((i32, i32), (i32, i32)) {
 }
 
 impl LiveBattle {
-    /// A left press at `(x, y)` is held and moves the view: Modern's `m_overview` unarmed. [D] C467:
-    /// Classic has no drag, as the original.
+    /// A left press at `(x, y)` is held and moves the view: Modern's `m_overview` unarmed, [D] C307.
+    /// Classic has no drag, as the original [V] (C467).
     pub fn overview_holds(&self, x: i32, y: i32) -> bool {
         self.mode == Mode::Field && OVERVIEW.contains(x, y) && self.is_modern() && !self.is_armed()
     }

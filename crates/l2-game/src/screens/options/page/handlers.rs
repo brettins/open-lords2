@@ -245,7 +245,6 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             ctx.game.prefs.tips_once = !on;
             ctx.game.prefs.tips_read = if on { 0 } else { ctx.game.tips.read() };
         }
-        // C307: a press is the player's own choice from then on; unset follows the controls.
         Setting::BattleControls => {
             use crate::game::BattleControls;
             ctx.game.prefs.battle_controls = if on { BattleControls::Classic } else { BattleControls::Modern };

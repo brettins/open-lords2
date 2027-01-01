@@ -13554,8 +13554,8 @@ and centres on its town, not on the pointer. Both are in #229.
 Tests: `screens/battlefield/pan_tests.rs`, `tests/options/widget_tests/battlefield_page_tests.rs`.
 
 **C467 — The white box on the battle overview is gone; the original's chequered outline always shows.**
-The maintainer had missed the original's outline of the view and asked for a "white window" (#169). C307 drew one pixel of white; C192 later found the original's own outline and drew it only while the white box was off. Both marked the same cells, so the white one goes, in both control schemes, and the chequer takes its place.
-Watched in `Lords2.exe` under wine, a field battle and a skirmish siege, paused and running: the chequered outline follows the view to the field's left, middle, right and corners, after a press on the overview and after a scroll, and column 0 is chequered from top to bottom in every picture and no other side is `[V]`. So C192 no longer rests on the decompilation alone. Column 0 is a test of its own (`0x004BC78E`), not a part of the outline `[V]`. What it is for is not stated anywhere: it stands where the overview's ground meets the field's with no frame between, and the setup page, whose picture has a frame, draws none `[I]`.
+The maintainer had missed the original's outline of the view and asked for a "white window" (#169). C307 drew one pixel of white; C192 later found the original's own outline, and ours drew it only while the white box was off. Both marked the same cells, so the white one goes, in both control schemes, and the chequer takes its place.
+Watched in `Lords2.exe` under wine, a paused field battle and a skirmish siege, paused and running: the chequered outline follows the view to the field's left, middle, right and corners, after a press on the overview and after a scroll. In every picture column 0 is chequered from top to bottom and no other side is `[V]`. So C192 no longer rests on the decompilation alone. Column 0 is a branch of its own (`0x004BC78E`), not a part of the outline `[V]`. Its purpose is inferred: it parts the overview's ground from the field's, where no frame does; the setup page's picture has a frame and no strip `[I]`.
 Ours outlines the cells the frame draws, `view_cells`, in a wide window and zoomed out too `[D]`.
 **The drag stays**, with Modern controls, where it was on by default. Classic has none, as the original `[V]`: a Classic seat that had switched the white box on loses it `[D]`.
 **The switch is gone**: `Prefs::minimap_view`, its row, and its line on the Classic and Enhanced cards. `MinimapView=` in an older `prefs.ini` is skipped and not written back. The *Battlefield view* page held one row after that, so the page went too and the zoom's row is on Display again (C291).
@@ -13901,7 +13901,7 @@ line up with its first letter. All `[D]`:
 * **The pictures are the battle screen itself.** `screens/experience_preview.rs` stages one small battle, both sides charging, in a `Game` of its own, draws
   `BattlefieldScreen` over it with each choice's settings, at 640 x 480 for Classic and 852 x 480 for Enhanced, and shows it at a
   quarter of its size. The art is the player's install's, matched to the closest colours of the palette on the screen. No battle art, no picture.
-  Its overview is stepped first, so Classic shows the original's chequered view outline (#516) and Enhanced our white box.
+  Its overview is stepped first, so Both show the original's chequered view outline (#516, C467).
 * **The outline** is 3 pixels of `font::TEXT` round the whole card in use, or round the lit one ahead of the intro. The card under the
   pointer gets 1 pixel. Neither outline is red (`font::HIGHLIGHT`). "In use" stays, so the mark is not an outline alone.
 * **The words are embossed**, in the heading's shadow pair (`pens_over`); flat text was hard to read on the stone.

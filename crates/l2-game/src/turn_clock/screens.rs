@@ -36,7 +36,7 @@ pub const PASSES_THE_MINIMAP_PRESS: [u8; 12] =
     [0x04, 0x0F, 0x11, 0x1C, 0x1D, 0x1E, 0x25, 0x2E, 0x31, 0x39, 0x42, 0x43];
 
 /// [`PASSES_THE_MINIMAP_PRESS`] `[D]` minus the screens with no original arm (`Leave`, `NetHalt`, `NetWait`, `Help`,
-/// `BattleKeys`, `Experience`, `Options(Battlefield)`): their own controls sit under the raster.
+/// `BattleKeys`, `Experience`): their own controls sit under the raster.
 pub fn passes_the_minimap_press(id: ScreenId) -> bool {
     !matches!(
         id,

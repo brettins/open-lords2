@@ -141,7 +141,7 @@ impl Screen for BattlefieldScreen {
             Event::Release { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 live.point_at(x, y);
-                // [D] ours, C307: the release that ends a pan is no order (`Battle_OrderClicked` below).
+                // [D] ours, C307: the release that ends a pan selects nothing (`m_release` below).
                 if std::mem::take(&mut live.pan) {
                     return Transition::Stay;
                 }
