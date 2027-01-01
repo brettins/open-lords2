@@ -275,13 +275,16 @@ A rule matched to an instruction read from the original is still player-visible 
 can watch its effect: reading the instruction says the rule is right, not that the game shows it.
 Older PRs call this bucket "judgement".
 
-**Only what a person must judge waits for the maintainer's play check:** how it looks, sounds,
-feels or handles: drawing, layout, wording, pacing, sound, what a key, click or drag does. A
-player-visible fix whose rightness is a fact one run of the game settles is a *fact fix*: that
-run checks it and it closes on it. Facts are a count on a panel, which screen opens, whether a
-message arrives, a crash or a hang, an AI's choice. A fix with both kinds waits for the play
-check. Narrowed by the maintainer (#332). A fact fix whose result is `Could not test` is not on the play
-checklist either: it stays In review without the label until a run of the game settles it (#420).
+**Only what a person must judge waits for the maintainer's play check.** Every other
+player-visible fix is a *fact fix*: a run of the game shows whether it is right, and it closes on
+that run. Facts include where a box is drawn, what it says, what a key, click or drag does, a
+count on a panel, whether a message arrives, a crash, an AI's choice. A person must judge how
+something feels or sounds, and anything that needs what no run has: a Mac, the speed on a 4K
+screen, two people playing over a real network. A fix with both kinds waits
+for the play check. That nobody has looked yet is not a reason for the label. The same save and steps must show the problem on the build before the fix; otherwise
+the run proves nothing. Narrowed by the maintainer (#332), and again on 2027-01-01. A fact fix
+whose result is `Could not test` is not on the play checklist: it stays In review without
+the label until a run of the game settles it (#420).
 
 A player-visible note adds two lines: **Where:** the place in the game; **Looks right when:**
 what the maintainer should see. *Closing out* follows those two lines after the merge.
@@ -369,7 +372,8 @@ maintainer's own play:
    gaps leave out nothing the issue reported: `gh issue close <N> --reason completed`. Any other
    fix stays open with GitHub's issue Status set to `In review`, and carries the label
    `needs play check`: a fix a person must judge (`Could not test` included), or gaps that hold
-   what the issue reported. The exception is a fact fix whose result is `Could not test`: In
+   what the issue reported and that no run can cover. A gap a run can cover is run before the
+   note is posted. The exception is a fact fix whose result is `Could not test`: In
    review without the label, off the play checklist and the QA board, closed by a later run of
    the game. A labelled fix goes on the QA board, project 1, with Area and QA result `Not tested` (close-out skill,
    section 6). A merge that closed it is undone with `gh issue reopen`. Only the maintainer moves

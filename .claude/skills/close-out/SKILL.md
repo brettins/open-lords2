@@ -176,8 +176,8 @@ After:
 
 - Never write "reproduced" about a fix: to a tester it means the bug was seen.
 - The result is one of the four phrases. `Fix confirmed, with gaps` when the change was seen
-  and part of the issue was not run. `Could not test` when the thing the issue reports was
-  never reached. `Fix not confirmed` when it was reached and still looks wrong, or when the
+  and part of the issue was not run. `Could not test` when the thing the issue reports was never reached, or the build
+  before the fix did not show it. `Fix not confirmed` when it was reached and still looks wrong, or when the
   reported problem shows again even once: `with gaps` is for what was not run, never for a run
   that failed (issue 239, PR 248). `Could not test` also when the game itself could not be run
   and driven: no other program's output stands in for it.
@@ -204,10 +204,11 @@ Posting notes in a shape the maintainer has not seen: post one, show it, then th
 Unless the result is `Fix not confirmed` (section 7), decide what the run settled
 (docs/agents.md *Closed means checked*):
 
-- **A fact fix**: a fix whose rightness is a fact the run settles (a count on a panel, which
-  screen opens, whether a message arrives, a crash or a hang, an AI's choice), with nothing a
-  person must judge. When its result is `Fix confirmed`, or `Fix confirmed, with gaps` whose gaps
-  leave out nothing the issue reported: close it.
+- **A fact fix**: a fix whose rightness a run of the game settles (where a box is drawn, what it
+  says, what a key, click or drag does, a count on a panel, whether a message arrives, a crash, an
+  AI's choice), with nothing a person must judge. When its result is `Fix confirmed`, or
+  `Fix confirmed, with gaps` whose gaps leave out nothing the issue
+  reported, and the same save and steps showed the problem on the build before the fix: close it.
 
   ```bash
   gh issue edit <n> --remove-label "needs play check"   # only when it carries it
@@ -221,10 +222,10 @@ Unless the result is `Fix not confirmed` (section 7), decide what the run settle
   the real game that settles it closes it under the first bullet, with its result in place of
   the note (section 5).
 
-- **Anything else**: a fix a person must judge, `Could not test` or not (how it looks, sounds,
-  feels or handles: drawing, layout, wording, pacing, sound, what a key, click or drag does), or
-  gaps that hold what the issue reported. The issue ends open, with GitHub's issue Status `In review` and the label
-  `needs play check`.
+- **Anything else**: a fix a person must judge, `Could not test` or not (how it feels or sounds,
+  or it needs what no run has: a Mac, the speed on a 4K screen, two people playing over a real
+  network), or gaps that hold what the issue reported and that no run can cover. A gap a run can
+  cover is run before the note is posted. The issue ends open, with GitHub's issue Status `In review` and the label `needs play check`.
 
 Use `node tools/pm/status.js <n> review` when the checkout has it, with `--no-play-check` for
 a fact fix whose result is `Could not test` (it takes the label off one that has it). Otherwise:
