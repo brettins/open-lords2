@@ -43,7 +43,7 @@ fn autocalc_in_a_running_battle_fights_it_out_alike_on_both_machines() {
     let left = [SIDE_B, SIDE_A].map(|s| b.runner.men_of_side(s) as i32);
     order(&mut sim, host(), BattleOp::SkipOutcome);
     sim.game.apply(host(), &cmd::FinishBattle {}.into());
-    let r = turn::pending_report(&sim.game).expect("a report");
+    let r = turn::report_shown(&sim.game).expect("a report");
     assert_eq!((r.attacker_men, r.defender_men), ((300, left[0]), (300, left[1])), "the men the field left");
 }
 

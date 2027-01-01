@@ -36,6 +36,18 @@ fn the_two_cells_follow_the_keep_the_wall_and_the_attacker() {
     }
 }
 
+/// C388: a player's siege that goes to the computer in mid-battle takes the computer's cell. `[D]` ours.
+/// Ablation: `castle_objective[0] = cell` in `set_commander`.
+#[test]
+fn a_siege_handed_to_the_computer_takes_the_computers_keep_cell() {
+    let s = sheets!();
+    for level in 0..=4u8 {
+        let mut r = siege(&s, level, true);
+        r.set_commander(l2_sim::SIDE_B, false);
+        assert_eq!(r.ai_field.castle_objective, siege(&s, level, false).ai_field.castle_objective, "level {level}");
+    }
+}
+
 /// With no gap in the wall a computer's besiegers go to `DAT_00553EE4`, unless `DAT_0056D590` is 13 (`00480000.c:4896-4902`);
 /// a campaign holds 0 there (`00490000.c:3273`) `[V]`. Ablation: `castle_index = 13` in `ai_field`.
 #[test]

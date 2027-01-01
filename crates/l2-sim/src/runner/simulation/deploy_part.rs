@@ -102,6 +102,7 @@ impl BattleRunner {
             engagement_budget: Some(self.ai.engagement_budget as u8),
             season: self.ai.season,
             resumed: false,
+            quirks: self.ai.quirks,
         }
     }
 
@@ -126,6 +127,7 @@ impl BattleRunner {
         let mut runner = BattleRunner::empty(field, seed);
         let prev = (session.lane, session.rally);
         runner.ai = Ai::new_for_battle(seed, session.multiplayer, prev);
+        runner.ai.quirks = session.quirks;
         runner.ai.season = session.season;
         if session.resumed {
             // Battle_EnterScreen 0x00477C89 draws neither again [V].

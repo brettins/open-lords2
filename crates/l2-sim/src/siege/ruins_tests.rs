@@ -37,7 +37,7 @@ fn a_collapsed_wall_and_a_filled_ditch_come_back() {
 fn a_smashed_wall_comes_back_open_on_the_walls_own_surface() {
     let mut first = our_castle(1);
     let wall = find(&first, SURFACE_WALL);
-    first.cells[wall].flags |= 4;
+    first.cells[wall].flags |= crate::terrain::flag::OVER_FIGURES;
     smash_walls(&mut first, (wall % DIM) as i32, (wall / DIM) as i32, 0);
     assert_eq!(first.cells[wall].surface, SURFACE_BAILEY);
     let (second, _) = again(1, &first);

@@ -338,7 +338,6 @@ pub struct Game {
     /// [`crate::tip`].
     ///
 /// not-encoded: per-peer display state, and per *run*.
-    ///
     /// The original clears it at start-up and on the toggle and never on a new
     /// game or a load, so `screens::setup` and `screens::saveload` carry it
     /// across the two places a whole `Game` is replaced.
@@ -348,7 +347,6 @@ pub struct Game {
     pub chosen_gold: i32,
     /// **`g_multiplayer`** (`0x00553030`): set by `net::start`, `net::resume` and `net::resync`,
     /// cleared by `net::link`.
-    ///
     /// not-encoded: a property of the session, not of the world.
     pub multiplayer: bool,
     /// Lobby slot → realm, from `lobby::Start`; empty in single player, where
@@ -361,12 +359,16 @@ pub struct Game {
     pub leaving: Option<crate::screens::leave::Leaving>,
     /// not-encoded: C257, the host's season autosave, encoded at the tick; the app writes it.
     pub season_save: Option<Vec<u8>>,
+    /// not-encoded: C447, the save after a battle; the app writes it.
+    pub after_battle: crate::turn::AfterBattle,
     /// not-encoded: the Shift key as the window last reported it; a Modern battle reads it, C272.
     pub shift_held: bool,
     /// not-encoded: the Ctrl key likewise; a Modern battle's click reads it, issue 201.
     pub ctrl_held: bool,
     /// not-encoded: the lobby screen's mailbox, presentation. [`crate::net::Link`].
     pub net: crate::net::Link,
+    /// not-encoded: C420, the update box on the title page; the app fills it.
+    pub updates: crate::update::Shown,
     /// not-encoded: #100, the custom-game page's Import; the app answers it.
     pub map_import: map_import::Mailbox,
     /// **The turn timer** — `DAT_005440C8` and the three globals beside it. See

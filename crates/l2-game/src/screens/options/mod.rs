@@ -192,17 +192,17 @@ const WORST_FIRST: &[&str] = &[
     // Battles.
     "B76", "B278", "B340", "B277", "B325", "B358", "B102", "B267", "B295", "B322",
     // Stuck or lost.
-    "B300", "B357", "B99", "B343", "B81", "B360", "B94", "B63", "B329", "B299", "B101",
+    "B300", "B357", "B99", "B108", "B343", "B81", "B387", "B360", "B94", "B63", "B348", "B329", "B299", "B101",
     // Winning.
     "B53", "B302", "B347", "B359", "B52", "B51",
     // Counties.
     "B275", "B84", "B274", "B339",
     // Words.
-    "B13", "B342", "B341", "B97", "B104", "B89", "B79", "B105", "B15", "B16",
+    "B354", "B13", "B342", "B341", "B97", "B104", "B89", "B79", "B105", "B15", "B16",
     // Drawing and sound.
     "B298", "B294", "B324", "B62", "B293", "B344", "B107", "B64",
     // Rule changes.
-    "B381", "B309", "B276", "B279", "B109", "B1", "B2", "B280", "B4", "B17", "B42", "B3", "B10",
+    "B381", "B309", "B276", "B8", "B14", "B279", "B109", "B1", "B2", "B280", "B349", "B4", "B17", "B42", "B3", "B10",
 ];
 
 /// [D] #153: by group, in `Section::ALL`'s order, then by [`WORST_FIRST`].
@@ -248,6 +248,7 @@ pub fn quirk_items() -> Vec<QuirkItem> {
 
 pub fn quirk_reproduced(row: QuirkRow, game: &crate::Game) -> bool {
     match row.home {
+        Home::Behavioural(LOAD_READS) if !game.net.lockstep => game.prefs.fixes.reproduces(LOAD_READS),
         Home::Behavioural(q) => game.kingdom.options.quirks.reproduces(q),
         Home::Presentation(field) => !game.presentation_quirks.is_fixed(field),
     }
@@ -266,6 +267,9 @@ pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
 /// [D] #300: what a click on a held rule row says, as `battlefield::ZOOM_HELD`.
 pub const QUIRK_HELD: &str = "The host chose this game's fixes.";
 
+/// [D] C427: only a load reads B108, and from `prefs`, so its row shows and sets the player's own setting.
+const LOAD_READS: l2_net::Quirk = l2_net::Quirk::LoadKeepsLastMoveCosts;
+
 pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
     if quirk_locked(row, game) {
         game.net.notice = Some((QUIRK_HELD.into(), crate::net::NOTICE));
@@ -275,7 +279,10 @@ pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
         Home::Behavioural(q) => {
             // C315: prefs keep the change while this game plays the player's own set; a save's is its own.
             // #300: after `net::continue_alone` the box reaches `Link::own_fixes`, so prefs take it too.
-            let own = game.net.own_fixes.is_some() || game.kingdom.options.quirks == game.prefs.fixes;
+            // C427: `LOAD_READS` is left out of the comparison; an older save has it unfixed whatever its player chose.
+            let mut held = game.kingdom.options.quirks;
+            held.set_reproduced(LOAD_READS, game.prefs.fixes.reproduces(LOAD_READS));
+            let own = game.net.own_fixes.is_some() || held == game.prefs.fixes || q == LOAD_READS;
             game.issue(crate::command::SetQuirk { quirk: q, reproduced });
             if own {
                 game.prefs.fixes.set_reproduced(q, reproduced);
@@ -406,7 +413,7 @@ pub fn quirk_why(row: QuirkRow) -> Option<String> {
     }
     let (enhanced, online) = match row.home {
         Home::Behavioural(q) => (crate::game::enhanced_changes(q), q.fixed_online()),
-        Home::Presentation(_) => (false, false),
+        Home::Presentation(field) => (crate::game::enhanced_changes_screen(field), false),
     };
     let on = if enhanced { "Fixed in Enhanced only." } else { "Not fixed in Classic or Enhanced." };
     Some(format!("{on}{}", if online { " Always fixed in network games." } else { "" }))

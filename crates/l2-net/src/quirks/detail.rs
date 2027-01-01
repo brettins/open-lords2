@@ -145,6 +145,18 @@ impl Quirk {
             Quirk::EarlyTurnEndSpendsTheNext => {
                 "The clock keeps running while the other lords move, so your next turn can be over as it starts. Fixed: Every turn starts with the full time."
             }
+            // B108 (C427); l2-game screens/saveload/screen/methods.rs.
+            Quirk::LoadKeepsLastMoveCosts => {
+                "On the first turn after a load, merchants barely move and computer lords' armies can stay put. Fixed: They move as on any other turn."
+            }
+            // B14; l2-kingdom industry/wages.rs.
+            Quirk::ShortWageBillIsFree => {
+                "If your treasury cannot cover all the wages, you pay nothing and keep what you have. Fixed: You pay as much as you have."
+            }
+            // B8; l2-sim runner/simulation/queries.rs.
+            Quirk::ThirteenthUnitDeploysWithEnemy => {
+                "If you defend with more than twelve units, the thirteenth and later ones start among the enemy. Fixed: They start with your own men."
+            }
             // B76; l2-game command/battle.rs.
             Quirk::AutocalcRevivesTheDead => {
                 "In single player, Autocalc during a battle also counts the soldiers who have died in it. Fixed: It counts only the soldiers still standing."

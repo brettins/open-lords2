@@ -31,6 +31,8 @@ impl Quirk {
         Quirk::EnginesCannotBeReached,
         Quirk::SplitGarrisonIsNotCounted,
         Quirk::WagesWaitToBeCounted,
+        Quirk::ShortWageBillIsFree,
+        Quirk::ThirteenthUnitDeploysWithEnemy,
         Quirk::EngineMarksOutliveTheSiege,
         Quirk::FireWithNoSlotNeverDies,
         Quirk::ForecastAtFullStaffing,
@@ -39,6 +41,7 @@ impl Quirk {
         Quirk::RepairIsBilledAgain,
         Quirk::WaitingLetterLosesItsNumber,
         Quirk::EarlyTurnEndSpendsTheNext,
+        Quirk::LoadKeepsLastMoveCosts,
         Quirk::AutocalcRevivesTheDead,
         Quirk::GivingUpIgnoresTheBattle,
     ];
@@ -77,6 +80,8 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "B340",
             Quirk::SplitGarrisonIsNotCounted => "B341",
             Quirk::WagesWaitToBeCounted => "B342",
+            Quirk::ShortWageBillIsFree => "B14",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "B8",
             Quirk::EngineMarksOutliveTheSiege => "B358",
             Quirk::FireWithNoSlotNeverDies => "B102",
             Quirk::ForecastAtFullStaffing => "B97",
@@ -85,6 +90,7 @@ impl Quirk {
             Quirk::RepairIsBilledAgain => "B84",
             Quirk::WaitingLetterLosesItsNumber => "B104",
             Quirk::EarlyTurnEndSpendsTheNext => "B99",
+            Quirk::LoadKeepsLastMoveCosts => "B108",
             Quirk::AutocalcRevivesTheDead => "B76",
             Quirk::GivingUpIgnoresTheBattle => "B381",
         }
@@ -124,6 +130,8 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "EnginesCannotBeReached",
             Quirk::SplitGarrisonIsNotCounted => "SplitGarrisonIsNotCounted",
             Quirk::WagesWaitToBeCounted => "WagesWaitToBeCounted",
+            Quirk::ShortWageBillIsFree => "ShortWageBillIsFree",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "ThirteenthUnitDeploysWithEnemy",
             Quirk::EngineMarksOutliveTheSiege => "EngineMarksOutliveTheSiege",
             Quirk::FireWithNoSlotNeverDies => "FireWithNoSlotNeverDies",
             Quirk::ForecastAtFullStaffing => "ForecastAtFullStaffing",
@@ -132,6 +140,7 @@ impl Quirk {
             Quirk::RepairIsBilledAgain => "RepairIsBilledAgain",
             Quirk::WaitingLetterLosesItsNumber => "WaitingLetterLosesItsNumber",
             Quirk::EarlyTurnEndSpendsTheNext => "EarlyTurnEndSpendsTheNext",
+            Quirk::LoadKeepsLastMoveCosts => "LoadKeepsLastMoveCosts",
             Quirk::AutocalcRevivesTheDead => "AutocalcRevivesTheDead",
             Quirk::GivingUpIgnoresTheBattle => "GivingUpIgnoresTheBattle",
         }
@@ -167,6 +176,8 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "Soldiers cannot get close enough to attack a siege engine",
             Quirk::SplitGarrisonIsNotCounted => "Soldiers split from a garrison are missing from the count",
             Quirk::WagesWaitToBeCounted => "Wages shown are wrong after splitting an army",
+            Quirk::ShortWageBillIsFree => "A lord one crown short of the wages pays nothing at all",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "A defender's thirteenth unit starts among the enemy",
             Quirk::EngineMarksOutliveTheSiege => "A siege engine left behind blocks the ground in the next siege",
             Quirk::FireWithNoSlotNeverDies => "A fire can burn until the battle ends",
             Quirk::ForecastAtFullStaffing => "A mine or forest can forecast less than it will make",
@@ -176,6 +187,7 @@ impl Quirk {
             Quirk::WaitingLetterLosesItsNumber => "A plague or wedding letter opened late shows 0 people",
             // Turn_Tick 0x0049A010.
             Quirk::EarlyTurnEndSpendsTheNext => "With a time limit, ending a turn early can end your next one at once",
+            Quirk::LoadKeepsLastMoveCosts => "Merchants and computer lords' armies lose a turn after a load",
             Quirk::AutocalcRevivesTheDead => "Autocalc during a battle brings dead soldiers back",
             Quirk::GivingUpIgnoresTheBattle => "Autocalc, Retreat and Surrender ignore the battle so far",
         }
@@ -198,9 +210,11 @@ impl Quirk {
             | Quirk::MobCountsWhereItWas
             | Quirk::RepairIsBilledAgain
             | Quirk::UpgradeForgivesUnpaidCastle
+            | Quirk::ShortWageBillIsFree
             | Quirk::FullHealthBandsGood => Section::Counties,
             Quirk::MercenaryBandOvershoots
             | Quirk::DeadArcherKeepsShooting
+            | Quirk::ThirteenthUnitDeploysWithEnemy
             | Quirk::MergeFreesMercenaryBand
             | Quirk::MopUpSoldierStopsAfterKill
             | Quirk::MopUpIgnoresOrders
@@ -213,7 +227,7 @@ impl Quirk {
             | Quirk::FireWithNoSlotNeverDies
             | Quirk::AutocalcRevivesTheDead
             | Quirk::GivingUpIgnoresTheBattle => Section::Battles,
-            Quirk::EarlyTurnEndSpendsTheNext => Section::StuckOrLost,
+            Quirk::EarlyTurnEndSpendsTheNext | Quirk::LoadKeepsLastMoveCosts => Section::StuckOrLost,
             Quirk::EmptyGameIsWonBySlotZero
             | Quirk::DeadHumanCanStillWin
             | Quirk::MutualDestructionIsAWin
@@ -228,11 +242,19 @@ impl Quirk {
         }
     }
 
-    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21, #32.
+    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #17, #21, #32.
+    /// #17 leaves the AI-only and luck-of-the-start ones (B2, B3, B267) to the host.
     pub const fn fixed_online(self) -> bool {
         matches!(
             self,
             Quirk::SplitShortfallGoesUneaten
+                | Quirk::EmpireTaxHappinessWraps
+                | Quirk::AnyAleFillsATinyVillage
+                | Quirk::ShortWageBillIsFree
+                | Quirk::ThirteenthUnitDeploysWithEnemy
+                | Quirk::EmptyGameIsWonBySlotZero
+                | Quirk::DeadHumanCanStillWin
+                | Quirk::MutualDestructionIsAWin
                 | Quirk::FullHealthBandsGood
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::AiRallyOutlivesBattle
@@ -256,6 +278,8 @@ impl Quirk {
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::MergeFreesMercenaryBand
                 | Quirk::BesiegedCastleTakesArmies
+                | Quirk::ShortWageBillIsFree
+                | Quirk::ThirteenthUnitDeploysWithEnemy
                 | Quirk::GivingUpIgnoresTheBattle
         )
     }

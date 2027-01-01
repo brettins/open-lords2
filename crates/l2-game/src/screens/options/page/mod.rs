@@ -61,6 +61,8 @@ pub enum Setting {
     /// displays *Yes* — and kept as the byte so the sense cannot drift from the
     /// binary's.
     FightHumansOnly,
+    /// [D] ours, C455: `Options::siege_pack_events`.
+    SiegePackEvents,
     /// `g_optMusic` (`0x0053F218`), `Opt_ToggleMusic` (`0x004349A4`).
     Music,
     /// `g_optSoundEffects` (`0x0053F214`), `Opt_ToggleSoundEffects`
@@ -159,10 +161,10 @@ pub const WIDGET_FRAME: usize = 25;
 /// [D] C241: the help viewer's arrows, the save box's (`SaveLoad_Scroll` `0x00434346`), right of the
 /// heading and clear of every row.
 pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, system::SCROLL_UP), (0x248, 0x58, system::SCROLL_DOWN)];
-/// [D] #276, C444: the lines of `Fntl2_9.pl8` that fit under the title, the first page ending on a group's last bug.
-pub const QUIRK_ROWS: usize = 23;
-/// [D] #276, #371, C444: a column's lines drawn fine, `quirk_lay`.
-pub const QUIRK_ROWS_FINE: usize = 35;
+/// [D] #276, C444: the lines of `Fntl2_9.pl8` in view, the first page not ending on a heading.
+pub const QUIRK_ROWS: usize = 24;
+/// [D] #276, #371, C444: a column's lines drawn fine, `quirk_lay`. The page is `NEAR`'s whole height, so no more fit.
+pub const QUIRK_ROWS_FINE: usize = 38;
 
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///
@@ -209,37 +211,46 @@ const ADVANCED: &[Row] = &[
         setting: Setting::FightHumansOnly,
     },
     Row {
-        label: Label::Ours("Battle controls"),
+        label: Label::Ours("Siege Pack events"),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H),
+        kind: crate::arm!("ours/opt-siege-pack-events", Delayed),
+        words: Words::YesNo,
+        setting: Setting::SiegePackEvents,
+    },
+    Row {
+        label: Label::Ours("Battle controls"),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
+        state_x: 0x140,
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
         kind: crate::arm!("ours/opt-battle-controls", Delayed),
         words: Words::Controls,
         setting: Setting::BattleControls,
     },
     Row {
         label: Label::Ours("WASD scrolls map"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
         state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-wasd-pan", Delayed),
         words: Words::OnOff,
         setting: Setting::WasdPan,
     },
     Row {
         label: Label::Ours("Keep mouse in game"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
         state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),
         kind: crate::arm!("ours/opt-keep-pointer", Delayed),
         words: Words::YesNo,
         setting: Setting::KeepPointer,
     },
     Row {
         label: Label::Ours(crate::screens::options::quirks_page::TITLE),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 5),
         state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 5),
         kind: crate::arm!("ours/opt-original-bugs", Delayed),
         words: Words::YesNo,
         setting: Setting::OriginalBugs,

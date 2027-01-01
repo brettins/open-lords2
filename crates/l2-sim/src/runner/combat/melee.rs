@@ -53,7 +53,7 @@ impl BattleRunner {
         let u = *self.units.get(unit);
         // BattleUnit_JoinMelee 0x0048F079 skips `human`; a Modern seat's engaging unit does not (Q271 `sc2`, C272).
         let player = u.human && !self.engages(unit);
-        if !u.is_live() || player || u.category == 1 || u.order_lock != 0 {
+        if !u.is_live() || player || self.is_bow_unit(unit) || u.order_lock != 0 {
             return;
         }
         // `g_battleUnits[unit].withdrawing = 0` — 0x0048F079, 00480000.c:6340. [V]
@@ -110,10 +110,10 @@ impl BattleRunner {
             return true;
         }
         let dst = next.y as usize * DIM + next.x as usize;
-        let lights = self.fighters[i].side == SIDE_B
-            && self.field.cells[dst].surface == fire::SURFACE_BRIDGE;
+        let lights = self.step_lights(i, dst);
         let went = self.enter_cell(i, next);
-        if lights {
+        // The refusal's own side-step may have lit it: `00490000.c:274` reads the surface at each try [V]
+        if lights && self.field.cells[dst].surface == fire::SURFACE_BRIDGE {
             self.bridge_fire_at(next.x as i32, next.y as i32);
         }
         went
@@ -144,7 +144,8 @@ impl BattleRunner {
         }
         // Cell_TryEnter 0x00490A44 00490000.c:285-286 reads `0x90` only on an empty cell [V]
         let refused = self.no_entry_for(i, dst);
-        if self.occupant[dst].is_none() && refused {
+        // [I] ours, C442: a Modern man does not step into fire; C458: nor out of his castle on the way to a place inside
+        if self.occupant[dst].is_none() && (refused || self.shuns_fire(i, dst) || self.leaves_castle(i, dst)) {
             self.refuse_step(i, dst);
             return false;
         }

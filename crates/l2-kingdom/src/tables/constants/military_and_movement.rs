@@ -72,7 +72,7 @@ pub const SUBTILE_DIVIDER: [u8; 2] = [3, 0];
 
 /// `Unit_CrossField` (`0x0046673C`) charges this **before** `Unit_StepOnce`'s
 /// general `+3`,
-/// `Move_BuildCostMap` stores a single literal `6` for the same tile. Two
+/// `Move_BuildCostMap` stores a single literal `6` for the same tile while it is standing (B390). Two
 /// unrelated codings landing on one number is what makes the field cost `[V]`.
 pub const STEP_COST_FIELD_EXTRA: i32 = 3;
 

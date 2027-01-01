@@ -30,18 +30,15 @@ fn each_side_weighs_its_own_men_against_the_others() {
     assert!(thought.iter().all(|&t| t > 0), "{thought:?}");
 }
 
-/// A queued order is the old commander's. Ablation: `self.modern.modes[u] = Default::default()` in `set_commander`.
+/// Ablation: the body of `drop_queued_orders`.
 #[test]
-fn a_new_commander_drops_the_queued_orders() {
-    for human in [true, false] {
-        let mut r = duel(MEN, MEN);
-        let mine = unit_of_troop(&r, Troop::Swordsmen);
-        let side = r.units.get(mine).side;
-        for x in [40, 50] {
-            r.command(ME, &men(&r, &[mine]), Verb::Move, (x, 40), None, true);
-        }
-        assert!(!r.modern.mode(mine).queue.is_empty());
-        r.set_commander(side, human);
-        assert!(r.modern.mode(mine).queue.is_empty(), "{human}");
+fn autocalc_drops_the_queued_orders() {
+    let mut r = duel(MEN, MEN);
+    let mine = unit_of_troop(&r, Troop::Swordsmen);
+    for x in [40, 50] {
+        r.command(ME, &men(&r, &[mine]), Verb::Move, (x, 40), None, true);
     }
+    assert!(!r.modern.mode(mine).queue.is_empty());
+    r.drop_queued_orders();
+    assert!(r.modern.mode(mine).queue.is_empty());
 }

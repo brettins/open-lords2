@@ -57,6 +57,7 @@ impl ApplicationHandler for App {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.sync_grab();
+        self.build_cursors(event_loop);
         if self.machine.should_quit() || self.remote_frame() {
             event_loop.exit();
             return;
@@ -89,6 +90,10 @@ impl ApplicationHandler for App {
             }
             self.tick();
             self.end_session();
+        }
+        if owed > 0 && self.serve_updates() {
+            event_loop.exit();
+            return;
         }
         if owed > 0 {
             if self.game.net.after_halt == Some(l2_game::net::AfterHalt::Alone) {
@@ -181,7 +186,7 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let (x, y) = self.to_canvas(position.x, position.y);
-                self.last_cursor = (x, y);
+                (self.last_cursor, self.window_cursor) = ((x, y), Some((position.x, position.y)));
                 self.frame_log.moved();
                 self.deliver(GameEvent::Pointer { x, y });
             }
@@ -192,7 +197,7 @@ impl ApplicationHandler for App {
                     MouseScrollDelta::PixelDelta(p) => p.y / 40.0,
                 };
                 let by = l2_game::input::whole_notches(&mut self.wheel, by);
-                if by != 0 && self.machine.top_id().is_some_and(|id| id.has_save_list()) {
+                if by != 0 {
                     self.deliver(GameEvent::Wheel(by));
                 }
             }

@@ -36,3 +36,4 @@ mod skirmish_tests;
 mod ruins_tests;
 
 
+mod garrison_tests;

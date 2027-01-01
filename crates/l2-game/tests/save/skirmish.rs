@@ -80,7 +80,7 @@ fn a_loaded_skirmish_rates_as_one_played_through() {
 #[test]
 fn a_version_13_skirmish_counts_from_the_men_standing_in_it() {
     let game = half_fought(SIDE_B);
-    let old = as_version(&save::encode(&game), 13, 1 + 1 + 2 * 7 * 2 + 2);
+    let old = as_version(&save::encode(&game), 13, 1 + 1 + 2 * 7 * 2 + 2 + 1);
     let back = save::decode(&old, Tables::DEFAULT).expect("13 loads");
     let runner = &back.battle.as_ref().expect("the battle").runner;
     let last = back.battle_master.last;
@@ -93,7 +93,7 @@ fn a_version_13_skirmish_counts_from_the_men_standing_in_it() {
 #[test]
 fn a_version_14_skirmish_keeps_the_armies_it_started_with() {
     let game = half_fought(SIDE_B);
-    let old = as_version(&save::encode(&game), 14, 2);
+    let old = as_version(&save::encode(&game), 14, 2 + 1);
     let back = save::decode(&old, Tables::DEFAULT).expect("14 loads");
     assert_eq!(back.battle_master, game.battle_master);
 }

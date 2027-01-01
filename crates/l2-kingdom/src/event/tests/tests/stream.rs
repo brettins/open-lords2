@@ -28,6 +28,7 @@ fn the_stream_advances_identically_whoever_owns_the_counties() {
                 Season::Spring,
                 &mut rng,
                 Q,
+                true,
                 &mut crate::map::CampaignMap::default(),
                 &mut out,
             );
@@ -48,7 +49,7 @@ fn the_season_draws_exactly_one_number_however_many_counties_there_are() {
         let mut c = vec![County::new(); 17];
         let mut purses = vec![RealmPurse::default(); 6];
         let mut out = Vec::new();
-        roll_all(T, &mut c, n, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, &mut crate::map::CampaignMap::default(), &mut out);
+        roll_all(T, &mut c, n, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, true, &mut crate::map::CampaignMap::default(), &mut out);
         let mut reference = Pcg32::from_seed(9);
         reference.below(EVENT_SEED_BOUND);
         assert_eq!(rng, reference, "kingdom of {n}");
@@ -78,6 +79,7 @@ fn the_same_seed_rolls_the_same_events() {
                 Season::Autumn,
                 &mut rng,
                 Q,
+                true,
                 &mut crate::map::CampaignMap::default(),
                 &mut out,
             );
@@ -116,6 +118,31 @@ fn only_odd_numbered_counties_can_ever_draw_an_event() {
     assert_eq!(drew, vec![1, 3, 5, 7, 9, 11, 13, 15], "the even counties never come up");
 }
 
+/// C455. Ablate the `is_siege_pack` test in `roll_all`.
+#[test]
+fn without_the_siege_pack_only_the_first_eight_come_and_as_often_as_before() {
+    let deal = |siege_pack: bool| {
+        let mut rng = Pcg32::from_seed(455);
+        let mut map = crate::map::CampaignMap::default();
+        let mut out = Vec::new();
+        for _ in 0..400 {
+            let mut c = vec![County::new(); 17];
+            let mut purses = vec![RealmPurse { gold: 9_000, wood: 9_000, stone: 0, weapons: [900; 6] }; 6];
+            for c in &mut c[1..] {
+                (c.owner, c.grain, c.herd, c.population) = (1, 5_000, 500, 500);
+                (c.happiness, c.health_meter, c.tax_shown) = (60, 60, 100);
+            }
+            roll_all(T, &mut c, 16, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, siege_pack, &mut map, &mut out);
+        }
+        out
+    };
+    let older = |m: &crate::report::Message| matches!(m, crate::report::Message::Event { kind, .. } if kind.id() <= EventKind::WeddingFever.id());
+    let (all, eight) = (deal(true), deal(false));
+    assert!(all.iter().any(|m| !older(m)), "the full deck deals both kinds");
+    assert_eq!(eight, all.into_iter().filter(older).collect::<Vec<_>>());
+    assert_eq!(EVENT_KINDS.iter().filter(|k| k.is_siege_pack()).count(), 16);
+}
+
 #[test]
 fn a_kingdom_of_even_numbered_counties_never_sees_an_event() {
     let mut rng = Pcg32::from_seed(4242);
@@ -132,7 +159,7 @@ fn a_kingdom_of_even_numbered_counties_never_sees_an_event() {
     }
     let mut out = Vec::new();
     for _ in 0..500 {
-        roll_all(T, &mut c, 16, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, &mut crate::map::CampaignMap::default(), &mut out);
+        roll_all(T, &mut c, 16, &|_| true, &mut purses, 1300, Season::Spring, &mut rng, Q, true, &mut crate::map::CampaignMap::default(), &mut out);
     }
     assert!(out.is_empty(), "five hundred seasons and not one event");
 }
@@ -151,7 +178,7 @@ fn a_letter_nobody_read_is_still_waiting_seasons_later() {
     let mut purses = vec![RealmPurse::default(); 6];
     let mut out = Vec::new();
     for _ in 0..10 {
-        roll_all(T, &mut counties, 16, &|_| false, &mut purses, 1300, Season::Summer, &mut rng, Q, &mut crate::map::CampaignMap::default(), &mut out);
+        roll_all(T, &mut counties, 16, &|_| false, &mut purses, 1300, Season::Summer, &mut rng, Q, true, &mut crate::map::CampaignMap::default(), &mut out);
     }
     assert!(out.is_empty(), "nothing new was dealt");
     assert!(counties[1].event_fired, "the letter is still waiting");

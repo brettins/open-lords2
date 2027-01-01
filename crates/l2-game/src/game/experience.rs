@@ -5,7 +5,7 @@ use super::{fixes, BattleControls, Prefs, Quirks};
 use l2_net::Quirk;
 
 /// C315, the maintainer's list on #133: what Enhanced changes in how the original plays, on top of C444's plain fixes.
-/// Kept: B1, B17, B276, B280 and B309 (B280 is `even_game_speed`).
+/// Kept: B1, B8, B14, B17, B276, B280 and B309 (B280 is `even_game_speed`).
 const ENHANCED: [Quirk; 8] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,
@@ -17,9 +17,17 @@ const ENHANCED: [Quirk; 8] = [
     Quirk::GivingUpIgnoresTheBattle,
 ];
 
+/// [D] C429: [`ENHANCED`] for the screen's half. B349.
+const SCREEN_ENHANCED: [&str; 1] = ["army_panel_says_when_food_is_short"];
+
 /// C444: whether Enhanced turns this rule change on.
 pub fn enhanced_changes(q: Quirk) -> bool {
     ENHANCED.contains(&q)
+}
+
+/// C444: [`enhanced_changes`] for a field of `game::Quirks`.
+pub fn enhanced_changes_screen(field: &str) -> bool {
+    SCREEN_ENHANCED.contains(&field)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +41,7 @@ pub enum Experience {
 struct Rows {
     wide: bool,
     save_list: bool,
+    castle_opens: bool,
     battle_zoomed_out: bool,
     minimap_view: bool,
     battle_controls: BattleControls,
@@ -44,6 +53,7 @@ impl Rows {
     fn write(self, p: &mut Prefs) {
         p.wide = self.wide;
         p.save_list = self.save_list;
+        p.castle_opens = self.castle_opens;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.minimap_view = Some(self.minimap_view);
         p.battle_controls = self.battle_controls;
@@ -55,6 +65,7 @@ impl Rows {
         Rows {
             wide: p.wide,
             save_list: p.save_list,
+            castle_opens: p.castle_opens,
             battle_zoomed_out: p.battle_zoomed_out,
             minimap_view: p.minimap_view_on(),
             battle_controls: p.battle_controls,
@@ -74,7 +85,7 @@ impl Experience {
         }
     }
 
-    /// C315: the card's words, in the order of `Rows`.
+    /// C315: the card's words, in the order of `Rows`; `castle_opens` has none (C454).
     pub fn lines(self) -> [String; 6] {
         let own: [&str; 6] = match self {
             Experience::Classic => [
@@ -96,20 +107,22 @@ impl Experience {
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[5] = format!("Bugs fixed, {} rules changed", ENHANCED.len());
+            lines[5] = format!("Bugs fixed, {} rules changed", ENHANCED.len() + SCREEN_ENHANCED.len());
         }
         lines
     }
 
     fn rows(self) -> Rows {
         let on = self == Experience::Enhanced;
-        let (mut fixes, screen_fixes) = (l2_net::Quirks::PLAIN, Quirks::plain());
+        let (mut fixes, mut screen_fixes) = (l2_net::Quirks::PLAIN, Quirks::plain());
         if on {
             ENHANCED.iter().for_each(|q| fixes.set_reproduced(*q, false));
+            SCREEN_ENHANCED.iter().for_each(|f| screen_fixes.set_fixed(f, true));
         }
         Rows {
             wide: on,
             save_list: on,
+            castle_opens: on,
             battle_zoomed_out: on,
             minimap_view: on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
@@ -242,6 +255,7 @@ mod tests {
             let mut back = p;
             back.wide = before.wide;
             back.save_list = before.save_list;
+            back.castle_opens = before.castle_opens;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.minimap_view = before.minimap_view;
             back.battle_controls = before.battle_controls;
@@ -251,21 +265,21 @@ mod tests {
         }
     }
 
-    /// The maintainer's list on #133, and C444. Ablation: drop an entry of `ENHANCED`, or add B1 to it; add B267 to `Quirk::changes_play`.
+    /// The maintainer's list on #133, and C444. Ablation: drop an entry of `ENHANCED` or `SCREEN_ENHANCED`, or add B1 to it; add B267 to `Quirk::changes_play`.
     #[test]
-    fn both_fix_the_plain_bugs_and_enhanced_eight_rules_more() {
+    fn both_fix_the_plain_bugs_and_enhanced_nine_rules_more() {
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B76,B381,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B357,B359,B360"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B76,B381,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B349,B354,B357,B359,B360,B387"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B15,B16,B51,B52,B53,B267,B274,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B76,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B357,B359,B360"
+            "B15,B16,B51,B52,B53,B267,B274,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B76,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B354,B357,B359,B360,B387"
         );
     }
 

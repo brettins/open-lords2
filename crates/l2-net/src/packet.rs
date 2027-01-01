@@ -7,9 +7,14 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #365: 13 adds `Seated`.
 // `[D]` #360: 14 adds `Finished`.
 // `[D]` C386: 15 adds `Chat`.
-// `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step. 16 to 25 are other branches'.
-// `[D]` #600: 27 adds battle order 12, Retreat (C417), and the step's B76 and B381 (C445).
-pub const PROTOCOL_VERSION: u16 = 27;
+// `[D]` C431: 24, a battle's report is its seat's own. 16 to 23 and 25 are reserved.
+// `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step.
+// `[D]` C393: 27, since a seed gives other starting counties.
+// `[D]` C455: 27, `ToggleOption` carries a fifth option.
+// `[D]` 27 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
+// `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
+// `[D]` #600: 29 adds battle order 12, Retreat (C417), and the step's B76 and B381 (C445, C453).
+pub const PROTOCOL_VERSION: u16 = 29;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

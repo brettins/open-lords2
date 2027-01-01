@@ -49,10 +49,10 @@ fn settle(sim: &mut NetGame, slot: PlayerSlot, lost: bool) -> (Option<i32>, Opti
     assert!(!b.autocalc && !b.paused && b.mode == Mode::Outcome, "the banner stands");
     let (a, d) = (b.attacker, b.defender);
     // An army that came by a march or a levy has this; `script::army` leaves it out, and would step aside.
-    [a, d].map(|u| sim.game.kingdom.campaign.units.get_mut(u).unwrap().player_driven = true);
+    for u in [a, d] { sim.game.kingdom.campaign.units.get_mut(u).unwrap().player_driven = true; }
     order(sim, slot, BattleOp::SkipOutcome);
     sim.game.apply(slot, &cmd::FinishBattle {}.into());
-    assert!(turn::pending_report(&sim.game).is_some());
+    assert!(turn::report_shown(&sim.game).is_some());
     assert_eq!(sim.game.messages.bring_forward(0x120), lost);
     sim.game.apply(slot, &cmd::DismissReport {}.into());
     assert!(sim.game.kingdom.campaign.units.get(a).is_none_or(|u| u.path.is_empty()), "the winner's march led onto the other army");

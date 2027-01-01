@@ -1,0 +1,10 @@
+{ "reviewed": "950451b53cd0221be3084a67dc6a6485c223309d",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-game/src/battlefield/logic/methods/view.rs", "line": 266,
+      "address": "0x0047ED9B", "verdict": "departure",
+      "note": "[D] a press finds the field as the original's does; the original re-reads g_mouseX/g_mouseY and the cell every frame (00470000.c:6430), ours only on a pointer event, so the cursor shape can lag" },
+    { "file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 309,
+      "address": "0x004B99C0", "verdict": "match",
+      "note": "" }
+  ] }

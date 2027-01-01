@@ -283,14 +283,7 @@ fn decoded(path: &Path, tables: Tables) -> Result<Game, Error> {
 pub(crate) fn alone(game: &mut Game) {
     let realms = game.kingdom.realms.iter().enumerate();
     let others: Vec<u8> = realms.filter(|(r, x)| x.is_human && *r != game.player as usize).map(|(r, _)| r as u8).collect();
-    for r in others {
-        if let Some(realm) = game.kingdom.realms.get_mut(r as usize) {
-            realm.is_human = false;
-        }
-        for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == r) {
-            u.owner_is_human = false;
-        }
-    }
+    crate::turn::hand_over(game, &others);
 }
 
 /// **`Save_RotateAndWrite`'s three names** (`0x0049A453`), newest first.
@@ -345,6 +338,19 @@ pub fn rotate_and_write_as(names: [&str; 3], bytes: &[u8]) -> Result<PathBuf, Er
 pub fn write_season(game: &mut Game) -> Option<Result<PathBuf, Error>> {
     let bytes = game.season_save.take()?;
     Some(rotate_and_write_as(NET_AUTOSAVES, &bytes))
+}
+
+/// C447 `[D]` ours: the last battle alone, written over each time.
+pub const BATTLE_SAVE: &str = "lastbattle";
+
+/// C447: a network host's, apart as [`NET_AUTOSAVES`] are.
+pub const NET_BATTLE_SAVE: &str = "net-lastbattle";
+
+/// C447: the world `turn::engine::after_battle` encoded, written between ticks (D-5).
+pub fn write_battle(game: &mut Game) -> Option<Result<PathBuf, Error>> {
+    let bytes = game.after_battle.save.take()?;
+    let name = if game.net.lockstep { NET_BATTLE_SAVE } else { BATTLE_SAVE };
+    Some(write_bytes(name, &bytes))
 }
 
 /// **`FUN_0049A3E6`'s last statement, pumped** — the machine's standing autosave

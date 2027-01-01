@@ -37,6 +37,7 @@ fn rule_changes_are_apart_from_the_plain_bugs() {
     assert_eq!(why("B2").as_deref(), Some("Fixed in Enhanced only."));
     assert_eq!(why("B1").as_deref(), Some("Not fixed in Classic or Enhanced."));
     assert_eq!(why("B280"), why("B1"));
+    assert_eq!(why("B349"), why("B2"), "C429");
 }
 
 /// #153: the page and its window title carry no developer wording.

@@ -22,7 +22,7 @@
 //! 1. your army, not besieging → move-order mode (`Panel_MoveButton` `0x004371CE`)
 //! 2. your army, besieging → the siege screen `0x1D`
 //! 3. a merchant in your county → the merchant `0x08`; elsewhere, `Msg_Enqueue` 0x70
-//! 4. flag `0x80`, your county → select, recentre, `Industry_ToggleFromMap` `0x0043D309`
+//! 4. flag `0x80`, your county → select, recentre, `Industry_ToggleFromMap` `0x0043D309`; your castle in Enhanced, the information panel `0x04` (C454)
 //! 5. flag `0x40`, your county → select, recentre, the village `0x02`
 //! 6. flag `0x20`, your county → the field brush `0x04`
 //!
@@ -233,6 +233,8 @@ pub struct MapScreen {
     status: String,
     pointer: (i32, i32),
     scrolled: bool,
+    /// Where the walking units stood when last drawn, C431.
+    walkers: Vec<(u8, u8, u8)>,
     opened: bool,
     /// [`Game::worlds`] last seen; a load from inside a game moves it, #346.
     world: u32,

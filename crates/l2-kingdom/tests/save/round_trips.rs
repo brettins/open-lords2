@@ -150,7 +150,9 @@ fn the_body_covers_a_fixed_and_known_number_of_bytes() {
     // +68 at version 42 for `County::castle_ruins` (#515): a length over 17 county slots; no castle here is damaged.
     //
     // +6 at version 43 for `Realm::castles_building`, `+0x4D` (C397): one byte over 6 realms.
-    assert_eq!(c.finish().len, 68_271, "the state encoding changed - bump VERSION?");
+    //
+    // +1 at version 44 for `Options::siege_pack_events` (C455).
+    assert_eq!(c.finish().len, 68_272, "the state encoding changed - bump VERSION?");
 }
 
 /// The other half of the same property the census covers. A field can go

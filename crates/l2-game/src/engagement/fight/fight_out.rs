@@ -11,6 +11,7 @@ const QUIET: u32 = 1_000;
 
 /// [D] C445, B381, ours: the battle from where it stands, until it ends. `None` after [`FIGHT_OUT_TICKS`].
 pub fn fight_out(runner: &mut BattleRunner) -> Option<Conclusion> {
+    runner.drop_queued_orders();
     if runner.siege.is_siege {
         siege_out(runner)
     } else {
@@ -24,7 +25,6 @@ pub fn fight_out(runner: &mut BattleRunner) -> Option<Conclusion> {
 /// (`0x00489401`), which know the engines; a player's garrison goes at the nearest enemy once the gate is down.
 fn siege_out(runner: &mut BattleRunner) -> Option<Conclusion> {
     let garrison = is_players(runner, SIDE_A);
-    runner.set_commander(SIDE_A, garrison);
     runner.set_commander(SIDE_B, false);
     for tick in 0..FIGHT_OUT_TICKS {
         if let Some(c) = runner.conclusion() {

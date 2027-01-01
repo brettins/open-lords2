@@ -66,7 +66,7 @@ pub fn step_game(game: &mut Game, malformed: &mut u32, commands: &[Command]) {
             Err(_) => *malformed += 1,
         }
     }
-    // #493: `DismissReport` can end the season; saved here, since `Game::apply` lends `player` to the seat.
+    // #493: `AnswerBattle` can end the season; saved here, since `Game::apply` lends `player` to the seat.
     if game.turns_played != season {
         keep_season_save(game);
     }

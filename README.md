@@ -111,7 +111,7 @@ you remember, please open an issue. For code, start at [CONTRIBUTING.md](CONTRIB
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org). (Applied for, #62; until it is granted the
+[SignPath Foundation](https://signpath.org). (Not granted yet, #62; until it is, the
 Windows downloads are unsigned.)
 
 Only numbered releases are signed, each one after a manual approval. Nightlies are not
@@ -119,14 +119,18 @@ signed. No Mac download is signed by an Apple developer; [On a Mac](#on-a-mac) s
 to open it. Signed files will be built by [`release.yml`](.github/workflows/release.yml) on
 GitHub's runners from this repository's source; its signing steps follow approval.
 
-- Committers and reviewers: [brettins](https://github.com/brettins). Changes from anyone
-  else arrive as pull requests the maintainer reviews.
+- Committers: [brettins](https://github.com/brettins), the maintainer, and
+  [brettins-ai](https://github.com/brettins-ai), the maintainer's account for AI-assisted
+  work. It merges a pull request only after brettins approves it.
+- Reviewers: [brettins](https://github.com/brettins). Changes from anyone else arrive as pull
+  requests the maintainer reviews.
 - Approvers: [brettins](https://github.com/brettins).
 
 ## Privacy
 
-open-lords2 sends nothing anywhere while you play alone: no telemetry, no update check, and
-crash reports stay on your computer. Hosting, or joining by code, connects to the project's
+open-lords2 has no telemetry, and crash reports stay on your computer. When it starts, it asks
+GitHub for the newest version, and downloads that only when you press *Update*. GitHub then
+sees your IP address. To stop it asking, untick the box in the setup or put `LookForUpdates=0` in `prefs.ini`. Hosting, or joining by code, connects to the project's
 join-code service, which sees your IP address and the unencrypted game traffic and logs the
 code and the host's IP address; hosting also asks your router to open the game's port. The
 setup can turn join codes off. [`tools/run/privacy.txt`](tools/run/privacy.txt), shipped as

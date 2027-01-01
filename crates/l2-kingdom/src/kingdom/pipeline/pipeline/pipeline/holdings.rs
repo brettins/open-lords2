@@ -218,11 +218,17 @@ impl Kingdom {
                     self.counties[id].castle_type,
                 );
             }
-            let Some(done) = done else { continue };
-            if done.free_archers > 0 {
-                self.raise_free_garrison(id as u8, done.free_archers);
+            if let Some(done) = done {
+                if done.free_archers > 0 {
+                    self.raise_free_garrison(id as u8, done.free_archers);
+                }
+                industry::finish_castle(&mut self.counties[id]);
             }
-            industry::finish_castle(&mut self.counties[id]);
+            // `LAB_00450cb7` (`00450000.c:304-305`, `:367`): `Castle_BuildEstimate`, before `Labour_AllocateAll`
+            // deals. [V]
+            if self.counties[id].castle_degraded == 0 || self.counties[id].owner != 0 {
+                industry::refresh_castle(&self.tables, &mut self.counties[id]);
+            }
         }
     }
 

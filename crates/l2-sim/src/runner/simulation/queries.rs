@@ -14,20 +14,33 @@ impl BattleRunner {
         }
     }
 
-    /// `humanControlled` of a side's units, `BattleUnit_Alloc`'s (`0x0046E97A`), and `ownerIsHuman` of its men,
-    /// `BattleMan_Create`'s (`0x0046E4C8`, `00460000.c:8609-8611`). `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
-    /// Changing them in mid-battle is ours, C445. `[D]`
+    /// `humanControlled` of a side's units and `ownerIsHuman` of its men, as `BattleUnit_Create`
+    /// (`0x00480662`) copies both: `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
+    /// Changing them in mid-battle is ours, C388, C445. `[D]`
     pub fn set_commander(&mut self, side: Side, human: bool) {
         for u in 1..=MAX_UNITS {
             if self.units.get(u).is_live() && self.units.get(u).side == side {
                 self.units.get_mut(u).human = human;
-                // Else `modern_sweep` gives the player's queued orders over the new commander's.
-                self.modern.modes[u] = Default::default();
+                if !human {
+                    // Else `modern_sweep` gives the departed player's queued orders over the computer's.
+                    self.modern.modes[u] = Default::default();
+                }
+            }
+        }
+        // C383's cell follows who attacks. 13: our stand-in castle, or a siege saved before C383, which keeps its cells.
+        if side == SIDE_B && self.ai_field.castle_index != 13 {
+            if let Some(cell) = crate::castle::keep_objective(&self.field, human) {
+                self.ai_field.castle_objective[0] = cell;
             }
         }
         for f in self.fighters.iter().filter(|f| f.side == side) {
             self.sim.figures[f.sim].owner_is_human = human;
         }
+    }
+
+    /// [D] ours, C445: else `modern_sweep` gives a player's queued orders over Autocalc's.
+    pub fn drop_queued_orders(&mut self) {
+        self.modern.modes.iter_mut().for_each(|m| *m = Default::default());
     }
 
     /// [D] ours, C445: the computer leads both sides of a field battle, each with its own globals.
@@ -79,10 +92,11 @@ impl BattleRunner {
     ///
     /// The two tables are adjacent in the original's `.data` — side 0's twelve
     /// at `0x00553150` and side 4's twelve at `0x005531B0` — and the routine
-    /// **does not bound-check the ordinal**.
+    /// **does not bound-check the ordinal**: B8. Fixed, a thirteenth unit shares its own side's first slot. `[D]` ours.
     pub(crate) fn deploy_slot(&self, ordinal: usize, side: Side) -> (u8, u8) {
         let base = if side == SIDE_A { 0 } else { 12 };
-        let idx = (base + ordinal).min(23);
+        let past = self.ai.quirks.reproduces(l2_net::Quirk::ThirteenthUnitDeploysWithEnemy);
+        let idx = if past { (base + ordinal).min(23) } else { base + ordinal % 12 };
         if idx < 12 {
             self.field.deploy_side0[idx]
         } else {

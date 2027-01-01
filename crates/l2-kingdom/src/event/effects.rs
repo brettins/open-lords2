@@ -1,5 +1,6 @@
 use super::*;
 use crate::county::County;
+use crate::happiness::{HAPPINESS_MAX, HAPPINESS_MIN};
 use crate::map::CampaignMap;
 use crate::tables::Season;
 use l2_net::{Quirk, Quirks};
@@ -185,7 +186,11 @@ fn apply(
             county.health_meter = (county.health_meter + delta).min(cap).max(0);
         }
         Effect::Happiness(d) => {
-            county.happiness = crate::math::clamp(county.happiness + d, 0, 100)
+            // `[D]` B388: ours counts it in `+0x17`; `FUN_00449438`, `FUN_0044949B` and
+            // `FUN_00449826` write `+0x0C` alone `[V]`.
+            let before = county.happiness;
+            county.happiness = crate::math::clamp(before + d, HAPPINESS_MIN, HAPPINESS_MAX);
+            county.shown_events += county.happiness - before;
         }
         Effect::Gold(d) => purse.gold += d,
         Effect::Stone(d) => purse.stone += d,

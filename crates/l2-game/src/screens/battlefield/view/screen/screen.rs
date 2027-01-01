@@ -69,9 +69,7 @@ impl Screen for BattlefieldScreen {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 // arm: ours/overview-pan hover
                 live.pan_to(x, y);
-                live.pointer = (x, y);
-                live.pointer_in = true;
-                live.update_hover();
+                live.point_at(x, y);
                 if mode == Mode::Drag {
                     let held = if live.is_modern() {
                         live.m_drag_to(x, y);
@@ -121,8 +119,7 @@ impl Screen for BattlefieldScreen {
                         return self.press_button(ctx, b);
                     }
                     let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                    live.pointer = (x, y);
-                    live.update_hover();
+                    live.point_at(x, y);
                     // [D] ours, C307: only a press that looks is held; one that orders is not.
                     live.pan = view_box && live.overview_looks(x, y);
                     // C272: Modern's left button selects, the overview looks, an icon holds its man.
@@ -144,8 +141,7 @@ impl Screen for BattlefieldScreen {
             }
             Event::Release { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                live.pointer = (x, y);
-                live.update_hover();
+                live.point_at(x, y);
                 // [D] ours, C307: the release that ends a pan is no order (`Battle_OrderClicked` below).
                 if std::mem::take(&mut live.pan) {
                     return Transition::Stay;
@@ -170,8 +166,7 @@ impl Screen for BattlefieldScreen {
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 if live.is_modern() {
-                    live.pointer = (x, y);
-                    live.update_hover();
+                    live.point_at(x, y);
                     // [I] ours, issue 205: `FUN_0043C2A9` loses a quick second press on an icon.
                     let _ = mode == Mode::Field && live.m_click_banner(x, y, shift, ctrl) || live.m_double_click(shift);
                 } else {
@@ -182,8 +177,7 @@ impl Screen for BattlefieldScreen {
             }
             Event::RightClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                live.pointer = (x, y);
-                live.update_hover();
+                live.point_at(x, y);
                 // [D] ours, C307: the right button does nothing while the left holds the view.
                 if live.pan {
                     return Transition::Stay;
@@ -219,10 +213,14 @@ impl Screen for BattlefieldScreen {
                     ctx.game.net.notice = Some((ZOOM_HELD.into(), crate::net::NOTICE));
                     return Transition::Stay;
                 }
-                let far = !ctx.game.prefs.battle_zoomed_out;
-                ctx.game.prefs.battle_zoomed_out = far;
+                // [D] #639: at 1 screen pixel to the frame's one there is no smaller whole size.
+                if l2_view::fine::Ratio::zoomed(ctx.assets.window_scale) == l2_view::fine::Ratio::ONE {
+                    return Transition::Stay;
+                }
+                ctx.game.prefs.battle_zoomed_out ^= true;
+                let zoom = zoom(ctx.game, ctx.assets);
                 if let Some(b) = ctx.game.battle.as_deref_mut() {
-                    b.fit(ctx.assets.frame_w, far);
+                    b.fit(ctx.assets.frame_w, zoom);
                     b.update_hover();
                 }
                 self.redraw = true;
@@ -254,9 +252,9 @@ impl Screen for BattlefieldScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        let far = ctx.game.battle_zoomed_out();
+        let zoom = zoom(ctx.game, ctx.assets);
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w, far);
+            b.fit(ctx.assets.frame_w, zoom);
         }
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
@@ -377,7 +375,7 @@ impl Screen for BattlefieldScreen {
         let ink = &ctx.assets.ink;
         let p = Pen::for_screen(ctx);
 
-        let cam = live.camera_at(canvas.width as i32, ctx.game.battle_zoomed_out());
+        let cam = live.camera_at(canvas.width as i32, self.zoom_of(ctx));
         let chrome = ctx.assets.chrome.as_ref();
         draw_field(canvas, cam, |canvas| {
             match ctx.assets.battle.as_ref() {

@@ -1,0 +1,15 @@
+{ "reviewed": "3e6717b21cfb94fb103a5a1f4d0d12cf11096dc7",
+  "date": "2026-12-31",
+  "behaviours": [
+    {"file": "crates/l2-sim/src/runner/huts.rs", "line": 11, "address": "0x0048A672", "verdict": "departure", "note": "C442, [I] ours: a Modern order at a hut; the original has none"},
+    {"file": "crates/l2-sim/src/runner/huts.rs", "line": 49, "address": "0x00490A44", "verdict": "departure", "note": "C442: surface 7 and side 4 as 00490000.c:274; a Modern besieger's try does not light"},
+    {"file": "crates/l2-sim/src/runner/huts.rs", "line": 60, "address": "0x00485675", "verdict": "departure", "note": "C442, [D]: ours opens the cell when the fire is out, the original when both maps are next rebuilt; every fire for a Modern man"},
+    {"file": "crates/l2-sim/src/runner/huts.rs", "line": 71, "address": "0x00490A44", "verdict": "departure", "note": "C442, [I] ours: a Modern man off the fire does not step into it"},
+    {"file": "crates/l2-sim/src/runner/huts.rs", "line": 39, "address": "0x00490FA2", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 65, "address": "0x004904EC", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 220, "address": "0x0047265D", "verdict": "departure", "note": "C442, [I] ours: barred does not count for a Modern man while there is fire; the original counts every failed search"},
+    {"file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 116, "address": "0x00490A44", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/combat/melee.rs", "line": 148, "address": "0x00490A44", "verdict": "departure", "note": "C442, [I] ours: a Modern man does not step into fire"},
+    {"file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 274, "address": "0x0049005F", "verdict": "departure", "note": "C442, [I] ours: no swap that puts a Modern man in fire; he side-steps or asks for a route instead"},
+    {"file": "crates/l2-sim/src/fire/burn_part.rs", "line": 41, "address": "0x004822ED", "verdict": "match", "note": ""}
+  ] }

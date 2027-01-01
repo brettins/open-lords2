@@ -58,6 +58,28 @@ fn a_garrison_too_big_for_the_castle_offers_the_split_message() {
     assert_eq!(rec.payload, ((dest.1 as i32) * 64 + dest.0 as i32) * 8);
 }
 
+/// `:3916` tests `mercMen` on both sides, so a band killed to the last man stops nobody. C393. Its
+/// ablation: either `mercenary_men` in `garrison_refusal` back to `mercenaries.is_some()`.
+#[test]
+fn a_dead_band_does_not_keep_an_army_out_of_a_castle() {
+    use l2_kingdom::unit::{Mercenaries, TroopType};
+    for (inside, coming, refused) in [(5, 5, true), (0, 5, false), (5, 0, false)] {
+        let (mut g, a, mut m) = on_the_map();
+        let (_, there) = castle_next_door(&mut g);
+        let keep = army_at(&mut g, 1, 1, 20, there);
+        l2_kingdom::station::restore(&mut g.kingdom.counties, &mut g.kingdom.campaign.units, &[(keep, 1)]).unwrap();
+        let id = ask_to_garrison(&mut g, &a, &mut m, 20);
+        for (unit, band, men) in [(keep, 1, inside), (id, 2, coming)] {
+            let u = g.kingdom.campaign.units.get_mut(unit).unwrap();
+            u.mercenaries = Some(Mercenaries { band, troop: TroopType::Pikeman, men });
+        }
+        press_and_wait(&mut m, &mut g, &a, on(l2_game::screens::battlefield::CONFIRM_YES));
+        tick(&mut m, &mut g, &a);
+        assert_eq!(g.messages.open().map(|r| r.group) == Some(0xA7), refused, "{inside} in, {coming} coming");
+        assert_eq!(g.kingdom.campaign.units.get(id).is_none_or(|u| u.moving), !refused, "marching, or already merged inside");
+    }
+}
+
 /// `:3933`: a garrison under siege refuses ahead of every other rung with 0x121.
 #[test]
 fn a_besieged_castle_refuses_with_message_289() {

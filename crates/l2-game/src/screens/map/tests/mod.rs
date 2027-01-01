@@ -1,6 +1,8 @@
 
 mod layout;
+mod marks;
 mod picking;
+mod castle_click;
 mod loaded_view;
 mod view_load;
 

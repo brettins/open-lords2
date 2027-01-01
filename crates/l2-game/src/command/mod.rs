@@ -9,7 +9,7 @@ mod orders;
 mod run;
 mod turn;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod seat_tests;
 #[cfg(test)]
@@ -34,7 +34,7 @@ pub use orders::*;
 pub use run::Castled;
 pub(crate) use battle::{battle_choice, battle_sides, holds_garrison, side_owner};
 pub(crate) use garrison::{castle_county, garrison_refusal};
-pub(crate) use turn::{concerns, time_up};
+pub(crate) use turn::{concerns, hand_to_map, time_up};
 
 use crate::game::Game;
 use crate::screen::Ctx;
@@ -157,6 +157,11 @@ impl Game {
     /// More than one person plays this world: an End Turn is one seat's.
     pub fn seated(&self) -> bool {
         self.seats.len() > 1
+    }
+
+    /// No seat plays either side.
+    pub(crate) fn unseated(&self, a: u8, d: u8) -> bool {
+        !self.has_seat(a) && !self.has_seat(d)
     }
 
     /// A seat plays `realm`.

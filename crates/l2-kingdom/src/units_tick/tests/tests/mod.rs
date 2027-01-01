@@ -1,3 +1,4 @@
+mod field_costs;
 mod marching;
 mod stacking;
 mod occupied;

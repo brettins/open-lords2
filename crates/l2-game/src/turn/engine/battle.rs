@@ -43,6 +43,7 @@ pub(crate) fn record(game: &mut Game, report: Option<BattleReport>) {
         // Battle_ChooseSettlement 0x004A6A30: no ownerIsHuman side returns 0, autocalc, no 0x13 [V].
         if report.settlement != l2_kingdom::battle::Settlement::Silently {
             p.unseen = Some(report.clone());
+            game.after_battle.due = true;
         }
         p.reports.push(report);
     }
@@ -145,7 +146,9 @@ pub(crate) fn question_for(
 
 /// The seat `question_for` works a seated question out from. `[I]` ours.
 pub(crate) fn chooser(game: &Game, attacker_owner: u8, defender_owner: u8) -> u8 {
-    if game.has_seat(attacker_owner) { attacker_owner } else { defender_owner }
+    // C388: a halted game keeps its seats (`hand_to_ai`), so a seat alone does not show a person.
+    let person = game.kingdom.owner_is_human(attacker_owner);
+    if person && game.has_seat(attacker_owner) { attacker_owner } else { defender_owner }
 }
 
 impl Question {

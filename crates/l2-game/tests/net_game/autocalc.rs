@@ -33,7 +33,7 @@ fn settled(assets: &mut l2_game::game::Assets, network: bool, loaded: bool, kept
     assert!(sim.game.battle.as_deref().unwrap().autocalc);
     sim.game.apply(host(), &cmd::FinishBattle {}.into());
     assert!(sim.game.battle.is_none(), "the battle is settled");
-    let r = turn::pending_report(&sim.game).expect("a report").clone();
+    let r = turn::report_shown(&sim.game).expect("a report").clone();
     assert_eq!((r.attacker_men.0, r.defender_men.0), (300, 300), "the bracketed counts are the armies that marched on");
     assert_eq!((r.attacker_roster.0[0], r.defender_roster.0[0]), (300, 300));
     let men = |u: usize| sim.game.kingdom.campaign.units.get(u).map(|u| u.men);

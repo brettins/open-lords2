@@ -1,0 +1,10 @@
+{ "reviewed": "5ce75aebe9bf8cab3bde3fa33d621050c34cd6ba",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 88, "address": "0x004832EA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 88, "address": "0x00482F91", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/targeting.rs", "line": 88, "address": "0x00483337", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 142, "address": "0x00482F91", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 294, "address": "0x004832EA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 336, "address": "0x0048314E", "verdict": "mismatch", "note": "not in this diff: fire_tick on the arrival frame, where BattleMan_StateWalk only stands and sets state 5 (00480000.c:1357-1365); BattleMan_FireMissile first runs on the next frame" }
+  ] }
