@@ -3,7 +3,7 @@ use super::*;
 use l2_sim::runner::Formation;
 use l2_view::Canvas;
 use crate::battlefield::{
-    self, Button, Mode,
+    Button, Mode,
 };
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
@@ -62,7 +62,6 @@ impl Screen for BattlefieldScreen {
         }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
         let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
-        let view_box = ctx.game.prefs.minimap_view_on();
         BattlefieldScreen::refit(ctx);
         match event {
             Event::Pointer { x, y } => {
@@ -121,7 +120,7 @@ impl Screen for BattlefieldScreen {
                     let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                     live.point_at(x, y);
                     // [D] ours, C307: only a press that looks is held; one that orders is not.
-                    live.pan = view_box && live.overview_looks(x, y);
+                    live.pan = live.overview_holds(x, y);
                     // C272: Modern's left button selects, the overview looks, an icon holds its man.
                     let taken = if live.is_modern() {
                         live.m_press(x, y, shift)
@@ -412,11 +411,6 @@ impl Screen for BattlefieldScreen {
         }
 
         draw_overview(canvas, &self.overview, live, ink, have_sheets);
-        // [D] ours, C307: `Overview_DrawRows` 0x004BC51A draws a chequer instead (C192). `BAND_INK` is white in
-        // t32_bat1.256 and t32_stn1.256, the drag band's own index.
-        if ctx.game.prefs.minimap_view_on() {
-            crate::widget::frame(canvas, battlefield::view_box(cam), BAND_INK);
-        }
         let art_column = draw_column_chrome(
             canvas,
             &p,

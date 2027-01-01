@@ -38,7 +38,6 @@ pub const PASSES_THE_MINIMAP_PRESS: [u8; 12] =
 /// [`PASSES_THE_MINIMAP_PRESS`] `[D]` minus the screens with no original arm (`Leave`, `NetHalt`, `NetWait`, `Help`,
 /// `BattleKeys`, `Experience`, `Options(Battlefield)`): their own controls sit under the raster.
 pub fn passes_the_minimap_press(id: ScreenId) -> bool {
-    use crate::screens::options::Page;
     !matches!(
         id,
         ScreenId::Leave
@@ -47,7 +46,6 @@ pub fn passes_the_minimap_press(id: ScreenId) -> bool {
             | ScreenId::Help
             | ScreenId::BattleKeys
             | ScreenId::Experience(_)
-            | ScreenId::Options(Page::Battlefield)
     )
         && screen_byte(id).is_some_and(|b| PASSES_THE_MINIMAP_PRESS.contains(&b))
 }
@@ -103,10 +101,8 @@ pub fn screen_byte(id: ScreenId) -> Option<u8> {
         ScreenId::SaveLoad(mode) => mode.screen_id(),
         ScreenId::Options(Page::Advanced) => 0x39,
         ScreenId::Options(Page::Sound) => 0x42,
-        // [D] C307: the fold opens over Display and the player is still on 0x43, so
-        // FUN_004BB978's `DAT_004E31B0[g_screenId]` (004b0000.c:7646) holds the ticks as it does there.
-        ScreenId::Options(Page::Display | Page::Battlefield) => 0x43,
-        // [D] C315: opened from the drop-down as Display is, so `DAT_004E31B0[0x43]` holds the ticks under it too.
+        ScreenId::Options(Page::Display) => 0x43,
+        // [D] C315: opened from the drop-down as Display is, so FUN_004BB978's (0x004BB978) `DAT_004E31B0[0x43]` holds the ticks under it too.
         ScreenId::Experience(false) => 0x43,
         ScreenId::Options(Page::Quirks) | ScreenId::Message | ScreenId::Menu | ScreenId::Index => {
             return None

@@ -63,7 +63,6 @@ impl OptionsScreen {
                 Transition::Pop
             }
             Setting::OriginalBugs => Transition::Push(ScreenId::Options(Page::Quirks)),
-            Setting::BattleView => Transition::Push(ScreenId::Options(Page::Battlefield)),
             // Opt_GameHelpContents 0x00434942: WinHelpA(hwnd, "l2help.hlp", HELP_CONTENTS, 1); ours is a screen [D] C241.
             Setting::StartGameHelp => Transition::Push(ScreenId::Help),
             other => {
@@ -86,7 +85,6 @@ impl Screen for OptionsScreen {
     fn title(&self, ctx: &Ctx) -> String {
         match (self.page.group(), self.page.screen_id()) {
             (Some(g), Some(id)) => format!("{} — screen 0x{id:02X}", ctx.assets.shell.text(g, 0)),
-            _ if self.page == Page::Battlefield => BATTLEFIELD_HEADING.to_string(),
             _ => TITLE.to_string(),
         }
     }
@@ -234,14 +232,11 @@ impl Screen for OptionsScreen {
 impl OptionsScreen {
     pub(super) fn draw_panel(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
         let a = &ctx.assets.shell;
-        // [D] C307: the fold has no group; its rows are all `Label::Ours`.
-        let group = self.page.group().unwrap_or(GROUP_DISPLAY);
+        // [D] C62: the bugs page has no group, and no rows.
+        let Some(group) = self.page.group() else { return };
         let (hx, hy) = self.page.heading_at();
-        let heading = match self.page.group() {
-            Some(g) => a.text(g, 0).to_string(),
-            None => BATTLEFIELD_HEADING.to_string(),
-        };
-        pen.heading(canvas, hx, hy, &heading, font::TEXT);
+        let heading = a.text(group, 0);
+        pen.heading(canvas, hx, hy, heading, font::TEXT);
 
         for (i, row) in self.page.rows().iter().enumerate() {
             let label = match row.label {
@@ -253,9 +248,6 @@ impl OptionsScreen {
             if matches!(row.setting, Setting::OriginalBugs) {
                 let word = quirk_fixes_word(ctx.game);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
-            } else if matches!(row.setting, Setting::BattleView) {
-                // [D] #267: no such row in the original; word drawn as `Screen_DisplayOptions` 0x004152EA draws its state words.
-                pen.body(canvas, row.state_x, row.label_at.1, &battle_view_word(ctx), font::TEXT);
             } else if !row.is_button() {
                 let word = state_word(row, ctx);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);

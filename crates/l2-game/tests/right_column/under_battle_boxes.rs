@@ -135,7 +135,7 @@ fn a_modern_right_press_under_a_box_does_nothing() {
 /// Ablation: `passes_the_overview_press` answering true.
 #[test]
 fn a_screen_that_does_not_pass_the_press_keeps_it() {
-    let keeps = [ScreenId::MenuBar(0), ScreenId::Help, ScreenId::BattleKeys, ScreenId::Options(Page::Battlefield)];
+    let keeps = [ScreenId::MenuBar(0), ScreenId::Help, ScreenId::BattleKeys];
     for over in keeps {
         let (mut g, a) = battle(BattleControls::Classic, 640);
         let (_, moved, sent) = press(&mut g, &a, over, false);

@@ -42,7 +42,6 @@ struct Rows {
     save_list: bool,
     castle_opens: bool,
     battle_zoomed_out: bool,
-    minimap_view: bool,
     battle_controls: BattleControls,
     fixes: l2_net::Quirks,
     screen_fixes: Quirks,
@@ -54,7 +53,6 @@ impl Rows {
         p.save_list = self.save_list;
         p.castle_opens = self.castle_opens;
         p.battle_zoomed_out = self.battle_zoomed_out;
-        p.minimap_view = Some(self.minimap_view);
         p.battle_controls = self.battle_controls;
         p.fixes = self.fixes;
         p.screen_fixes = self.screen_fixes;
@@ -66,7 +64,6 @@ impl Rows {
             save_list: p.save_list,
             castle_opens: p.castle_opens,
             battle_zoomed_out: p.battle_zoomed_out,
-            minimap_view: p.minimap_view_on(),
             battle_controls: p.battle_controls,
             fixes: p.fixes,
             screen_fixes: p.screen_fixes,
@@ -85,13 +82,12 @@ impl Experience {
     }
 
     /// C315: the card's words, in the order of `Rows`; `castle_opens` has none (C454).
-    pub fn lines(self) -> [String; 6] {
-        let own: [&str; 6] = match self {
+    pub fn lines(self) -> [String; 5] {
+        let own: [&str; 5] = match self {
             Experience::Classic => [
                 "4:3 picture, as in 1996",
                 "Save screen as in 1996",
                 "Battles at original size",
-                "Battle minimap as in 1996",
                 "Classic battle controls",
                 "Bugs fixed, original rules",
             ],
@@ -99,14 +95,13 @@ impl Experience {
                 "Wide screen",
                 "Save screen with maps",
                 "Battles open zoomed out",
-                "Battle minimap, white box",
                 "Modern battle controls",
                 "",
             ],
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[5] = format!("Bugs fixed, {} rules changed", ENHANCED.len() + SCREEN_ENHANCED.len());
+            lines[4] = format!("Bugs fixed, {} rules changed", ENHANCED.len() + SCREEN_ENHANCED.len());
         }
         lines
     }
@@ -123,7 +118,6 @@ impl Experience {
             save_list: on,
             castle_opens: on,
             battle_zoomed_out: on,
-            minimap_view: on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
             fixes,
             screen_fixes,
@@ -256,7 +250,6 @@ mod tests {
             back.save_list = before.save_list;
             back.castle_opens = before.castle_opens;
             back.battle_zoomed_out = before.battle_zoomed_out;
-            back.minimap_view = before.minimap_view;
             back.battle_controls = before.battle_controls;
             back.fixes = before.fixes;
             back.screen_fixes = before.screen_fixes;

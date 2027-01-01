@@ -169,8 +169,6 @@ pub enum Page {
     Display,
     Help,
     Quirks,
-    /// [D] ours, C307: Display's fold (C291), the battlefield's rows of ours.
-    Battlefield,
 }
 
 
@@ -372,17 +370,6 @@ pub fn quirk_fixes_word(game: &crate::Game) -> String {
         (Some(0), _) => "Fixed".into(),
         (Some(_), _) => "All kept".into(),
         (None, (fixed, all)) => format!("{} kept", all - fixed),
-    }
-}
-
-/// [D] #267: no such row in the original; the words are not in `L2.eng`.
-pub fn battle_view_word(ctx: &crate::screen::Ctx) -> String {
-    let rows = Page::Battlefield.rows();
-    let on = rows.iter().filter(|r| value(r.setting, ctx)).count();
-    match on {
-        0 => "None on".to_string(),
-        n if n == rows.len() => "Both on".to_string(),
-        n => format!("{n} of {} on", rows.len()),
     }
 }
 

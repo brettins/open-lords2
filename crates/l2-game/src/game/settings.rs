@@ -113,8 +113,6 @@ pub struct Prefs {
     pub castle_opens: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
-    /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
-    pub minimap_view: Option<bool>,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// C315, `[D]` ours: the bugs page's choices, kept between runs; `Fixes=` in `prefs.ini`.
@@ -185,7 +183,6 @@ impl Default for Prefs {
             save_list: false,
             castle_opens: false,
             battle_zoomed_out: false,
-            minimap_view: None,
             battle_controls: BattleControls::Classic,
             fixes: l2_net::Quirks::PLAIN,
             screen_fixes: crate::game::Quirks::plain(),
@@ -202,11 +199,6 @@ impl Default for Prefs {
 }
 
 impl Prefs {
-    /// C307: the player's own choice, or on with Modern battle controls.
-    pub fn minimap_view_on(&self) -> bool {
-        self.minimap_view.unwrap_or(self.battle_controls == BattleControls::Modern)
-    }
-
     /// The eleven settings both speed spinners step through.
     pub const SPEED_STEP: i32 = 10;
     pub const SPEED_MIN: i32 = 0;

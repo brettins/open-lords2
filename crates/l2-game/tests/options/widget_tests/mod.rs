@@ -11,4 +11,3 @@ use l2_game::game::Prefs;
 use l2_game::input::Event;
 use l2_game::screen::{Ctx, Machine, Screen, ScreenId, Transition};
 use l2_game::screens::options::{self, OptionsScreen, Page, Setting};
-use l2_game::Game;
