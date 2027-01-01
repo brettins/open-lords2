@@ -42,6 +42,7 @@ struct Rows {
     save_list: bool,
     castle_opens: bool,
     boxes_hold: bool,
+    season_scroll: bool,
     battle_zoomed_out: bool,
     battle_controls: BattleControls,
     fixes: l2_net::Quirks,
@@ -54,6 +55,7 @@ impl Rows {
         p.save_list = self.save_list;
         p.castle_opens = self.castle_opens;
         p.boxes_hold = self.boxes_hold;
+        p.season_scroll = self.season_scroll;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.battle_controls = self.battle_controls;
         p.fixes = self.fixes;
@@ -66,6 +68,7 @@ impl Rows {
             save_list: p.save_list,
             castle_opens: p.castle_opens,
             boxes_hold: p.boxes_hold,
+            season_scroll: p.season_scroll,
             battle_zoomed_out: p.battle_zoomed_out,
             battle_controls: p.battle_controls,
             fixes: p.fixes,
@@ -84,7 +87,7 @@ impl Experience {
         }
     }
 
-    /// C315: the card's words, in the order of `Rows`; `castle_opens` (C454) and `boxes_hold` (C465) have none.
+    /// C315: the card's words, in the order of `Rows`; `castle_opens` (C454), `season_scroll` (C451) and `boxes_hold` (C465) have none.
     pub fn lines(self) -> [String; 5] {
         let own: [&str; 5] = match self {
             Experience::Classic => [
@@ -121,6 +124,7 @@ impl Experience {
             save_list: on,
             castle_opens: on,
             boxes_hold: on,
+            season_scroll: on,
             battle_zoomed_out: on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
             fixes,
@@ -254,6 +258,7 @@ mod tests {
             back.save_list = before.save_list;
             back.castle_opens = before.castle_opens;
             back.boxes_hold = before.boxes_hold;
+            back.season_scroll = before.season_scroll;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.battle_controls = before.battle_controls;
             back.fixes = before.fixes;

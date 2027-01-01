@@ -113,6 +113,9 @@ pub struct Prefs {
     pub castle_opens: bool,
     /// C465, `[D]` ours: an open box takes the presses that `Screen_FrameInput` (`0x0042FF10`) lets past it; off is the original's.
     pub boxes_hold: bool,
+    /// C451, `[D]` ours: a season's letters about your counties as one scroll, the county named on each, and the map moving
+    /// behind a letter; off is `Msg_Pump` (`0x00472E46`) and `FUN_004BB978` (`0x004BB978`).
+    pub season_scroll: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
@@ -185,6 +188,7 @@ impl Default for Prefs {
             save_list: false,
             castle_opens: false,
             boxes_hold: false,
+            season_scroll: false,
             battle_zoomed_out: false,
             battle_controls: BattleControls::Classic,
             fixes: l2_net::Quirks::PLAIN,

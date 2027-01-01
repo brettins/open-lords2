@@ -211,6 +211,9 @@ impl Screen for MapScreen {
                         ctx.game.open_levy(ctx.game.selected);
                     }
                     return Transition::Push(sidebar_destination(id, ctx.game.selected));
+                } else if season_arrow(ctx.game).is_some_and(|r| r.contains(x, y)) {
+                    // arm: ours/season-list-reopens left-press
+                    crate::message::reopen(ctx.game);
                 } else if let Some(title) = menubar::title_at(&*ctx, x, y) {
                     // **`Menu_OpenDropdown` (`0x0040DECA`)** — the one line this
                     // module's header carried as *"not reproduced"*. It saves
@@ -254,15 +257,7 @@ impl Screen for MapScreen {
                     // arm: 0x0043253A/minimap-click left-press
                     self.ensure_minimap(ctx);
                     let county = self.minimap.as_ref().map_or(0, |m| m.county_at(x, y));
-                    if county != 0 && ctx.game.select(county) {
-                        let id = county as usize;
-                        let anchor = (
-                            ctx.game.anchor_x[id] as usize,
-                            ctx.game.anchor_y[id] as usize,
-                        );
-                        self.centre_on_county(anchor);
-                        self.status = format!("COUNTY {county} SELECTED");
-                    }
+                    self.go_to_county(ctx, county);
                     // arm: 0x0042FF10/minimap-closes-the-surface left-press
                     return Transition::Reveal;
                 } else if self.map_clip().contains(x, y) {
@@ -337,6 +332,11 @@ impl Screen for MapScreen {
     fn animate(&mut self, ctx: &mut Ctx) {
         if !matches!(self.mode_screen_id(), None | Some(0x10)) {
             return;
+        }
+        // [D] C451: a row's arrow on the season's scroll.
+        if let Some(county) = ctx.game.season.go_to.take() {
+            self.go_to_county(ctx, county);
+            self.scrolled = true;
         }
         // FUN_004CFB08 0x004CFB08: one 16 ms gate steps DAT_0057D378 and DAT_0057D388.
         self.flag_tick = (self.flag_tick + 1) & 0x7F;

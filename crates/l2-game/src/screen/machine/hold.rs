@@ -55,10 +55,13 @@ impl Machine {
         if self.letter_holds(Event::Click { x, y }, &self.placed(ctx.assets.frame_w).origins, top, ctx) {
             return false;
         }
+        // C451: the top bar's season arrow is the map's own, outside the panel.
+        let panel = x - self.tip_origin(ctx.assets.frame_w) >= l2_view::campaign::PANEL_X;
         match self.stack.iter().rev().find(|s| s.id() != ScreenId::Message) {
             Some(s) => match s.id() {
-                ScreenId::Village(_) => s.mode_screen_id() == Some(0x02),
-                id => matches!(id, ScreenId::Campaign | ScreenId::County(..) | ScreenId::Battlefield),
+                ScreenId::Village(_) => panel && s.mode_screen_id() == Some(0x02),
+                ScreenId::County(..) => panel,
+                id => matches!(id, ScreenId::Campaign | ScreenId::Battlefield),
             },
             None => false,
         }

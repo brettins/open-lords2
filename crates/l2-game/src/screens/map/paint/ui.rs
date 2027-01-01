@@ -37,6 +37,16 @@ pub(crate) fn fill_clipped(canvas: &mut Canvas, x: i32, y: i32, side: i32, colou
     }
 }
 
+/// [D] C451, ours: the arrow before the year that opens the season's letters again.
+pub const SEASON_ARROW: Rect = Rect::new(342, 4, 10, 17);
+/// [D] C451: how far the lords' shields make way for the arrow.
+const SEASON_ARROW_W: i32 = 16;
+
+pub fn season_arrow(game: &crate::Game) -> Option<Rect> {
+    let a = SEASON_ARROW;
+    (game.prefs.season_scroll && !game.season.is_empty()).then_some(Rect::new(a.x - 3, 0, a.w + 6, TOP_BAR))
+}
+
 /// **The File / Options / Help titles are drawn now**, out of `L2.eng` groups
 /// 1, 2 and 3 index 0, measured the way `Ui_DrawMenuTitles` (`0x0040C5B0`)
 /// measures them — see [`menubar`](crate::screens::menubar). This comment used
@@ -80,7 +90,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
                 }
                 let raw = game.realm_colour.get(id).copied().unwrap_or(0);
                 let colour = chrome::realm_colour(raw);
-                c.draw_banner(canvas, slot, colour);
+                c.draw_banner(canvas, slot, colour, if game.prefs.season_scroll { -SEASON_ARROW_W } else { 0 });
                 slot += 1;
             }
         }
@@ -103,6 +113,9 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
         let advance = after_year - CLOCK_X;
         let season = season_text(ctx.assets, k.season);
         pen.body(canvas, SEASON_X + advance, CLOCK_Y, &season, font::TEXT);
+        if season_arrow(game).is_some() {
+            pen.system_frame(canvas, l2_view::chrome::system::SMALL_ARROW, SEASON_ARROW.x, SEASON_ARROW.y);
+        }
     }
     // `Ui_DrawCount(g_realms[g_localPlayer].gold, 0, 500, 6, &g_fontBody, 0x3F)`
     // — the number, then group 8 index 0 or 1, *"Crown."* or *"Crowns."*.

@@ -68,6 +68,9 @@ pub struct Notice {
     pub county: u8,
     /// `+0x13`: the realm `0x111` names.
     pub spare: u8,
+    /// [D] C451, ours: the county the letter is about, set even where the site passes 0
+    /// (`Weather_UpdateAll`, `0x00449889`). 0 for a realm's.
+    pub about: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,7 +138,8 @@ impl Message {
     /// `County_RaiseRevolt` enqueues nothing and `Event_Post` (`0x00448D7E`) posts events.
     pub fn notices(self, owner: u8) -> Vec<Notice> {
         let Some(group) = self.original_id() else { return Vec::new() };
-        let plain = |reader, category, county| Notice { reader, group, variant: 0, category, county, spare: 0 };
+        let about = self.county().unwrap_or(0);
+        let plain = |reader, category, county| Notice { reader, group, variant: 0, category, county, spare: 0, about };
         match self {
             // `00440000.c:7572-7599`
             Message::UnrestWarning { county } | Message::UnrestRising { county, .. } => {

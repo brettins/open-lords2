@@ -145,9 +145,9 @@ fn a_file_without_the_magic_is_discarded_whole() {
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}"), "Magic=1")), Prefs::default());
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}\n"), "")), Prefs::default());
     assert_eq!(decode(""), Prefs::default());
-    // C444: a file from before the question is asked, so it differs from the defaults in the save list, the castle click and the held boxes alone.
+    // C444: a file from before the question is asked, so it differs from the defaults in the save list, the castle click, the held boxes and the season's scroll alone.
     // C410: and takes the save list. Ablation: the `!save_list` block in `decode`.
-    let kept = Prefs { save_list: true, castle_opens: true, boxes_hold: true, ..Prefs::default() };
+    let kept = Prefs { save_list: true, castle_opens: true, boxes_hold: true, season_scroll: true, ..Prefs::default() };
     let old = "[Options]\nMagic=2028\nTipScreens=junk\n";
     assert_eq!(decode(old), kept);
     assert!(!decode(&format!("{old}Experience=Classic\n")).save_list, "Classic keeps the 1996 box");
@@ -158,6 +158,9 @@ fn a_file_without_the_magic_is_discarded_whole() {
     // C465. Ablation: the `!boxes_hold` block in `decode`.
     assert!(!decode(&format!("{old}Experience=Classic\n")).boxes_hold, "Classic keeps the original's");
     assert!(!decode(&format!("{old}BoxesHold=0\n")).boxes_hold);
+    // C451. Ablation: the `!season_scroll` block in `decode`.
+    assert!(!decode(&format!("{old}Experience=Classic\n")).season_scroll, "Classic keeps one letter after another");
+    assert!(!decode(&format!("{old}SeasonScroll=0\n")).season_scroll);
 }
 
 #[test]

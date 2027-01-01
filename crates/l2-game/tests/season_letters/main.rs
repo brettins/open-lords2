@@ -8,6 +8,8 @@ use l2_kingdom::unit::{TroopType, Unit, UnitKind};
 use l2_kingdom::tables::Weather;
 
 mod fade;
+mod held;
+mod scroll;
 mod window;
 mod words;
 

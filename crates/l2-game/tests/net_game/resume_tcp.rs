@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 /// Ablations: the `installs` lookup in `net::own_seat` (the save names the host alone,
 /// Matilda arrives unseated); `realm.is_human = seated(..)` in `resume::build`
 /// (Geoffrey's realm stays human); `rebuild_move_cost` in `resume::build` (B108);
-/// #29's `forget_offers` loop in `resume::build`.
+/// #29's `forget_offers` loop in `resume::build`; C451's `from_the_save` there.
 #[test]
 fn a_saved_game_continues_with_its_players_seated_by_install_and_a_newcomer_placed() {
     kit::big_stack(resume);
@@ -25,6 +25,7 @@ fn resume() {
     net::own_seat(&mut first[0].game);
     first[0].game.kingdom.realms[realms[2] as usize].pair_mut(realms[0]).gift_offered = 300;
     assert_eq!(first[0].game.owners.len(), 4, "the save names every seat's install");
+    kit::a_letter_each(&mut first[0].game, &realms[..2]);
     let bytes = l2_game::save::encode(&first[0].game);
     let turns = first[0].game.turns_played;
     drop(first);
@@ -72,6 +73,7 @@ fn resume() {
     }
     assert_eq!(seats[1].game.player, realms[2], "Eleanor plays John's realm");
     assert_eq!(seats[2].game.player, realms[1]);
+    kit::reads_its_own_letters(&seats[2].game);
     assert_eq!(seats[0].game.realm_of(PlayerSlot::new(0)), Some(realms[0]));
     kit::until(&mut seats, &assets, "a season passes", |s| s.iter().all(|x| x.game.turns_played > turns));
     for s in &seats {

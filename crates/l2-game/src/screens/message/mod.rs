@@ -32,6 +32,7 @@ use help::draw_help;
 mod county;
 pub use county::castle_lines;
 mod render;
+pub mod season;
 pub use render::*;
 
 use l2_view::Canvas;
@@ -94,6 +95,7 @@ pub struct MessageScreen {
     /// five handlers calls `Msg_Dismiss` first, so the table is gone before a
     /// second fire could come. What kind 4 buys is the pressed picture.
     press: Press,
+    season: season::SeasonList,
 }
 
 /// **Each prompt is its own table with its own kind byte**, so each carries its
@@ -122,7 +124,19 @@ fn prompt_widgets(prompt: Prompt) -> [Widget; 2] {
 
 impl MessageScreen {
     pub fn new() -> MessageScreen {
-        MessageScreen { press: Press::new() }
+        MessageScreen { press: Press::new(), season: Default::default() }
+    }
+
+    /// [D] C451: the list takes a press anywhere on it but OK, which `Msg_HandleInput` (`0x0047685D`) answers.
+    fn season_event(&mut self, event: Event, ctx: &mut Ctx) -> Option<Transition> {
+        let frame = self.season.layout(ctx).frame;
+        self.season.press(ctx, &mut self.press, event);
+        if !ctx.game.messages.is_open() {
+            return Some(Transition::Pop);
+        }
+        let (Event::Click { x, y } | Event::DoubleClick { x, y }) = event else { return None };
+        let on_list = Rect::new(frame.x, frame.y, frame.w, frame.h).contains(x, y);
+        (on_list && !frame.ok_hitbox().contains(x, y)).then_some(Transition::Stay)
     }
 
     pub(crate) fn record(ctx: &Ctx) -> Option<Record> {
@@ -164,6 +178,11 @@ impl Screen for MessageScreen {
     /// **`Msg_HandleInput` (`0x0047685D`), in its own order.**
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         let Some(record) = MessageScreen::record(ctx) else { return Transition::Pop };
+        if record.shape() == Shape::Season {
+            if let Some(t) = self.season_event(event, ctx) {
+                return t;
+            }
+        }
         match event {
             // arm: 0x0047685D/message-scroll-dismiss right-release
             Event::RightClick { .. } => leave(ctx),
@@ -217,7 +236,13 @@ impl Screen for MessageScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        let _ = self.press.tick(&mut ctx.game.pulses);
+        let fired = self.press.tick(&mut ctx.game.pulses);
+        if MessageScreen::record(ctx).is_some_and(|r| r.shape() == Shape::Season) {
+            let l = self.season.layout(ctx);
+            if let Some(i) = fired.into_iter().next() {
+                self.season.fire(ctx, &l, i);
+            }
+        }
         if !ctx.game.messages.is_open() {
             return Transition::Pop;
         }
@@ -241,7 +266,10 @@ impl Screen for MessageScreen {
             draw_paragraphs(&pen, ctx, canvas, &record, n);
             return;
         }
-        let Some(frame) = message::frame_of(&record) else {
+        if record.shape() == Shape::Season {
+            self.season.draw(&pen, ctx, canvas, &self.press);
+        }
+        let Some(frame) = window_frame(ctx, &record) else {
             // A category with no geometry of its own — the tip, or one
             // `Msg_DrawWindow` has no arm for. The tip is the only one of them
             // anything enqueues; the help window's four numbers now come out of
@@ -249,9 +277,12 @@ impl Screen for MessageScreen {
             draw_tip(&pen, ctx, canvas, &record);
             return;
         };
-        pen.window(canvas, frame.x, frame.y, frame.w / 16, frame.h / 16, crate::shell::BOX_SET);
+        if record.shape() != Shape::Season {
+            pen.window(canvas, frame.x, frame.y, frame.w / 16, frame.h / 16, crate::shell::BOX_SET);
+        }
 
         match record.shape() {
+            Shape::Season => {}
             Shape::Letter | Shape::Prompt => draw_letter(&pen, ctx, canvas, &record, frame),
             Shape::CountyPortrait => draw_county_portrait(&pen, ctx, canvas, &record, frame),
             Shape::Ending => draw_ending(&pen, ctx, canvas, &record, frame),

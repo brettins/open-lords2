@@ -3,6 +3,7 @@ mod units;
 pub use units::*;
 mod ui;
 pub(crate) use ui::*;
+pub use ui::{season_arrow, SEASON_ARROW};
 
 use super::*;
 

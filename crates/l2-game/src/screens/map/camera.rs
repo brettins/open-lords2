@@ -73,8 +73,14 @@ impl MapScreen {
         self.opened = true;
     }
 
-    pub(super) fn centre_on_county(&mut self, anchor: (usize, usize)) {
-        self.centre_on_tile(anchor.0, anchor.1);
+    /// `Minimap_Click` (`0x0043253A`)'s select and recentre.
+    pub(super) fn go_to_county(&mut self, ctx: &mut Ctx, county: u8) {
+        if county == 0 || !ctx.game.select(county) {
+            return;
+        }
+        let id = usize::from(county);
+        self.centre_on_tile(ctx.game.anchor_x[id].into(), ctx.game.anchor_y[id].into());
+        self.status = format!("COUNTY {county} SELECTED");
     }
 
     /// `FUN_00476768` is the original's shape for the ending: dismissing the
