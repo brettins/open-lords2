@@ -14,13 +14,15 @@ const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxB
 // The pages describe what people download. A tag with a `-` is a prerelease (release.yml), which
 // GitHub's releases/latest skips.
 function released() {
-  const tag = git("describe", "--tags", "--abbrev=0", "--match", "v*", "--exclude", "*-*");
-  return { tag, then: facts(p => git("show", `${tag}:${p}`)), date: git("log", "-1", "--format=%cI", tag) };
+  // Every tag, because a release is tagged on its own branch and reaches `main` later (docs/releases/README.md).
+  const tag = git("tag", "--list", "v*", "--sort=-v:refname").split("\n").find(t => t && !t.includes("-"));
+  if (!tag) throw new Error("no release tag here; run git fetch --tags");
+  return { tag, then: facts(p => git("show", `${tag}:${p}`)) };
 }
 
 function values(address) {
   const now = facts(p => fs.readFileSync(path.join(ROOT, p), "utf8")), words = JSON.parse(fs.readFileSync(path.join(SITE, "bugs.json"), "utf8"));
-  const { tag, then, date } = released();
+  const { tag, then } = released();
   // The checkout's own list is not shown; it fails here while its missing words are still easy to write.
   rows(now, words);
   const list = rows(then, words), count = f => String(list.filter(f).length);
@@ -28,7 +30,7 @@ function values(address) {
   return {
     address, plain: then.plain, count_all: count(() => true), count_switch: count(r => r.kind === "switch"), count_classic: count(r => r.classic), count_enhanced: count(r => r.enhanced),
     count_more: count(r => r.enhanced && !r.classic), count_online: count(r => r.network === "always"), count_kept: count(r => r.kind === "kept"), count_never: count_never(then, words),
-    release: tag, released: new Date(date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" }),
+    release: tag,
     topics: topics.map(t => `<option>${esc(t)}</option>`).join(""), rows: list.map(html).join("\n"),
   };
 }

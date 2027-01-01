@@ -137,10 +137,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B41", Unwired("crates/l2-kingdom/src/units_tick/mod.rs")),
     ("B42", Switchable(Behavioural)),
     ("B43", Unwired("the merchant route script and crates/l2-kingdom/src/merchant/mod.rs")),
-    (
-        "B44",
-        Unswitchable("not reproduced: the campaign hover is traced and the UI arm does not exist yet"),
-    ),
+    ("B44", Unwired("crates/l2-game/src/screens/map/garrison.rs")),
     ("B45", Unwired("crates/l2-sim/src/unit/mod.rs — l2-sim takes no Quirks value yet")),
     ("B46", Unwired("crates/l2-sim/src/formation.rs")),
     ("B47", Unwired("crates/l2-sim/src/formation.rs")),
@@ -238,7 +235,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B87", Unwired("crates/l2-kingdom/src/diplomacy/mod.rs::reconcile_alliances")),
     ("B88", Unwired("crates/l2-kingdom/src/diplomacy/mod.rs::reconcile_alliances")),
     ("B89", Switchable(Presentation)),
-    ("B90", Unswitchable("the prompt it lives in is not built")),
+    ("B90", Unwired("crates/l2-game/src/screens/message/mod.rs")),
     ("B92", Unwired("crates/l2-kingdom/src/weather/mod.rs::local_modifier")),
 ];
 
