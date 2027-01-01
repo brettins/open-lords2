@@ -6,7 +6,7 @@ use super::*;
 #[test]
 fn displays_last_row_is_the_battle_zoom_and_a_network_game_holds_it() {
     let (mut game, assets) = world();
-    assert_eq!(Page::Display.ours_rows(), 3, "C414: three rows of ours");
+    assert_eq!(Page::Display.ours_rows(), 4, "C422: the county map's zoom adds a fourth");
     let row = *Page::Display.rows().last().unwrap();
     assert_eq!((row.setting, row.words), (Setting::BattleZoom, options::Words::YesNo));
     let mut screen = OptionsScreen::new(Page::Display);

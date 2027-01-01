@@ -1,4 +1,5 @@
 use super::*;
+use crate::fine::Ratio;
 
 /// The rule before #232, one pixel at a time: what the rows must equal.
 impl Canvas {
@@ -38,7 +39,8 @@ fn lcg(seed: &mut u32) -> u32 {
     *seed >> 8
 }
 
-/// Ablation, run: `x1` without `clip.x1` paints past the clip and the canvases differ.
+/// Ablations, run: `x1` without `clip.x1` paints past the clip and the canvases differ; C473, `touch_masked`
+/// without its `field` leaves that plane over the figure.
 #[test]
 fn a_blit_by_rows_writes_what_the_per_pixel_blit_wrote() {
     let mut seed = 0x232;
@@ -58,6 +60,10 @@ fn a_blit_by_rows_writes_what_the_per_pixel_blit_wrote() {
         if r(2) == 0 {
             a.fine_plane();
             a.fine.as_mut().unwrap().on.fill(true);
+        }
+        if r(2) == 0 {
+            a.fine_plane_at(Ratio::zoomed(3));
+            a.field.as_mut().unwrap().on.fill(true);
         }
         let mut b = a.clone();
         let (mut ta, mut tb) = (Tags::new(10, 8), Tags::new(10, 8));

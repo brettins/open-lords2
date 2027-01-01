@@ -118,6 +118,8 @@ pub struct Prefs {
     pub season_scroll: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
+    /// C422, `[D]` ours: the county map zoomed out. Off by default, and no row of a Classic or Enhanced card.
+    pub map_zoomed_out: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// C315, `[D]` ours: the bugs page's choices, kept between runs; `Fixes=` in `prefs.ini`.
@@ -194,6 +196,7 @@ impl Default for Prefs {
             boxes_hold: false,
             season_scroll: false,
             battle_zoomed_out: false,
+            map_zoomed_out: false,
             battle_controls: BattleControls::Classic,
             fixes: l2_net::Quirks::PLAIN,
             screen_fixes: crate::game::Quirks::plain(),

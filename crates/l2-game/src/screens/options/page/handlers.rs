@@ -185,6 +185,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::Wide => ctx.game.prefs.wide,
         Setting::SharpText => ctx.game.prefs.sharp_text,
         Setting::BattleZoom => ctx.game.battle_zoomed_out(),
+        Setting::MapZoom => ctx.game.prefs.map_zoomed_out,
         Setting::TipsOnce => ctx.game.prefs.tips_once,
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::WasdPan => ctx.game.prefs.wasd_pan,
@@ -251,6 +252,7 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
             ctx.game.net.notice = Some((crate::screens::battlefield::ZOOM_HELD.into(), crate::net::NOTICE));
         }
         Setting::BattleZoom => ctx.game.prefs.battle_zoomed_out = !on,
+        Setting::MapZoom => ctx.game.prefs.map_zoomed_out = !on,
         // [D] C301: on keeps this run's tips; off keeps none, as `App_WinMain` 00400000.c:8251.
         Setting::TipsOnce => {
             ctx.game.prefs.tips_once = !on;

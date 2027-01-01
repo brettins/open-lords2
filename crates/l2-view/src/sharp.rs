@@ -91,6 +91,17 @@ impl Canvas {
         }
     }
 
+    /// [`Canvas::touch`] for the pixels from `i` that `opaque` marks.
+    pub(crate) fn touch_masked(&mut self, i: usize, opaque: &[bool]) {
+        let off = |on: &mut [bool]| on[i..i + opaque.len()].iter_mut().zip(opaque).for_each(|(on, &o)| *on &= !o);
+        if let Some(s) = self.sharp.as_mut() {
+            off(&mut s.on);
+        }
+        for f in self.fine.iter_mut().chain(&mut self.field) {
+            off(&mut f.on);
+        }
+    }
+
     /// The plane copied from `other`, and every block off.
     pub fn copy_plane(&mut self, other: &Canvas) {
         self.pixels.copy_from_slice(&other.pixels);
