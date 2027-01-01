@@ -36,9 +36,9 @@ impl BattleRunner {
             .collect()
     }
 
-    /// A Modern unit of rams sent at a raised bridge: each goes at the one cell. `Formation_ComputeRect` (`0x0048A1C9`) gives two
+    /// A Modern unit of rams sent at a raised bridge: each goes at the one cell. `Formation_ComputeRect` (`0x0048A1C9`) gives two rams
     /// the cells 2 west and 1 east of the click, and a refused ram closer than 3 to its own stops for good (`00480000.c:6575`) `[V]`. `[I]` ours, C463.
-    /// A unit that men were merged into is none, and keeps the order as it was.
+    /// A unit of rams with men merged into it is not one, and keeps the order as it was.
     pub(crate) fn rams_at_bridge(&self, unit: usize) -> bool {
         let (x, y) = self.unit_dest(unit);
         self.is_modern(unit)
@@ -82,17 +82,17 @@ impl BattleRunner {
         (edge(x, wide), edge(y, deep), wide, deep)
     }
 
-    /// Marks the rectangles of comrades ordered somewhere whose men are not yet sent there (`reform_gate`), as in orders given while paused.
+    /// Marks the rectangles of comrades ordered somewhere whose men are not yet sent there (`reform_gate`), as in orders given while paused. `[I]` ours, C463.
     fn take_ordered_places(&self, foot: &[usize], taken: &mut [bool]) {
         let Some(owner) = foot.first().map(|&u| self.units.get(u).owner) else { return };
         let waits = |&u: &usize| {
             let s = self.units.get(u);
             s.is_live() && s.owner == owner && s.reform_gate && !foot.contains(&u) && self.is_foot(u)
         };
-        let waiting: Vec<usize> = (1..=MAX_UNITS).filter(waits).collect();
-        for &u in &waiting {
+        for u in (1..=MAX_UNITS).filter(waits) {
             let dest = self.unit_dest(u);
-            let with: Vec<usize> = waiting.iter().copied().filter(|&o| self.unit_dest(o) == dest).collect();
+            let mut with = self.block_units(u).unwrap_or_else(|| vec![u]);
+            with.retain(|o| !foot.contains(o));
             let men = with.iter().map(|&o| self.members(o).len()).sum();
             let (ox, oy, wide, deep) = self.foot_rect(&with, men, (dest.0 as i32, dest.1 as i32));
             for (x, y) in (oy..oy + deep).flat_map(|y| (ox..ox + wide).map(move |x| (x, y))) {
