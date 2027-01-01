@@ -412,6 +412,7 @@ impl BattleRunner {
         // [I] ours, C376: a charge repeated for the men at rest leaves the others at the engine they attack; bows' shooting leaves the men in a fight (C441).
         let keep = if missile { self.men_fighting(unit) } else if u.halted { self.men_at_engines(unit) } else { Vec::new() };
         let stopped = missile && !self.nobody_walks(unit);
+        let hit = !at_castle && foes && u.hit_memory > 0 && self.units.get(u.last_attacker as usize).is_live() && (missile || self.attacker_in_reach(unit));
         let mut w = World {
             units: &mut self.units,
             figures: &mut self.sim.figures,
@@ -421,7 +422,6 @@ impl BattleRunner {
         };
         let target = if missile { w.nearest_enemy_unit(unit, radius, 1) } else { 0 };
         let near = foe_near && !at_castle || target != 0;
-        let hit = !at_castle && foes && u.hit_memory > 0 && w.units.get(u.last_attacker as usize).is_live();
         let engaged = self.modern.modes[unit].engaged;
         if engines_only {
             // An engine that was struck is sent on by the release below.

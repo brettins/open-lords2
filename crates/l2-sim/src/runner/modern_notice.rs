@@ -35,17 +35,30 @@ impl BattleRunner {
             men.iter().any(|m| chebyshev(f.x as i16, f.y as i16, m.x as i16, m.y as i16) <= radius)
         };
         let foes: Vec<usize> = self.living_foes(unit).filter(near).map(cell).collect();
+        self.can_walk_to(unit, &foes, 2 * radius as u16 + 1)
+    }
+
+    /// Some way, however long, leads to a man or engine of the unit that hit this one (`+0x0C`), by `foe_near`'s rules. `[I]` ours, C430: the original's
+    /// player units answer no hit; the computer's do, by any way or none (`UnitOrder_FieldFoot` `0x0048ACD2`) `[V]`.
+    pub(super) fn attacker_in_reach(&self, unit: usize) -> bool {
+        let men = self.members(self.units.get(unit).last_attacker as usize);
+        let foes: Vec<usize> = men.into_iter().map(|m| self.fighters[m].y as usize * DIM + self.fighters[m].x as usize).collect();
+        self.can_walk_to(unit, &foes, u16::MAX)
+    }
+
+    fn can_walk_to(&self, unit: usize, foes: &[usize], most: u16) -> bool {
         if foes.is_empty() {
             return false;
         }
         let wall = if self.units.get(unit).side == SIDE_B { FLAG_WALL } else { 0 };
         let fires = self.members(unit).first().map_or(Vec::new(), |&m| self.fires_on_route(m));
         let cells = &self.field.cells;
-        let steps = self.walk_to(&foes, 2 * radius as u16 + 1, |to, from| {
+        let steps = self.walk_to(foes, most, |to, from| {
             let shut = cells[to].flags & wall != 0 || fires.contains(&to) && !fires.contains(&from);
             let open = !shut || foes.contains(&to);
             !self.blocked[to] && open && levels_allow(cells[from].elevation, cells[to].elevation)
         });
-        men.iter().any(|m| steps[cell(m)] != 0)
+        let men = self.members(unit).into_iter().map(|m| &self.fighters[m]);
+        men.filter(|f| !f.troop.is_siege()).any(|f| steps[f.y as usize * DIM + f.x as usize] != 0)
     }
 }
