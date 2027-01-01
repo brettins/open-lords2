@@ -275,9 +275,7 @@ pub fn words(a: &crate::shell::ShellAssets, group: usize, index: usize) -> Strin
     }
     let ours = match group {
         TILE_GROUP => TILE_WORDS.iter().find(|&&(i, _)| i == index).map(|&(_, s)| s),
-        REPORT_GROUP => REPORT_WORDS.get(index).copied(),
-        FERTILITY_GROUP => FERTILITY_WORDS.get(index).copied(),
-        CASTLE_GROUP => Some(super::super::job::ours(group, index)),
+        REPORT_GROUP | FERTILITY_GROUP | CASTLE_GROUP => Some(super::super::job::ours(group, index)),
         _ => None,
     };
     ours.unwrap_or("").to_string()
