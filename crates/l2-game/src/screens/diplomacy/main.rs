@@ -80,6 +80,16 @@ pub fn menu_widget(slot: usize) -> Rect {
     Rect::new(400, 102 + slot as i32 * 50, 32, 32)
 }
 
+/// `g_diploWidgets` (`0x004DD940`): rows 50 apart. [V]
+pub fn menu_row_step() -> i32 {
+    menu_widget(1).y - menu_widget(0).y
+}
+
+/// `Diplo_DrawScreen` (`0x00416CF3`): from an arrow's left edge to the inset's right one.
+pub fn menu_arrow_right() -> i32 {
+    super::MENU_INSET_X + super::MENU_INSET_W - menu_widget(0).x
+}
+
 pub(super) const MENU_SLOTS: usize = 6;
 
 /// **`g_diploWidgets` as a table** — one record per row the layout draws,

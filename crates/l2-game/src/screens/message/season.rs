@@ -9,7 +9,8 @@ use crate::input::Rect;
 use crate::message::{self, Frame, Row};
 use crate::press::{Press, Widget};
 use crate::screen::Ctx;
-use crate::screens::diplomacy::{menu_widget, MENU_FRAME, MENU_INSET_W, MENU_INSET_X};
+use crate::screens::choice_box::INSET_DX;
+use crate::screens::diplomacy::{menu_arrow_right, menu_row_step, menu_widget, MENU_FRAME};
 use crate::screens::map::{CANVAS_H, TOP_BAR};
 use crate::screens::saveload::draw_widget;
 use crate::shell::{font, Pen};
@@ -25,11 +26,6 @@ const BODY_MAX: i32 = 320;
 const TOP: i32 = 0x37;
 const BELOW: i32 = 0x37;
 
-/// `g_diploWidgets` (`0x004DD940`): rows 50 apart, their arrows 32 square [V].
-fn row_step() -> i32 {
-    menu_widget(1).y - menu_widget(0).y
-}
-
 pub struct Layout {
     pub frame: Frame,
     inset: Rect,
@@ -39,7 +35,7 @@ pub struct Layout {
 }
 
 fn row_h(row: &Row) -> i32 {
-    (LINE * row.letters.len() as i32 + 18).clamp(row_step(), BODY_MAX)
+    (LINE * row.letters.len() as i32 + 18).clamp(menu_row_step(), BODY_MAX)
 }
 
 fn fitting(rows: &[Row], first: usize) -> usize {
@@ -64,7 +60,7 @@ pub fn layout(rows: &[Row], first: usize) -> Layout {
     let body: i32 = if scrolls { BODY_MAX } else { heights.iter().sum() };
     let (w, h) = (COLS * LINE, (TOP + body + 8 + BELOW + LINE - 1) / LINE * LINE);
     let y = ((TOP_BAR + CANVAS_H - h) / 2).max(TOP_BAR + 2);
-    let inset = Rect::new(X + 0x18, y + TOP, w - 0x30, h - TOP - BELOW);
+    let inset = Rect::new(X + INSET_DX, y + TOP, w - 2 * INSET_DX, h - TOP - BELOW);
     let mut at = inset.y + (inset.h - body) / 2;
     let rows = heights.into_iter().map(|h| { let top = at; at += h; (top, h) }).collect();
     Layout { frame: Frame { x: X, y, w, h }, inset, rows, first, scrolls }
@@ -73,8 +69,7 @@ pub fn layout(rows: &[Row], first: usize) -> Layout {
 impl Layout {
     pub fn arrow(&self, i: usize) -> Rect {
         let ((y, h), w) = (self.rows[i], menu_widget(0));
-        let right = MENU_INSET_X + MENU_INSET_W - w.x;
-        Rect::new(self.inset.x + self.inset.w - right, y + (h - w.h) / 2, w.w, w.h)
+        Rect::new(self.inset.x + self.inset.w - menu_arrow_right(), y + (h - w.h) / 2, w.w, w.h)
     }
 
     pub fn scroll_arrows(&self) -> [Rect; 2] {

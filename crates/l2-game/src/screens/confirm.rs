@@ -23,7 +23,6 @@
 //! `x 0x90`, `y 0xB8/0xE0/0x108`. **No caller reaches it** in the xref, and
 //! neither quit path above leads to it; it is recorded here and left alone
 
-use l2_view::chrome::system;
 use l2_view::Canvas;
 
 use crate::input::{Event, Rect};
@@ -32,7 +31,7 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::battlefield::{
     CONFIRM_BOX, CONFIRM_COLS, CONFIRM_ROWS, CONFIRM_WIDGETS, GROUP_CONFIRM,
 };
-use crate::screens::saveload::draw_hands;
+use crate::screens::saveload::{draw_hands, CANCEL, CONFIRM};
 use crate::shell::{font, Pen, WINDOW_SHEET};
 
 /// `L2.eng` group 10 index 0, *"Exit the game?"* — `Menu_Quit`'s prompt.
@@ -44,10 +43,10 @@ const PROMPT_INSET: i32 = 0x20;
 
 /// [D] C466: CONFIRM_BOX's size, centred on the page.
 pub const STONE_BOX: (i32, i32, i32, i32) = (208, 176, CONFIRM_COLS, CONFIRM_ROWS);
-/// [D] C466: thumb up, thumb down; 48 apart as saveload::CONFIRM and saveload::CANCEL.
+/// [D] C466: thumb up, thumb down, as far apart as the save scroll's.
 pub const STONE_WIDGETS: [Widget; 2] = [
     Widget::new(Rect::new(280, 240, 32, 32), CONFIRM_WIDGETS[0].kind),
-    Widget::new(Rect::new(328, 240, 32, 32), CONFIRM_WIDGETS[1].kind),
+    Widget::new(Rect::new(280 + CANCEL.0 - CONFIRM.0, 240, 32, 32), CONFIRM_WIDGETS[1].kind),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -316,21 +315,8 @@ impl Screen for ConfirmScreen {
         // game?"* past the box's own right edge at `0x90 + 14 * 16`.
         let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
         p.body(canvas, CONFIRM_BOX.x + PROMPT_INSET, CONFIRM_BOX.y + PROMPT_INSET, &s, font::TEXT);
-        draw_gauntlets(&p, canvas, ctx, &self.press);
-    }
-}
-
-/// The two pictures of `g_confirmWidgets` (`0x004DD310`): frames 29 and 31,
-/// `Widget_Draw` (`0x0040CFD2`) drawing `base + 1` while one is held.
-fn draw_gauntlets(p: &Pen, canvas: &mut Canvas, ctx: &Ctx, press: &Press) {
-    for (i, (w, label)) in CONFIRM_WIDGETS.iter().zip(["YES", "NO"]).enumerate() {
-        let frame = if i == 0 { system::THUMB_UP } else { system::THUMB_DOWN };
-        let frame = if press.is_pressed(i) { frame + 1 } else { frame };
-        let drawn = p.chrome.is_some_and(|c| c.draw_system(canvas, frame, w.rect.x, w.rect.y));
-        if !drawn {
-            let r: Rect = w.rect;
-            crate::widget::button(canvas, &ctx.assets.ink, r, label, false);
-        }
+        // `g_confirmWidgets` (`0x004DD310`): frames 29 and 31.
+        draw_hands(ctx, canvas, false, &self.press, CONFIRM_WIDGETS.map(|w| w.rect));
     }
 }
 
