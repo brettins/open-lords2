@@ -35,27 +35,18 @@ fn quirk_scrolling_stops_at_both_ends() {
     assert_eq!(screen.quirk_top(), max);
 }
 
-/// Issue #107: the arrow that cannot move is hidden and the bugs in view are named; #153: by
-/// bug number, the headings not counted.
-/// Ablation: `quirk_arrows_shown` returning `[true, true]`; `quirk_span` counting headings.
+/// Issue #107: the arrow that cannot move is hidden. Ablation: `quirk_arrows_shown` returning `[true, true]`.
 #[test]
-fn the_page_shows_where_the_list_is_scrolled() {
+fn the_arrow_that_cannot_scroll_is_hidden() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    let len = options::quirk_rows().len();
-    let items = options::quirk_items();
-    let max = items.len() - options::QUIRK_ROWS;
-    let bugs = |top: usize| items[top..top + options::QUIRK_ROWS].iter().filter(|it| matches!(it, options::QuirkItem::Bug(_))).count();
-
     assert_eq!(screen.quirk_arrows_shown(), [false, true], "at the top");
     let (ux, uy, _) = options::QUIRK_SCROLL[0];
     assert!(!screen.widgets()[0].rect.contains(ux + 12, uy + 12), "the hidden up arrow takes a press");
-    assert_eq!(screen.quirk_span(), format!("Showing 1-{} of {len}", bugs(0)));
-    for _ in 0..max {
+    for _ in 0..options::quirk_items().len() - options::QUIRK_ROWS {
         arrow(&mut screen, &mut game, &assets, true);
     }
     assert_eq!(screen.quirk_arrows_shown(), [true, false], "at the end");
-    assert_eq!(screen.quirk_span(), format!("Showing {}-{len} of {len}", len - bugs(max) + 1));
 }
 
 /// #153: a heading takes a line and no tick; every bug sits under its group's heading.
@@ -81,50 +72,38 @@ fn a_heading_is_a_line_and_not_a_box() {
     assert_eq!((game.kingdom.options.quirks, game.presentation_quirks), before, "a heading took a press");
 }
 
-/// #276, C444: in every scroll position the last line in view is inside the window, clear of the pane, the arrows and OK.
-/// Ablation: `lines` one more in either `QuirkLay`; either `pane` moved 16 px toward the list; the quirks OK on the bottom frame.
+/// #276, C444: in every scroll position the last line in view is inside the window, clear of the arrows, the choices and OK.
+/// Ablation: `QUIRK_ROWS_FINE` 36; `QUIRK_ROWS` 23, which ends the first page on a heading; the quirks OK on the bottom frame.
 #[test]
-fn the_quirks_list_pane_arrows_and_ok_sit_inside_the_window_and_apart() {
+fn the_quirks_list_arrows_and_ok_sit_inside_the_window_and_apart() {
     let (x, y, cols, rows, _) = Page::Quirks.window();
     let inside = |r: Rect| r.x >= x + 16 && r.y >= y + 16 && r.x + r.w <= x + cols * 16 - 16 && r.y + r.h <= y + rows * 16 - 16;
     let apart = |a: Rect, b: Rect| a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+    assert!(matches!(options::quirk_items()[options::QUIRK_ROWS], options::QuirkItem::Heading(_)));
     for fine in [false, true] {
-        let arrows = OptionsScreen::quirk_scroll(fine).map(|(x, y, _)| Rect::new(x, y, 24, 24));
         let list = OptionsScreen::quirk_list_area(fine);
-        let mut places = vec![list, OptionsScreen::quirk_pane(fine), Page::Quirks.close_hit(), OptionsScreen::choice_hit(0), OptionsScreen::choice_hit(1)];
-        places.extend(arrows);
+        let mut places = vec![list, Page::Quirks.close_hit(), OptionsScreen::choice_hit(0), OptionsScreen::choice_hit(1)];
+        places.extend(options::QUIRK_SCROLL.map(|(x, y, _)| Rect::new(x, y, 24, 24)));
         for (i, a) in places.iter().enumerate() {
             assert!(inside(*a), "fine {fine}: {a:?} is on the frame");
             assert!(places[i + 1..].iter().all(|b| apart(*a, *b)), "fine {fine}: {a:?} is under another part");
         }
-        let lines = options::quirk_lay(fine).lines.min(options::quirk_items().len());
+        let lines = options::quirk_lay(fine).view().min(options::quirk_items().len());
         for top in 0..=options::quirk_items().len() - lines {
-            let last = OptionsScreen::quirk_hit(fine, top, lines - 1);
-            assert!(last.y + last.h <= list.y + list.h && last.w <= list.w, "fine {fine}, top {top}: {last:?} leaves the list");
+            let hits: Vec<Rect> = (0..lines).map(|s| OptionsScreen::quirk_hit(fine, top, s)).collect();
+            for (i, r) in hits.iter().enumerate() {
+                assert!(r.x >= list.x && r.x + r.w <= list.x + list.w && r.y + r.h <= list.y + list.h, "fine {fine}, top {top}: {r:?} leaves the list");
+                assert!(hits[i + 1..].iter().all(|b| apart(*r, *b)), "fine {fine}, top {top}: {r:?} is under another line");
+            }
         }
     }
 }
 
-fn last_pitch(fine: bool) -> i32 {
-    OptionsScreen::quirk_hit(fine, 0, 1).y - OptionsScreen::quirk_hit(fine, 0, 0).y
-}
-
-/// #371: the large list keeps rows 10 apart and scrolls to its end; ablation: FINE at a pitch of 9.
+/// C444, #371: fine, the second column begins with a group's heading, rows 10 apart. Ablation: `first_column` returning `lay.lines`.
 #[test]
-fn the_fine_list_keeps_its_row_height_and_scrolls() {
-    assert!(last_pitch(true) >= 10);
-    let (mut game, mut assets) = world();
-    assets.window_scale = 2;
-    let mut screen = OptionsScreen::new(Page::Quirks);
-    let mut canvas = l2_view::Canvas::new(640, 480);
-    canvas.origin_y = Page::Quirks.lift();
-    screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
-    assert_eq!(screen.quirk_arrows_shown(), [false, true]);
-    // C444: the arrows stand beside the narrower list. Ablation: `quirk_scroll` out of `OptionsScreen::widgets`.
-    let (x, y, _) = OptionsScreen::quirk_scroll(true)[1];
-    for _ in 0..options::quirk_items().len() {
-        click(&mut screen, &mut game, &assets, x + 12, y + 12);
-        screen.handle(Event::Release { x: x + 12, y: y + 12 }, &mut Ctx { game: &mut game, assets: &assets });
-    }
-    assert_eq!(screen.quirk_top(), options::quirk_items().len() - options::QUIRK_ROWS_FINE);
+fn the_second_column_begins_with_a_heading() {
+    let (items, hit) = (options::quirk_items(), |s| OptionsScreen::quirk_hit(true, 0, s));
+    let second = (1..items.len()).find(|s| hit(*s).x > hit(0).x).expect("two columns");
+    assert_eq!(hit(second).y, hit(0).y);
+    assert!(matches!(items[second], options::QuirkItem::Heading(_)) && hit(1).y - hit(0).y >= 10);
 }

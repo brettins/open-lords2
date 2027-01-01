@@ -263,16 +263,6 @@ pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
     matches!(row.home, Home::Behavioural(q) if q.fixed_online() && game.net.lockstep)
 }
 
-/// [D] #300: the page's note, by whether a network game holds the rule rows.
-pub fn quirk_note(game: &crate::Game) -> Option<&'static str> {
-    match (game.net.lockstep, game.net.own_fixes) {
-        (true, _) => Some(quirks_page::QUIRK_NOTE_ONLINE),
-        // After `net::continue_alone` the rows are this game's, not the next one's.
-        (false, Some(_)) => Some(quirks_page::QUIRK_NOTE_ALONE),
-        (false, None) => None,
-    }
-}
-
 /// [D] #300: what a click on a held rule row says, as `battlefield::ZOOM_HELD`.
 pub const QUIRK_HELD: &str = "The host chose this game's fixes.";
 
@@ -344,11 +334,6 @@ pub fn set_quirk_choice(i: usize, game: &mut crate::Game) {
 pub fn quirk_tally(game: &crate::Game, changes_play: bool) -> (usize, usize) {
     let rows: Vec<QuirkRow> = quirk_rows().into_iter().filter(|r| quirk_changes_play(*r) == changes_play).collect();
     (rows.iter().filter(|r| quirk_ticked(**r, game)).count(), rows.len())
-}
-
-pub fn quirk_counts(game: &crate::Game) -> [String; 2] {
-    let ((bugs, all), (rules, of)) = (quirk_tally(game, false), quirk_tally(game, true));
-    [format!("{bugs} of {all} bugs fixed"), format!("{rules} of {of} rules changed")]
 }
 
 /// [D] #153, C444: Advanced's word for the row.

@@ -5,8 +5,8 @@ fn key(screen: &mut OptionsScreen, game: &mut Game, assets: &Assets, k: Key) {
     assert_eq!(screen.handle(Event::KeyDown(k), &mut ctx), Transition::Stay);
 }
 
-/// #276: the pointer on a row's words highlights that bug, and off the rows it highlights none.
-/// A heading's line keeps it. Ablation: `quirk_hit` back to the box's 12 px; the `None if` arm in `Event::Pointer`.
+/// #276, C444: the pointer on a row's words highlights that bug; a heading, off the rows or out of the window, none.
+/// Ablation: `quirk_hit` back to the box's 12 px; `quirk_at` taking a heading; `self.hover` out of the `PointerLeft` arm.
 #[test]
 fn pointing_at_a_rows_words_highlights_its_bug() {
     let (mut game, assets) = world();
@@ -18,7 +18,11 @@ fn pointing_at_a_rows_words_highlights_its_bug() {
     assert_eq!(screen.quirk_highlight(), Some(1), "the third line is the second bug");
     let heading = OptionsScreen::quirk_hit(false, 0, 0);
     screen.handle(Event::Pointer { x: heading.x + 4, y: heading.y + 1 }, &mut ctx);
-    assert_eq!(screen.quirk_highlight(), Some(1), "a heading's line dropped the highlight");
+    assert_eq!(screen.quirk_highlight(), None, "a heading explains a bug");
+    screen.handle(Event::Pointer { x: r.x + 4, y: r.y + 1 }, &mut ctx);
+    screen.handle(Event::PointerLeft, &mut ctx);
+    assert_eq!(screen.quirk_highlight(), None, "the pointer left the window");
+    screen.handle(Event::Pointer { x: r.x + 4, y: r.y + 1 }, &mut ctx);
     screen.handle(Event::Pointer { x: r.x + r.w + 4, y: r.y + 1 }, &mut ctx);
     assert_eq!(screen.quirk_highlight(), None);
 }
@@ -50,7 +54,7 @@ fn the_two_choices_fix_the_plain_bugs_and_give_the_whole_original_back() {
 }
 
 /// #276: a press on a row's words ticks it, as a press on its box does.
-/// Ablation: `quirk_hit`'s width back to the box.
+/// C444: and its tip is the one up. Ablation: `quirk_hit`'s width back to the box; `self.hover` out of the click arm.
 #[test]
 fn a_press_on_a_rows_words_ticks_it() {
     let (mut game, assets) = world();
@@ -59,6 +63,7 @@ fn a_press_on_a_rows_words_ticks_it() {
     let r = OptionsScreen::quirk_hit(false, 0, 1);
     click(&mut screen, &mut game, &assets, r.x + r.w - 2, r.y + r.h - 1);
     assert!(options::quirk_ticked(rows[0], &game), "{}", rows[0].entry);
+    assert_eq!(screen.quirk_highlight(), Some(0));
 }
 
 /// #276: Down walks every bug to the last and Up walks back, the list scrolling so the highlight
@@ -91,9 +96,9 @@ fn up_down_and_space_work_the_list_without_a_pointer() {
     assert_eq!(screen.quirk_top(), 0, "the first group's heading is back in view");
 }
 
-/// #276: an arrow that scrolls the highlighted bug out of view drops the highlight, so the strip
+/// #276: an arrow that scrolls the highlighted bug out of view drops the highlight, so the tip
 /// never explains a row the player cannot see.
-/// Ablation: the `self.hover = None` in `scroll_quirks`.
+/// Ablation: `hide_hover` out of both `scroll_quirks` and `fit_quirks`.
 #[test]
 fn scrolling_the_highlight_out_of_view_drops_it() {
     let (mut game, assets) = world();
@@ -117,8 +122,8 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
         let (was, fixed) = detail.split_once(" Fixed: ").unwrap();
         assert!([was, fixed].iter().all(|s| s.ends_with('.') && !s.contains(". ")) && was.len() <= 110, "{}: {detail}", row.entry);
         assert!(detail.is_ascii() && !detail.contains('_') && detail.contains("Fixed: "), "{}: {detail}", row.entry);
-        // #303: a row is a sentence; the code is the pane's last word. Ablation: `quirk_words` without its code.
-        assert!(!line.contains(row.entry) && options::quirk_words(row).last().unwrap().ends_with(row.entry), "{}", row.entry);
+        // C444: a bug's number is not the player's. Ablation: `row.entry` among `quirk_words`.
+        assert!(!line.contains(row.entry) && options::quirk_words(row).iter().all(|w| !w.contains(row.entry)), "{}", row.entry);
     }
 }
 
@@ -153,6 +158,8 @@ fn a_large_window_draws_the_list_at_half_size() {
     let slot = screen.quirk_slot(last).expect("the last bug is in view");
     let r = OptionsScreen::quirk_hit(true, screen.quirk_top(), slot);
     assert!(r.h < OptionsScreen::quirk_hit(false, 0, 1).h);
+    // C444: every bug is in view at once. Ablation: `FINE` with one column.
+    assert_eq!((screen.quirk_top(), screen.quirk_arrows_shown()), (0, [false; 2]));
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     screen.handle(Event::Pointer { x: r.x + 40, y: r.y + 1 }, &mut ctx);
     assert_eq!(screen.quirk_highlight(), Some(last));
@@ -173,32 +180,8 @@ fn a_shrunk_window_drops_a_highlight_that_left_the_view() {
     assert_eq!(screen.quirk_highlight(), Some(options::quirk_rows().len() - 1));
     assets.window_scale = 1;
     let mut ctx = Ctx { game: &mut game, assets: &assets };
-    screen.handle(Event::PointerLeft, &mut ctx);
+    screen.handle(Event::Release { x: 0, y: 0 }, &mut ctx);
     assert_eq!(screen.quirk_highlight(), None);
-}
-
-/// #303, C444: a highlighted bug is explained in the pane, at either size, and the pointer on the pane keeps it.
-/// Ablation: the `Some(i)` arm of `draw_pane`; `quirk_pane` out of the `Event::Pointer` arm.
-#[test]
-fn a_highlighted_bug_is_explained_in_the_pane() {
-    let (mut game, mut assets) = world();
-    for scale in [1, 2] {
-        assets.window_scale = scale;
-        let mut screen = OptionsScreen::new(Page::Quirks);
-        let pane = OptionsScreen::quirk_pane(scale == 2);
-        let look = |screen: &mut OptionsScreen, game: &mut Game| {
-            let mut canvas = l2_view::Canvas::new(640, 480);
-            screen.draw(&Ctx { game, assets: &assets }, &mut canvas);
-            (pane.y..pane.y + pane.h).flat_map(|y| canvas.pixels[y as usize * 640 + pane.x as usize..][..pane.w as usize].to_vec()).collect::<Vec<u8>>()
-        };
-        let note = look(&mut screen, &mut game);
-        key(&mut screen, &mut game, &assets, Key::Down);
-        assert_ne!(look(&mut screen, &mut game), note, "scale {scale}: the pane did not change");
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
-        let (x, y) = mid(pane);
-        screen.handle(Event::Pointer { x, y }, &mut ctx);
-        assert_eq!(screen.quirk_highlight(), Some(0), "scale {scale}");
-    }
 }
 
 /// C444: a notch of the wheel is three lines. Ablation: the `Event::Wheel` arm; `notches < 0` turned round.
@@ -211,4 +194,11 @@ fn the_wheel_scrolls_the_list() {
     assert_eq!(screen.quirk_top(), 6);
     screen.handle(Event::Wheel(1), &mut ctx);
     assert_eq!(screen.quirk_top(), 3);
+    // C444: the bug under a resting pointer is the one explained. Ablation: `point_again` out of the `Event::Wheel` arm.
+    let r = OptionsScreen::quirk_hit(false, 3, 5);
+    screen.handle(Event::Pointer { x: r.x + 4, y: r.y + 1 }, &mut ctx);
+    let was = screen.quirk_highlight();
+    screen.handle(Event::Wheel(-1), &mut ctx);
+    assert_eq!(screen.quirk_highlight(), OptionsScreen::quirk_at(false, 6, r.x + 4, r.y + 1));
+    assert_ne!(screen.quirk_highlight(), was);
 }
