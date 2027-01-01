@@ -13,6 +13,7 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` C455: 27, `ToggleOption` carries a fifth option.
 // `[D]` 27 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
 // `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
+// `[D]` #719: 30, no message changed; `ToggleOption` is refused from a seat that does not host.
 // `[D]` #359: 30 adds `ComputerPlays`, and C403's `Heir`, `Open`, `Ways` and `Held`. 28 and 29 are kept for other work.
 pub const PROTOCOL_VERSION: u16 = 30;
 

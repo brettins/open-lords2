@@ -132,7 +132,8 @@ claims! {
     // `Sidebar_Button` (`0x0043AE30`) opens 0x18 and 0x17 only when `owner == g_localPlayer`.
     SendSupplies |o| vec![OwnCounty(o.from.into()), County(o.to.into())];
     // [D] C257: the room sets Advanced Farming; `options/page/handlers.rs` withholds it.
-    ToggleOption |o| if o.option == GameOption::AdvancedFarming { vec![Withheld] } else { vec![] };
+    // [D] #719: the other four are the host's: `Menu_AdvancedOptions` (`0x004344F2`) opens the page for the master alone.
+    ToggleOption |o| if o.option == GameOption::AdvancedFarming { vec![Withheld] } else { vec![Host] };
     SetQuirk |_o| vec![];
     RankRealms |_o| vec![];
     SetTaxRate |o| vec![OwnCounty(o.county.into())];

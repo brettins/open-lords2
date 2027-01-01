@@ -1611,7 +1611,7 @@ or twice that once a host has answered that the game runs: it may not have misse
 **Taking over.** `Session::take_over` drops every packet not yet run but its own: the lost
 host's may never come, and a seat is taken back only once its own have run. The world is not
 advanced, so nobody has to agree on what was in flight: each seat comes back by C260's `Rejoin` into the new host's world.
-The host answers `Held` at once and every `BEAT`, so a seat waiting its turn does not try elsewhere; `TIMEOUT` without one and it does. `Claim::Host` follows `Link::host`.
+The host answers `Held` at once and every `BEAT`, so a seat waiting its turn does not try elsewhere; `TIMEOUT` without one and it does. `Claim::Host` follows `Link::host`. The Advanced options are that seat's to change too (#719).
 For 15 s, while anyone but the old host is awaited, no box has *Let the computer play*, and the new host refuses it for them (`SETTLE`).
 
 **Two hosts.** A host with no player connected asks at the other's: the next host's after 15 s, or, for one that took
