@@ -53,6 +53,23 @@ fn the_two_choices_fix_the_plain_bugs_and_give_the_whole_original_back() {
     assert_eq!(options::quirk_choice(&game), None, "one bug fixed is neither");
 }
 
+/// C464: a rule change set by hand after *Keep every original bug* stays as the hand left it.
+/// Ablation: `put_aside(row, false, ..)` out of `set_quirk`; `|| aside` out of `set_quirk_choice`.
+#[test]
+fn fix_the_bugs_puts_back_only_what_the_other_choice_took_off() {
+    let (mut game, _) = world();
+    l2_game::game::Experience::Enhanced.apply(&mut game.prefs);
+    options::quirks_follow_prefs(&mut game);
+    let row = |id: &str| options::quirk_rows().into_iter().find(|r| r.entry == id).unwrap();
+    options::set_quirk_choice(1, &mut game);
+    options::set_quirk_choice(1, &mut game);
+    options::set_quirk(row("B2"), false, &mut game);
+    options::set_quirk(row("B2"), true, &mut game);
+    options::set_quirk_choice(0, &mut game);
+    let ticked = |id: &str| options::quirk_ticked(row(id), &game);
+    assert_eq!((ticked("B2"), ticked("B3"), ticked("B349"), ticked("B1")), (false, true, true, false));
+}
+
 /// C464: the second of two quick presses in one place reaches the page as a double click. Ablation: `DoubleClick` out of the page's arm.
 #[test]
 fn two_quick_presses_on_a_bug_are_two_presses() {

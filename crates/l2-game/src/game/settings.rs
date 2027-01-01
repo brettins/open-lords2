@@ -121,8 +121,8 @@ pub struct Prefs {
     /// A new game and a loaded one take `fixes` (C464); a network game's are its host's, in `Options::quirks`.
     pub fixes: l2_net::Quirks,
     pub screen_fixes: crate::game::Quirks,
-    /// C464, `[D]` ours: the fixes as they were before *Keep every original bug*, for its rule changes; `SetAside=` in `prefs.ini`.
-    pub set_aside: Option<(l2_net::Quirks, crate::game::Quirks)>,
+    /// C464, `[D]` ours: the rule changes *Keep every original bug* took off and *Fix the bugs* ticks again; `SetAside=` in `prefs.ini`.
+    pub set_aside: (l2_net::Quirks, crate::game::Quirks),
     /// C301, `[D]` ours: each tip screen once, ever. On by default, the maintainer's choice against
     /// the original. Off is the original: `App_WinMain` calls `FUN_00476A5D` (`00400000.c:8251`)
     /// and `g_tipShown` is outside `g_options`.
@@ -191,7 +191,7 @@ impl Default for Prefs {
             battle_controls: BattleControls::Classic,
             fixes: l2_net::Quirks::PLAIN,
             screen_fixes: crate::game::Quirks::plain(),
-            set_aside: None,
+            set_aside: (l2_net::Quirks::FAITHFUL, crate::game::Quirks::default()),
             tips_once: true,
             tips_read: 0,
             wasd_pan: true,

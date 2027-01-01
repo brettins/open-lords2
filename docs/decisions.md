@@ -13893,16 +13893,15 @@ later reached that player: B349 (an army called fed in a county with no food) wa
 `prefs.ini` now writes `LeftOff=`, the rule changes left unticked. One in neither `Fixes=` nor `LeftOff=` is newer than the file and
 takes Enhanced's value when more than half of Enhanced's rule changes the file knew are ticked (`fixes::join_newer`), else Classic's, which is off. A tick
 outside Enhanced's list is as far from both and does not count. Every other tick stays. Plain bugs need none of this: `KeptBugs=` (C444) does it.
-`[D]` In a file from before `LeftOff=`, every rule change but the seven of Enhanced's that the nightly and numbered versions had is taken as newer. B349 switched
-off by hand comes back on, if most of Enhanced's others are ticked, once after a build of `main` from 2027-01-01, and each time a version from before `LeftOff=` has saved the file since.
+`[D]` In a file from before `LeftOff=`, every rule change but the seven of Enhanced's that the nightly and numbered versions had is taken as newer. So B349
+switched off by hand comes back on if most of Enhanced's others are ticked: once for a file from a build of `main` of 2027-01-01, and again each time a version from before `LeftOff=` saves the file.
 `[D]` One of today's rule changes that joins Enhanced later stays off in a Custom file, which names it in `LeftOff=`: that player saw it and left it off.
-A save holds `Quirk`s and not the screen's switches, and all seven of Enhanced's `Quirk`s were on its list by 2026-12-22 (`PAST_ENHANCED`), so no save misses one. A rule change that
-joins Enhanced as a `Quirk` later will need its own mark in the save.
+A loaded save takes the player's fixes from `prefs.ini` (below), so a rule change that joins Enhanced later needs no mark in the save.
 **A save one player loads plays by the player's own fixes.** This replaces C315's *"a loaded save keeps its own"*, which was ours: a game loaded from
 before the player took Enhanced ran on its old rules, and the bugs page (the game's rules) and the Classic or Enhanced box (`prefs.ini`) disagreed. `saveload` calls
 `save::take_the_players_fixes` after `Save_Read`'s half, as an original `.sav` already took them. Every one of these rules could already be switched during a game. A
 tick outside a network game is now always the player's own, so a set of rules for one save alone is no longer kept. A network game keeps its host's rules, and a player who goes on alone after it has their own back.
-**"Keep every original bug" sets the rule changes aside**, `SetAside=` in `prefs.ini`, and *Fix the bugs* ticks them again; taking a card forgets them.
+**"Keep every original bug" sets the rule changes aside**, `SetAside=` in `prefs.ini`, and *Fix the bugs* ticks them again. One set by hand since stays as it was set, one a network game holds is not touched, and taking a card forgets them.
 **The page.** `Frame::OnMap` puts it and the Classic or Enhanced box in the middle of the map area. Its rows are sorted once: a pointer move cost 5 ms, and a press
 after 300 moves in half a second was acted on 1.08 s late (15 ms now, measured at 1920x1080). The second of two quick presses in one place counts.
 Tests: `game/fixes.rs`, `prefs_tests.rs`, `saveload/first_turn_tests.rs`, `page_quirks/detail_tests.rs`, `machine/drawing.rs`, each ablated.
@@ -14385,9 +14384,7 @@ Protocol 24: an older copy would wait for the report. Tests: `net_game/open_boxe
 **C427 — Everyone moves on the first turn after a load. Ours.**
 `Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`, so the first game loaded after launch has no
 routes until the season turns (`bugs.md` B108). `Quirk::LoadKeepsLastMoveCosts` switches it, a plain bug (C444): fixed unless the player keeps it.
-A save holds the fixes it was played with, and one made before this switch reads as unfixed. The load box therefore reads the
-player's own setting, so the fix reaches every older save `[D]`; its row on the bugs page shows and changes that setting,
-in a game with other fixes too. Network games already
+A save made before this switch reads as unfixed, so the load box reads the player's own setting `[D]`. Since C464 the loaded game takes all of the player's fixes. Network games already
 rebuild the map on a resume (C263).
 Tests: `screens/saveload/first_turn_tests.rs`, ablated.
 

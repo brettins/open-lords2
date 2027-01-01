@@ -283,6 +283,7 @@ pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
         game.net.notice = Some((QUIRK_HELD.into(), crate::net::NOTICE));
         return;
     }
+    put_aside(row, false, game);
     match row.home {
         Home::Behavioural(q) => {
             game.issue(crate::command::SetQuirk { quirk: q, reproduced });
@@ -329,24 +330,32 @@ pub fn quirk_choice(game: &crate::Game) -> Option<usize> {
 }
 
 /// [D] C444: the first choice fixes the plain bugs and leaves the rule changes as they are; the second is the original, whole.
-/// C464: the second sets the ticked rule changes aside, and the first puts them back.
+/// C464: the second sets the ticked rule changes aside, and the first puts them back. A row a network game holds is left as it is.
 pub fn set_quirk_choice(i: usize, game: &mut crate::Game) {
     let before = game.prefs;
     for row in quirk_rows() {
-        if i == 1 || !quirk_changes_play(row) {
-            set_quirk(row, i == 1, game);
-        }
-    }
-    if i == 1 && !crate::game::fixes::changes_taken(&before).is_empty() {
-        game.prefs.set_aside = Some((before.fixes, before.screen_fixes));
-    } else if let Some((fixes, screen)) = game.prefs.set_aside.take_if(|_| i == 0) {
-        let taken = |r: &QuirkRow| match r.home {
-            Home::Behavioural(q) => fixes.is_fixed(q),
+        let change = quirk_changes_play(row);
+        let moves = change && !quirk_locked(row, game);
+        let taken = |rules: l2_net::Quirks, screen: crate::game::Quirks| match row.home {
+            Home::Behavioural(q) => rules.is_fixed(q),
             Home::Presentation(field) => screen.is_fixed(field),
         };
-        for row in quirk_rows().into_iter().filter(|r| quirk_changes_play(*r) && !quirk_locked(*r, game) && taken(r)).collect::<Vec<_>>() {
-            set_quirk(row, false, game);
+        let (aside, was) = (taken(before.set_aside.0, before.set_aside.1), taken(before.fixes, before.screen_fixes));
+        if i == 1 || !change || (moves && aside) {
+            set_quirk(row, i == 1, game);
         }
+        if i == 1 && moves && (was || aside) {
+            put_aside(row, true, game);
+        }
+    }
+}
+
+/// [D] C464: a rule change set by hand is no longer one to put back.
+fn put_aside(row: QuirkRow, aside: bool, game: &mut crate::Game) {
+    let (rules, screen) = &mut game.prefs.set_aside;
+    match row.home {
+        Home::Behavioural(q) => rules.set_reproduced(q, !aside),
+        Home::Presentation(field) => screen.set_fixed(field, aside),
     }
 }
 

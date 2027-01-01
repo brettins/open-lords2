@@ -16,7 +16,7 @@ fn fixing(bugs: &[Quirk]) -> Quirks {
 
 /// Ablations: `with_fixes` in `host_lobby` (the room's line counts none of the host's);
 /// `fixes(&start.roster)` in `net::new_game` given the joiner's own set (the worlds'
-/// sets and hashes part); `own_fixes` in `link::started`, or `restore_own` in
+/// sets and hashes part); `own_fixes` in `link::started`, or `quirks_follow_prefs` in
 /// `continue_alone` (the game goes on with the host's set); `restore_own` in `end_session`;
 /// `with_far_battles` in `link::lobby`, or `Game::battle_zoomed_out`'s lockstep arm.
 #[test]

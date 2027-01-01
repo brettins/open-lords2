@@ -283,10 +283,9 @@ pub fn encode(p: &Prefs) -> String {
     out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
     out.push_str(&format!("{KEPT_BUGS_KEY}={}\t; ours, C444\n", crate::game::fixes::kept(p)));
     out.push_str(&format!("{LEFT_OFF_KEY}={}\t; ours, C464\n", crate::game::fixes::left_off(p)));
-    if let Some((fixes, screen_fixes)) = p.set_aside {
-        let taken = crate::game::fixes::changes_taken(&Prefs { fixes, screen_fixes, ..*p });
-        out.push_str(&format!("{SET_ASIDE_KEY}={taken}\t; ours, C464\n"));
-    }
+    let (fixes, screen_fixes) = p.set_aside;
+    let aside = crate::game::fixes::changes_taken(&Prefs { fixes, screen_fixes, ..*p });
+    out.push_str(&format!("{SET_ASIDE_KEY}={aside}\t; ours, C464\n"));
     let card = crate::game::Experience::of(p).map_or("Custom", |e| e.name());
     out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
     let from = if crate::game::fixes_are_enhanced(p) { "Enhanced" } else { "Custom" };
@@ -377,10 +376,8 @@ pub fn decode(text: &str) -> Prefs {
     crate::game::carry_forward(&mut p, card, fixes_from);
     crate::game::fixes::fix_plain(&mut p, kept_bugs);
     crate::game::fixes::join_newer(&mut p, left_off);
-    if !crate::game::fixes::changes_taken(&aside).is_empty() {
-        crate::game::fixes::join_newer(&mut aside, left_off);
-        p.set_aside = Some((aside.fixes, aside.screen_fixes));
-    }
+    crate::game::fixes::join_newer(&mut aside, left_off);
+    p.set_aside = (aside.fixes, aside.screen_fixes);
     if magic == Some(MAGIC) { p } else { Prefs::default() }
 }
 

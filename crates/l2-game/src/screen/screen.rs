@@ -147,8 +147,8 @@ pub enum Frame {
     /// `[D]` A box re-centred on the frame, the screen beneath still showing.
     /// lords2-hd: every `Ui_OpenConfirm` (`0x0040E6F2`) caller opens at (160, 160).
     Centred,
-    /// `[D]` C444: a box whose middle is this x, put where `Centred` puts x 240, the middle of the original's options
-    /// boxes (48, 384 wide, `Screen_AdvancedOptions` `0x00414F68` [V]), and never left of its own 640.
+    /// `[D]` C444: a box whose middle is this x, put where `Centred` puts x 240, the middle of the original's Advanced,
+    /// Sound and Display options (48, 384 wide, `Screen_AdvancedOptions` `0x00414F68` [V]), and never left of the frame's edge.
     OnMap(i32),
     /// `[D]` Draws the whole frame; its own 640 columns at the right edge, the extra
     /// ones at negative x. lords2-hd: the county map's extra columns go left.

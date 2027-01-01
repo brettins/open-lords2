@@ -24,8 +24,14 @@ fn a_network_game_holds_the_rule_rows_and_leaves_the_presentation_rows() {
     let said = game.net.notice.take().map(|(text, _)| text);
     assert_eq!(said.as_deref(), Some(options::QUIRK_HELD), "a held row says why");
     assert_eq!(game.kingdom.options.quirks, played);
+    // C464. Ablation: `quirk_locked` out of `moves` in `set_quirk_choice`.
+    l2_game::game::Experience::Enhanced.apply(&mut game.prefs);
+    options::quirks_follow_prefs(&mut game);
     options::set_quirk_choice(1, &mut game);
+    options::set_quirk_choice(0, &mut game);
     assert_eq!(game.kingdom.options.quirks, played);
+    assert_eq!(l2_game::game::Experience::of(&game.prefs), Some(l2_game::game::Experience::Enhanced), "the page lost a rule change online");
+    assert_eq!(game.prefs.set_aside, l2_game::game::Prefs::default().set_aside);
     for q in Quirk::ALL {
         l2_game::command::Order::run(l2_game::command::SetQuirk { quirk: *q, reproduced: false }, &mut game);
     }
