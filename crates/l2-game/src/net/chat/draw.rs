@@ -10,8 +10,8 @@ use l2_view::Canvas;
 /// `[D]` the original's two lines are on a black plate, 480 by 32, at (0, 24): `FUN_004B414A(0, 0x18, 0)`. [V]
 /// Ours stand at the foot of the map with no plate, in a cream; the original's are in `penHighlight`, the realm's own colour.
 pub const CREAM: [u8; 3] = [244, 232, 206];
-/// `[D]` the entry [`CREAM`] is put in while the lines are up (`Machine::shown_palette`): `Base01.256` and `T32_bat1.256` have
-/// nothing between (223, 207, 182) and white but greys and a pink. Of the install's `.pl8` files only `title`, `stnfield`,
+/// `[D]` the entry [`CREAM`] is put in while the lines are up (`Machine::shown_palette`): the nearest `Base01.256` and
+/// `T32_bat1.256` have is the grey (226, 226, 226). Of the install's `.pl8` files only `title`, `stnfield`,
 /// `stnfiel2` and `sprite2b` have a pixel of 0xFE. [V]
 pub const INK: u8 = 0xFE;
 /// `Palette_ToFullScreenEntries` (`0x0042F306`): entry 0 is black under every palette (#218).

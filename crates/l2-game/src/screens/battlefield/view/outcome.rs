@@ -7,6 +7,13 @@ use crate::battlefield::{LiveBattle, Mode};
 use crate::screen::Ctx;
 use crate::shell::{font, Pen};
 
+pub(crate) fn outcome_window(game: &crate::Game, live: &LiveBattle) -> Option<crate::input::Rect> {
+    let filmed = game.prefs.animations && live.choice_owner != 0;
+    (live.mode == Mode::Outcome).then(|| if filmed { FILMED } else { OUTCOME_BOX })
+}
+
+const FILMED: crate::input::Rect = crate::input::Rect::new(0x10, 0x30, 0x1C * 16, 0x16 * 16);
+
 /// ```text
 ///   choice_owner == 0 || !g_optAnimations:
 ///   FUN_004093E0(0x10, 0x90, 0x1C, 0x0A); Ui_OkButton(0x1A0, 0x100, 0)
@@ -18,13 +25,6 @@ use crate::shell::{font, Pen};
 /// [V] `00420000.c` Screen_BattleOutcome. [I] `FUN_0047703A` is unread; `FUN_0040328E`'s
 /// `0x20, 0x1A0` are not modelled. [V] The neutral arm hard-codes indices `0xC`/`0xD`
 /// (`00420000.c:983-984`): pair 6 through [`outcome_banner`].
-pub(crate) fn outcome_window(game: &crate::Game, live: &LiveBattle) -> Option<crate::input::Rect> {
-    let filmed = game.prefs.animations && live.choice_owner != 0;
-    (live.mode == Mode::Outcome).then(|| if filmed { FILMED } else { OUTCOME_BOX })
-}
-
-const FILMED: crate::input::Rect = crate::input::Rect::new(0x10, 0x30, 0x1C * 16, 0x16 * 16);
-
 pub(super) fn draw_outcome(p: &Pen, canvas: &mut Canvas, ctx: &Ctx, live: &LiveBattle, ground: l2_view::scene::Ground) {
     let Some(window) = outcome_window(ctx.game, live) else { return };
     let pair = outcome_banner(ctx.game, live);

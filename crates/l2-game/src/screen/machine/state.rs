@@ -22,7 +22,7 @@ impl Machine {
             pan_keys: Default::default(),
             msg_took_input: false,
             chat_front: 0,
-            chat_pressed: false,
+            chat_pressed: (false, false),
             chat_ink: false,
         }
     }

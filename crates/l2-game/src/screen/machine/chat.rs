@@ -3,9 +3,10 @@
 use super::super::*;
 use super::state::is_map;
 use crate::game::Game;
-use crate::input::{Event, Key};
+use crate::input::{Event, Key, Rect};
 use crate::net::chat;
 use crate::screens::battlefield::outcome_window;
+use crate::screens::message::{window_frame, MessageScreen};
 use l2_view::Canvas;
 
 impl Machine {
@@ -22,9 +23,21 @@ impl Machine {
     /// `[D]` C472: a box is over the map, or the battle's outcome window is up, and every box there opened by itself.
     pub(super) fn under_a_box(&self, game: &Game) -> bool {
         let over = self.stack.get(self.base() + 1..).unwrap_or_default();
-        let outcome = self.map_shown() == Some(ScreenId::Battlefield)
-            && game.battle.as_ref().is_some_and(|b| b.mode == crate::battlefield::Mode::Outcome);
-        (outcome || !over.is_empty()) && over.iter().all(|s| s.id() == ScreenId::Message || opens_by_itself(s.id()))
+        (self.outcome(game).is_some() || !over.is_empty()) && over.iter().all(|s| s.id() == ScreenId::Message || opens_by_itself(s.id()))
+    }
+
+    fn outcome(&self, game: &Game) -> Option<Rect> {
+        let live = game.battle.as_deref().filter(|_| self.map_shown() == Some(ScreenId::Battlefield))?;
+        outcome_window(game, live)
+    }
+
+    /// `Msg_HandleInput` (`0x0047685D`) takes a left press on the letter's buttons only; any other goes on to the map. [V]
+    /// `[D]` C472: through the lines, only one beside the letter's window.
+    fn beside_a_letter(&self, (x, y): (i32, i32), ctx: &Ctx) -> bool {
+        let letters = self.stack.get(self.base() + 1..).unwrap_or_default().iter().all(|s| s.id() == ScreenId::Message);
+        let x = x - self.placed(ctx.assets.frame_w).top();
+        let on = |f: crate::message::Frame| Rect::new(f.x, f.y, f.w, f.h).contains(x, y);
+        letters && self.outcome(ctx.game).is_none() && !MessageScreen::record(ctx).and_then(|r| window_frame(ctx, &r)).is_some_and(on)
     }
 
     pub(super) fn chat_event(&mut self, event: Event, ctx: &mut Ctx) -> bool {
@@ -94,14 +107,17 @@ impl Machine {
     /// `[D]` C472: a press on the lines does not reach the box under them.
     pub(super) fn chat_takes_press(&mut self, event: Event, ctx: &Ctx) -> bool {
         match event {
-            Event::Click { x, y } | Event::DoubleClick { x, y } | Event::RightPress { x, y } | Event::RightClick { x, y } => {
-                self.chat_pressed = self.under_a_box(ctx.game) && self.on_chat((x, y), ctx);
-                if self.chat_pressed {
+            Event::Click { x, y } | Event::DoubleClick { x, y } | Event::RightPress { x, y } => {
+                let takes = self.under_a_box(ctx.game) && self.on_chat((x, y), ctx) && !self.beside_a_letter((x, y), ctx);
+                if takes {
                     (self.pointer, self.pointer_in) = ((x, y), true);
                 }
-                self.chat_pressed
+                let right = matches!(event, Event::RightPress { .. });
+                *if right { &mut self.chat_pressed.1 } else { &mut self.chat_pressed.0 } = takes;
+                takes
             }
-            Event::Release { .. } => std::mem::take(&mut self.chat_pressed),
+            Event::Release { .. } => std::mem::take(&mut self.chat_pressed.0),
+            Event::RightClick { .. } => std::mem::take(&mut self.chat_pressed.1),
             _ => false,
         }
     }
@@ -118,8 +134,7 @@ impl Machine {
         if !ctx.game.net.chat.is_up() || self.map_shown().is_none() {
             return;
         }
-        let on_field = self.map_shown() == Some(ScreenId::Battlefield);
-        let window = ctx.game.battle.as_deref().filter(|_| on_field).and_then(|b| outcome_window(ctx.game, b));
+        let window = self.outcome(ctx.game);
         let page = Frame::page_origin(canvas.width as i32);
         self.put_chat(ctx, canvas, |(x, y), _, over| match window {
             Some(w) if w.contains(x - page, y) => None,

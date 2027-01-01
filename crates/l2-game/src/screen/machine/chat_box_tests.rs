@@ -125,32 +125,52 @@ fn a_box_covers_the_lines_until_the_pointer_is_on_them_or_a_line_is_typed() {
     assert_eq!(d.m.shown_palette(&d.assets).rgb(crate::net::chat::INK), d.assets.palette.rgb(crate::net::chat::INK), "the art's own again");
 }
 
-/// Ablations: `chat_takes_press` in `handle_event`; `mem::take` in it as `false`; `under_a_box` in it.
+/// Ablations: `chat_takes_press` in `handle_event`; each `mem::take` in it as `false`; `under_a_box` in it; `right` as `false`.
 #[test]
 fn a_press_on_the_lines_does_not_reach_the_box_under_them() {
+    let (x, y) = (40, 430);
     let mut d = Desk::new(ScreenId::Campaign);
     raise(&mut d, ScreenId::Tip);
     (0..8).for_each(|_| d.heard());
-    let on = (40, 430);
-    let presses = [Event::Click { x: 40, y: 430 }, Event::DoubleClick { x: 40, y: 430 }, Event::RightClick { x: 40, y: 430 }];
-    for press in presses {
+    for press in [Event::Click { x, y }, Event::DoubleClick { x, y }] {
         d.send(press);
-        assert!(d.m.chat_pressed, "{press:?}");
-        d.send(Event::Release { x: on.0, y: on.1 });
-        assert!(!d.m.chat_pressed);
-        assert_eq!(d.m.top_id(), Some(ScreenId::Tip), "{press:?}");
+        assert_eq!(d.m.chat_pressed, (true, false), "{press:?}");
+        d.send(Event::Release { x: 600, y: 200 });
+        assert_eq!(d.m.chat_pressed, (false, false));
     }
+    d.send(Event::RightPress { x, y });
+    assert_eq!(d.m.chat_pressed, (false, true));
+    d.send(Event::RightClick { x: 600, y: 200 });
+    assert_eq!((d.m.chat_pressed, d.m.top_id()), ((false, false), Some(ScreenId::Tip)), "slid off the lines");
     d.send(Event::Click { x: 600, y: 200 });
-    assert!(!d.m.chat_pressed, "beside them");
+    assert_eq!(d.m.chat_pressed, (false, false), "beside them");
     let mut d = Desk::new(ScreenId::Campaign);
     d.heard();
     d.send(Event::Click { x: 20, y: 440 });
-    assert!(!d.m.chat_pressed, "the map keeps its clicks");
+    assert_eq!(d.m.chat_pressed, (false, false), "the map keeps its clicks");
 }
 
-/// Ablation: `&& self.under_a_box(game)` in `chat_has_keys`.
+/// Ablations: `beside_a_letter` in `chat_takes_press`; `contains` in it as `false`.
 #[test]
-fn a_box_the_player_opened_keeps_the_keys() {
+fn a_letter_keeps_the_maps_clicks_beside_it() {
+    let mut d = Desk::new(ScreenId::Campaign);
+    let me = d.game.player;
+    d.game.messages.enqueue(crate::message::Record { group: 1, category: crate::message::category::NOTICE, ..Default::default() }, me);
+    assert!(d.game.messages.pull());
+    d.m.apply(Transition::Push(ScreenId::Message));
+    let letter = *d.game.messages.open().unwrap();
+    let f = crate::screens::message::window_frame(&Ctx { game: &mut d.game, assets: &d.assets }, &letter).expect("a window");
+    (0..8).for_each(|_| d.heard());
+    let y = f.y + f.h - 4;
+    d.send(Event::Click { x: f.x + 4, y });
+    assert!(d.m.chat_pressed.0, "on the letter");
+    d.send(Event::Click { x: 6, y: 440 });
+    assert!(!d.m.chat_pressed.0, "beside it");
+}
+
+/// Ablations: `&& self.under_a_box(game)` in `chat_has_keys`; `under_a_box` in `chat_takes_press`.
+#[test]
+fn a_box_the_player_opened_keeps_the_keys_and_the_presses() {
     let mut d = Desk::new(ScreenId::Campaign);
     d.send(ENTER);
     d.m.apply(Transition::Push(ScreenId::Divide(1)));
@@ -158,6 +178,8 @@ fn a_box_the_player_opened_keeps_the_keys() {
     assert!(!d.m.under_a_box(&d.game), "the player's own box is between");
     d.text("x");
     assert_eq!(d.typing().as_deref(), Some(""), "no letter goes where the line is covered");
+    d.send(Event::Click { x: 20, y: 440 });
+    assert!(!d.m.chat_pressed.0);
 }
 
 /// Ablations: `self.draft = ` in `frame`; its `filter`; `draft.take()` in `toggle`; `self.draft` in `close`.
