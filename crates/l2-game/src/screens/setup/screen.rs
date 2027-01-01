@@ -66,8 +66,6 @@ pub struct SetupScreen {
     /// `g_campaignTrack` (`DAT_0053F640`) — which of the two campaigns page 5
     /// chose. `Setup_ChooseCampaign` stores the hotspot here.
     pub(crate) track: crate::victory::Track,
-    /// C455: set between two campaign maps; `None` takes the campaign's default.
-    pub(crate) siege_pack_events: Option<bool>,
     pub(crate) saved_name: String,
     /// B79 fixed.
     pub(crate) typing_replaces: bool,

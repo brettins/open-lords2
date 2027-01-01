@@ -14384,9 +14384,9 @@ and the rows now cut to their width with three dots, and the bar behind a chosen
 The maintainer's rule: off by default there, in Classic and Enhanced. The Siege Pack's campaign, custom games and network games keep all twenty-four.
 Lords2.exe 2.03 has no such rule `[V]`: `Event_RollAll` (`0x00448819`) tests the owner's `isHuman` and the year, and `g_eventTable` (`0x004D6108`) has no other reference in the image.
 The sixteen are `L2.eng` groups 302 to 317 `[I]`: the DOS `L2.ENG` stops at 299, none has a voice file, and the pack's manual has a section "More random events". No 1996 Windows copy was compared.
-`Options::siege_pack_events` is a rule in the digest, one row on Advanced options, kept from one campaign map to the next; in a network game only the host's press changes it. The draw is unchanged and a pack slot deals nothing, so a letter already waiting in that county stays. An older save, and an original `.sav`, take the default for their game type and campaign.
+`Options::siege_pack_events` is a rule in the digest, one row on Advanced options, kept from one campaign map to the next by `Settings::keep_rules` (C456), and back at the campaign's default with B387 kept; in a network game only the host's press changes it. The draw is unchanged and a pack slot deals nothing, so a letter already waiting in that county stays. An older save, and an original `.sav`, take the default for their game type and campaign.
 World version 44, protocol 27.
-Tests: `event::tests` `without_the_siege_pack_only_the_first_eight_come_and_as_often_as_before`, `older_world` `a_save_before_44_leaves_the_siege_pack_events_out_of_the_original_campaign_only`, `newgame/campaign`, `original_campaign`, `ours_rows_tests`.
+Tests: `event::tests` `without_the_siege_pack_only_the_first_eight_come_and_as_often_as_before`, `older_world` `a_save_before_44_leaves_the_siege_pack_events_out_of_the_original_campaign_only`, `newgame/campaign`, `newgame/keep_rules`, `original_campaign`, `ours_rows_tests`.
 
 **C428 — A letter waits for the season's fade.**
 `Msg_Pump` (`0x00472E46`, `00470000.c:1469`) pulls only on `g_screenId` `0`, `0x27`, `0x29` and `0x0F` with job 8 `[V]`. The season's fade is `0x23` and `0x24` `[V]`, so a letter raised then stays in the message ring.
@@ -14408,6 +14408,11 @@ Tests: `runner/huts_tests.rs`, each with its ablation.
 What the season's quarries and woodcutters make is left out, so a castle can still say *needed* for wood or stone that arrives in time. Two things can still leave a castle short after its panel says *due*: termites, which take 300 wood before `Castle_BuildTick` (`FUN_004497AD`) `[V]`, and with Advanced Farming a smithy that makes more than its panel forecasts (`Industry_LabourEstimate`, `0x0044F318`) `[I]`. The side panel keeps the original's *"Needed"* (71/18).
 Builders now go to a castle as soon as its bill is paid: our `castle_build_tick` had left out `Castle_BuildEstimate` (`0x00450E46`), which the original runs before `Labour_AllocateAll` (`0x0044F699`) `[V]`, and a castle nobody touched stood a season without them.
 Tests: `the_season_that_pays_a_siege_repair_puts_builders_on_it`, `crates/l2-game/tests/job_bodies/castle_paid.rs`, ablated.
+
+**C456 — The next campaign map keeps the player's Advanced options.**
+`bugs.md` B387. `Campaign_LoadEntry` (`0x00499E5D`) resets advanced farming, army foraging, exploration and "Fight humans only?" on every row `[V]`. Fixed, `[D]` ours: the conquest screen passes the finished map's options to `SetupScreen::start_campaign_row`, and `Settings::keep_rules` writes those four, and C455's, over the row's. Difficulty, purse, castle, stores and lords stay the row's, and a campaign has no time limit, as in the original. A lost map replayed keeps them too; a new campaign starts at the defaults.
+It is a presentation switch: no campaign is a network game, and the options it sets are saved with the game.
+Test: `l2-game/tests/newgame/keep_rules.rs`, each ablated.
 
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.

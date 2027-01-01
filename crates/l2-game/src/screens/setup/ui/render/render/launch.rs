@@ -82,24 +82,27 @@ impl SetupScreen {
     /// the table and [`crate::victory::CampaignMap::settings`] is the rest of
     /// `Campaign_LoadEntry`.
     fn start_campaign(&mut self, ctx: &mut Ctx) -> Transition {
-        self.start_campaign_row(ctx, crate::victory::Campaign::new(self.track))
+        self.start_campaign_row(ctx, crate::victory::Campaign::new(self.track), None)
     }
 
-    /// Setup_StartGame 0x004329EC on `campaign`'s row; screen 0x1C's arm reaches it too.
+    /// Setup_StartGame 0x004329EC on `campaign`'s row; screen 0x1C's arm reaches it too, with
+    /// `played`, the last map's Advanced options (B387 fixed, C456).
     pub(crate) fn start_campaign_row(
         &mut self,
         ctx: &mut Ctx,
         campaign: crate::victory::Campaign,
+        played: Option<l2_kingdom::kingdom::Options>,
     ) -> Transition {
         let Some(row) = campaign.current() else {
             self.failure = Some("the campaign has no first map".into());
             return Transition::Stay;
         };
         let mut settings = row.settings(ctx.game.own_quirks());
-        // C455: the next map keeps what the last one was played with.
-        settings.siege_pack_events = self.siege_pack_events.unwrap_or_else(|| {
-            crate::victory::siege_pack_events(crate::victory::GameType::Campaign, campaign.track)
-        });
+        // C455: the campaign's default; `keep_rules` puts the last map's over it.
+        settings.siege_pack_events = crate::victory::siege_pack_events(crate::victory::GameType::Campaign, campaign.track);
+        if let Some(played) = &played {
+            settings.keep_rules(played);
+        }
         self.unhonoured = settings.unhonoured();
         self.map = row.scenario;
         self.map_read = false;

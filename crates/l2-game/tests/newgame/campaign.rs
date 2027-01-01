@@ -20,7 +20,7 @@ use l2_kingdom::realm::MAX_REALMS;
 pub(super) const QUAINTVILLE: usize = 17;
 const AUSTRALIA: usize = 52;
 
-fn walk_to_campaign(
+pub(super) fn walk_to_campaign(
     assets: &Assets,
     game: &mut Game,
     right_hand_campaign: bool,
@@ -97,7 +97,7 @@ fn the_campaign_row_overrides_the_custom_options() {
     assert!(!game.kingdom.options.exploration, "Campaign_LoadEntry zeroes it");
     assert!(!game.kingdom.options.armies_eat, "Campaign_LoadEntry zeroes it");
     assert_eq!(game.kingdom.options.fight_humans_only_byte, 1, "and forces this one to 1");
-    // C455. Ablate the `unwrap_or_else` in `start_campaign_row`.
+    // C455. Ablate `settings.siege_pack_events` in `start_campaign_row`.
     assert!(!game.kingdom.options.siege_pack_events, "the original campaign leaves the Siege Pack's events out");
 
     let realms = (1..MAX_REALMS).filter(|&i| game.kingdom.realms[i].in_play).count();
@@ -164,7 +164,6 @@ fn a_release_on_the_conquest_screen_starts_the_campaigns_next_map() {
     walk_to_campaign(&assets, &mut game, false);
     game.campaign.map = 1;
     game.kingdom.realms[game.player as usize].shield_index = 3;
-    game.kingdom.options.siege_pack_events = true;
     let mut s = ConquestScreen::new();
     // B343 is fixed by default: the release counts after a press made on the screen.
     s.handle(Event::Click { x: 0, y: 0 }, &mut Ctx { game: &mut game, assets: &assets });
@@ -174,8 +173,6 @@ fn a_release_on_the_conquest_screen_starts_the_campaigns_next_map() {
     assert_eq!(game.campaign.map, 1, "Setup_StartGame keeps g_campaignMap");
     assert!(s.take_autosave(), "Game_NewGame's Save_RotateAndWrite 0x00497E2B");
     assert_eq!(game.realm_colour[game.player as usize], 3, "the realm's shield carries");
-    // Ablate `setup.siege_pack_events = Some(..)` in `next_game`.
-    assert!(game.kingdom.options.siege_pack_events, "C455: switched on for one map, on for the next");
 }
 
 /// Screen_FrameInput 0x0042FF10, 00420000.c:7521-7523: `DAT_0055302c == 2` (custom)

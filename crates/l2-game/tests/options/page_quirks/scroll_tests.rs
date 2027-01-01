@@ -65,13 +65,13 @@ fn a_heading_is_a_line_over_its_group() {
 }
 
 /// #276, C444: in every scroll position the last line in view is inside the window, clear of the arrows, the choices and OK.
-/// Ablation: `QUIRK_ROWS_FINE` 37; `QUIRK_ROWS` 25, which ends the first page on a heading; the quirks OK on the bottom frame.
+/// Ablation: `QUIRK_ROWS_FINE` 39; `QUIRK_ROWS` 25, which ends the first page on a heading; the quirks OK on the bottom frame.
 #[test]
 fn the_quirks_list_arrows_and_ok_sit_inside_the_window_and_apart() {
     let (x, y, cols, rows, _) = Page::Quirks.window();
     let inside = |r: Rect| r.x >= x + 16 && r.y >= y + 16 && r.x + r.w <= x + cols * 16 - 16 && r.y + r.h <= y + rows * 16 - 16;
     let apart = |a: Rect, b: Rect| a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
-    assert!(matches!(options::quirk_items()[options::QUIRK_ROWS], options::QuirkItem::Heading(_)));
+    assert!(matches!(options::quirk_items()[options::QUIRK_ROWS - 1], options::QuirkItem::Bug(_)), "a heading with none of its bugs");
     for fine in [false, true] {
         let list = OptionsScreen::quirk_list_area(fine);
         let mut places = vec![list, Page::Quirks.close_hit(), OptionsScreen::choice_hit(0), OptionsScreen::choice_hit(1)];
