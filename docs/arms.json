@@ -465,7 +465,7 @@
       "gesture": "left-press",
       "addr": "0x0040DECA",
       "what": "L2.eng 1.4: Menu_Quit -> Ui_OpenConfirm(0, ...), 'Exit the game?'.",
-      "note": "Raises the yes/no box (screen 0x1E, screens/confirm.rs, since 2026-09-14) with group 10 prompt 0; the quit is the box's yes, as Menu_Quit 0x004343F8 -> Ui_OpenConfirm(0, 0xA0, 0xA0, FUN_0043441C).",
+      "note": "Raises the yes/no box (screen 0x1E, screens/confirm.rs, since 2026-09-14) with group 10 prompt 0; the quit is the box's yes, as Menu_Quit 0x004343F8 -> Ui_OpenConfirm(0, 0xA0, 0xA0, FUN_0043441C). [D] C468: in Enhanced the item asks for the main menu instead (screens/exit_menu.rs).",
       "ours": "crates/l2-game/src/screens/menubar/mod.rs",
       "evidence": "V"
     },
@@ -3405,7 +3405,7 @@
       "addr": "0x004B29BE",
       "what": "App_WndProc's VK_ESCAPE case: `if (g_appPhase == 3) Menu_Quit(); else g_quitRequest = 1; return 0;`. g_appPhase is 1 through the start-up films and 2 on the front end, so Escape during the intro QUITS THE PROGRAM -- after setting DAT_004EABB4, which would otherwise have skipped the film.",
       "ours": "crates/l2-game/src/screen/machine.rs",
-      "note": "C444: B300's fix (escape_closes_what_is_open) is on by default, so Escape closes an open menu, box or panel first. The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); [D] C466: in the front-end half (g_quitRequest = 1, quitting the program) ours asks \"Exit the game?\" first on the setup pages (#96, screens/setup/ui/screen.rs), and a second Escape answers no. During the films ours skips the film on Escape as on any key.",
+      "note": "C444: B300's fix (escape_closes_what_is_open) is on by default, so Escape closes an open menu, box or panel first. The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); [D] C466: in the front-end half (g_quitRequest = 1, quitting the program) ours asks \"Exit the game?\" first on the setup pages (#96, screens/setup/ui/screen.rs), and a second Escape answers no. [D] C468: in Enhanced the in-game half leads to the title page, with a save offered (screens/exit_menu.rs). During the films ours skips the film on Escape as on any key.",
       "evidence": "V"
     },
     {

@@ -58,6 +58,7 @@ impl Game {
             map_import: Default::default(),
             season_save: None,
             after_battle: Default::default(),
+            unsaved: false,
             shift_held: false,
             ctrl_held: false,
             net: Default::default(),

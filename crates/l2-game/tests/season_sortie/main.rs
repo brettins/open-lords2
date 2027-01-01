@@ -1,6 +1,7 @@
 //! #41, #44, B325: the sorties a season's end hands up, driven through the interactive turn engine.
 
 mod battle_saves;
+mod held_saves;
 mod over_the_map;
 
 use l2_game::turn::{self, TurnStep};
@@ -45,6 +46,15 @@ fn world(fixed: bool) -> (Game, Vec<(usize, usize)>) {
     (g, pairs.to_vec())
 }
 
+fn players_turn(g: &mut Game) {
+    g.kingdom.turn.players_turn_open = true;
+    g.kingdom.turn.phase = l2_kingdom::phase::Phase::PlayersTurn;
+    for realm in g.kingdom.realms.iter_mut() {
+        realm.ai_step = l2_kingdom::AI_STEP_DONE;
+    }
+    g.kingdom.realms[HUMAN as usize].ai_step = 1;
+}
+
 /// One turn to the next season's end, declining every battle asked; the questions put, in order.
 fn season(g: &mut Game) -> Vec<(usize, usize)> {
     season_with_reports(g).0
@@ -52,12 +62,7 @@ fn season(g: &mut Game) -> Vec<(usize, usize)> {
 
 /// [`season`], and how many reports were shown.
 fn season_with_reports(g: &mut Game) -> (Vec<(usize, usize)>, usize) {
-    g.kingdom.turn.players_turn_open = true;
-    g.kingdom.turn.phase = l2_kingdom::phase::Phase::PlayersTurn;
-    for realm in g.kingdom.realms.iter_mut() {
-        realm.ai_step = l2_kingdom::AI_STEP_DONE;
-    }
-    g.kingdom.realms[HUMAN as usize].ai_step = 1;
+    players_turn(g);
     let mut asked = Vec::new();
     let mut shown = 0;
     let mut step = turn::begin_turn(g);

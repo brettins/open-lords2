@@ -5,7 +5,7 @@ use l2_game::game::Game;
 use l2_game::input::{Event, Key, Rect};
 use l2_game::screen::{Ctx, Screen, Transition};
 use l2_game::screens::choice_box::ChoiceBox;
-use l2_game::screens::{leave::LeaveScreen, net_halt::{self, NetHaltScreen}, net_wait::{self, NetWaitScreen}};
+use l2_game::screens::{exit_menu::ExitMenuScreen, leave::LeaveScreen, net_halt::{self, NetHaltScreen}, net_wait::{self, NetWaitScreen}};
 use l2_game::shell::{font, Pen, BOX_SET};
 use l2_view::Canvas;
 
@@ -60,6 +60,18 @@ fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
         let layout = LeaveScreen::layout(&ctx);
         keeps_its_words_and_list_apart(&mut LeaveScreen::new(), &ctx, &layout, 1, &format!("hosting {hosting}"));
     }
+}
+
+/// C468. Ablation: `BARE_DY` `TEXT_DY` in `choice_box.rs` (a hole between the heading and the list).
+#[test]
+fn the_exit_box_is_as_even_with_no_text() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let mut game = Game::new(1);
+    let ctx = Ctx { game: &mut game, assets: &assets };
+    let mut exit = ExitMenuScreen::default();
+    let layout = exit.layout(&ctx);
+    keeps_its_words_and_list_apart(&mut exit, &ctx, &layout, 0, "exit");
+    assert_eq!((layout.window(), layout.list().y), ((0x40, 0x70, 0x16, 15), 0x70 + 0x39), "C468's box");
 }
 
 /// Ablation: `LABEL_DX` 0x90 in `choice_box.rs` (a label meets its arrow).
