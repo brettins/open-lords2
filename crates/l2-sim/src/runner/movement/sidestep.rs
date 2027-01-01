@@ -140,19 +140,15 @@ impl BattleRunner {
             (f.pos(), Pos::new(f.target.0, f.target.1), f.side)
         };
 
-        let mut grid = Grid::open();
-        // `Path_BuildElevation` (`0x00471D30`): `g_pathElevation` is cell byte `+4`, all 6400
-        // [D] C361: `Battlefield_BuildCastle` runs it before the ruins are laid (`00470000.c:5312`, `:5344`), so its heights are the whole castle's until the next run; ours are the ruins'
-        for (c, cell) in self.field.cells.iter().enumerate() {
-            grid.elevation[c] = cell.elevation;
-        }
-        // [D] C351: `Path_BuildStepCost` (`0x00471DA6`) runs at a build, a battle's start and in `Wall_Smash` (`00490000.c:2664`); ours for each request
-        grid.step_cost = Grid::build_step_cost(&self.field.cells, self.stone_castle());
-        for (c, blocked) in self.blocked.iter().enumerate() {
-            if *blocked {
-                grid.blocked[c] = true;
-            }
-        }
+        let mut grid = Grid {
+            // `Path_BuildElevation` (`0x00471D30`): `g_pathElevation` is cell byte `+4`, all 6400
+            // [D] C361: `Battlefield_BuildCastle` runs it before the ruins are laid (`00470000.c:5312`, `:5344`), so its heights are the whole castle's until the next run; ours are the ruins'
+            elevation: self.field.cells.iter().map(|cell| cell.elevation).collect(),
+            // [D] C351: `Path_BuildStepCost` (`0x00471DA6`) runs at a build, a battle's start and in `Wall_Smash` (`00490000.c:2664`); ours for each request
+            step_cost: Grid::build_step_cost(&self.field.cells, self.stone_castle()),
+            blocked: self.blocked.clone(),
+            occupied: vec![false; crate::terrain::CELLS],
+        };
         // `Path_BuildTerrainTemplate` (`0x00471C1F`) does not run for a fire [V]; every fire for a Modern man `[I]` ours, C442
         let fires = self.fires_on_route(i);
         for &c in &fires {

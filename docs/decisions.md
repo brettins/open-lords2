@@ -14451,6 +14451,15 @@ Measured on one motte and bailey siege, ten archers ordered at each of 42 enemie
 The surface line was checked by a flood from the field over `castle::build` of all five `stnfield.pl8` castles, gates shut: it reached surface 1 only `[V]`.
 Tests: `runner/inside_tests.rs`, each with its ablation; `tests/castle_layout/garrison_tests.rs`, all five castles.
 
+**C473 — The drawing and route loops in plain Rust; no assembly, no C.**
+Measured at 3840x2160 on one 2.1 GHz core, a frame's drawing before and after: zoomed-out battle 2.7 and 0.70 ms, battle 0.38 and 0.14 ms, campaign map while it scrolls 0.77 and 0.38 ms. Sieges run in two thirds of the time. Battle digests equal main's every 250 ticks over 150 field battles and 120 sieges under Classic controls, and 30 battles under attack-move and move orders; the hashes of the drawn battles and maps equal main's.
+`Canvas::fill_rect` and `fine_claim_at` go by rows, `blit_full` copies through a mask: with an `if` for each pixel rustc, gcc 13 and clang all left it one pixel at a time, AVX2 on or off.
+`nearest_reached_near` asks each square's rim, and the flood fill in `search_with` takes its arrays at a fixed length.
+Tried, same output, left out. The masked copy of a 32x32 figure: 376 ns in plain Rust, 274 with SSE2 intrinsics, 236 with AVX2 ones, 246 in AVX2 assembly. That is under a tenth of a millisecond a frame, for `unsafe` code, a second copy for ARM and a check of the processor. The flood over a whole map: 100 us in Rust, 85 in C.
+Left as they are: a season of the largest map, 15 ms; a save, 0.35 ms, and a load, 0.1; the game's files at the start, 12 ms; palette to RGBA on the processor, with no graphics card, 2 to 3 ms.
+Tests: `blit_tests.rs`, `fine.rs` and `pathfind/tests_rim.rs`, each with its ablation; `battle_picture/cost.rs` holds the frames to a budget in a release build.
+`the_same_battle_fought_twice_gives_the_same_answer` failed, on main too, when another test read `batfield.pl8` between its two battles; it now reads the file first.
+
 **C460 — The route marks count every field at 6, as the march does.**
 `bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so what a march costs is unchanged.
 `Kingdom::march` and `MapScreen::begin_move_selection` price the route with `CampaignMap::army_cost_map`. A player's route now goes round bare fields where that is cheaper, and a castle, town, village, field or army past the true range gets a plain march order with no question or refusal, as `Map_HoverUnitTarget` (`0x004A8E0B`) does out of range `[V]`.

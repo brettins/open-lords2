@@ -133,8 +133,12 @@ impl Canvas {
         }
         for y in y0..y1 {
             let line = &f.plane.pixels[Fine::at(f.ratio, f.phase.1, y, 1) * f.plane.width..];
-            for x in x0..x1 {
-                self.pixels[y * w + x] = line[Fine::at(f.ratio, f.phase.0, x, 1)];
+            let row = &mut self.pixels[y * w + x0..y * w + x1];
+            if f.ratio == Ratio::FINE {
+                // C473: `Fine::at` with no phase, which a whole ratio never has.
+                row.iter_mut().zip(line[x0 * FINE..].chunks_exact(FINE)).for_each(|(p, c)| *p = c[0]);
+            } else {
+                row.iter_mut().zip(x0..).for_each(|(p, x)| *p = line[Fine::at(f.ratio, f.phase.0, x, 1)]);
             }
             f.on[y * w + x0..y * w + x1].fill(true);
             if let Some(o) = other.as_mut() {
@@ -250,6 +254,31 @@ mod tests {
             for x in 0..size {
                 let [was, now] = [&shots[0], &shots[1]].map(|s| s[x * 4]);
                 assert_eq!(now, if page.contains(&x) { 250 } else if edge.contains(&x) { 251 } else { was }, "frame {w} at {k}, column {x}");
+            }
+        }
+    }
+
+    /// #232: the claim and the fill, which C473 does a row at a time, against a pixel at a time, off every edge.
+    /// Ablations, run on C473's loops: `c[1]` for `c[0]` in `fine_claim_at`; `fill_rect` without `touch_run`.
+    #[test]
+    fn a_claim_and_a_fill_by_rows_are_the_pixel_at_a_time_ones() {
+        for r in [Ratio::FINE, Ratio::zoomed(3)] {
+            let mut c = Canvas::new(9, 7);
+            (c.origin, c.origin_y) = (3, 1);
+            let p = c.fine_plane_at(r);
+            p.pixels.iter_mut().enumerate().for_each(|(i, p)| *p = (i % 251) as u8);
+            c.fine_claim_at(r, Clip::new(-5, -3, 5, 20));
+            let f = slots(r, &c.fine, &c.field).0.as_ref().unwrap();
+            for (i, &got) in c.pixels.iter().enumerate() {
+                let (x, y) = (i % 9, i / 9);
+                let src = Fine::at(r, f.phase.1, y, 1) * f.plane.width + Fine::at(r, f.phase.0, x, 1);
+                assert_eq!(got, if x < 8 { f.plane.pixels[src] } else { 0 }, "{r:?} ({x}, {y})");
+            }
+            for (x, y, w, h) in [(-4, -3, 5, 6), (3, 2, 90, 20), (4, 4, -2, 3), (0, 0, 3, -1)] {
+                let mut slow = c.clone();
+                (y..y + h).for_each(|y| (x..x + w).for_each(|x| slow.put(x, y, 77)));
+                c.fill_rect(x, y, w, h, 77);
+                assert!(c == slow, "{r:?} fill {x}, {y}, {w} x {h}");
             }
         }
     }
