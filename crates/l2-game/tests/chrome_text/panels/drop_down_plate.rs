@@ -105,7 +105,7 @@ fn the_picked_drop_down_caption_is_flat() {
 }
 
 /// `Ui_DrawMenuTitles` (`0x0040C5B0`): `FUN_004b414a(x - 2, y - 3, 0x3f)`, `(textWidth + 4) / 16 + 2` cells by 0x12,
-/// under the open menu's word in 0x18; the other words keep 0x3F on the bar.
+/// under the open menu's word in 0x18.
 /// Ablation, run: `Style::new(colour)` in `draw_titles` embosses it; drop `draw_titles` from `DropdownScreen::draw`.
 #[test]
 fn the_open_menus_word_stands_on_a_black_plate() {
