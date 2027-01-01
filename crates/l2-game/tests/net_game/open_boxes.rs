@@ -15,7 +15,7 @@ use l2_net::{PlayerSlot, TcpTransport};
 
 pub(crate) struct Seat {
     pub(crate) game: Game,
-    live: Live,
+    pub(crate) live: Live,
     pub(crate) screens: Machine,
 }
 

@@ -44,7 +44,7 @@ pub struct Machine {
     pub(crate) chat_pressed: (bool, bool),
     /// The last picture has `net::chat::INK` in it.
     pub(crate) chat_ink: bool,
-    /// C476: the watch button is shown, and the pointer is on it ([`watch`](super)).
+    /// C476: `Some` while the watch button shows, `true` with the pointer on it ([`watch`](super)).
     pub(crate) watch_seen: Option<bool>,
 }
 

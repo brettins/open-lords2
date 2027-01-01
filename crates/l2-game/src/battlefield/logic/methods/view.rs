@@ -392,7 +392,7 @@ impl LiveBattle {
         self.redraw = true;
     }
 
-    /// [D] C476: the living figure nearest the middle of them all, which may itself be empty ground.
+    /// [D] C476: the living figure nearest the middle of them all; the middle itself may be empty ground.
     pub(crate) fn look_at_the_fighting(&mut self) {
         let men: Vec<(i32, i32)> = (0..self.runner.fighters.len())
             .filter(|&i| self.runner.is_alive(i))

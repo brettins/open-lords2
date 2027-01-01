@@ -70,7 +70,7 @@ impl Machine {
     }
 
     /// #639, C424: this seat is at a network battle fought zoomed out. A seat whose realm is
-    /// not in the battle stays on the map (`join_battle`), at its own scale.
+    /// not in the battle stays on the map (`join_battle`), at its own scale, until it watches (C476).
     pub fn network_battle_zoomed_out(&self, game: &crate::game::Game) -> bool {
         game.net.lockstep && game.battle_zoomed_out() && self.stack.iter().any(|s| s.id() == ScreenId::Battlefield)
     }

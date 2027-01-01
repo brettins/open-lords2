@@ -37,7 +37,7 @@ impl Machine {
         };
         // `FUN_004323FE` calls `Minimap_Click` only when `g_battlePhase == 0`.
         // [V] #127: `NetCmd_ReadStartBattle` (`0x00444A9B`) runs `Battle_Start` with no seat test, so a seat on
-        // neither side is at phase 2 too. [D] ours keeps it on its map (`command::concerns`), where the press works.
+        // neither side is at phase 2 too. [D] ours keeps it on its map (`command::concerns`), where the press works, or lets it watch (C476).
         if map == top {
             return false;
         }

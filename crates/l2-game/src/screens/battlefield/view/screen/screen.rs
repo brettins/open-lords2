@@ -61,7 +61,8 @@ impl Screen for BattlefieldScreen {
             return Transition::Pop;
         }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
-        // [D] C476: a seat that watches only looks, so of its presses the overview's alone stand; with no man of its own there it orders none.
+        // [D] C476: a seat that watches only looks: of its clicks and keys, the overview's click and Z's notice get through.
+        // The pointer and the release pass, and with no man of its own there (`seat_battle`) they order nothing.
         let looks = match event {
             Event::Pointer { .. } | Event::PointerLeft | Event::Release { .. } | Event::KeyDown(Key::Char('Z')) => true,
             Event::Click { x, y } => battlefield::OVERVIEW.contains(x, y),
@@ -307,13 +308,13 @@ impl Screen for BattlefieldScreen {
             }
         }
         let done = live.over();
+        let decides = ctx.game.battle.as_deref().is_some_and(|l| !looks_on(ctx.game, l));
         {
             let ctx = Ctx { game: &mut *ctx.game, assets: ctx.assets };
             self.step_overview(&ctx, Some(ctx.assets.frame_w));
         }
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         let raised = live.mode == Mode::Outcome && !self.outcome_seen;
-        let decides = live.choice_owner != 0 && !watches;
         self.redraw |= live.take_redraw();
         if raised {
             self.outcome_seen = true;

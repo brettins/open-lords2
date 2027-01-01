@@ -426,7 +426,11 @@ impl Live {
                 hand_to_ai(game);
                 words::ended(&host, beaten)
             }
-            HaltReason::Protocol { detail } => format!("The connection to the other players failed ({detail})."),
+            HaltReason::Protocol { detail } => {
+                // #722: or *Continue alone* keeps a battle nobody ends, and realms nobody plays.
+                hand_to_ai(game);
+                format!("The connection to the other players failed ({detail}).")
+            }
         };
         eprintln!("network game stopped at tick {}: {text}", self.session.tick().0);
         game.net.halted = Some(text);
@@ -447,15 +451,13 @@ fn hand_to_ai(game: &mut Game) {
     crate::turn::hand_over(game, &realms);
 }
 
-/// Clicks on this peer queue; the seat's own side is the one it draws.
+/// Clicks on this peer queue; the seat's own side is the one it draws. C476: one with no side has no men there,
+/// where `take_the_field`'s owner would show it that seat's picked men.
 fn seat_battle(game: &mut Game) {
     let me = game.player;
-    let sides = crate::command::battle_sides(game);
     if let Some(b) = game.battle.as_deref_mut() {
         b.deferred = true;
-        if sides.is_some_and(|(a, d)| a == me || d == me) {
-            b.owner = me;
-        }
+        b.owner = me;
     }
 }
 

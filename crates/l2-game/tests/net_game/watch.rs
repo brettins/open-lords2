@@ -9,6 +9,8 @@ use l2_game::game::Assets;
 use l2_game::input::{Event, Key};
 use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::text::{PlayerName, NAME_MAX_TYPED};
+use l2_game::net::continue_alone;
+use l2_net::HaltReason;
 use l2_view::Canvas;
 
 fn send(s: &mut Seat, assets: &Assets, events: &[Event]) {
@@ -29,13 +31,21 @@ fn press(s: &mut Seat, assets: &Assets) {
 
 const FIELD: [ScreenId; 2] = [ScreenId::Campaign, ScreenId::Battlefield];
 
-/// Points 8 apart over the whole frame, every button and the field's keys. Ablations: `!looks` in `BattlefieldScreen::handle`;
-/// `!watches` at `announce_modern` (Modern); the `DoubleClick` arm in `watch_press`; `open` in `on_watch`.
+/// Points 8 apart over the whole frame, every mouse event and the field's keys. Ablations: `!looks` in `BattlefieldScreen::handle`;
+/// `!watches` at `announce_modern` (Modern); the `DoubleClick` arm in `watch_press`; `open` in `on_watch`;
+/// `b.owner = me` in `seat_battle` (Classic: the fighter's men are this seat's to order).
 #[test]
 fn a_seat_that_watches_gives_no_order_and_goes_back_by_the_same_corner() {
     for scheme in [Scheme::Classic, Scheme::Modern] {
         let Some(mut t) = fight(true) else { l2_testkit::skip!("no install") };
+        let r = &t.seats[0].game.battle.as_ref().unwrap().runner;
+        let men: Vec<usize> = (0..r.fighters.len()).filter(|&i| r.sim.figures[r.fighters[i].sim].owner == 1).collect();
+        t.seats[0].game.issue(cmd::BattleOrder { op: BattleOp::Recall { figures: men } });
+        t.seats[0].game.issue(cmd::BattleOrder { op: BattleOp::Pause });
+        t.frames(20);
         let Table { seats, assets, .. } = &mut t;
+        assert!(seats[1].game.battle.as_ref().unwrap().runner.selected_count(1) > 0, "the fighter holds men, on every copy");
+        assert!(!seats[1].game.battle.as_ref().unwrap().paused);
         let s = &mut seats[1];
         s.game.prefs.battle_controls = scheme;
         press(s, assets);
@@ -44,7 +54,7 @@ fn a_seat_that_watches_gives_no_order_and_goes_back_by_the_same_corner() {
         send(s, assets, &[Event::DoubleClick { x, y }, Event::Release { x, y }]);
         assert_eq!(s.screens.ids(), FIELD, "a quick second press is the same press");
         s.screens.update(&mut Ctx { game: &mut s.game, assets });
-        assert!(s.game.battle.as_ref().unwrap().outbox.is_empty(), "its scheme is nobody's business");
+        assert!(s.game.battle.as_ref().unwrap().outbox.is_empty(), "its scheme is not announced");
         t.frames(30);
         let Table { seats, assets, .. } = &mut t;
         let s = &mut seats[1];
@@ -132,6 +142,26 @@ fn a_seat_that_watches_is_not_told_of_buttons_it_cannot_press() {
         s.game.prefs.tool_tips = false;
         assert_eq!(!changed(&with, &picture(s, &t.assets)).is_empty(), told, "seat {i}");
     }
+}
+
+/// #722. Ablation: `hand_to_ai` for `HaltReason::Protocol` in `Live::report`.
+#[test]
+fn a_seat_that_watches_is_not_left_in_the_battle_by_a_broken_connection() {
+    let Some(mut t) = fight(true) else { l2_testkit::skip!("no install") };
+    let Table { seats, assets, .. } = &mut t;
+    let s = &mut seats[1];
+    press(s, assets);
+    s.live.session.halt(HaltReason::Protocol { detail: "a bad packet".into() });
+    for _ in 0..5 {
+        s.live.pump(&mut s.game);
+        s.screens.update(&mut Ctx { game: &mut s.game, assets });
+    }
+    assert!(s.game.net.halted.is_some() && s.game.battle.is_none());
+    continue_alone(&mut s.game);
+    for _ in 0..5 {
+        s.screens.update(&mut Ctx { game: &mut s.game, assets });
+    }
+    assert!(!s.screens.ids().contains(&ScreenId::Battlefield), "{:?}", s.screens.ids());
 }
 
 fn changed(a: &Canvas, b: &Canvas) -> Vec<(i32, i32)> {

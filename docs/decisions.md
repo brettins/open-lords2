@@ -14497,7 +14497,7 @@ Tests: `screen/machine/chat_box_tests.rs`, `l2-game/tests/net_game/chat_plate.rs
 A seat with no side in a battle kept the prompt, "The opponents are deciding", until the battle ended, because ours keeps the battle's question open that long (C431).
 The original takes that seat to the battlefield: network command 0x3C reaches `NetCmd_ReadStartBattle` (`0x00444A9B`), which runs `Battle_Start`
 (`0x004778A0`), and that writes `g_screenId = 0x29` with no test of the seat `[V]`. With the setting on, the prompt closes when the battle starts and the seat has its map:
-- It can scroll, choose a county on the small map, and chat. The map takes no other click or right click, the menu bar included, and sends no order. End Turn is refused as before.
+- It can scroll, choose a county on the small map, and chat. Apart from C476's button, the map takes no other click or right click, the menu bar included, and sends no order. End Turn is refused as before.
 - Letters, tips, and an order asked for before the battle wait for its end. When it starts, an open letter goes back in the queue (or closes, with B357 kept), an open tip closes, and a slider being dragged is let go. A seat whose own game is over keeps its ending letter (C346).
 - A button opens the battle and says where it is and who fights (C476).
 With the setting off the prompt stays, as ours had it; that departs from the original too `[D]`. Only this seat's screens read the setting; nothing of it is sent or in the digest.
@@ -14517,9 +14517,9 @@ Tests: `l2-net/tests/lockstep/watch_tests.rs`, `l2-net/tests/pace.rs`, `l2-game/
 **C476 — A button to watch a battle other players fight.**
 `[D]` ours, on `Prefs::map_in_fights` (C472). The original takes every seat to the field when a battle starts and gives it no way back to the map (`NetCmd_ReadStartBattle`, `0x00444A9B`) `[V]`. Every copy already runs the battle, so opening and leaving it sends nothing.
 - On the map, the picture of the battle prompt (`Icon_tmp.pl8` 0x37, 0x38 for a siege) stands at the bottom right, by the side panel. In the battle the road picture (24) stands there, and goes back to the map. That sheet is in the map's colours, so in the battle each of its pixels takes the nearest entry of the battle's palette.
-- Pointing at it shows the place and the two sides in the original's tooltip plate, whether or not tool tips are on, because nothing else on the map says it. It takes the place of C472's two rows at the top left.
+- Pointing at the battle picture shows the place and the two sides, and pointing at the road picture shows *Back to the map*. Both use the original's tooltip plate, whether or not tool tips are on, because nothing else on the map says who fights. The battle picture takes the place of C472's two rows at the top left.
 - The view opens on the living figure nearest the middle of all of them; the field's own first view is often empty grass.
-- A seat that watches only looks: the small field and the frame's edges move its view, and it can chat. The field, its five buttons, the keys and the menu bar take nothing from it, and its Modern controls are not announced to the others.
+- A seat that watches only looks: the small field and the frame's edges move its view, and it can chat. The field, the keys and the menu bar take nothing from it `[D]`; the five buttons refuse it, as they do in the original where `g_battleChoiceOwner` is 0 (`0x0043B9A1`, `0x0043BA29`, `0x0043BBE7`, `0x0043BD02`, `0x0043BD67`) `[V]`. Its Modern controls are not announced to the others.
 - The outcome window has the neutral words and no film. `Screen_BattleOutcome` (`0x00423241`) shows those where `g_battleChoiceOwner` is 0 `[V]`.
 - When the battle ends the seat is back on its map, with the report.
 Tests: `l2-game/tests/net_game/watch.rs`, each ablated.

@@ -7,16 +7,18 @@ use crate::game::Game;
 use crate::input::{Event, Rect};
 use crate::screens::battle::{is_people, medallion, ownerless_plain, MEDALLION_SHEET};
 use crate::screens::{county::county_name, message::lord_name};
-use crate::shell::{bevel_rect, font};
+use crate::shell::bevel_rect;
 use crate::text::shown_name;
-use l2_view::{campaign::PANEL_X, canvas::{HEIGHT, WIDTH}, scene, Canvas};
+use l2_view::{campaign::PANEL_X, canvas::HEIGHT, scene, Canvas};
 
-/// `Icon_tmp.pl8`: the road, on the button back to the map.
+/// `Icon_tmp.pl8`: the road of `TileInfo_Draw` (`0x0041C208`), on the button back to the map.
 pub const ROAD: usize = 24;
-/// To the side panel and the map's foot: 8 pixels past the picture's own edge.
+/// From the picture to the side panel and the map's foot: 8 pixels clear of its 1-pixel bevel.
 const GAP: i32 = 9;
 /// From the picture to its words.
 const LIFT: i32 = 6;
+/// `ToolTip_Draw`'s, its text from the plate's corner.
+const PAD: i32 = 4;
 /// The words' widest row: two of the longest names fit the map of a 640 frame.
 const WORDS_W: i32 = 400;
 
@@ -24,14 +26,15 @@ impl Machine {
     /// The button's picture in frame columns, and whether it goes to the field.
     pub fn watch_button(&self, game: &Game, frame_w: i32) -> Option<(Rect, bool)> {
         others_fight(game)?;
-        let right = self.shown(frame_w).1 - WIDTH as i32;
-        let (watch, size, panel, foot) = match self.stack.get(self.base())?.id() {
+        let base = self.base();
+        let left = *self.placed(frame_w).origins.get(base)?;
+        let (watch, size, panel, foot) = match self.stack.get(base)?.id() {
             ScreenId::Campaign => (true, 80, PANEL_X, HEIGHT as i32),
             // The field's last row ends here with the view at its south edge, 8 lower elsewhere (C305); the button stays put.
             ScreenId::Battlefield => (false, 48, scene::FIELD_RIGHT, scene::FIELD_CLIP.y1),
             _ => return None,
         };
-        Some((Rect::new(right + panel - GAP - size, foot - GAP - size, size, size), watch))
+        Some((Rect::new(left + panel - GAP - size, foot - GAP - size, size, size), watch))
     }
 
     fn on_watch(&self, (x, y): (i32, i32), game: &Game, frame_w: i32) -> Option<bool> {
@@ -98,13 +101,11 @@ fn words(ctx: &Ctx, canvas: &mut Canvas, over: Rect, said: &[String]) {
     let pen = crate::tooltip::pen(ctx);
     let wide = |c| ctx.assets.shell.glyph_width(c);
     let rows: Vec<String> = said.iter().flat_map(|s| crate::message::break_lines(s, WORDS_W, wide)).collect();
-    let widest = rows.iter().map(|l| pen.body(&mut Canvas::new(1, 1), 0, 0, l, font::TEXT)).max().unwrap_or(0);
-    let (w, h) = crate::tooltip::box_size(rows.len(), widest);
+    // Not `box_size`: its widths are for rows of 180 pixels, its heights for two.
+    let (w, h) = (crate::tooltip::widest(&pen, &rows) + 2 * PAD, crate::tooltip::LINE * rows.len() as i32 + PAD + 2);
     let r = Rect::new(over.x + over.w - w, over.y - LIFT - h, w, h);
     crate::tooltip::plate(canvas, r, 1);
-    for (i, l) in rows.iter().enumerate() {
-        pen.body(canvas, r.x + 4, r.y + 4 + crate::tooltip::LINE * i as i32, l, font::TEXT);
-    }
+    crate::tooltip::write(canvas, &pen, (r.x + PAD, r.y + PAD), &rows);
 }
 
 fn who(ctx: &Ctx, county: u8) -> Vec<String> {
@@ -112,7 +113,7 @@ fn who(ctx: &Ctx, county: u8) -> Vec<String> {
     let side = |owner| if is_people(owner) { ownerless_plain(ctx) } else { shown_name(&lord_name(ctx, owner)).to_string() };
     let (a, mut foe) = (side(a), side(d));
     // `L2.eng` 7 and 99, "The Knight" and "The people."; a seat's own name keeps its capital.
-    let typed = ctx.game.seats.iter().any(|s| s.1 == d);
+    let typed = ctx.game.has_seat(d);
     if let Some(rest) = foe.strip_prefix("The ").filter(|_| !typed) {
         foe = format!("the {rest}");
     }

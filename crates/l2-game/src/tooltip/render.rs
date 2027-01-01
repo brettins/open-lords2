@@ -55,17 +55,20 @@ pub fn layout(ctx: &Ctx, tip: Shown) -> (crate::input::Rect, Vec<String>) {
     let measured = crate::message::break_lines(&text, MEASURE_WIDTH, |c| ctx.assets.shell.glyph_width(c));
     let pen = pen(ctx);
     // A measure, not a draw: ToolTip_Draw 0x00476E95 draws nothing at (0, 0).
-    let widest = l2_net::trace_leaf!("draw", 0, "hold"; measured
-        .iter()
-        .map(|l| {
-            let mut scratch = Canvas::new(1, 1);
-            pen.body(&mut scratch, 0, 0, l, INK)
-        })
-        .max()
-        .unwrap_or(0));
+    let widest = l2_net::trace_leaf!("draw", 0, "hold"; widest(&pen, &measured));
     let (w, h) = box_size(measured.len(), widest);
     let lines = crate::message::break_lines(&text, DRAW_WIDTH, |c| ctx.assets.shell.glyph_width(c));
     (crate::input::Rect::new(tip.x, tip.y, w, h), lines)
+}
+
+pub(crate) fn widest(pen: &Pen, rows: &[String]) -> i32 {
+    rows.iter().map(|l| pen.body(&mut Canvas::new(1, 1), 0, 0, l, INK)).max().unwrap_or(0)
+}
+
+pub(crate) fn write(canvas: &mut Canvas, pen: &Pen, (x, y): (i32, i32), rows: &[String]) {
+    for (k, line) in rows.iter().enumerate() {
+        pen.body(canvas, x, y + LINE * k as i32, line, font::TEXT);
+    }
 }
 
 pub(crate) fn pen<'a>(ctx: &'a Ctx) -> Pen<'a> {
@@ -92,16 +95,12 @@ pub fn draw(ctx: &Ctx, tips: &Tooltips, canvas: &mut Canvas) {
     let measured = crate::message::break_lines(&text, MEASURE_WIDTH, |c| ctx.assets.shell.glyph_width(c));
     // ToolTip_Draw 0x00476E95: FUN_0040328E(0xdc, id, x + 4, y + 4, 0xb4, ...), then 0xb0.
     l2_net::trace_leaf!("text", 0x0040328E, "FUN_0040328E", s = text.as_str(), x = tx, y = ty, width = 0xb4; {
-        for (k, line) in measured.iter().enumerate() {
-            pen.body(canvas, tx, ty + LINE * k as i32, line, font::TEXT);
-        }
+        write(canvas, &pen, (tx, ty), &measured);
     });
     let (rect, lines) = layout(ctx, tip);
     canvas.fill_rect(rect.x, rect.y, rect.w, rect.h, FILL);
     l2_net::trace_leaf!("text", 0x0040328E, "FUN_0040328E", s = text.as_str(), x = tx, y = ty, width = 0xb0; {
-        for (k, line) in lines.iter().enumerate() {
-            pen.body(canvas, tx, ty + LINE * k as i32, line, font::TEXT);
-        }
+        write(canvas, &pen, (tx, ty), &lines);
     });
     outline(canvas, rect.x, rect.y, rect.w, rect.h, INK);
 }
