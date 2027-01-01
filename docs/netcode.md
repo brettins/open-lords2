@@ -1480,7 +1480,7 @@ every season: `net/sim.rs` encodes the world at the tick the season ends, and th
 between ticks (`saves::NET_AUTOSAVES`). One local write is a consistent snapshot because under
 lockstep every seat's world at a tick is the same world, which the digest checks every tick;
 the season's tick is a clean boundary, with no turn in flight. The host also saves after every battle
-with a person in it (`saves::NET_BATTLE_SAVES`, C447). Joiners keep no copy. The
+with a person in it (`saves::NET_BATTLE_SAVE`, C447). Joiners keep no copy. The
 original had every seat write its own at one tick instead (net command `0x17`,
 `NetCmd_WriteSaveGame` `0x00442D00`) and resume by every seat reading its own copy (`0x1D`).
 The save records which install played each realm (`Game::owners`, an id each install keeps

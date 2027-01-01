@@ -25,7 +25,7 @@ pub fn end_session(live: &mut Option<Live>, driver: &mut Option<Driver>, game: &
     if let Some(Err(e)) = crate::saves::write_season(game) {
         eprintln!("network autosave: {e}");
     }
-    // Before the link goes: `write_battle` picks the host's names by it.
+    // Before the link goes: `write_battle` picks the host's name by it.
     if let Some(Err(e)) = crate::saves::write_battle(game) {
         eprintln!("battle autosave: {e}");
     }

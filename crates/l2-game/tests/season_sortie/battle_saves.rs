@@ -125,9 +125,9 @@ fn the_seasons_own_autosave_covers_a_battle_that_ended_it() {
     assert!(g.after_battle.save.is_none());
 }
 
-/// Ablations: `AUTOSAVES` for `BATTLE_SAVES` in `write_battle`; the `lockstep` test there.
+/// Ablations: `AUTOSAVES[0]` for `BATTLE_SAVE` in `write_battle`; the `lockstep` test there.
 #[test]
-fn battle_saves_rotate_apart_from_the_turns() {
+fn one_battle_save_is_written_over_apart_from_the_turns() {
     let dir = std::env::temp_dir().join(format!("l2-c447-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let _scope = saves::scoped_dir(&dir);
@@ -140,13 +140,13 @@ fn battle_saves_rotate_apart_from_the_turns() {
         saves::write_battle(&mut g).expect("one waits").expect("it is written");
     }
     let turns = |n: &str| saves::read(n, Tables::DEFAULT).expect("readable").turns_played;
-    assert_eq!(saves::BATTLE_SAVES.map(turns), [4, 3, 2]);
-    assert_eq!((turns("lastturn"), saves::list().len()), (0, 4));
+    assert_eq!((turns("lastbattle"), turns("lastturn"), saves::list().len()), (4, 0, 2));
     g.net.lockstep = true;
+    g.turns_played = 5;
     g.after_battle.save = Some(save::encode(&g));
     saves::write_battle(&mut g).expect("one waits").expect("it is written");
-    assert_eq!((turns(saves::NET_BATTLE_SAVES[0]), turns("lastbattle")), (4, 4));
-    assert_eq!(saves::list().len(), 5);
+    assert_eq!((turns(saves::NET_BATTLE_SAVE), turns("lastbattle")), (5, 4));
+    assert_eq!(saves::list().len(), 3);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
