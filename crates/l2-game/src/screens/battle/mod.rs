@@ -127,6 +127,8 @@ pub use prompt::*;
 mod result;
 pub use result::*;
 mod tests_part;
+#[cfg(test)]
+mod answer_tests;
 
 use l2_view::chrome::system;
 

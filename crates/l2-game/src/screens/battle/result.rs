@@ -6,17 +6,30 @@ use crate::shell::{font, Pen};
 use crate::turn::{self, TurnStep};
 
 
-pub struct BattleResultScreen;
+#[derive(Default)]
+pub struct BattleResultScreen {
+    shown: u32,
+}
+
+/// `Battle_ReportTimedOut` (`0x004BBF15`): 5000 ms, multiplayer only [V].
+pub const REPORT_FRAMES: u32 = 5000 / crate::TICK_MS;
 
 impl BattleResultScreen {
     pub fn new() -> BattleResultScreen {
-        BattleResultScreen
+        BattleResultScreen::default()
     }
-}
 
-impl Default for BattleResultScreen {
-    fn default() -> Self {
-        BattleResultScreen::new()
+    /// C431: a network game's report is this seat's alone.
+    fn close(ctx: &mut Ctx) -> Transition {
+        if !ctx.game.net.reports.is_empty() {
+            ctx.game.net.reports.remove(0);
+            return Transition::Pop;
+        }
+        match ctx.issue(crate::command::DismissReport {}) {
+            TurnStep::Ask(_) => Transition::Replace(ScreenId::BattlePrompt),
+            TurnStep::Report(_) => Transition::Stay,
+            TurnStep::Running | TurnStep::Done(_) | TurnStep::Stuck => Transition::Pop,
+        }
     }
 }
 
@@ -42,15 +55,21 @@ impl Screen for BattleResultScreen {
         if !dismiss {
             return Transition::Stay;
         }
-        match ctx.issue(crate::command::DismissReport {}) {
-            TurnStep::Ask(_) => Transition::Replace(ScreenId::BattlePrompt),
-            TurnStep::Report(_) => Transition::Stay,
-            TurnStep::Running | TurnStep::Done(_) | TurnStep::Stuck => Transition::Pop,
-        }
+        BattleResultScreen::close(ctx)
+    }
+
+    /// `[D]` C431: a seat that fought keeps the report until it closes it; only a bystander's takes the original's timeout.
+    // arm: 0x0042FF10/report-timeout timer
+    fn update(&mut self, ctx: &mut Ctx) -> Transition {
+        let me = ctx.game.player;
+        let Some(r) = turn::report_shown(ctx.game) else { return Transition::Pop };
+        let bystander = ctx.game.net.lockstep && r.attacker_owner != me && r.defender_owner != me;
+        self.shown += 1;
+        if bystander && self.shown > REPORT_FRAMES { BattleResultScreen::close(ctx) } else { Transition::Stay }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        let Some(r) = turn::pending_report(ctx.game) else { return };
+        let Some(r) = turn::report_shown(ctx.game) else { return };
         let p = Pen::for_screen(ctx);
         draw_frame(ctx, canvas, r.county, r.attacker_owner, r.defender_owner, r.is_siege);
 

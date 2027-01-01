@@ -233,6 +233,8 @@ pub struct MapScreen {
     status: String,
     pointer: (i32, i32),
     scrolled: bool,
+    /// Where the walking units stood when last drawn, C431.
+    walkers: Vec<(u8, u8, u8)>,
     opened: bool,
     /// [`Game::worlds`] last seen; a load from inside a game moves it, #346.
     world: u32,
