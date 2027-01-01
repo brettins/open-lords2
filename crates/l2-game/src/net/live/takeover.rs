@@ -141,6 +141,7 @@ impl Live {
         self.quiet.clear();
         self.waiting = vec![self.session.authority()];
         self.stalled = 0;
+        self.takeover.settling = None;
         self.takeover.goodbye = left;
         self.takeover.lost = Some(why);
         self.takeover.search = Some(Search::new(ways));

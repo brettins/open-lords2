@@ -112,3 +112,18 @@ fn nobody_is_called_back_who_never_left() {
     live.takeover.settling = None;
     assert!(told(&mut live, 2), "dropped later");
 }
+
+/// A new host lost in its turn is named at once. Ablation: `settling = None` in `lose_host`.
+#[test]
+fn a_second_host_lost_soon_after_the_first_is_awaited_by_name() {
+    use super::super::Live;
+    let mut game = crate::Game::new(1);
+    game.seats = (0..3).map(|s| (PlayerSlot::new(s), s + 1)).collect();
+    game.net.me = Some(PlayerSlot::new(2));
+    let mut live = Live::new(TcpTransport::empty(), &mut game, 1).expect("a seat");
+    live.takeover.settling = Some((PlayerSlot::new(1), u32::MAX));
+    live.takeover.ways = vec![Way::Address("127.0.0.1:1".into())];
+    live.lose_host(&mut game, crate::net::live::HaltReason::Timeout, false);
+    live.pump(&mut game);
+    assert!(game.net.names_missing());
+}

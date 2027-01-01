@@ -31,17 +31,18 @@ fn each_question_has_its_own_twenty_seconds() {
     assert_eq!(wait(&mut g, &a, 5), 1);
 }
 
-/// Ablation: `|| sent` in `BattlePromptScreen::handle`.
+/// Ablations: `|| sent` in `BattlePromptScreen::handle`; `awaits` in it.
 #[test]
 fn a_second_press_before_the_answers_tick_sends_nothing() {
     let (mut g, a) = (lockstep(1, 2, 1), Assets::placeholder());
     wait(&mut g, &a, 1);
     let mut s = BattlePromptScreen::new();
     let r = widget_rect(DECLINE);
-    for _ in 0..2 {
+    for (moving, sent) in [(true, 0), (false, 1), (false, 1)] {
+        g.net.moving = moving;
         s.handle(Event::Click { x: r.x + 2, y: r.y + 2 }, &mut Ctx { game: &mut g, assets: &a });
+        assert_eq!(g.net.outbox.len(), sent);
     }
-    assert_eq!(g.net.outbox.len(), 1);
     assert!(matches!(g.net.outbox[0], GameCommand::AnswerBattle(_)));
 }
 
@@ -58,12 +59,12 @@ fn a_question_whose_chooser_left_is_declined_after_thirty_seconds() {
     }
 }
 
-/// Ablation: `stalled` in `time_the_answer`, or either half of `Link::awaits`.
+/// Ablation: `stalled` in `time_the_answer`, or any part of `Link::awaits`.
 #[test]
 fn the_count_stands_still_while_the_game_waits_for_a_player() {
     let a = Assets::placeholder();
-    let waits: [fn(&mut crate::net::Link); 3] =
-        [|n| n.stalled = true, |n| n.waiting = vec!["Bob".into()], |n| n.quiet = vec!["Bob".into()]];
+    let waits: [fn(&mut crate::net::Link); 4] =
+        [|n| n.stalled = true, |n| n.moving = true, |n| n.waiting = vec!["Bob".into()], |n| n.quiet = vec!["Bob".into()]];
     for wait_for in waits {
         let mut g = lockstep(1, 2, 1);
         wait_for(&mut g.net);
