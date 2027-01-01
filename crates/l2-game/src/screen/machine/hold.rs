@@ -43,9 +43,9 @@ impl Machine {
 
     /// `[D]` C465: whether a press at the pointer gets past an open box, so that the tip of what is there may show.
     /// `[V]` the original's tips follow `DAT_004D6FB8` alone, which holds `0x1E`: *Retreat?* and *Autocalc battle?* get the
-    /// campaign's tips in a battle. `Msg_Pump` (`0x00472E46`) and `Msg_DrawWindow` (`0x0047309E`) write no `g_screenId`, so a
-    /// letter keeps the tips of what it covers; only `Tip_Show`'s (`0x00476DA9`) writes one, `0x27`.
-    /// The village passes the side panel's presses only while idle, `0x02`.
+    /// campaign's tips in a battle. A letter that is open changes no screen byte, so it keeps the tips of what it covers, but
+    /// for a tip screen's: `Tip_Show` (`0x00476DA9`) writes `0x27`. A letter's film (`Smk_Play`, `0x0042D91B`) comes after it closes.
+    /// The village passes the panel's buttons only while idle, `0x02` (`Screen_FrameInput`, `0x0042FF10`, `00420000.c:6825`).
     pub(super) fn tips_reach(&self, ctx: &Ctx) -> bool {
         if !ctx.game.prefs.boxes_hold {
             return true;
