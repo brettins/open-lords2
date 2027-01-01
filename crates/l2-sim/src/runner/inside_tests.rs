@@ -201,7 +201,8 @@ fn round_the_corner(troops: &[(Troop, u16)]) -> (BattleRunner, Vec<usize>) {
     (r, units)
 }
 
-/// Ablate `stop_inside` in `command`: the block, and the lone unit, are sent to the field between their men.
+/// Ablate `stop_inside` in `command`: the block, and the lone unit, are sent to the field between their men. Give it `&[unit]`
+/// for the block: its units stop apart.
 #[test]
 fn stop_and_hold_keep_a_garrison_inside_where_the_wall_bends_in() {
     for troops in [&[(Troop::Archers, 2), (Troop::Crossbowmen, 2)][..], &[(Troop::Archers, 4)][..]] {
@@ -216,6 +217,7 @@ fn stop_and_hold_keep_a_garrison_inside_where_the_wall_bends_in() {
             for &u in &units {
                 let (x, y) = r.unit_dest(u);
                 assert!(r.in_castle(y as usize * DIM + x as usize), "{verb:?}: unit {u} is sent to ({x}, {y})");
+                assert_eq!((x, y), r.unit_dest(units[0]), "one block");
             }
         }
     }

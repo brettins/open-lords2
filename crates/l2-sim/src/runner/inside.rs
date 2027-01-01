@@ -65,25 +65,25 @@ impl BattleRunner {
         }
         let keep = self.unit_missile_range(unit).unwrap_or(0) - stop_short::STOP_SHORT;
         let u = self.units.get(unit);
-        let Some(middle) = self.man_inside(unit, (u.x as i32, u.y as i32)) else { return dest };
+        let Some(middle) = self.man_inside(&[unit], (u.x as i32, u.y as i32)) else { return dest };
         let cells = self.walkable_within((middle.0 as i16, middle.1 as i16), |x, y| self.in_castle(at(x, y)));
         let burns = |&(x, y): &(i32, i32)| crate::fire::burns_men(self.field.at(x as usize, y as usize).surface);
         cells.into_iter().find(|c| far(*c, enemy) <= keep && !burns(c)).unwrap_or(middle)
     }
 
-    /// The cell of the man inside who is nearest `to`. `[I]` ours, C458.
-    fn man_inside(&self, unit: usize, to: (i32, i32)) -> Option<(i32, i32)> {
-        let men = self.members(unit).into_iter().map(|m| (self.fighters[m].x as i32, self.fighters[m].y as i32));
+    /// The cell of the man of `units` inside who is nearest `to`. `[I]` ours, C458.
+    fn man_inside(&self, units: &[usize], to: (i32, i32)) -> Option<(i32, i32)> {
+        let men = units.iter().flat_map(|&u| self.members(u)).map(|m| (self.fighters[m].x as i32, self.fighters[m].y as i32));
         men.filter(|&(x, y)| self.in_castle(at(x, y))).min_by_key(|&m| far(m, to))
     }
 
-    /// Where a unit told to stop or to turn stands: `place`, or for a unit that is kept in the man inside nearest it. `[I]` ours, C458:
+    /// Where a unit told to stop or to turn stands: `place`, or for a unit that is kept in the man of its `block` inside nearest it. `[I]` ours, C458:
     /// the middle of its men, or of its block, can be outside where the wall bends in.
-    pub(super) fn stop_inside(&self, unit: usize, place: (i16, i16)) -> (i16, i16) {
+    pub(super) fn stop_inside(&self, unit: usize, block: &[usize], place: (i16, i16)) -> (i16, i16) {
         let to = (place.0 as i32, place.1 as i32);
         if self.may_stand(unit, to.0, to.1) {
             return place;
         }
-        self.man_inside(unit, to).map_or(place, |(x, y)| (x as i16, y as i16))
+        self.man_inside(block, to).map_or(place, |(x, y)| (x as i16, y as i16))
     }
 }

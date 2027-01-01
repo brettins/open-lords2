@@ -175,8 +175,12 @@ impl BattleRunner {
                 let u = self.units.get_mut(unit);
                 (u.target_x, u.target_y) = place;
             }
-            if !matches!(verb, Verb::Move | Verb::AttackMove) {
-                let place = self.stop_inside(unit, self.unit_dest(unit));
+        }
+        if !matches!(verb, Verb::Move | Verb::AttackMove) {
+            let dests: Vec<(i16, i16)> = ids.iter().map(|&u| self.unit_dest(u)).collect();
+            for (&unit, &dest) in ids.iter().zip(&dests) {
+                let block: Vec<usize> = ids.iter().zip(&dests).filter(|(_, d)| **d == dest).map(|(&u, _)| u).collect();
+                let place = self.stop_inside(unit, &block, dest);
                 let u = self.units.get_mut(unit);
                 (u.target_x, u.target_y) = place;
             }
@@ -431,7 +435,7 @@ impl BattleRunner {
             // [I] ours, C437: men who stood in a block go back to it; not to a hut whose order a charge ended (C442).
             let back = self.unit_dest(unit);
             let hut = self.is_hut(back.1 as usize * DIM + back.0 as usize);
-            let own = if !hut && self.block_units(unit).is_some() { back } else { self.stop_inside(unit, (u.x, u.y)) };
+            let own = if !hut && self.block_units(unit).is_some() { back } else { self.stop_inside(unit, &[unit], (u.x, u.y)) };
             let dest = self.modern.modes[unit].attack_move.unwrap_or((own.0 as u8, own.1 as u8));
             self.modern.modes[unit].engaged = false;
             self.units.get_mut(unit).halted = false;
