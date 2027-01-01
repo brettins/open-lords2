@@ -4,21 +4,6 @@
 use super::modern_tests::*;
 use super::*;
 
-/// Ablate `min_figures` (3 for a melee unit): a two-man foe is an enemy unit to the Modern unit.
-/// `Enemy_NearestUnit(unit, 9, 3)`, 00480000.c:4498.
-#[test]
-fn a_modern_melee_unit_ignores_a_foe_of_two_men_and_charges_one_of_three() {
-    for (men, charges) in [(2u16, false), (3, true)] {
-        let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, men)]);
-        let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
-        put(&mut r, mine, 20, 40);
-        put(&mut r, foe, 27, 40);
-        announce(&mut r);
-        r.step();
-        assert_eq!(r.units.get(mine).halted, charges, "{men} men");
-    }
-}
-
 /// Ablate: put `self.reform_unit(unit)` back at the end of `run_verb` and the men have their slots
 /// at once instead of when `reTarg` (0x14) runs out.
 #[test]

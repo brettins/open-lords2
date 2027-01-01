@@ -89,10 +89,10 @@ fn a_group_move_keeps_the_units_relative_positions_unless_it_lands_inside_them()
     assert_eq!((t(a), t(b)), ((11, 25), (11, 25)), "a click between them gathers them");
 }
 
-/// Ablate `self.engages(unit)` in `join_melee`'s caller `engage` and the sword unit stands.
+/// The nearest men stand `gap - 3` cells apart (C430). Ablate `self.engages(unit)` in `join_melee`'s caller `engage` and the sword unit stands.
 #[test]
 fn an_idle_modern_unit_charges_an_enemy_unit_within_nine_cells_and_a_classic_one_stands() {
-    for (modern, gap, expect) in [(true, 8, true), (true, 12, false), (false, 8, false)] {
+    for (modern, gap, expect) in [(true, 8, true), (true, 12, true), (true, 13, false), (false, 8, false)] {
         let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 4)]);
         let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
         put(&mut r, mine, 20, 40);

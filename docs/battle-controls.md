@@ -126,10 +126,10 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 
 | verb | built from | sim change |
 |---|---|---|
-| **Attack-move** (A, click) | the move; each unit sweep, `Enemy_NearestUnit(unit, 9, 3)` (the AI's melee constants, a starting point) → melee `Order_ChargeNearest`, missile `Order_ShootAtUnit` in range; no enemy left, re-issue the move | a unit flag and one check in the sweep |
+| **Attack-move** (A, click) | the move; each unit sweep, an enemy near (§8) → melee `Order_ChargeNearest`, missile `Order_ShootAtUnit` in range; no enemy left, re-issue the move | a unit flag and one check in the sweep |
 | **Stop** (S) | `Order_HoldPosition` | none |
 | **Hold** (H) | `Order_HoldPosition`, and the unit's men do not enter the chase (state 8); bows still shoot, state 5 fires by itself (`docs/battle.md` §6.2) | a flag on chase entry |
-| **Stances** (Q271) | see §8: Move and Hold are the original's player behaviour; idle, Stop and attack-move engage on touch (`BattleUnit_JoinMelee` without the `human` skip), on a hit (unit `+0x0A`, `docs/battle-ai.md` §3.2) or within `Enemy_NearestUnit`'s 8/9 cells | a stance byte; the stop-when-clear radius is [I] ours |
+| **Stances** (Q271) | see §8: Move and Hold are the original's player behaviour; idle, Stop and attack-move engage on touch (`BattleUnit_JoinMelee` without the `human` skip), on a hit (unit `+0x0A`, `docs/battle-ai.md` §3.2) or near an enemy (§8) | a stance byte; the stop-when-clear radius is [I] ours |
 | **Queue** (Shift) | up to 8 orders a unit, the next taken when its men stand idle at the target, or where a chase ended (C352) | [I] ours: the one new rule |
 | **Line / column for every selected unit** | `FUN_0043C77A` per unit (classic turns one) | none |
 | **Merge** (M) | §3 | none |
@@ -274,15 +274,20 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   acquire range and chases it, and goes after a shooter it cannot see; attack-move is idle
   behaviour while walking; Hold fights what is in reach and never moves.
   *Recommended (`sc2`)*: the stance is the last order. Move: the original's player
-  behaviour. Idle, Stop, attack-move: engage when touched, when hit, or when an enemy unit is
-  within the AI's own acquire radius (`Enemy_NearestUnit`: 8 cells foot, 9 melee); melee
+  behaviour. Idle, Stop, attack-move: engage when touched, when hit, or when an enemy is near
+  (below), at the AI's own acquire radius (`Enemy_NearestUnit`: 8 cells foot, 9 melee); melee
   charges (`Order_ChargeNearest`), bows and crossbows shoot in weapon range and do not walk,
   and a struck archer or crossbowman fights hand to hand, then shoots again (C441);
   the unit stops and reforms when no enemy is left within that radius ([I] ours: a charged AI
   unit's chase has no range limit, `Melee_ChooseChaseTarget`). With no attack-move point, its
-  siege engines stay at their work through that reform (`[I]` ours, C384). Hold: the original's player
-  behaviour, standing. Built `[I]` (C373): under every stance a man at rest strikes an enemy man
+  siege engines stay at their work through that reform (`[I]` ours, C384).
+  Hold: the original's player behaviour, standing. Built `[I]` (C373): under every stance a man at rest strikes an enemy man
   beside him, where the original's idle man waits to be struck `[V]`. Alternatives: `touch` (a touch alone pulls the unit in), `no`.
+
+  *Near, for a melee unit* (`[I]` ours, C430): any one enemy man within those 8 or 9 cells of one of the unit's men, whom a
+  walk of at most twice as many steps reaches, one standing on a wall included. `Enemy_NearestUnit(unit, 8|9, 3)` measures between the units' centres,
+  passes over a unit of fewer than 3 figures, and looks through walls and water `[V]`. Bows keep the centres and count
+  a unit of one.
 
 ## 9. Built so far (branch `agent/battle-controls`)
 

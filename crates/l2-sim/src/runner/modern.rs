@@ -341,27 +341,18 @@ impl BattleRunner {
         self.keep_men_on_the_flag();
     }
 
-    /// A man's chase is over, no man still chases or fights, and a living enemy man is within `radius` cells of the unit.
-    /// `[I]` ours, C352: `nearest_enemy_unit` counts bodies and engines, and `charge_nearest` goes for a man at any range.
-    fn stood_near_an_enemy(&self, unit: usize, radius: i32) -> bool {
-        let u = self.units.get(unit);
+    /// A man's chase is over and no man still chases or fights: near an enemy the unit charges again. `[I]` ours, C352.
+    fn chase_is_over(&self, unit: usize) -> bool {
         // A man at an engine is no reason for the rest to stand. [D] C354
         let men: Vec<usize> = self.members(unit).into_iter().filter(|&m| !self.fights_an_engine(m)).collect();
         let states: Vec<State> = men.iter().map(|&m| self.sim.figures[self.fighters[m].sim].state).collect();
         men.iter().any(|&m| self.at_rest(m))
             && !states.iter().any(|s| matches!(s, State::Chasing | State::Melee | State::AttackingWall(_)))
-            && self.living_foes(unit).any(|f| chebyshev(f.x as i16, f.y as i16, u.x as i16, u.y as i16) as i32 <= radius)
-    }
-
-    /// The men `chase_target` can pick: alive, not engines or oil, of the other side.
-    fn living_foes(&self, unit: usize) -> impl Iterator<Item = &Fighter> + '_ {
-        let side = self.units.get(unit).side;
-        (0..self.fighters.len()).filter(|&i| self.is_alive(i)).map(|i| &self.fighters[i]).filter(move |f| !f.troop.is_siege() && f.side != side)
     }
 
     /// Q271 `sc2`: touched (`BattleUnit_JoinMelee` `0x0048F079` without the `human` skip, in `join_melee`),
-    /// hit (unit `+0x0A`/`+0x0C`) or an enemy unit within `Enemy_NearestUnit`'s (`0x0048EF45`) 8 cells
-    /// (foot) / 9 (melee, `docs/battle-ai.md` §2.3 `[V]`), the men go: melee `Order_ChargeNearest`
+    /// hit (unit `+0x0A`/`+0x0C`) or near an enemy (melee `foe_near`, C430; bows `Enemy_NearestUnit` `0x0048EF45`),
+    /// the men go: melee `Order_ChargeNearest`
     /// (`0x0048C8AF`), bows `Order_ShootAtUnit` (`0x0048C974`) held in place by `straffed`.
     /// Clear again, the unit stops and reforms: `[I]` ours, C272 (a charged chase has no range limit,
     /// `Melee_ChooseChaseTarget` `0x004954DD`).
@@ -373,28 +364,27 @@ impl BattleRunner {
         let engines: Vec<(usize, State, Option<usize>)> = sims.map(|s| (s, self.sim.figures[s].state, self.sim.figures[s].target)).collect();
         let engines_only = engines.len() == members.len();
         let u = *self.units.get(unit);
-        let missile = u.category == 1;
-        // `[I]` ours, C352: a charge with nobody to chase would leave every man `Standing`, `near` an engine unit for good.
+        let missile = self.is_bow_unit(unit);
+        // `[I]` ours, C352: a charge with nobody to chase would leave every man `Standing`.
         let foes = missile || self.living_foes(unit).next().is_some();
         let in_melee = foes && u.in_melee && !self.fights_engines_alone(unit);
         // Ordered at the castle and hitting it, only a fight takes the unit off. `[I]` ours, #442.
         let at_castle = !missile && self.is_at_the_castle(unit);
         // Radius: the AI's charge radius, 8 (foot) / 9 (melee), `Enemy_NearestUnit(unit, 8|9, 3)`
-        // 00480000.c:4407, :4498 [V]. A bow's is `range - 2`, state 17's in-range test
+        // 00480000.c:4410, :4498 [V]. A bow's is `range - 2`, state 17's in-range test
         // `range >> 3 < Dist_Chebyshev + 2` (`docs/battle.md` §14.2a, `closing.rs:72`): an idle Modern bow
         // shoots what is in range, where the AI's field missile handler searches 80 cells
         // (`Enemy_NearestUnit(unit, 80, 1)`, 00480000.c:4290) and walks. [I] ours, C272.
-        let min_figures = if missile { 1 } else { 3 };
         let radius = match (missile, u.category) {
             (true, _) => self.members(unit).first().and_then(|&m| self.bow_reach(m)).unwrap_or(9),
             (_, 2) => 8,
             _ => 9,
         };
-        let stood = self.stood_near_an_enemy(unit, radius);
+        // [I] ours, C376: a charge never picks an engine (`chase_target`), so men without missiles do not charge at a unit of engines alone.
+        let foe_near = !missile && self.foe_near(unit, radius);
+        let stood = foe_near && self.chase_is_over(unit);
         // [I] ours, C376: a charge repeated for the men at rest leaves the others at the engine they attack; bows' shooting leaves the men in a fight (C441).
         let keep = if missile { self.men_fighting(unit) } else if u.halted { self.men_at_engines(unit) } else { Vec::new() };
-        // [I] ours, C376: a charge never picks an engine (`chase_target`), so men without missiles do not charge at a unit of engines alone.
-        let manned: Vec<usize> = self.living_foes(unit).map(|f| self.sim.figures[f.sim].unit as usize).collect();
         let mut w = World {
             units: &mut self.units,
             figures: &mut self.sim.figures,
@@ -402,7 +392,8 @@ impl BattleRunner {
             field: &self.ai_field,
             ai: &mut self.ai,
         };
-        let near = if at_castle || !foes { 0 } else { w.nearest_enemy_unit_of(unit, radius, min_figures, |i| missile || manned.contains(&i)) };
+        let target = if missile { w.nearest_enemy_unit(unit, radius, 1) } else { 0 };
+        let near = foe_near && !at_castle || target != 0;
         let hit = !at_castle && foes && u.hit_memory > 0 && w.units.get(u.last_attacker as usize).is_live();
         let engaged = self.modern.modes[unit].engaged;
         if engines_only {
@@ -415,13 +406,13 @@ impl BattleRunner {
                 f.unit as usize == unit
                     && matches!(f.state, State::Shooting | State::AttackingWall(Resume::Shooting))
             });
-            if near != 0 && !firing {
+            if near && !firing {
                 // [I] ours, #530: the unit of the enemy they were ordered onto, once in range.
                 let ordered = w.units.ordered_by(unit).filter(|&t| {
                     let at = w.positions.get(t).filter(|_| w.figures[t].is_alive());
                     at.is_some_and(|&(x, y)| crate::unit::chebyshev(u.x, u.y, x as i16, y as i16) <= radius)
                 });
-                w.shoot_at_unit(unit, ordered.map_or(near, |t| w.figures[t].unit as usize));
+                w.shoot_at_unit(unit, ordered.map_or(target, |t| w.figures[t].unit as usize));
                 // So the unit does not walk to its range: state 17 sets `straffed` only once in range
                 // (`closing.rs:108`, 00480000.c:2050-2057, the one original writer). [I] ours, C272.
                 for f in w.figures.iter_mut().filter(|f| f.unit as usize == unit) {
@@ -436,8 +427,8 @@ impl BattleRunner {
                 self.aim_within(unit);
             }
         // One charge per engagement; the release below ends it. The AI re-charges on its 200-frame
-        // think (00480000.c:4404-4407); this sweep runs every frame. A unit `stood_near_an_enemy` charges again (C352). [I] ours, C272.
-        } else if (near != 0 || hit || in_melee) && (!u.halted || stood) {
+        // think (00480000.c:4360, :4449); this sweep runs every frame. A unit whose `chase_is_over` charges again (C352). [I] ours, C272.
+        } else if (near || hit || in_melee) && (!u.halted || stood) {
             w.charge_nearest(unit);
             for (s, state, target) in engines {
                 (w.figures[s].state, w.figures[s].target) = (state, target);
@@ -446,7 +437,7 @@ impl BattleRunner {
             self.carry_on(keep);
             self.modern.modes[unit].engaged = true;
         }
-        let clear = (engines_only || near == 0 && !hit) && !in_melee;
+        let clear = (engines_only || !near && !hit) && !in_melee;
         if engaged && clear && !(missile && self.units.get(unit).firing != 0) {
             let dest = self.modern.modes[unit].attack_move.unwrap_or((u.x as u8, u.y as u8));
             self.modern.modes[unit].engaged = false;

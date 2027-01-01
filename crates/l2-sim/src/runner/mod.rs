@@ -42,6 +42,7 @@ mod save;
 pub use save::{end_of, end_tag};
 mod modern;
 mod modern_engines;
+mod modern_notice;
 mod modern_flag;
 mod modern_save;
 pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
@@ -55,6 +56,8 @@ mod modern_engine_tests;
 mod modern_castle_tests;
 #[cfg(test)]
 mod modern_split_tests;
+#[cfg(test)]
+mod modern_notice_tests;
 mod import;
 pub use import::{FIELD_LEN, MAN_STRIDE, MEN_LEN};
 mod muster;
