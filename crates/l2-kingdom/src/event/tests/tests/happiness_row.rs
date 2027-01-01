@@ -41,7 +41,7 @@ fn a_season_without_an_event_clears_the_row() {
     let year = T.event.first_year;
     roll_all(
         T, &mut counties, 1, &|_| true, &mut purses, year, Season::Summer,
-        &mut Pcg32::from_seed(1), Q, &mut CampaignMap::default(), &mut Vec::new(),
+        &mut Pcg32::from_seed(1), Q, true, &mut CampaignMap::default(), &mut Vec::new(),
     );
     happiness::update(&mut counties[1], true, 1, Q);
     assert_eq!((counties[1].happiness_last, counties[1].shown_events), (67, 0));
@@ -56,7 +56,7 @@ fn a_witch_from_the_deck_reaches_the_page() {
         let mut purses = vec![RealmPurse::default(); 6];
         roll_all(
             T, &mut counties, 1, &|_| true, &mut purses, year, Season::Summer,
-            &mut Pcg32::from_seed(seed), Q, &mut CampaignMap::default(), &mut Vec::new(),
+            &mut Pcg32::from_seed(seed), Q, true, &mut CampaignMap::default(), &mut Vec::new(),
         );
         let c = &mut counties[1];
         if c.event_id != EventKind::Witch.id() {
