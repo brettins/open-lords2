@@ -240,7 +240,8 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 
 **A garrison stays in its castle (C458).** A garrison's archers or crossbowmen, most of the unit inside and ordered at
 an enemy outside, go to the nearest place inside that reaches him, or form up where they are when none does. A
-garrison's man sent from one place inside to another takes no route outside. An order to ground outside still takes them out.
+garrison's man sent from one place inside to another takes no route outside. An order at the
+wall itself, its outer posts included, sends them to the nearest place inside. An order to ground outside still takes them out.
 
 ### Selecting (issue 201)
 

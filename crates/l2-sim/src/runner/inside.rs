@@ -77,6 +77,20 @@ impl BattleRunner {
         men.filter(|&(x, y)| self.in_castle(at(x, y))).min_by_key(|&m| far(m, to))
     }
 
+    /// `cell`, or for a garrison sent at a cell of its own wall no man can stand on, the nearest cell inside that its men can
+    /// walk to. `[I]` ours, C458: the open cell nearest the wall can be field. An order at a hut is C442's.
+    pub(super) fn inside_the_wall(&self, units: &[usize], cell: (u8, u8)) -> (u8, u8) {
+        let (to, c) = ((cell.0 as i32, cell.1 as i32), at(cell.0, cell.1));
+        let in_units: Vec<usize> = units.iter().copied().filter(|&u| self.is_kept_in(u)).collect();
+        if !self.in_castle(c) || !self.field.cells[c].impassable() || self.is_hut(c) {
+            return cell;
+        }
+        let Some(from) = self.man_inside(&in_units, to) else { return cell };
+        let cells = self.walkable_within((from.0 as i16, from.1 as i16), |x, y| self.in_castle(at(x, y)));
+        let near = |&(x, y): &(i32, i32)| ((x - to.0).pow(2) + (y - to.1).pow(2), y, x);
+        cells.into_iter().filter(|&(x, y)| self.may_be_given(x, y)).min_by_key(near).map_or(cell, |(x, y)| (x as u8, y as u8))
+    }
+
     /// Where a unit told to stop or to turn stands: `place`, or for a unit that is kept in the man of its `block` inside nearest it. `[I]` ours, C458:
     /// the middle of its men, or of its block, can be outside where the wall bends in.
     pub(super) fn stop_inside(&self, unit: usize, block: &[usize], place: (i16, i16)) -> (i16, i16) {
