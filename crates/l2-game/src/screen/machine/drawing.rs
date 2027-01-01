@@ -81,15 +81,12 @@ impl Machine {
     /// raise-army and castle screens *"color reversed"* behind their first tip
     /// until he dismissed it. `docs/decisions.md` C178.
     pub fn palette_name(&self) -> Option<&'static str> {
-        for screen in self.stack.iter().rev() {
-            if let Some(name) = screen.palette() {
-                return Some(name);
-            }
-            if !screen.frame().is_overlay() {
-                return None;
-            }
-        }
-        None
+        self.down_to_the_page().find_map(|s| s.palette())
+    }
+
+    /// C178: whose palette may show, top first.
+    fn down_to_the_page(&self) -> impl Iterator<Item = &dyn Screen> {
+        self.stack[self.base()..].iter().rev().map(|s| s.as_ref())
     }
 
     /// The palette the display holds now: the screen's, entry 0 black, faded.
@@ -146,8 +143,12 @@ impl Machine {
         self.placed(frame_w).shown
     }
 
+    /// [V] `Ui_OpenConfirm` (`0x0040E6F2`) sets no palette, and `Smk_PlayLoop` (`0x0042DBC7`) goes on
+    /// applying the film's under the exit box. C178.
     pub fn live_palette(&self) -> Option<l2_formats::Palette> {
-        self.stack.last().and_then(|s| s.live_palette())
+        self.down_to_the_page()
+            .find(|s| s.live_palette().is_some() || s.palette().is_some())
+            .and_then(|s| s.live_palette())
     }
 
     pub fn fade(&self) -> Option<u8> {

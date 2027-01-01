@@ -112,3 +112,29 @@ fn the_intro_fills_its_odd_rows() {
     }
     assert_eq!(canvas.at(40, 80 + 2 * h), 0, "nothing under the 288 rows");
 }
+
+/// `Menu_Quit` (`0x004343F8`) opens over a film, and `Ui_OpenConfirm` (`0x0040E6F2`) sets no palette.
+/// Ablation: `live_palette` of the top screen alone.
+#[test]
+fn a_film_keeps_its_palette_under_the_exit_box() {
+    let (_p, a) = install!();
+    let record = |group| ending(1, group);
+    let victory = l2_kingdom::victory::MSG_VICTORY;
+    for film in [
+        Film::Castle(0),
+        Film::Capture { take: 0, record: record(0xDB) },
+        Film::Ending { file: movie::VICTORY_FILM, record: record(victory), game_over: false },
+        Film::Ending { file: "hang.smk", record: record(224), game_over: false },
+        Film::Battle { file: "bat_win1.smk" },
+    ] {
+        let mut g = realms();
+        let mut m = Machine::new(ScreenId::Campaign);
+        m.push(ScreenId::Movie(film));
+        tick(&mut m, &mut g, &a);
+        let playing = m.live_palette().map(|p| *p.entries());
+        assert!(playing.is_some(), "{film:?} plays");
+        send(&mut m, &mut g, &a, Event::KeyDown(Key::Escape));
+        assert!(matches!(m.top_id(), Some(ScreenId::Confirm(_))), "{film:?}");
+        assert_eq!(m.live_palette().map(|p| *p.entries()), playing, "{film:?}");
+    }
+}
