@@ -236,7 +236,7 @@ pub struct Ai {
     /// not-encoded: every unit charged this sweep, drained by the runner's `drop_charged_routes`.
     pub charged: Vec<usize>,
     /// [D] ours, C445: whose men these globals lead where a battle fought out has two sets; `None` is every
-    /// non-human's, the original's one set. not-encoded: `lead_both` sets it and the battle ends in the same call.
+    /// non-human's, the original's one set. not-encoded: `lead_as_one` clears it in the call that `lead_both` set it in.
     pub owner: Option<u8>,
 }
 

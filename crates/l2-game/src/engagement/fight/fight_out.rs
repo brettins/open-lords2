@@ -1,21 +1,22 @@
 use super::*;
+use l2_sim::ai::COMMIT_THOUGHTS;
 use l2_sim::runner::{BattleRunner, Conclusion};
 use l2_sim::{Side, SIDE_A, SIDE_B};
 
 /// [D] C445, ours: the original waits as long as a battle takes ([`MAX_TICKS`]).
 pub const FIGHT_OUT_TICKS: u32 = 40_000;
 
-/// [D] C445, ours: ticks without a wound before both armies in a field are told to close, by `g_aiCommitCounter`'s own
-/// count for an army short of bows (`UnitOrder_FieldFoot`, `0x0048ACD2`); after two such spells every unit goes at the nearest.
+/// [D] C445, ours: ticks without a wound before both armies in a field are told to close by [`COMMIT_THOUGHTS`]; after two such spells every unit goes at the nearest.
 const QUIET: u32 = 1_000;
-const COMMIT: i32 = 20;
 
 /// [D] C445, B381, ours: the battle from where it stands, until it ends. `None` after [`FIGHT_OUT_TICKS`].
 pub fn fight_out(runner: &mut BattleRunner) -> Option<Conclusion> {
     if runner.siege.is_siege {
         siege_out(runner)
     } else {
-        field_out(runner)
+        let end = field_out(runner);
+        runner.lead_as_one();
+        end
     }
 }
 
@@ -52,7 +53,7 @@ fn field_out(runner: &mut BattleRunner) -> Option<Conclusion> {
             }
             let quiet = tick - since;
             if quiet > 0 && quiet % QUIET == 0 {
-                runner.commit_both(COMMIT);
+                runner.commit_both(COMMIT_THOUGHTS);
             }
             let close = quiet >= 2 * QUIET;
             for side in [SIDE_B, SIDE_A] {

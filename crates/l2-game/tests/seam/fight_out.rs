@@ -73,7 +73,7 @@ fn a_players_besiegers_are_led_over_the_walls() {
 }
 
 /// Equal armies in the open: about even, whichever side is the player's. The battlefields favour the attacker a little.
-/// Ablation: the player's side told to go at the nearest enemy every 200 ticks, in place of `lead_both` (16 of 96 won).
+/// Ablation: the player's side told to go at the nearest enemy every 200 ticks, in place of `lead_both` (7 of 48 won).
 #[test]
 fn equal_armies_in_the_open_are_an_even_fight_for_the_player() {
     let Some(path) = l2_testkit::install_file(FieldSheets::FILE) else { l2_testkit::skip!("no fields") };

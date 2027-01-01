@@ -13841,8 +13841,8 @@ won, 76 attacking and 63 defending. The first version, C186's stand-in for the p
 battles on a bare field at four moments and 720 on the 48 battlefields, 9 did not end within 40,000 ticks; those are settled by
 the sum with the men still standing. In five of the seven sieges the gate had held.
 **What it costs.** The computer is a plain general: who fights well by hand does better by hand.
-**Left out.** A skirmish's Autocalc is still the sum. An original save counts as running, one made in the opening pause too.
-An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat is unchanged.
+**Left out.** A skirmish's Autocalc still ends it with the men as they stand. An original save counts as running, one made in the opening pause too.
+An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat is otherwise unchanged.
 Tests: `net_game/autocalc.rs`, `net_game/fight_on.rs`, `seam/fight_out.rs`, each ablated.
 
 **C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**

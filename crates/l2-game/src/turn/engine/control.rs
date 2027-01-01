@@ -193,7 +193,7 @@ fn hold_question(game: &mut Game) {
 /// armies that marched on for the report, as `DAT_00568420` / `DAT_0056843C` do [V]. C417.
 pub(crate) fn write_back(game: &mut Game) {
     // [D] ours: a skirmish has no campaign records here. The original fills `g_units[1]` and `[2]`
-    // (`FUN_0042BA40`, 0x0042BA40) and writes them back without a test of `DAT_0057A0F0`.
+    // (`FUN_0042BA40`, 0x0042BA40; the men, `Skirmish_FillArmies`, 0x0042BF46) and writes them back without a test of `DAT_0057A0F0`.
     if game.battle.as_deref().is_none_or(|b| b.skirmish) {
         return;
     }

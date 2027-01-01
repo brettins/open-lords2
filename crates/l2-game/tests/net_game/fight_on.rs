@@ -82,7 +82,7 @@ fn autocalc_before_the_clock_runs_or_with_the_bug_kept_is_the_sum() {
 }
 
 /// [D] C445: a battle that cannot end is settled by the sum, on the men still standing. Here nobody can take a step.
-/// Ablations: `is_fixed(Quirk::AutocalcIgnoresTheBattle)` in `keeps`; `fight_out` answering `true`.
+/// Ablations: `is_fixed(Quirk::AutocalcIgnoresTheBattle)` in `keeps`; `fight_out` answering `true`; `lead_as_one`.
 #[test]
 fn a_battle_that_never_ends_is_summed_from_the_men_still_standing() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
@@ -98,6 +98,7 @@ fn a_battle_that_never_ends_is_summed_from_the_men_still_standing() {
     let b = sim.game.battle.as_deref().unwrap();
     assert!(b.autocalc && b.conclusion.is_none());
     assert!(b.runner.tick > l2_game::engagement::FIGHT_OUT_TICKS);
+    assert!(b.runner.second_ai.is_none() && b.runner.ai.owner.is_none(), "neither is encoded");
     let (attacker, defender) = (b.attacker, b.defender);
     sim.game.apply(host(), &cmd::FinishBattle {}.into());
     let units = &sim.game.kingdom.campaign.units;

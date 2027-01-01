@@ -34,8 +34,9 @@ impl BattleRunner {
     /// `Battle_UpdateStrengthAdvantage` (`0x0047FC01`) weighs its men against a human's, so one set
     /// reads two computer sides as hopelessly weak and both hold back. `first` keeps the set it has.
     /// `multiplayer` is cleared for the jitter: without it two equal armies both read 0 and wait.
+    /// The second set draws its own approach lane and rally group, which `Battle_Start` (`0x004778A0`) draws once a battle.
     pub fn lead_both(&mut self, first: Side) {
-        let second = if first == SIDE_A { SIDE_B } else { SIDE_A };
+        let second = other_side(first);
         let owner = |r: &Self, side| r.units.live().map(|u| r.units.get(u)).find(|u| u.side == side).map(|u| u.owner);
         self.ai.owner = owner(self, first);
         self.ai.multiplayer = false;
@@ -45,6 +46,12 @@ impl BattleRunner {
         self.second_ai = Some(ai);
         self.set_commander(SIDE_A, false);
         self.set_commander(SIDE_B, false);
+    }
+
+    /// Back to the original's one set, so neither `second_ai` nor `Ai::owner` outlives the call that set them.
+    pub fn lead_as_one(&mut self) {
+        self.second_ai = None;
+        self.ai.owner = None;
     }
 
     /// `g_aiCommitCounter` of both sets, which makes a cautious army charge (`UnitOrder_FieldFoot`, `0x0048ACD2`). [D] ours, C445.
