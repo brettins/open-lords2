@@ -3058,7 +3058,7 @@
       "gesture": "frame",
       "addr": "0x00472E46",
       "what": "Msg_Pump runs only on g_screenId 0x00, 0x27, 0x29 and 0x0F-with-g_jobPanelJob-8; on ANY OTHER SCREEN its else branch is `if (g_messageGroup != 0) Msg_Dismiss();`. Opening the village, a county panel or the armoury with a letter on screen throws the letter away unread.",
-      "note": "A frame arm rather than a gesture, and recorded because it is what makes the scroll behave like part of the map rather than part of the interface: it is why walking into a screen loses a message. Msg_Pump has ONE caller, Battle_Frame (0x004B99C0), so this belongs to the frame driver and to no screen -- which is why it is reproduced in Machine::update rather than in a screen module.",
+      "note": "A frame arm rather than a gesture, and recorded because it is what makes the scroll behave like part of the map rather than part of the interface: it is why walking into a screen loses a message. The season's fade (0x23, 0x24) is another screen too: a queued letter is not pulled on it (C428). A move order (0x10) is as well, and ours still pulls there. Msg_Pump has ONE caller, Battle_Frame (0x004B99C0), so this belongs to the frame driver and to no screen -- which is why it is reproduced in Machine::update rather than in a screen module.",
       "evidence": "V",
       "ours": "crates/l2-game/src/screen/mod.rs"
     },
