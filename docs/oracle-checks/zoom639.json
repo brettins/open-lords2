@@ -1,6 +1,6 @@
 {
-  "reviewed": "559c7a0a79c4433e0db17157fd611b38a0ccff1b",
-  "date": "2026-12-31",
+  "reviewed": "46150740b23ce44f20c16227c9bab3ea65ccff4c",
+  "date": "2027-01-01",
   "behaviours": [
     {
       "file": "crates/l2-view/src/scene/wide.rs",
@@ -60,14 +60,14 @@
     },
     {
       "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
-      "line": 268,
+      "line": 277,
       "address": "0x0047ED9B",
       "verdict": "match",
       "note": ""
     },
     {
       "file": "crates/l2-game/src/battlefield/logic/methods/view.rs",
-      "line": 367,
+      "line": 380,
       "address": "0x00431F59",
       "verdict": "departure",
       "note": "C291/C424: one cell at Ratio::ONE as the original; two cells zoomed out"
