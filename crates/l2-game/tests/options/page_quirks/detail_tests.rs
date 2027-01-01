@@ -5,8 +5,8 @@ fn key(screen: &mut OptionsScreen, game: &mut Game, assets: &Assets, k: Key) {
     assert_eq!(screen.handle(Event::KeyDown(k), &mut ctx), Transition::Stay);
 }
 
-/// #276, C444: the pointer on a row's words highlights that bug; a heading, off the rows or out of the window, none.
-/// Ablation: `quirk_hit` back to the box's 12 px; `quirk_at` taking a heading; `self.hover` out of the `PointerLeft` arm.
+/// #276, C444: the pointer on a row's words highlights that bug; on a heading, off the rows or out of the window, no bug.
+/// Ablation: `quirk_hit` back to the box's 12 px; `self.hover` out of the `PointerLeft` arm.
 #[test]
 fn pointing_at_a_rows_words_highlights_its_bug() {
     let (mut game, assets) = world();
@@ -18,7 +18,7 @@ fn pointing_at_a_rows_words_highlights_its_bug() {
     assert_eq!(screen.quirk_highlight(), Some(1), "the third line is the second bug");
     let heading = OptionsScreen::quirk_hit(false, 0, 0);
     screen.handle(Event::Pointer { x: heading.x + 4, y: heading.y + 1 }, &mut ctx);
-    assert_eq!(screen.quirk_highlight(), None, "a heading explains a bug");
+    assert_eq!(screen.quirk_highlight(), None, "a heading lit a bug");
     screen.handle(Event::Pointer { x: r.x + 4, y: r.y + 1 }, &mut ctx);
     screen.handle(Event::PointerLeft, &mut ctx);
     assert_eq!(screen.quirk_highlight(), None, "the pointer left the window");
@@ -66,7 +66,7 @@ fn a_press_on_a_rows_words_ticks_it() {
     assert_eq!(screen.quirk_highlight(), Some(0));
 }
 
-/// #276: Down walks every bug to the last and Up walks back, the list scrolling so the highlight
+/// #276, C444: Down walks every line to the last and Up walks back, the list scrolling so the highlight
 /// stays in view; Space ticks the highlighted bug and nothing before a highlight exists.
 /// Ablation: `step_quirk` without its two `self.top =` lines; the `Key::Space` arm.
 #[test]
@@ -78,20 +78,25 @@ fn up_down_and_space_work_the_list_without_a_pointer() {
     key(&mut screen, &mut game, &assets, Key::Space);
     assert_eq!((game.kingdom.options.quirks, game.presentation_quirks), before, "Space with no highlight");
 
-    for want in 0..rows.len() {
+    let items = options::quirk_items();
+    let seen = |screen: &OptionsScreen| {
+        let at = items.iter().position(|it| Some(*it) == screen.quirk_line_lit()).unwrap();
+        (screen.quirk_top()..screen.quirk_top() + options::QUIRK_ROWS).contains(&at)
+    };
+    for want in &items {
         key(&mut screen, &mut game, &assets, Key::Down);
-        assert_eq!(screen.quirk_highlight(), Some(want));
-        assert!(screen.quirk_slot(want).is_some(), "{} is highlighted out of view", rows[want].entry);
+        assert_eq!(screen.quirk_line_lit(), Some(*want));
+        assert!(seen(&screen), "{want:?} is highlighted out of view");
     }
     key(&mut screen, &mut game, &assets, Key::Down);
     assert_eq!(screen.quirk_highlight(), Some(rows.len() - 1), "Down past the last bug");
     key(&mut screen, &mut game, &assets, Key::Space);
     assert!(options::quirk_ticked(rows[rows.len() - 1], &game));
 
-    for want in (0..rows.len() - 1).rev() {
+    for want in items[..items.len() - 1].iter().rev() {
         key(&mut screen, &mut game, &assets, Key::Up);
-        assert_eq!(screen.quirk_highlight(), Some(want));
-        assert!(screen.quirk_slot(want).is_some(), "{} is highlighted out of view", rows[want].entry);
+        assert_eq!(screen.quirk_line_lit(), Some(*want));
+        assert!(seen(&screen), "{want:?} is highlighted out of view");
     }
     assert_eq!(screen.quirk_top(), 0, "the first group's heading is back in view");
 }
@@ -103,7 +108,9 @@ fn up_down_and_space_work_the_list_without_a_pointer() {
 fn scrolling_the_highlight_out_of_view_drops_it() {
     let (mut game, assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
-    key(&mut screen, &mut game, &assets, Key::Down);
+    for _ in 0..2 {
+        key(&mut screen, &mut game, &assets, Key::Down);
+    }
     assert_eq!(screen.quirk_highlight(), Some(0));
     arrow(&mut screen, &mut game, &assets, true);
     assert_eq!(screen.quirk_highlight(), Some(0), "still in view under its heading's old line");
@@ -152,7 +159,7 @@ fn a_large_window_draws_the_list_at_half_size() {
     let on = |y: i32| canvas.fine.as_ref().unwrap().on[(y + lift) as usize * canvas.width + list.x as usize];
     assert!(on(list.y + list.h - 1) && !on(list.y + list.h), "the fine band is not where the rows take the pointer");
     let last = options::quirk_rows().len() - 1;
-    for _ in 0..=last {
+    for _ in options::quirk_items() {
         key(&mut screen, &mut game, &assets, Key::Down);
     }
     let slot = screen.quirk_slot(last).expect("the last bug is in view");
@@ -174,7 +181,7 @@ fn a_shrunk_window_drops_a_highlight_that_left_the_view() {
     let (mut game, mut assets) = world();
     let mut screen = OptionsScreen::new(Page::Quirks);
     assets.window_scale = 2;
-    for _ in 0..options::quirk_rows().len() {
+    for _ in options::quirk_items() {
         key(&mut screen, &mut game, &assets, Key::Down);
     }
     assert_eq!(screen.quirk_highlight(), Some(options::quirk_rows().len() - 1));
@@ -199,6 +206,6 @@ fn the_wheel_scrolls_the_list() {
     screen.handle(Event::Pointer { x: r.x + 4, y: r.y + 1 }, &mut ctx);
     let was = screen.quirk_highlight();
     screen.handle(Event::Wheel(-1), &mut ctx);
-    assert_eq!(screen.quirk_highlight(), OptionsScreen::quirk_at(false, 6, r.x + 4, r.y + 1));
+    assert_eq!(screen.quirk_line_lit(), OptionsScreen::quirk_at(false, 6, r.x + 4, r.y + 1));
     assert_ne!(screen.quirk_highlight(), was);
 }
