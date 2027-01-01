@@ -1,4 +1,4 @@
-{ "reviewed": "099b5cc60c574127463d4d2b195da20d033700cf",
+{ "reviewed": "76204f1048d64ad46d02ea242166dac7511f59aa",
   "date": "2027-01-01",
   "behaviours": [
     { "file": "crates/l2-view/src/campaign/view.rs", "line": 8, "address": "0x00408438", "verdict": "match", "note": "" },
