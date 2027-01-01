@@ -150,6 +150,8 @@ pub struct BattlefieldScreen {
     /// past 7. Stepped here because `Screen::draw` is handed no clock.
     banner: Banner,
     icons: view::icons::IconPlates,
+    /// C414, #639: a card's battle is drawn at this zoom, not the window's.
+    pub(crate) picture: Option<l2_view::fine::Ratio>,
 }
 
 impl BattlefieldScreen {
@@ -161,6 +163,7 @@ impl BattlefieldScreen {
             ground: l2_view::scene::Ground::Field,
             banner: Banner::default(),
             icons: Default::default(),
+            picture: None,
         }
     }
 
@@ -198,9 +201,13 @@ impl BattlefieldScreen {
         };
         // [D] C307: our own *Minimap box* stands in the outline's place.
         let outlined = !ctx.game.prefs.minimap_view_on();
-        let cam = live.camera_at(frame_w, ctx.game.battle_zoomed_out());
+        let cam = live.camera_at(frame_w, self.zoom_of(ctx));
         self.overview.frame(live, &occupants, sheets, cam, outlined);
         true
+    }
+
+    fn zoom_of(&self, ctx: &Ctx) -> l2_view::fine::Ratio {
+        self.picture.unwrap_or_else(|| zoom(ctx.game, ctx.assets))
     }
 
     fn live<'a>(ctx: &'a mut Ctx) -> Option<&'a mut LiveBattle> {
@@ -260,6 +267,9 @@ impl BattlefieldScreen {
             // FUN_0042C64F; Battle_CheckOutcome `00470000.c:3463` has. [I] so the sheet charges no losses.
             if !live.abandoned {
                 ctx.game.battle_master.finish(mine, theirs, ending);
+            } else if ctx.game.presentation_quirks.leaving_a_skirmish_is_a_withdrawal {
+                // B359 fixed.
+                ctx.game.battle_master.last.ending = crate::screens::ratings::Ending::Withdrew { local: true };
             }
             let (a, b) = crate::screens::ratings::score(&ctx.game.battle_master.last);
             let realms = ctx.game.battle_master.last.realms;
@@ -316,13 +326,21 @@ impl BattlefieldScreen {
     /// C300, C272: the battle takes the frame's width and the seat's scheme before it reads an event.
     fn refit(ctx: &mut Ctx) {
         let scheme = ctx.game.prefs.battle_controls;
-        let far = ctx.game.battle_zoomed_out();
+        let zoom = zoom(ctx.game, ctx.assets);
         let forget = ctx.game.presentation_quirks.overview_order_forgets_the_moat;
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w, far);
+            b.fit(ctx.assets.frame_w, zoom);
             b.latch_controls(scheme);
             b.forget_surface = forget;
         }
+    }
+}
+
+/// C291, #639 `[D]` ours: the zoom a battle is drawn at in this window.
+pub fn zoom(game: &crate::game::Game, assets: &crate::game::Assets) -> l2_view::fine::Ratio {
+    match game.battle_zoomed_out() {
+        true => l2_view::fine::Ratio::zoomed(assets.window_scale),
+        false => l2_view::fine::Ratio::ONE,
     }
 }
 

@@ -475,6 +475,7 @@ impl Screen for MapScreen {
             draw_units(self, canvas, ctx, clip);
         }
 
+        draw_paused(canvas, ctx, clip);
         draw_menu_bar(canvas, ctx, false);
         draw_right_panel(self, canvas, ctx);
         draw_unit_banner(self, canvas, ctx);

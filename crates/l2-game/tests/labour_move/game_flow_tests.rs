@@ -207,6 +207,7 @@ fn switching_one_smithy_on_redraws_the_realms_other_smithy() {
         &k.realms[player as usize],
         share,
         k.options.advanced_farming,
+        k.options.quirks,
     );
     assert_eq!(
         (fresh.labour_useful[7], fresh.industry[2].next_season),

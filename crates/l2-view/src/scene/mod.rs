@@ -28,7 +28,9 @@
 //! unclipped into the menu bar, the right column and the strip under the
 //!   field, where nothing repaints them: the *"ghosting"*.
 
+mod arches;
 mod render;
+pub use arches::draw_arches;
 pub use render::*;
 mod wide;
 pub use wide::*;

@@ -6,6 +6,7 @@ use super::*;
 #[test]
 fn a_skirmish_plays_the_players_bug_fixes() {
     let (mut game, assets) = world!();
+    game.prefs.fixes = l2_net::Quirks::FAITHFUL;
     game.prefs.fixes.set_reproduced(l2_net::Quirk::BoxWrapsPastLastColumn, false);
     let mut s = page12(&mut game, &assets);
     click(&mut s, &mut game, &assets, 500, 185 + 2 * 16 + 7);
@@ -18,6 +19,7 @@ fn a_skirmish_plays_the_players_bug_fixes() {
 #[test]
 fn a_saved_skirmish_loads_with_the_players_bug_fixes() {
     let (mut game, assets) = world!();
+    game.prefs.fixes = l2_net::Quirks::FAITHFUL;
     game.prefs.fixes.set_reproduced(l2_net::Quirk::BoxWrapsPastLastColumn, false);
     let mut s = page12(&mut game, &assets);
     click(&mut s, &mut game, &assets, 500, 185 + 2 * 16 + 7);
@@ -34,6 +36,7 @@ fn a_tick_in_a_skirmish_reaches_the_battle_and_the_players_choices() {
     use l2_game::screens::options;
     let (mut game, assets) = world!();
     let q = l2_net::Quirk::BoxWrapsPastLastColumn;
+    game.prefs.fixes = l2_net::Quirks::FAITHFUL;
     game.kingdom.options.quirks.set_reproduced(l2_net::Quirk::HarvestIgnoresLabourCap, false);
     let mut s = page12(&mut game, &assets);
     click(&mut s, &mut game, &assets, 500, 185 + 2 * 16 + 7);

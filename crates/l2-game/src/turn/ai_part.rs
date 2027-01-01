@@ -196,6 +196,7 @@ fn update_totals(kingdom: &mut Kingdom, realm: u8) {
         realm,
         armies,
         total_men,
+        kingdom.options.quirks,
     );
 }
 
