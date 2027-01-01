@@ -109,7 +109,7 @@ fn nobody_walks_on_to_a_dead_man() {
     assert!(was.iter().zip(cells(&r, &mine)).all(|(was, is)| is.0 <= was.0 + 1));
 }
 
-/// Ablations: the `is_in_range` return in `aim_at_ordered`; `picked_enemy` beside `NO_TARGET_RESET`.
+/// Ablations: the `is_in_range` return in `aim_at_ordered`, and its `filter`; `picked_enemy` beside `NO_TARGET_RESET`.
 #[test]
 fn an_archer_with_no_way_to_his_pick_shoots_who_is_in_reach() {
     let mut r = duel(&[(Troop::Archers, 1)], &[(Troop::Peasants, 1), (Troop::Swordsmen, 1)]);
@@ -124,8 +124,12 @@ fn an_archer_with_no_way_to_his_pick_shoots_who_is_in_reach() {
     }
     r.rebuild_blocked();
     let (pick, other) = (r.members(far)[0], r.fighters[r.members(near)[0]].sim);
+    let bow = r.fighters[r.members(mine)[0]].sim;
+    r.sim.figures[bow].reload_counter = 45;
     r.command(ME, &men(&r, &[mine]), Verb::Move, (60, 40), Some(pick), false).expect("the order is taken");
-    r.run(60);
+    r.run(20);
+    assert_eq!((r.sim.figures[bow].firing, r.sim.figures[bow].target), (0, None), "out of reach");
+    r.run(40);
     let man = &r.fighters[r.members(mine)[0]];
     assert_eq!((man.x, r.sim.figures[man.sim].state, r.sim.figures[man.sim].target), (20, State::Idle, Some(other)));
     let (near, unit) = (r.members(near)[0], r.unit_of(r.members(mine)[0]));

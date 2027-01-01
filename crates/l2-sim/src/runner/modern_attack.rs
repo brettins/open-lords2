@@ -1,6 +1,7 @@
 //! Modern controls: whom archers and crossbowmen shoot, and where those pointed at one enemy stand. `[I]` ours, C459. The original sends the unit to one place
 //! (`BattleUnit_Order` `0x00479E90`, `Order_StopShortOfTarget` `0x00497437`) and forms it up there `[V]`, men who could shoot already included.
 
+use super::movement::NO_MORE_ROUTES;
 use super::*;
 
 /// A man on his way looks for a nearer place this often, in frames. `[I]` ours, C459.
@@ -80,7 +81,7 @@ impl BattleRunner {
     /// Nobody is on his way or gave up his way (`barred` 4). A man whose fight is over is in state 8 (`BattleMan_StateMelee` `0x004831D8`) `[V]` where he stood.
     pub(super) fn nobody_walks(&self, unit: usize) -> bool {
         let stays = |m: usize| self.stands(m) || self.sim.figures[self.fighters[m].sim].state == State::Chasing;
-        self.members(unit).into_iter().all(|m| self.fighters[m].barred < 4 && stays(m))
+        self.members(unit).into_iter().all(|m| self.fighters[m].barred < NO_MORE_ROUTES && stays(m))
     }
 
     /// The picked enemy is dead: nobody walks on to shoot him. `[I]` ours, C459.
@@ -113,7 +114,7 @@ impl BattleRunner {
         for m in far {
             let (range, sim) = (self.full_range(m), self.fighters[m].sim);
             // `barred` at 4 is a man no route was found for, who asks no more (`BattleMan_Step` `0x0048F1DD`) `[V]`.
-            let on_his_way = self.sim.figures[sim].state == State::Idle && self.fighters[m].barred < 4 && self.cells_to(t, self.fighters[m].target) <= range;
+            let on_his_way = self.sim.figures[sim].state == State::Idle && self.fighters[m].barred < NO_MORE_ROUTES && self.cells_to(t, self.fighters[m].target) <= range;
             if (self.tick + m as u32) % if on_his_way { LOOK_AGAIN } else { NO_PLACE } != 0 {
                 continue;
             }
@@ -140,7 +141,7 @@ impl BattleRunner {
             taken[f.target.1 as usize * DIM + f.target.0 as usize] = true;
             stands[f.y as usize * DIM + f.x as usize] |= self.stands(i);
         }
-        // A route goes round an engine's nine cells (`Path_BuildBlockedMap` `0x00471F45`, `00470000.c:909-954`) `[V]`.
+        // A route goes round an engine's eight neighbours (`Path_BuildBlockedMap` `0x00471F45`, `00470000.c:909-954`) `[V]`.
         for f in self.fighters.iter().filter(|f| self.marks_cells(f)) {
             for (x, y) in (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (f.x as i32 + dx, f.y as i32 + dy))) {
                 if (0..DIM as i32).contains(&x) && (0..DIM as i32).contains(&y) {

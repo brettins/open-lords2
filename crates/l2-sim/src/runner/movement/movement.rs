@@ -4,6 +4,7 @@ use l2_net::Quirk;
 
 #[path = "sidestep.rs"]
 mod sidestep;
+pub(crate) use sidestep::NO_MORE_ROUTES;
 
 #[path = "engine.rs"]
 mod engine;

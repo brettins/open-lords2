@@ -29,6 +29,9 @@ mod tests_engine_route;
 #[path = "tests_digger.rs"]
 mod tests_digger;
 
+/// `barred` (`+0x176`) at which a man asks for no more routes (`BattleMan_Step` `0x0048F1DD`) `[V]`.
+pub(crate) const NO_MORE_ROUTES: u8 = 4;
+
 impl BattleRunner {
     /// **`FUN_004904EC` (`0x004904EC`) — a blocked man side-steps.** He
     /// re-derives the direction to his target and tries it and its rotations,
@@ -127,7 +130,7 @@ impl BattleRunner {
         {
             // `00480000.c:6511-6515`: `holdIt` counts down only here, on a refused frame [V]
             let f = &mut self.fighters[i];
-            if f.barred >= 4 {
+            if f.barred >= NO_MORE_ROUTES {
                 return;
             }
             if f.hold > 0 {
@@ -211,7 +214,7 @@ impl BattleRunner {
             f.path.clear();
             // [I] ours, C459: `barred` 4 marks a Modern archer left behind, whom the 500-frame reform sends again
             if left_behind {
-                f.barred = 4;
+                f.barred = NO_MORE_ROUTES;
             }
             return;
         }
@@ -342,7 +345,7 @@ impl BattleRunner {
         // at 4, which the original parks at `:6592-6594` and ours leaves standing. Mid-crossing
         // answers 0 in any state, ahead of the 9 and 17 rows; ours [I].
         let o = &self.fighters[other];
-        let parked = o.delay > 0 || o.barred >= 4;
+        let parked = o.delay > 0 || o.barred >= NO_MORE_ROUTES;
         let walking = !o.progress.free || (state == State::Idle && !parked && !o.at_target());
         if state == State::Dead || walking || state == State::Chasing {
             return 0;

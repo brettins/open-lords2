@@ -17,8 +17,8 @@
       "note": "[I] C376/C441, Modern only: the order is issued with the unit in melee and the fighting men are restored after it"
     },
     {
-      "file": "crates/l2-sim/src/runner/modern.rs",
-      "line": 473,
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 173,
       "address": "0x004831D8",
       "verdict": "departure",
       "note": "[I] C441: a bowman in state 8, or 5 after a chase, goes to state 17 held in place; the original chases on (0x00483E55) and shoots from state 5. No surface 1 to 5 test, unlike 00480000.c:5142-5143"
