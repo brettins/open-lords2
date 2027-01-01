@@ -22,6 +22,7 @@ mod hover_guard;
 #[cfg(test)]
 mod hover_guard_tests;
 mod import;
+mod community;
 pub(crate) use import::Import;
 
 use super::*;

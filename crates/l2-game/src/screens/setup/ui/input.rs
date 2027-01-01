@@ -138,7 +138,7 @@ impl SetupScreen {
                 pen.body_wrapped(canvas, 0x80, 0xF0, 0x180, &t, font::TEXT);
             }
             SetupPage::Custom | SetupPage::CustomMulti | SetupPage::Dropdown => {
-                self.paint_custom(ctx, canvas, pen, page)
+                self.paint_custom(ctx, canvas, pen, head, page)
             }
             SetupPage::Skirmish | SetupPage::SkirmishMulti | SetupPage::SkirmishFile => {
                 self.paint_skirmish(ctx, canvas, pen, head, page)
@@ -191,7 +191,7 @@ impl SetupScreen {
         }
     }
 
-    fn paint_custom(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen, page: SetupPage) {
+    fn paint_custom(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen, head: &Pen, page: SetupPage) {
         let a = pen.assets;
         if page == SetupPage::Custom {
             if let Some(s) = a.sheet(ICON_SHEET) {
@@ -235,7 +235,13 @@ impl SetupScreen {
                 MAP_LIST_ROW,
                 if chosen { font::TEXT } else { font::DISABLED },
             );
-            let name = a.text(shell::MAP_NAME_GROUP, slot).to_string();
+            let name = a.text(shell::MAP_NAME_GROUP, slot);
+            // User-supplied names can be wider than the original scroll list.
+            let name = if slot >= crate::game::custom_maps::FIRST_CUSTOM_SLOT {
+                super::community::fit(pen, Face::Body, name, MAP_LIST_W - 4)
+            } else {
+                name.to_string()
+            };
             pen.body(
                 canvas,
                 MAP_LIST_TEXT_X,
@@ -276,7 +282,11 @@ impl SetupScreen {
         // FUN_0041FF75 and FUN_00420147 open `if (g_multiplayer != 0)`: page 7 draws no chat. [D]
         self.paint_gaps(canvas, pen, ctx.game.prefs.debug_overlay);
         if page == SetupPage::Custom {
-            self.paint_import(canvas, pen);
+            if self.import.browser.active() {
+                self.import.browser.paint(canvas, pen, head);
+            } else {
+                self.paint_import(canvas, pen);
+            }
         }
     }
 

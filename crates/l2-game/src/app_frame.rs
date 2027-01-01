@@ -287,7 +287,7 @@ impl App {
 
     /// #100: the custom-game page's picked maps join the assets outside any tick, as the host's do.
     pub(super) fn pump_imports(&mut self) {
-        if self.game.map_import.picked.is_some() {
+        if self.game.map_import.pending() {
             l2_game::game::map_import::service(&mut self.game.map_import, &mut self.assets);
             self.machine.mark_dirty();
         }

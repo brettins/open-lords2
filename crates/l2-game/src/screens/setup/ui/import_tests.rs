@@ -27,12 +27,14 @@ fn plate() -> Event {
 }
 
 #[test]
-fn the_plate_opens_the_picker_and_its_files_go_to_the_app() {
+fn the_plate_offers_local_import_and_its_files_go_to_the_app() {
     let assets = Assets::placeholder();
     let mut game = Game::new(crate::scenario::SEED);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     let mut screen = custom();
     assert_eq!(screen.handle(plate(), &mut ctx), Transition::Stay);
+    assert!(screen.import.picking.is_none());
+    screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
     let t0 = std::time::Instant::now();
     while ctx.game.map_import.picked.is_none() && t0.elapsed().as_secs() < 5 {
         screen.poll_import(&mut ctx);
@@ -75,6 +77,7 @@ fn a_cancelled_pick_changes_nothing() {
     let mut screen = SetupScreen::new(SetupPage::Custom);
     screen.import.picker = || Picked::Cancelled;
     screen.handle(plate(), &mut ctx);
+    screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
     let t0 = std::time::Instant::now();
     while screen.import.picking.is_some() && t0.elapsed().as_secs() < 5 {
         screen.poll_import(&mut ctx);
@@ -118,6 +121,7 @@ fn while_the_file_window_is_open_the_page_waits() {
         Picked::Cancelled
     };
     screen.handle(plate(), &mut ctx);
+    screen.handle(Event::KeyDown(Key::Enter), &mut ctx);
     let start = Event::Click { x: CUSTOM_BUTTONS[1].0 + 10, y: CUSTOM_HIT_Y + 10 };
     assert_eq!(screen.handle(start, &mut ctx), Transition::Stay);
     assert_eq!(screen.handle(Event::KeyDown(Key::Escape), &mut ctx), Transition::Stay, "Escape does not leave the page");
