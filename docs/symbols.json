@@ -704,7 +704,7 @@
       "section": "platform",
       "confidence": "verified",
       "signature": "int App_Draw(void)",
-      "comment": "The whole of the per-frame draw, and it is three lines: Battle_Frame, then a latch set once g_appPhase is past 8. Battle_Frame is misnamed for what it now carries - App_IdleFrame reaches every screen through it."
+      "comment": "The whole of the per-frame draw, and it is three lines: Battle_Frame, then DAT_005C9274 = 1 if g_appPhase is past 8, which nothing sets it to. Battle_Frame is misnamed for what it now carries - App_IdleFrame reaches every screen through it."
     },
     {
       "addr": "0x0040E8BB",
@@ -1462,6 +1462,27 @@
       "confidence": "verified",
       "signature": "void ScenarioList_Draw(void)",
       "comment": "The five-row scenario list box, with the selected row inverted and a proportional scrollbar thumb whose three segments are computed from the scroll offset, 5, and the total. Row text is L2.eng group 101, the 60 map slot names, but indexed *through* the byte table DAT_0050A460, so the visible order is not the group's order. What builds that table has not been read."
+    },
+    {
+      "addr": "0x0041FF75",
+      "name": "Setup_DrawChatLog",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] The chat log of setup pages 8 (eight lines) and 0x0B (two lines), out of the ring of eight NetCmd_ReadChatLine and NetCmd_WriteChatLine fill. Page 0x0C calls it too; the function returns at once unless g_multiplayer is set. On page 0x0B its index wraps to 1, not 7, so just after the ring wraps it shows two old lines (00410000.c:5940). C386."
+    },
+    {
+      "addr": "0x00420147",
+      "name": "Setup_DrawChatField",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] The chat field under the log of setup pages 8 and 0x0B: DAT_00553E80 with its caret. Enter on either page sends it as network command 6."
+    },
+    {
+      "addr": "0x00420316",
+      "name": "Chat_Frame",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] Called by Battle_Frame. While DAT_0057A0CC is above 0 it counts down one a frame and draws a 480x32 plate of colour 0 at (0, 24): the other player's line at y 0x19, the typed line at y 0x29, each centred and in its realm's colour. No name and no caret. C386."
     },
     {
       "addr": "0x004209C1",
@@ -2757,6 +2778,20 @@
       "signature": "void Levy_SetPercent(int county, int pct)"
     },
     {
+      "addr": "0x0043600C",
+      "name": "Chat_Toggle",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] VK_RETURN's second call. Multiplayer only, refused on screens 0x0A, 0x0D and 0x17. With no line up it opens one on screen 0 or 0x29 (0x40 characters, 0x1D6 pixels, 5000 frames); with one up it sends network command 6 and closes it. C386."
+    },
+    {
+      "addr": "0x004360F2",
+      "name": "Chat_Close",
+      "section": "netcode",
+      "confidence": "verified",
+      "comment": "[V] Clears DAT_0057A0CC, the chat line's countdown, and g_saveLoadConfirm, and asks for a redraw. VK_END's second call. C386."
+    },
+    {
       "addr": "0x00436141",
       "name": "Diplo_OpenGift",
       "section": "diplomacy",
@@ -3790,17 +3825,17 @@
     },
     {
       "addr": "0x00441D2A",
-      "name": "NetCmd_WriteScreenChange",
+      "name": "NetCmd_WriteChatLine",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "Entry 0x06 of g_netCmdWriters (0x004D57F0): the 69-byte payload serialiser Net_SendCommand calls for network command 0x06. Sent from Screen_FrameInput; the read half writes g_screenId. [I] on the word 'change' - what else travels with it was not read."
+      "comment": "Entry 0x06 of g_netCmdWriters (0x004D57F0): the 69-byte payload serialiser for network command 0x06, one typed chat line: the sender's realm and 0x41 bytes of DAT_00553E80. On screen 0x1F it also puts the line in the setup pages' ring of eight. Sent by Chat_Toggle (0x0043600C) in a game and by Enter on setup pages 8 and 0x0B."
     },
     {
       "addr": "0x00441E1F",
-      "name": "NetCmd_ReadScreenChange",
+      "name": "NetCmd_ReadChatLine",
       "section": "netcode",
       "confidence": "verified",
-      "comment": "Entry 0x06 of g_netCmdHandlers (0x004D5980): reads network command 0x06's payload on the receiving peer and applies it directly. The twin of NetCmd_WriteScreenChange: the two read and write the same fields in the same order and widths, which is what pairs them."
+      "comment": "Entry 0x06 of g_netCmdHandlers (0x004D5980): reads one chat line. On screen 0x1F it goes to the ring of eight; in a game it goes to DAT_00565440 with DAT_0057A0CC = 2000 frames, and is dropped on screens 0x0A, 0x0D, 0x17, 0x2E and 0x2F. C386."
     },
     {
       "addr": "0x00441F2A",
@@ -7602,7 +7637,7 @@
       "section": "battle",
       "confidence": "verified",
       "signature": "void Battle_ChargeAll(uint player)",
-      "comment": "Every figure of this player whose troopType is under 7 -- so no siege engine and no oil -- gets state 8, free pursuit, and its unit gets halted = 1, which switches the every-500-frame reform off. NOT Order_ChargeNearest (0x0048C8AF), which is the AI's and also clears the withdraw flag and the figures' targets."
+      "comment": "Every figure of this player whose troopType is under 7 -- so no siege engine and no oil -- gets state 8, free pursuit, and its unit gets halted = 1, which switches the every-500-frame reform off. NOT Order_ChargeNearest (0x0048C8AF), which is the AI's and also clears the withdraw flag and each man's route and barred count."
     },
     {
       "addr": "0x0047A814",
@@ -8107,7 +8142,7 @@
       "name": "BattleMan_StateEngineDead",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Slot 15 of g_manStateTable: the siege-engine death state. Same shape as BattleMan_StateDead with the wreck lying on its cells for 120 frames rather than 80, and the engine animation instead of the collapse."
+      "comment": "Slot 15 of g_manStateTable: the siege-engine death state. Same shape as BattleMan_StateDead with the wreck lying on its cells for 120 frames rather than 80, and the engine animation instead of the collapse. No constant write of state 15 exists in the exe, so engines die through state 2 and are cleared at 80 (C405)."
     },
     {
       "addr": "0x00484BF9",
@@ -11016,7 +11051,7 @@
       "section": "netcode",
       "confidence": "verified",
       "signature": "void Net_PostChat(int text)",
-      "comment": "Formats \"%s: %s\" - sender then message - into g_diploLetter and posts it as an L2.eng group 0xF6 (246) message with category 0x14, from the sender's own player number. The multiplayer chat line, and it does nothing during a battle (g_battlePhase == 2)."
+      "comment": "Formats \"%s: %s\" - sender then message - into g_diploLetter and posts it as an L2.eng group 0xF6 (246) message with category 0x14, from the sender's own player number. It does nothing during a battle (g_battlePhase == 2). Not the chat players type, which is network command 6 (C386); no caller was found [I]."
     },
     {
       "addr": "0x004B7A7C",
@@ -11170,7 +11205,7 @@
       "name": "Overview_DrawRows",
       "section": "battle",
       "confidence": "verified",
-      "comment": "Paints param_2 rows of the battle overview panel starting at row param_1, two pixels a cell, from (DAT_004E5D68, _DAT_004E5D60 + 2*row) - the origin Overview_SetSheets stored. Per cell, on flags = cell[+2] and occupant = cell[+5], and only when g_mapRedraw or flags & 3: an empty cell draws frame cell[+3] of the first tile sheet (flags & 0x1C == 0) or of the second (== 4), or the sprite sheet's frame 0 when flags & 2 is set - the erase tile; an occupied cell draws the sprite sheet's frame g_realms[g_battleMen[occupant].owner].shieldIndex, or frame 6 when that owner is 6, and nothing at all when it is 0. It draws NO viewport rectangle. One branch is dead in a battle: column 0 draws frame 0 when g_appPhase == 3, and g_appPhase is past 8 long before a battle. docs/decisions.md C192."
+      "comment": "Paints param_2 rows of the battle overview panel starting at row param_1, two pixels a cell, from (DAT_004E5D68, _DAT_004E5D60 + 2*row) - the origin Overview_SetSheets stored. Per cell, on flags = cell[+2] and occupant = cell[+5], and only when g_mapRedraw or flags & 3: an empty cell draws frame cell[+3] of the first tile sheet (flags & 0x1C == 0) or of the second (== 4), or the sprite sheet's frame 0, a red and white chequer, when flags & 2 is set, and clears that flag: the terrain painter 0x004BCBDC sets it on the edge cells of the viewport, so this is the camera's outline; an occupied cell draws the sprite sheet's frame g_realms[g_battleMen[occupant].owner].shieldIndex, or frame 6 when that owner is 6, and nothing at all when it is 0. In column 0 an empty cell draws the sprite sheet's frame 0 instead of ground while g_appPhase == 3 (cmp at 0x004BC78E), which is every battle and not the skirmish setup page. docs/decisions.md C192."
     },
     {
       "addr": "0x004BD355",
@@ -13095,8 +13130,8 @@
       "addr": "0x0052AF94",
       "name": "g_appPhase",
       "section": "platform",
-      "confidence": "inferred",
-      "comment": "How far the program has got: 0 while App_WinMain is still setting up, 1 once App_InitWindow has returned, 3 by the time Escape means the quit menu, and past 8 by the time App_Draw sets its own latch. INFERRED as a monotonic phase from the two writes and the four comparisons; the values between are not accounted for and nothing in the binary names them."
+      "confidence": "verified",
+      "comment": "[V] Which part of the program is up: 0 while App_WinMain sets up, 1 once App_InitWindow has returned, 2 the title, setup and skirmish pages (first at 0x00497BB7, after the opening films), 3 a game or skirmish battle in play. The .text section writes it 14 times, each an immediate 0 to 3 (3 at 0x00432A94, 0x0043D63A, 0x00441974, 0x00441AC9), so every comparison with a value above 3 fails."
     },
     {
       "addr": "0x0052AF98",
@@ -13964,7 +13999,7 @@
       "name": "g_battleTrackSiege",
       "section": "sound",
       "confidence": "verified",
-      "comment": "The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair."
+      "comment": "The 0/1 toggle picking battle3 or battle4 for a siege, battle4 or battle5 for a skirmish. Stepped before use, so its first step picks the second of the pair. Save block 196."
     },
     {
       "addr": "0x00553550",
@@ -14006,7 +14041,7 @@
       "name": "g_battleTrackField",
       "section": "sound",
       "confidence": "verified",
-      "comment": "The 0/1 toggle picking battle1 or battle2 for a field battle. Stepped before use, so the first battle of a session gets battle2."
+      "comment": "The 0/1 toggle picking battle1 or battle2 for a field battle. Stepped before use, so the first battle of a session gets battle2. Save block 195."
     },
     {
       "addr": "0x00553D50",

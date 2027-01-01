@@ -147,8 +147,8 @@ the battle debug overlay.
 | `+0x38` | i32 | army | [V] | *"Army"*. Zeroed by `Population_UpdateAll` and filled elsewhere. |
 | `+0x3C` | i32 | emigrants | [V] | *"Emigrants to"*, with the destination county in `+0x58`. |
 | `+0x40` | i32 | immigrants | [V] | *"Total immigrants"*. |
-| `+0x44` | i32 | largestInflow | [D] | biggest single incoming stream, source county in `+0x59`. |
-| `+0x48` … `+0x57` | u8×16 | inflowSources | [D] | see the bug note in §5.3. |
+| `+0x44` | i32 | largestInflow | [V] | biggest single incoming stream, source county in `+0x59`. |
+| `+0x48` … `+0x57` | u8×16 | inflowSources | [V] | see the bug note in §5.3. |
 | `+0x5A` | u8 | neighbourCount | [V] | number of adjacent counties. |
 | `+0x5C` … | u8×n | neighbours | [V] | their ids. Read by migration and by the regional weather swing. |
 | `+0x5B` | u8 | changeReason | [V] | 0 none, 1 births, 2 deaths, 3 emigration, 4 immigration; suppressed below a 6 % change. `L2.eng` group 65 has exactly five strings in that order. |
@@ -240,15 +240,15 @@ this array's `+0x05` without naming the array.
 | `+0x2B` | u8 | rank | [V] | 1 … 5 from `Score_RankRealms`. |
 | `+0x2C` | u8 | armyCount | [V] | rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. |
 242: | `+0x4C` | u8 | castleCount | [V] | the realm's counties holding a **finished** castle, rebuilt by `Castle_BuildTick` every season. The sixth score input and the heaviest weighted, ×50. §8.3. |
-| `+0x4D` | u8 | castlesBuilding | [V] | its twin, from the same loop: counties with `castleDegraded != 0`. The AI's castle-concurrency limit. §8.2. |
+| `+0x4D` | u8 | castlesBuilding | [V] | its twin, from the same loop: counties with `castleDegraded != 0` before the season's work, so a castle finished that season still counts. The AI's castle-concurrency limit. §8.2. |
 | `+0x50` | i32 | score | [V] | recomputed every turn. §8.3. |
 | `+0x54` | i32 | totalMen | [V] | over the realm's armies, rebuilt by `Realm_UpdateTotals`, which is AI step **0 and** step 14 - step 0 runs for every realm, the human included. Score input ÷5. |
-| `+0x58` | i32 | meanHealth | [V] | mean health meter over the realm's counties. Score input ×2. |
+| `+0x58` | u8 | meanHealth | [V] | mean health meter over the realm's counties, summed in this one byte before the divide (`bugs.md` B347). Score input ×2. |
 | `+0x60` | i32 | shareOfMapPct | [V] | `PctOf(ownedCounties, g_countyCount)`. Score input ×10 — the heaviest identified term. |
 | `+0xFC` | i32 | wages | [V] | this season's army bill. §7.4. |
 | `+0x118` | i32 | **gold** | [V] | the treasury. |
 | `+0x120` `+0x128` `+0x130` | i32 | iron, stone, wood | [V] | the realm-wide stockpiles `Industry_Produce` credits. `L2.eng` group 70 is *"Gold, Arms, Iron, Stone, Wood"*. |
-| `+0x124` `+0x12C` `+0x134` | i32 | iron, stone, wood at the start of the season | [D] | snapshotted by the industry driver before the four passes run. |
+| `+0x124` `+0x12C` `+0x134` | i32 | iron, stone, wood before the industry passes | [V] | `Realm_SnapshotLedger` writes them, then `Industry_ProduceAll` overwrites them before the four passes run; `Industry_ResourceLimit` divides the iron and wood copies, not the live stock, among the smithies (C370). |
 | `+0x140 + t*4` | i32×6 | weapons | [V] | one counter per weapon type. |
 | `+0x158` | u8 | bankruptStage | [V] | 0 … 5, the escalation in `Wages_PayAll`. **Wraps to 0 after the mutiny, not saturating.** §7.4. |
 
@@ -612,8 +612,8 @@ counties' `+0x16`. Found by a contributor (junekihong); issue #5.
 > **A caution about the empire term.** `Tax_SumEmpireHappiness` sums signed bytes from up
 600: > to sixteen counties **into a signed byte**. Nothing clamps it. With the real table the
 > worst case is sixteen counties at −15, which is −240 and *does* wrap; under the old
-> reading it was −720 and wrapped much sooner. Whether it wraps in play was not tested
-> here. **[D]**
+> reading it was −720 and wrapped much sooner. The county bytes it is added to wrap sooner, at six
+> counties at 50 % tax (`bugs.md` B4) **[V]**. Whether it wraps in play was not tested here. **[D]**
 
 ### 4.2 Health and rations
 
@@ -784,7 +784,8 @@ county.happinessSum += county.happiness;
 county.happinessAvg  = county.happinessSum / g_turnCount;
 ```
 
-**[V]** and reproduced exactly from the save — §9.
+**[V]** and reproduced exactly from the save — §9. `[D]` One departure, B388: a random event that moved
+the happiness this season shows in `shownEvents`, and `happinessLast` is without it (C457).
 
 The *army* and *ale* terms are **zeroed** by this pass, because they are written when the
 player acts, not once a season. Both writers are traced now.
@@ -926,11 +927,10 @@ if (bestNeighbourHappiness > happiness) {
 per county per season**, and it is driven by the *difference* scaled by how unhappy the
 source is — a county at 100 happiness never emigrates, whatever its neighbours do.
 
-> **A likely bug.** The loop that records the source county in the destination's
-> 16-byte inflow list has no `break`: it writes the source id into **every** free slot
-> pass that reads it back only takes a maximum, so the visible effect is limited to the
-> *"arrive from"* line of the population panel naming the wrong county. **[D]** — read
-> from decompiled C, not observed.
+> **B15.** The loop that records the source county in the destination's
+> 16-byte inflow list has no `break`: it writes the source id into **every** free
+> slot, so the first source fills the list. The pass's second loop takes the largest
+> from that list, and no other function reads `+0x44`, `+0x48` or `+0x59`. **[V]**
 
 ---
 
@@ -1256,8 +1256,10 @@ most advanced field** — `Field_ReclaimLeadSlot` is the reclaiming slot with th
 progress, ties to the lowest slot — so it finishes one field before starting the next rather
 than inching four along together. And **a field finished with labour to spare refunds the
 overshoot**, so the gang moves straight on round the rota. The stored progress is *not*
-clamped to 800; the raw sum is written back and is inert, because the tile has already been
-repainted fallow. **[V]**
+clamped to 800; the raw sum is written back and is inert while the field is in use, because the
+tile has already been repainted fallow. **[V]** `Terrain_Set` (`0x0046D7F4`) with terrain 0 zeroes
+it (`FUN_0046D9DA`, `0x0046D9DA`), so a field that goes back to waste costs the full 800 again.
+**[V]** C392.
 
 **Fertility.** `Fertility_Update` (`0x0044BFD5`) is three lines:
 
@@ -1527,7 +1529,7 @@ The shipped `Readme.txt` (§0.1) states the same mechanic in English from the ot
 adds what it is *for*: *"turning a blacksmith on will reduce the resources available to other
 blacksmiths and can change the labor allocation of counties that have already been adjusted
 that turn"*, and castle construction *"'off'"* as how you choose which castle gets materials
-first. That last is not implemented and is not documented anywhere else in this tree.
+first. The original does not do that last one: `Castle_DeliverMaterials` (`0x00450CCD`) never reads `+0x1B0` `[V]` (C454).
 Grain sowing reads record 0 (§7.1), which is *"Grain farming"*.
 
 **[V] The efficiency is not the base — it ramps.** `FUN_0044F248` is:
@@ -1710,20 +1712,19 @@ on the map as it goes up.
 1655: county's population** — so a motte and bailey upgraded to a Norman keep (150 archers each)
 yields nothing at all, and a small county gets nothing however big the castle.
 
-#### 7.5.2 You have to close the mines to build a castle  **[V]**
+#### 7.5.2 A castle with no labour share gets only the people left over  **[V]**
 
-Not a quirk of any fixture. `Labour_Allocate` serves the industry half as a round robin —
-wood, stone, iron, blacksmith, and **castle building only as the tail**, reached when all
-four of those sit at their ceilings. `Industry_LabourEstimate` gives wood, iron and stone a
-ceiling of **100,000** in any owned county that has the site (§7.4), so those four are never
-1664: full and the tail is never reached. A county with its industries running puts every spare
-hand down the mine and none on the walls, for ever.
+`Labour_Allocate` serves the industry half by quota first; the people the quotas leave over go one
+each to wood, stone, iron and the blacksmith and then one to **castle building**, on every pass
+(`0x0044FEF1`, §14.2 step 5). `Industry_LabourEstimate` gives wood, iron and stone a ceiling of
+**100,000** in any owned county that has the site (§7.4), so their quotas leave nobody over; the
+blacksmith's ceiling is finite, and his can. `Castle_Order` (`0x00436D02`) gives the castle a share
+of its own, `Labour_ToggleIndustryShare(county, 3, 1)`, so a castle can be built with the mines open.
 
-1667: That is what `AI_ChooseIndustry` is *for*: it switches iron and the blacksmith off outright
-the moment a lord orders a castle, and keeps wood and stone only while `+0x1D4` / `+0x1D0`
-are still above zero. Read on its own it looks like an odd strategic preference; read beside
-the allocator it is the only way an AI lord ever finishes anything. For a human the switch
-is a click on the building on the campaign map.
+`FUN_0049E77D` switches iron and the blacksmith off for an AI lord while a castle is being built, and
+keeps wood and stone only while `+0x1D4` / `+0x1D0` are still above zero, which leaves the builders
+more people. For a human the switch is a click on the building on the campaign map; in Enhanced a
+click on the castle does not switch it (C454).
 
 ### 7.6 The merchant, and what he will not sell you  **[V]**
 
@@ -1899,6 +1900,11 @@ closest pair of dealt slots is eight apart.
 > permanently exempt, and nothing in play would reveal it, because the counties that do
 1843: > draw behave exactly as they should. **[V]** — arithmetic over the dumped deck, checked
 > exhaustively across all 128 seeds.
+
+> **Ours, C455.** The sixteen ids from `0x12E` on are the Siege Pack's **[I]**: the DOS `L2.ENG` stops at
+> group 299, and the pack's manual announces "More random events". Lords2.exe 2.03 deals them in every game.
+> Ours leaves them out of the original campaign until *Siege Pack events* is switched on in Advanced options
+> (`Options::siege_pack_events`); a slot that held one deals nothing, so the other eight keep their odds.
 
 **The 24 handlers.** Each id is its own `L2.eng` group; the *name* column below is that
 group's index 0. Almost every handler is **guarded**, and a handler whose guard fails
@@ -2535,7 +2541,7 @@ reproduced, for the reason each line gives.
   2478: halves closed when `grow_step` and `harvest_step` landed, and the line went stale rather
   than wrong. `crates/l2-kingdom/src/land/mod.rs::harvest`, and [`bugs.md`](bugs.md) B1.
 2480: * **The migration inflow list is written without a `break`**, so it holds one repeated
-  value (§5.3). **[D]**
+  value (§5.3). **[V]**
 2482: * **`dryness` is a signed byte that nothing clamps** (§7.3), so a long enough dry run wraps
   a drought into a flood. **[D]**, and unreachability was not shown.
 
@@ -2921,10 +2927,8 @@ Three of the six could not be written before and now can:
 2864: * **the four industries** needed the owning **realm**, so `County_RefreshEstimates` is not a
   one-county function at all, and needed `Industry_WeaponShares` (`0x0044F15B`), the two
   summed-cost denominators §7.4 left as `[D]`;
-* **the castle** is still the one inferred piece: `Castle_BuildEstimate`'s ceiling is 0
-  until the build's six delivery words say the materials have arrived, and this tree debits
-  2869: them up front (§7.5), so the gate is permanently open and the ceiling is the work
-  outstanding. **[I]** on the model, not on the arithmetic.
+* **the castle**: `Castle_BuildEstimate`'s ceiling follows the materials delivered. `Castle_Order` takes what the
+  realm has and records the rest as owed (`+0x1D0`, `+0x1D4`), which a computer lord then buys (C397). **[V]**
 
 And one thing that would have made the wiring a **silent no-op**, not a wrong number:
 `Field_ReclaimTick` spends `labour[2]` as a budget (§7.2) and this tree advanced every

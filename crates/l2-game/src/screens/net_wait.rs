@@ -6,7 +6,7 @@
 
 use l2_view::Canvas;
 
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::choice_box::ChoiceBox;
 use crate::screens::leave::{carry_out, Choice};
@@ -29,24 +29,17 @@ impl Answer {
 }
 
 #[derive(Default)]
-pub struct NetWaitScreen {
-    selected: usize,
-}
+pub struct NetWaitScreen;
 
 impl NetWaitScreen {
     pub fn new() -> NetWaitScreen {
-        NetWaitScreen::default()
+        NetWaitScreen
     }
 
-    /// `[D]` #359: any seat may stop waiting; the host can end the game for all, a joiner go.
-    /// While the host is the silent one a joiner can only go.
+    /// `[D]` #359: any seat may stop waiting, or go. While the host is the one awaited a joiner can only go.
     pub fn answers(ctx: &Ctx) -> Vec<Answer> {
-        if ctx.game.net.hosting {
-            vec![Answer::ComputerPlays, Answer::Then(Choice::SaveAndEnd)]
-        } else {
-            let go = Answer::Then(Choice::Leave);
-            if ctx.game.net.host_silent { vec![go] } else { vec![Answer::ComputerPlays, go] }
-        }
+        let go = Answer::Then(Choice::Leave);
+        if ctx.game.net.host_silent { vec![go] } else { vec![Answer::ComputerPlays, go] }
     }
 
     /// C359 `[D]`: the heading face has no room for four names; [`NetWaitScreen::names`] lists them.
@@ -98,29 +91,14 @@ impl Screen for NetWaitScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        let n = NetWaitScreen::answers(ctx).len();
-        match event {
-            Event::Click { x, y } => match NetWaitScreen::buttons(ctx).iter().position(|r| r.contains(x, y)) {
-                Some(i) => self.press(ctx, i),
-                None => Transition::Stay,
-            },
-            Event::Pointer { x, y } => {
-                if let Some(i) = NetWaitScreen::buttons(ctx).iter().position(|r| r.contains(x, y)) {
-                    self.selected = i;
-                }
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Up) | Event::KeyDown(Key::Down) => {
-                self.selected = (self.selected + 1) % n;
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Enter) => self.press(ctx, self.selected.min(n - 1)),
-            _ => Transition::Stay,
+        match NetWaitScreen::layout(ctx).answer(event) {
+            Some(i) => self.press(ctx, i),
+            None => Transition::Stay,
         }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let labels: Vec<_> = NetWaitScreen::answers(ctx).iter().map(|a| a.label()).collect();
-        NetWaitScreen::layout(ctx).draw(ctx, canvas, NetWaitScreen::heading(ctx), &labels, self.selected);
+        NetWaitScreen::layout(ctx).draw(ctx, canvas, NetWaitScreen::heading(ctx), &labels);
     }
 }

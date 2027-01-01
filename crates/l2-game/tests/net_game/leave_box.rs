@@ -2,10 +2,10 @@
 
 use crate::seats::assets;
 use l2_game::game::Game;
-use l2_game::input::Rect;
-use l2_game::screen::{Ctx, Screen};
+use l2_game::input::{Event, Key, Rect};
+use l2_game::screen::{Ctx, Screen, Transition};
 use l2_game::screens::choice_box::ChoiceBox;
-use l2_game::screens::leave::LeaveScreen;
+use l2_game::screens::{leave::LeaveScreen, net_halt::NetHaltScreen, net_wait::NetWaitScreen};
 use l2_game::shell::{font, Pen, BOX_SET};
 use l2_view::Canvas;
 
@@ -39,15 +39,11 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
         assert!(inked(Rect::new(r.x, r.y, 80, r.h)) > 100, "{who}: no label at y {}", r.y);
         assert!(inked(Rect::new(r.x + r.w - 40, r.y, 32, r.h)) > 100, "{who}: no arrow at y {}", r.y);
     }
-    let r = layout.rects()[0];
-    let over = |r: Rect| inked(Rect::new(r.x, r.y - 6, r.w - 8, 2)) as i32;
-    assert!(over(r) >= 2 * (r.w - 8), "{who}: the chosen row has no outline");
-    assert!(layout.rects()[1..].iter().all(|&r| over(r) == 0), "{who}: a row not chosen is outlined");
 }
 
 /// Ablations in `choice_box.rs`: `COLS` 0x10 (the words cross the edge); `GAP` 0 (the list
 /// meets the text); `FOOT` 0 (the list meets the bottom roll); in `draw`, the `heading`, the text's
-/// `body`, the `outline`, the row's `body` or the `system_frame` call
+/// `body`, the row's `body` or the `system_frame` call
 /// dropped, or its ink `HIGHLIGHT`.
 #[test]
 fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
@@ -70,9 +66,45 @@ fn every_leave_label_stops_short_of_its_arrow() {
         (game.net.lockstep, game.net.hosting) = (true, hosting);
         let ctx = Ctx { game: &mut game, assets: &assets };
         let pen = Pen::for_screen(&ctx);
-        for (c, r) in LeaveScreen::choices(&ctx).iter().zip(LeaveScreen::rects(&ctx)) {
+        for (c, r) in LeaveScreen::CHOICES.iter().zip(LeaveScreen::rects(&ctx)) {
             let w = pen.width_in(l2_game::shell::Face::Body, c.label());
             assert!(w + 8 <= r.w - 40, "{}: {w} px, arrow at {}", c.label(), r.w - 40);
         }
+    }
+}
+
+/// C359: in every box the rows are as far from the frame above as below, and no key answers one.
+/// Ablations in `choice_box.rs`: `ROW_DY` 0; `NAME_DY` 0; a `KeyDown(Key::Enter)` in `answer`.
+#[test]
+fn the_rows_sit_midway_in_their_frame_and_take_no_key() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    for (kind, hosting) in [(0, true), (0, false), (1, true), (1, false), (2, true)] {
+        let mut game = Game::new(1);
+        (game.net.lockstep, game.net.hosting) = (true, hosting);
+        (game.net.waiting, game.net.halted) = (vec!["Matilda".into()], Some("Richard ended the game.".into()));
+        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        let (mut screen, layout): (Box<dyn Screen>, _) = match kind {
+            0 => (Box::new(LeaveScreen::new()), LeaveScreen::layout(&ctx)),
+            1 => (Box::new(NetWaitScreen::new()), NetWaitScreen::layout(&ctx)),
+            _ => (Box::new(NetHaltScreen::new()), NetHaltScreen::layout(&ctx)),
+        };
+        let who = format!("{}, hosting {hosting}", screen.title(&ctx));
+        let mut c = Canvas::screen();
+        screen.draw(&ctx, &mut c);
+        // Parchment is 0x14..=0x1F; the two columns inside the frame's own lines are left out.
+        let gaps = |b: Rect| {
+            let inked = |y: i32| (b.x + 2..b.x + b.w - 2).any(|x| !matches!(c.pixels[y as usize * c.width + x as usize], 0x14..=0x1F));
+            let ys: Vec<i32> = (b.y + 1..b.y + b.h - 1).filter(|&y| inked(y)).collect();
+            (ys[0] - b.y - 1, b.y + b.h - 2 - ys[ys.len() - 1])
+        };
+        let (above, below) = gaps(layout.list());
+        assert_eq!(above, below, "{who}: above and below the rows");
+        if let Some((above, below)) = layout.names_box().map(gaps) {
+            assert!((above - below).abs() <= 2, "{who}: {above} above the name, {below} below");
+        }
+        for key in [Key::Down, Key::Up, Key::Enter] {
+            assert_eq!(screen.handle(Event::KeyDown(key), &mut ctx), Transition::Stay, "{who}: {key:?}");
+        }
+        assert!(ctx.game.leaving.is_none() && ctx.game.net.after_halt.is_none() && !ctx.game.net.computer_plays, "{who}: a key answered");
     }
 }

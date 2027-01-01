@@ -22,9 +22,10 @@ pub fn host_left(host: &str) -> String {
     format!("{host} left the game.")
 }
 
-/// `[D]` #241: the host's line when a joiner goes; a fallen realm has nothing for the computer to play.
-pub fn left(who: &str, fallen: bool) -> String {
-    if fallen { format!("{who} left.") } else { format!("{who} left. The computer now plays their realm.") }
+/// `[D]` #241: the host's line when a joiner goes; a fallen realm has nothing for the computer to play,
+/// and one left in a battle waits (C388).
+pub fn left(who: &str, alone: bool) -> String {
+    if alone { format!("{who} left.") } else { format!("{who} left. The computer now plays their realm.") }
 }
 
 /// `[D]` C342: the host's line when a joiner's own game is over and it stays for the room.
@@ -67,6 +68,11 @@ pub fn no_seat(why: NoSeat) -> String {
         NoSeat::Name => "That name is taken: choose another.".into(),
         NoSeat::Full => "That game is full.".into(),
     }
+}
+
+/// `[D]` C260: the host's world did not load here.
+pub fn seat_lost(why: &str) -> String {
+    format!("Your seat could not be taken back: {why}.")
 }
 
 /// `[D]` #123: the host's line for a join it turned away. `why` is [`lobby_refusal`]'s or [`late_refusal`]'s reason.

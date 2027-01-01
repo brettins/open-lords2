@@ -80,7 +80,8 @@ pub fn refusal(ctx: &Ctx, target: u8, kind: Kind, county: u8) -> Option<Refusal>
             }
         } else {
             if c.owner == me {
-                return Some(Refusal::Allied);
+                let fixed = ctx.game.presentation_quirks.own_county_has_its_own_refusal;
+                return Some(if fixed { Refusal::Ours } else { Refusal::Allied });
             }
             if ctx.game.kingdom.realms.get(me as usize).map_or(0, |r| r.ally) == c.owner {
                 return Some(Refusal::Allied);

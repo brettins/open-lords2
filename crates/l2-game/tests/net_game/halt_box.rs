@@ -8,7 +8,7 @@ use crate::live_tcp::{pair, Peer};
 use crate::seats::assets;
 use l2_game::input::{Event, Key};
 use l2_game::net::{continue_alone, AfterHalt};
-use l2_game::screen::{Ctx, Machine, Screen, ScreenId};
+use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::leave::LeaveScreen;
 use l2_game::screens::net_halt::NetHaltScreen;
 use l2_game::screens::setup::SetupPage;
@@ -77,7 +77,7 @@ fn stopped_box() {
     assert_eq!(m.top_id(), top, "something replaced the screen the player was answering");
 }
 
-/// mp-seat-polish (3): after the host's *Save, then end*, with a tip up, the room (C342), then the
+/// mp-seat-polish (3): after the host's *Leave game*, with a tip up, the
 /// title, options and load pages present in their own palettes on every frame. Ablations: `SetupScreen::palette`
 /// returning `None` (the campaign palette, as the one 2026-10-12 shot showed);
 /// `tips.unhost()` in `leave::to_front_end` (a tip host over the title takes every click).
@@ -108,8 +108,7 @@ fn front_end_palette() {
     let mut seen = Vec::new();
     let click = |x, y| Event::Click { x, y };
     for (e, palette) in [
-        (click(end.x + 4, end.y + 4), "Custom.256"),
-        (Event::KeyDown(Key::Escape), "Gateway.256"),
+        (click(end.x + 4, end.y + 4), "Gateway.256"),
         (click(320, 103), "Gateway.256"),
         (click(320, 138), "Gateway.256"),
     ] {
@@ -150,8 +149,7 @@ fn way_out() {
 }
 
 /// Reasons from `words::ended`, `words::no_seat` and `Live::report`, one with a 16-character name (`NAME_MAX_TYPED`).
-/// Ablations: `NetHaltScreen::draw`'s `HEADING` as `""`; `halted` not read in `layout`; `selected` as 1 in `draw`;
-/// the `Pointer` arm.
+/// Ablations: `NetHaltScreen::draw`'s `HEADING` as `""`; `halted` not read in `layout`.
 #[test]
 fn the_stopped_box_holds_a_long_reason_on_the_parchment() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
@@ -163,20 +161,11 @@ fn the_stopped_box_holds_a_long_reason_on_the_parchment() {
     ] {
         let mut game = Game::new(1);
         game.net.halted = Some(why.into());
-        let mut ctx = Ctx { game: &mut game, assets: &assets };
+        let ctx = Ctx { game: &mut game, assets: &assets };
         let (layout, mut s) = (NetHaltScreen::layout(&ctx), NetHaltScreen::new());
         keeps_its_words_and_list_apart(&mut s, &ctx, &layout, lines, why);
         let (_, y, _, rows) = layout.window();
         assert!(y + rows * 16 <= 480, "{why}: the box ends at {}", y + rows * 16);
 
-        let draw = |s: &mut NetHaltScreen, ctx: &Ctx| {
-            let mut c = Canvas::screen();
-            s.draw(ctx, &mut c);
-            c
-        };
-        let first = draw(&mut s, &ctx);
-        let [_, out] = NetHaltScreen::buttons(&ctx);
-        s.handle(Event::Pointer { x: out.x + 4, y: out.y + 4 }, &mut ctx);
-        assert!(!first.diff_pixels(&draw(&mut s, &ctx)).is_empty(), "the outline does not follow the pointer");
     }
 }

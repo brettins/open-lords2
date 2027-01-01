@@ -23,10 +23,11 @@ fn mend_all(k: &mut Kingdom) {
     mend(&campaign.map, counties, realms, &mut campaign.units);
 }
 
-/// What a build of `version` wrote: this body less the sections added since, `cut` bytes and an empty `castle_ruins`.
+/// What a build of `version` wrote: this body less the sections added since, `cut` bytes, an empty `castle_ruins`,
+/// `castles_building` and `siege_pack_events` (one byte).
 fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     let h = crate::save::HEADER_LEN;
-    let body = &bytes[h..bytes.len() - 8 - cut - RUINS_BYTES];
+    let body = &bytes[h..bytes.len() - 8 - cut - RUINS_BYTES - crate::realm::MAX_REALMS - 1];
     let mut out = bytes[..h].to_vec();
     out[8..12].copy_from_slice(&version.to_le_bytes());
     out[20..24].copy_from_slice(&(body.len() as u32).to_le_bytes());
@@ -37,7 +38,8 @@ fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     out
 }
 
-/// The last four sections: `merge_targets` (MAX_UNITS bytes), `ai_rally` (9), `dwellings`, `castle_ruins` (empty).
+/// The last five sections: `merge_targets` (MAX_UNITS bytes), `ai_rally` (9), `dwellings`, `castle_ruins` (empty),
+/// `castles_building` (MAX_REALMS bytes).
 const RUINS_BYTES: usize = crate::county::MAX_COUNTIES * 4;
 const AI_RALLY_BYTES: usize = 9;
 /// Version 41's `dwellings` with an empty `savedFrame` plane.

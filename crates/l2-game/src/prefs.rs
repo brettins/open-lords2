@@ -75,19 +75,23 @@ const KEYS: &[(&str, &str)] = &[
     ("FullScreen", "g_optFullScreen 0x0053F228"),
     ("SharpText", "ours"), // [D] ours: C259 sharp text.
     ("Wide", "ours"), // [D] ours: C282 widescreen.
-    ("VideoScanlines", "ours"), // [D] ours: #163, C299 film scanlines.
+    ("SaveList", "ours"), // [D] ours: C410 the save screen as a list.
+    ("CastleOpens", "ours"), // [D] ours: C454 a click on your castle.
     ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
     ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
     ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
     ("ExperienceAsked", "ours"), // [D] ours: C315 the first-start question, answered.
+    ("LookForUpdates", "ours"), // [D] ours: C420.
 ];
 
 /// [D] ours, C272: text-valued, so outside the integer `KEYS`.
 const CONTROLS_KEY: &str = "BattleControls";
 /// [D] ours, C315: `docs/bugs.md` entries, comma separated.
 const FIXES_KEY: &str = "Fixes";
+/// [D] ours, C444: `fixes::kept`.
+const KEPT_BUGS_KEY: &str = "KeptBugs";
 /// [D] ours, C315, #404: the card the rows read as when saved, or `Custom`.
 const EXPERIENCE_KEY: &str = "Experience";
 /// [D] ours, C315, #437: `Enhanced` when the fix list was Enhanced's when saved, whatever the card, or `Custom`.
@@ -213,13 +217,15 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "FullScreen" => i32::from(p.full_screen),
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
-        "VideoScanlines" => i32::from(p.video_scanlines),
+        "SaveList" => i32::from(p.save_list),
+        "CastleOpens" => i32::from(p.castle_opens),
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
         "KeepMouse" => i32::from(p.keep_pointer),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         "ExperienceAsked" => i32::from(p.experience_asked),
+        "LookForUpdates" => i32::from(p.look_for_updates),
         _ => 0,
     }
 }
@@ -238,12 +244,14 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "FullScreen" => p.full_screen = v != 0,
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
-        "VideoScanlines" => p.video_scanlines = v != 0,
+        "SaveList" => p.save_list = v != 0,
+        "CastleOpens" => p.castle_opens = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "ExperienceAsked" => p.experience_asked = v != 0,
+        "LookForUpdates" => p.look_for_updates = v != 0,
         "MinimapView" => p.minimap_view = Some(v != 0),
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
@@ -269,6 +277,7 @@ pub fn encode(p: &Prefs) -> String {
     }
     out.push_str(&format!("{CONTROLS_KEY}={}\t; ours, C272\n", p.battle_controls.name()));
     out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
+    out.push_str(&format!("{KEPT_BUGS_KEY}={}\t; ours, C444\n", crate::game::fixes::kept(p)));
     let card = crate::game::Experience::of(p).map_or("Custom", |e| e.name());
     out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
     let from = if crate::game::fixes_are_enhanced(p) { "Enhanced" } else { "Custom" };
@@ -290,11 +299,14 @@ fn before_comment(value: &str) -> &str {
 /// `Options_SetDefaults` then the file over it, then `Options_Validate`:
 /// a wrong or missing `Magic` keeps the defaults whole.
 pub fn decode(text: &str) -> Prefs {
-    // C315: a file from before the question is an install already set up, and is not asked.
-    let mut p = Prefs { experience_asked: true, ..Prefs::default() };
+    // C444: a file from before the question, `ExperienceAsked` absent, is asked once.
+    // The fixes start from none: `Fixes=` lists them, and `carry_forward` compares that list.
+    let mut p = Prefs { fixes: l2_net::Quirks::FAITHFUL, screen_fixes: crate::game::Quirks::default(), ..Prefs::default() };
     let mut magic = None;
     let mut card = crate::game::Written::Absent;
     let mut fixes_from = None;
+    let mut kept_bugs = None;
+    let (mut save_list, mut castle_opens) = (false, false);
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
@@ -308,6 +320,10 @@ pub fn decode(text: &str) -> Prefs {
         }
         if key == FIXES_KEY {
             crate::game::fixes::read(&mut p, before_comment(value));
+            continue;
+        }
+        if key == KEPT_BUGS_KEY {
+            kept_bugs = Some(before_comment(value));
             continue;
         }
         if key == EXPERIENCE_KEY {
@@ -327,10 +343,21 @@ pub fn decode(text: &str) -> Prefs {
         if key == "Magic" {
             magic = Some(v);
         } else {
+            save_list |= key == "SaveList";
+            castle_opens |= key == "CastleOpens";
             set(&mut p, key, v);
         }
     }
+    // C410, C454: a file from before either key takes it unless it chose Classic.
+    let enhanced = card != crate::game::Written::Card(crate::game::Experience::Classic);
+    if !save_list {
+        p.save_list = enhanced;
+    }
+    if !castle_opens {
+        p.castle_opens = enhanced;
+    }
     crate::game::carry_forward(&mut p, card, fixes_from);
+    crate::game::fixes::fix_plain(&mut p, kept_bugs);
     if magic == Some(MAGIC) { p } else { Prefs::default() }
 }
 

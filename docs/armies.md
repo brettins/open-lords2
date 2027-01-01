@@ -113,7 +113,7 @@ offset anything in the binary references. The 150 is the loop bound in `Path_Cop
 | `+0x14E` | u8 | ignoreSettlements | [D] | when set, a settlement tile stops blocking. |
 | `+0x14F` | u8 | **nameIndex** *sh* | [V] | index into `L2.eng` group `93 + owner` — 24 army names a lord. For a merchant this same byte is the route number, **zero-based**: `L2.eng` group 5's route 1 is `nameIndex` 0. §8b.5. |
 | `+0x150` | u8 | needsDestination *sh* | [V] | 1 = idle, no orders. |
-| `+0x151` | u8 | destCounty *sh* | [V] | the county the current order leads to. |
+| `+0x151` | u8 | destCounty *sh* | [V] | the county a computer lord's army, a merchant, a cart or a mob is bound for. Written by their own routines and by `Army_GarrisonApply` (`0x004A79A3`); `Unit_OrderMove` (`0x004A98FE`) and the path routines never write it, so a player's march leaves it alone. C397. |
 | `+0x152` | u8 | **mergeTarget** | [V] | the unit to merge into on arrival — §8.5. Not an "order mode". |
 | `+0x153` | i8 | **movesUsed** | [V] | this season. `L2.eng` 31/22 prints `15 − movesUsed` as *"moves left."* |
 | `+0x154` | i8 | **moveAllowance** | [V] | **15** for an army, 10 for the other three types. |
@@ -357,8 +357,9 @@ independently:
 > update, so the unit never enters those tiles — anything it is charged comes from the
 > handler. [D]
 
-**[V] Road 1, ground 3, field 6 agree exactly between two unrelated functions**, and the
-field's 6 is assembled in the stepper from two separate `+3`s that land on a single literal
+**[V] Road 1, ground 3 and a standing field's 6 agree exactly between two unrelated functions.**
+A bare field (terrain below 2 or from `0x17` up) does not: the cost map says 3 and the stepper
+charges 6, `bugs.md` B390. The field's 6 is assembled in the stepper from two separate `+3`s that land on a single literal
 `6` in the cost map. The player's account — every army has the same budget, terrain changes
 the cost, size does not affect speed — holds on all three counts.
 
@@ -529,8 +530,10 @@ is the third independent source on the same object. `docs/decisions.md` C59.
 
 The hover handler `Map_HoverUnitTarget` (`0x004A8E0B`) runs the same pathfind against the
 tile under the cursor and, when `allowance − used < distance`, **zeroes every interaction
-target it had collected** — an out-of-range click does nothing at all instead of walking as
-far as it can. [D]
+target it had collected** but still sets `g_moveOrderAvailable`, so an out-of-range click is a plain
+march order with no question (`Map_ConfirmMoveOrder`, `0x004A9252`) `[V]`.
+
+Ours prices a player's order and its balls with `CampaignMap::army_cost_map`, every field at 6 (C460).
 
 ### 2.4 The sprite, and the three size classes
 
@@ -575,7 +578,7 @@ only a small force gets the outrage.
 **An owned county** whose owner is not the army's sends message `0xAA` = group 170,
 *"Invasion of"* — sixteen variants indexed by `lord * 4 + realm[+0x159] - 4`, a counter cycling
 0 … 3 so a lord does not repeat himself. It fires only when the county is the army's declared
-destination (`+0x151`), so marching *through* does not trigger it. **[V]**, and four things
+destination (`+0x151`), so marching *through* does not trigger it, and a player's own march never does (C397). **[V]**, and four things
 the paragraph did not say: the letter is **category 1**, a lord's letter; it is **from the
 invader to the county's owner**, so a player sees a lord's invasion of him and never his own of a
 lord; the greeting above is **category 2**, to the army's owner; and **posting the invasion
@@ -800,6 +803,8 @@ and the county's owner:
 **String 26, *"Foraging in your county."*, is never selected here** — the obvious case, an
 enemy army in *your* county, falls into 24 instead. Either it is drawn somewhere untraced or
 it is dead text. [D]
+
+No row reads the county's food, so your army in your own empty county is still 23 `[V]`: `bugs.md` B349, fixed in Enhanced (C429).
 
 ### 3.5 Armies are what disables a county's industry
 
@@ -1545,7 +1550,7 @@ local in the instruction stream.
 
 | | Rule | Where | Ev |
 |---|---|---|---|
-| when | an army can be split only **before it has moved this season** | `Panel_SplitButton` `0x004378B3`: `movesUsed < 1`, else message `0x95` = group 149 | [V] the Readme states it |
+| when | an army can be split only **before it has moved this season** | `Panel_SplitButton` `0x004378B3`: `movesUsed < 1`, else message `0x95` = group 149. A split into a castle has no such test: `Msg_GarrisonSplitClicked` `0x004376BB` | [V] the Readme states it; C393 |
 | cost | **both halves pay `movesUsed += 5`** on a plain split | `Army_Split` `0x00437FD7`, the `destCounty == 0` arm | [V] the Readme's *"splitting does not use all the movement for a turn"* |
 | minimum | **50 a side** normally; **none at all** splitting into a castle | `Army_SplitConfirm` `0x00437AFB`: the local is `0x32` or `0` | [V] the Readme's *"you may split off less than 50 men"* |
 | cap | into a castle, **the garrison limit less whoever is inside**; message `0x11A` = group 282 | same | [V] |

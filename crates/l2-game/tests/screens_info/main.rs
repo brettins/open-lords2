@@ -4,6 +4,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod army_food;
 mod field_panel;
 mod tile_panel_part;
 mod unit_insets;

@@ -85,7 +85,8 @@ pub fn split(
     restore: crate::conquest::Restore,
 ) -> Result<usize, SplitRefusal> {
     let parent = units.get(army).filter(|u| u.kind == UnitKind::Army).ok_or(SplitRefusal::NotAnArmy)?;
-    if parent.moves_used >= 1 {
+    // `Panel_SplitButton` (`0x004378B3`) tests `+0x153`; `Msg_GarrisonSplitClicked` (`0x004376BB`), the way into a castle, does not [V] C393
+    if matches!(into, SplitInto::Field) && parent.moves_used >= 1 {
         return Err(SplitRefusal::AlreadyMoved);
     }
     if let Some(no) = refuse_split(t, counties, units, basket, into) {
@@ -116,7 +117,9 @@ pub fn split(
         parent.moving = true;
         parent.ordered = false;
     }
-    if let (Some(band), true) = (basket.mercenaries, basket.mercenaries_leave) {
+    // `0x00437FD7` moves a band only when the daughter's slot 7, its men, is not 0 [V] C393
+    let leaving = basket.mercenaries.filter(|m| basket.mercenaries_leave && m.men != 0);
+    if let Some(band) = leaving {
         if let Some(p) = units.get_mut(army) {
             p.mercenaries = None;
         }
@@ -140,7 +143,7 @@ pub fn split(
             }
         }
         SplitInto::Castle { tile, .. } => {
-            crate::movement::repath(cost, map, units, id, tile, crate::movement::Routing::Direct);
+            crate::movement::repath(cost, units, id, tile, crate::movement::Routing::Direct);
         }
     }
     // `Army_Split` ends here, with no `Wages_ForRealm` (`0x004AD495`) and no `Army_RecountCountyTroops` (`0x004AD6C0`) [V] B342, B341; both counts here are [D] C355

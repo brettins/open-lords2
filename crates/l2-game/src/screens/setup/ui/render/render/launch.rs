@@ -82,20 +82,27 @@ impl SetupScreen {
     /// the table and [`crate::victory::CampaignMap::settings`] is the rest of
     /// `Campaign_LoadEntry`.
     fn start_campaign(&mut self, ctx: &mut Ctx) -> Transition {
-        self.start_campaign_row(ctx, crate::victory::Campaign::new(self.track))
+        self.start_campaign_row(ctx, crate::victory::Campaign::new(self.track), None)
     }
 
-    /// Setup_StartGame 0x004329EC on `campaign`'s row; screen 0x1C's arm reaches it too.
+    /// Setup_StartGame 0x004329EC on `campaign`'s row; screen 0x1C's arm reaches it too, with
+    /// `played`, the last map's Advanced options (B387 fixed, C456).
     pub(crate) fn start_campaign_row(
         &mut self,
         ctx: &mut Ctx,
         campaign: crate::victory::Campaign,
+        played: Option<l2_kingdom::kingdom::Options>,
     ) -> Transition {
         let Some(row) = campaign.current() else {
             self.failure = Some("the campaign has no first map".into());
             return Transition::Stay;
         };
-        let settings = row.settings(ctx.game.own_quirks());
+        let mut settings = row.settings(ctx.game.own_quirks());
+        // C455: the campaign's default; `keep_rules` puts the last map's over it.
+        settings.siege_pack_events = crate::victory::siege_pack_events(crate::victory::GameType::Campaign, campaign.track);
+        if let Some(played) = &played {
+            settings.keep_rules(played);
+        }
         self.unhonoured = settings.unhonoured();
         self.map = row.scenario;
         self.map_read = false;
@@ -134,11 +141,14 @@ impl SetupScreen {
                 let prefs = ctx.game.prefs;
                 let before = ctx.game.chosen_gold;
                 let markers = crate::setup::battle_process(ctx.game);
+                // Only start-up zeroes g_battleTrackField/Siege (`FUN_00497500`), and this game's autosave holds them. [V] C381
+                let music = ctx.game.battle_music;
                 let worlds = ctx.game.next_world();
                 *ctx.game = game;
                 ctx.game.worlds = worlds;
                 crate::setup::carry_battle_markers(ctx.game, markers);
                 ctx.game.tips = tips;
+                ctx.game.battle_music = music;
                 ctx.game.keep_prefs(prefs);
                 // FUN_0049C995 0x0049C995 :5760-5763.
                 crate::setup::carry_chosen_gold(ctx.game, before, settings.gold);

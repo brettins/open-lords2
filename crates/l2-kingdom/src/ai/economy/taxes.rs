@@ -51,6 +51,7 @@ pub fn update_realm_totals(
     realm_id: u8,
     armies: u8,
     total_men: i32,
+    quirks: l2_net::Quirks,
 ) {
     realm.population_last = realm.population_total;
     realm.county_count = 0;
@@ -64,7 +65,11 @@ pub fn update_realm_totals(
         realm.county_count += 1;
         realm.population_total += counties[id].population;
         sum_happiness += counties[id].happiness as i64;
+        // B347: the sum is kept in realm `+0x58` itself, one byte (`0x0049D30E`, `0x0049D332` move `cl`). [V]
         sum_health += counties[id].health_meter as i64;
+    }
+    if quirks.reproduces(l2_net::Quirk::RealmHealthOverflows) {
+        sum_health = sum_health as u8 as i64;
     }
     let n = realm.county_count as i64;
     if n == 0 {

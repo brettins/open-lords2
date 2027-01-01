@@ -6,18 +6,7 @@ impl MapScreen {
     ///
     /// // arm: 0x0043CE1A/foreign-county-refusal left-release
     pub(super) fn no_right_of_rule(ctx: &mut Ctx) {
-        let player = ctx.game.player;
-        let record = crate::message::Record {
-            to: player,
-            from: 0,
-            group: crate::message::group::NO_RIGHT_OF_RULE,
-            variant: 0,
-            category: 0,
-            county: 0,
-            spare: 0,
-            payload: 0,
-        };
-        ctx.game.messages.enqueue(record, player);
+        crate::message::tell_player(ctx.game, crate::message::group::NO_RIGHT_OF_RULE);
     }
 
     pub fn pick_tile(&self, x: i32, y: i32) -> Option<(u8, u8)> {
@@ -91,7 +80,7 @@ impl MapScreen {
     pub(super) fn begin_move_selection(&mut self, ctx: &Ctx, unit: usize) {
         let Some(u) = ctx.game.kingdom.campaign.units.get(unit) else { return };
         let start = u.tile();
-        let cost = ctx.game.kingdom.campaign.map.cost_map();
+        let cost = ctx.game.kingdom.campaign.map.army_cost_map(); // C460, B390
         let field =
             l2_kingdom::movement::flood_fill(&cost, start, l2_kingdom::movement::Routing::Direct);
         self.selected_unit = Some(unit);

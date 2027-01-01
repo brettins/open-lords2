@@ -85,7 +85,7 @@ impl DropdownScreen {
             // arm: ours/battle-keys-open left-press
             Item::BattleKeys => Transition::Replace(ScreenId::BattleKeys),
             // C257: `Menu_Quit`'s place in a network game, its own box.
-            Item::LeaveGame | Item::EndGame => Transition::Replace(ScreenId::Leave),
+            Item::LeaveGame => Transition::Replace(ScreenId::Leave),
         }
     }
 

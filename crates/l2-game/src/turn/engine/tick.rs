@@ -95,7 +95,7 @@ pub(in crate::turn) fn run_phase_tick(game: &mut Game) {
     if phase == Phase::PlayersTurn {
         let mut granted = game.turn.as_ref().is_some_and(|p| p.granted);
         let mut letters = Vec::new();
-        drive_ai(&mut game.kingdom, &mut granted, &mut letters, &mut ai_sorties);
+        drive_ai(game, &mut granted, &mut letters, &mut ai_sorties);
         if let Some(p) = game.turn.as_mut() {
             p.granted = granted;
         }
@@ -201,7 +201,8 @@ pub(super) fn pump_siege(game: &mut Game) {
         return;
     };
     // `Turn_Tick`'s phase-2 arm: `DAT_0055403C = 0; Siege_LaunchAssault(…)`.
-    game.turn_clock.assault_launched();
+    let full = game.kingdom.options.quirks.is_fixed(l2_net::Quirk::EarlyTurnEndSpendsTheNext);
+    game.turn_clock.assault_launched(full);
     let seed = siege_seed(&game.kingdom);
     let level = match assault {
         l2_kingdom::siege::Assault::Battle { castle_level, .. } => Some(castle_level),

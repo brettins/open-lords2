@@ -8,6 +8,21 @@ pub struct InstallId(pub [u8; 16]);
 impl InstallId {
     pub const NIL: InstallId = InstallId([0; 16]);
 
+    /// Not a secret (`docs/netcode.md` §8): the process's hash seed, the clock and the process id.
+    pub fn random() -> InstallId {
+        use std::hash::{BuildHasher, Hasher};
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+        let mut id = [0u8; 16];
+        for (i, half) in id.chunks_mut(8).enumerate() {
+            let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+            h.write_u128(now);
+            h.write_u32(std::process::id());
+            h.write_usize(i);
+            half.copy_from_slice(&h.finish().to_le_bytes());
+        }
+        InstallId(id)
+    }
+
     pub fn is_nil(&self) -> bool {
         *self == InstallId::NIL
     }

@@ -146,6 +146,32 @@ fn the_start_table_is_dealt_and_the_deal_follows_the_seed() {
     assert!(deals.len() > 1, "the deal never moves, so it is not a deal");
 }
 
+/// `PlayerStart_Compact` (`0x0049BC5F`) drops the starts whose marker is above the lord count, so
+/// two lords always share markers 1 and 2. C393. Its ablation: `dealt.retain` in `start_counties`.
+#[test]
+fn few_lords_start_only_on_the_low_markers() {
+    let bytes = maps!();
+    let set = MapSet::parse(&bytes).expect("L2_maps.dat parses");
+    let slot = set.slot(ENGLAND).expect("slot 0");
+    let w = newgame::build(&slot, &NewGame::default()).expect("England builds");
+    for lords in 2..=5usize {
+        let mut allowed: Vec<u8> = w.player_start[1..=lords].to_vec();
+        allowed.sort_unstable();
+        let mut deals = std::collections::BTreeSet::new();
+        for seed in 0..64u64 {
+            let setup = NewGame { slot: ENGLAND, lords, local_player: 1, seed, ..NewGame::default() };
+            let s = Scenario::from_map(&slot, &setup).expect("England builds");
+            let owned: Vec<(u8, u8)> = (1..=s.county_count)
+                .filter_map(|id| s.counties[id].as_ref().map(|c| (id as u8, c.owner)))
+                .filter(|&(_, o)| o != 0)
+                .collect();
+            assert_eq!(owned.iter().map(|&(c, _)| c).collect::<Vec<_>>(), allowed, "{lords} lords, seed {seed}");
+            deals.insert(owned);
+        }
+        assert!(deals.len() > 1, "{lords} lords: still a deal");
+    }
+}
+
 
 #[test]
 fn the_checks_are_sensitive_to_the_three_mistakes_they_exist_for() {

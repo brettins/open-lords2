@@ -1,8 +1,8 @@
 use super::*;
 use common::{Order, ToySim};
 use l2_net::{
-    decode_all, frame, Advance, Canonical, Config, FrameReader, Lobby, Message, Mismatch, PeerId, PlayerSlot, Roster, Session, TcpTransport, Tick,
-    Transport,
+    decode_all, frame, Advance, Canonical, Config, FrameReader, Heir, Lobby, Message, Mismatch, Pass, PeerId, PlayerSlot, Roster, Session, TcpTransport, Tick,
+    Transport, Way,
 };
 
 #[test]
@@ -89,6 +89,15 @@ fn every_lobby_message_round_trips() {
         Message::Seated(PlayerSlot::new(2)),
         Message::Finished,
         Message::ComputerPlays(PlayerSlot::new(3)),
+        Message::Heir(Box::new(Heir { pass: None, salt: [3; 16], marks: vec![(PlayerSlot::new(1), [7; 16])] })),
+        Message::Heir(Box::new(Heir {
+            pass: Some(Pass { relay: "r:1".into(), code: "ABCDEF".into(), key: "K".into() }),
+            salt: [0; 16],
+            marks: Vec::new(),
+        })),
+        Message::Open("127.0.0.1:9".into()),
+        Message::Ways(vec![Way::Address("a:1".into()), Way::Code { relay: "r:1".into(), code: "ABCDEF".into() }]),
+        Message::Held,
         Message::Ready(true),
         Message::Ready(false),
         Message::Roster(roster.clone()),

@@ -22,7 +22,7 @@ fn play_through(at: &str) {
     let mut host = seat("Richard", 4, Some(2));
     let mut hd: Option<Driver> = None;
     host.net.requests.push(net::Request::Host { addr: crate::loopback::ANY_PORT });
-    net::relay::configure(at);
+    net::relay::configure_here(at);
     let until = Instant::now() + Duration::from_secs(15);
     while host.net.code.is_none() {
         assert!(net::service(&mut hd, &mut host, &assets, tables).is_none());

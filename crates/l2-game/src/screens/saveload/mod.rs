@@ -95,10 +95,13 @@
 //! looking at this screen can tell at a glance which words are the game's.
 
 mod helpers;
+pub mod list;
 pub use helpers::*;
 mod screen;
 pub use screen::*;
 mod tests;
+#[cfg(test)]
+mod first_turn_tests;
 
 
 use l2_view::chrome::system;

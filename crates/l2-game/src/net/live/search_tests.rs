@@ -1,0 +1,112 @@
+use super::*;
+use crate::net::start::hello;
+use l2_net::PlayerSlot;
+use std::time::Duration;
+
+/// A host with this seat waiting for it, and the seat.
+fn held() -> (TcpTransport, PeerId, Search) {
+    let mut host = TcpTransport::listen("127.0.0.1:0").unwrap();
+    let mut search = Search::new(vec![Way::Address(host.local_addr().unwrap().to_string())]);
+    let peer = loop {
+        search.pump(join);
+        if let Some((peer, _)) = host.poll() {
+            break peer;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    host.send(peer, &Canonical::bytes_of(&Message::Held)).unwrap();
+    while !search.is_held() {
+        search.pump(join);
+        let _ = host.flush();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    (host, peer, search)
+}
+
+fn join() -> Join {
+    let hello = hello(&l2_kingdom::tables::Tables::DEFAULT, 0, PlayerSlot::new(0));
+    Join { hello, name: "John".into(), shield: 0, install: [1; 16] }
+}
+
+/// The host keeps the line open and says no more. Ablation: `*left == 0` in `listen`.
+#[test]
+fn a_host_that_falls_silent_is_given_up() {
+    let (_host, _, mut search) = held();
+    (0..=TIMEOUT).for_each(|_| assert!(matches!(search.pump(join), News::Nothing)));
+    assert!(!search.is_held());
+}
+
+/// A host that kept this seat waiting for a long time and is lost is looked for afresh, so that the next
+/// in line can take over. Ablation: `self.pumps = 0` on `Held`.
+#[test]
+fn a_host_lost_after_a_long_wait_is_looked_for_again() {
+    let (mut host, peer, mut search) = held();
+    for _ in 0..2 * TIMEOUT / 100 {
+        host.send(peer, &Canonical::bytes_of(&Message::Held)).unwrap();
+        (0..100).for_each(|_| assert!(matches!(search.pump(join), News::Nothing)));
+        host.flush().unwrap();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(search.is_held());
+    search.rounds = 1;
+    host.send(peer, &Canonical::bytes_of(&Message::Held)).unwrap();
+    host.flush().unwrap();
+    for _ in 0..1000 {
+        search.pump(join);
+        std::thread::sleep(Duration::from_micros(50));
+    }
+    assert_eq!(search.rounds, 0, "a failed round from before this host answered still counts");
+    host.disconnect(peer);
+    while search.is_held() {
+        search.pump(join);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(search.pumps < search.budget, "it gave up at once: {} of {}", search.pumps, search.budget);
+}
+
+/// Ablation: the `rejoining` loop in `Live::silent`.
+#[test]
+fn a_host_that_waits_tells_the_players_it_holds() {
+    use super::super::{Live, BEAT};
+    let mut game = crate::Game::new(1);
+    game.seats = (0..2).map(|s| (PlayerSlot::new(s), s + 1)).collect();
+    (game.net.hosting, game.net.me) = (true, Some(PlayerSlot::new(0)));
+    let host = TcpTransport::listen("127.0.0.1:0").unwrap();
+    let mut seat = TcpTransport::connect(host.local_addr().unwrap(), PeerId(0)).unwrap();
+    let mut live = Live::new(host, &mut game, 1).expect("a seat");
+    let late = PlayerSlot::new(1);
+    let peer = loop {
+        let _ = live.transport.poll();
+        if let Some(&peer) = live.transport.peers().first() {
+            break peer;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    (live.waiting, live.rejoining) = (vec![late], vec![(peer, late)]);
+    (0..BEAT).for_each(|_| live.silent(&mut game, &[late]));
+    let _ = live.transport.flush();
+    let heard = (0..500).find_map(|_| {
+        std::thread::sleep(Duration::from_millis(1));
+        seat.poll().filter(|(_, b)| matches!(decode_all::<Message>(b), Ok(Message::Held)))
+    });
+    assert!(heard.is_some());
+}
+
+/// A seat back before the others still reads who left. Ablations: `welcome` on `Message::Back`; the
+/// comparison in it.
+#[test]
+fn who_left_stays_on_screen_while_the_others_come_back() {
+    use super::super::Live;
+    let mut game = crate::Game::new(1);
+    game.seats = (0..3).map(|s| (PlayerSlot::new(s), s + 1)).collect();
+    game.net.me = Some(PlayerSlot::new(1));
+    let mut live = Live::new(TcpTransport::empty(), &mut game, 1).expect("a seat");
+    let left = "Richard left.".to_string();
+    live.takeover.goodbye = Some(left.clone());
+    game.net.notice = Some((left.clone(), 5));
+    live.from_host(&mut game, PeerId(0), Message::Back(PlayerSlot::new(2)));
+    assert_eq!(game.net.notice.as_ref().unwrap().0, left);
+    game.net.notice = None;
+    live.from_host(&mut game, PeerId(0), Message::Back(PlayerSlot::new(2)));
+    assert!(game.net.notice.unwrap().0.ends_with("is back."));
+}

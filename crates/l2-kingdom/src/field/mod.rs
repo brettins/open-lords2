@@ -32,7 +32,7 @@
 //! the same handler at `0x00438B02`.
 //!
 //! ```c
-//! Field_PaintTile(tile, brush, 0);        /* FUN_0046D7F4 — the terrain byte */
+//! Terrain_Set(tile, brush, 0);            /* 0x0046D7F4: terrain 0 zeroes the field progress */
 //! County_RecountFieldsAll();              /* FUN_00469B51 — every county     */
 //! if (county.fieldsReclaiming == 0) Labour_ToggleShare(county, 2, 0, 3);
 //! else                             Labour_ToggleShare(county, 2, 1, 3);

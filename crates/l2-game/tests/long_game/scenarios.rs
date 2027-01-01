@@ -157,3 +157,28 @@ fn a_loaded_game_paths_on_an_empty_cost_map_until_phase_seven() {
     l2_game::turn::end_turn_to_autosave(&mut game).unwrap();
     assert_eq!(game.kingdom.campaign.move_cost, game.kingdom.campaign.map.cost_map(), "Turn_Tick phase 7");
 }
+
+/// C416. A battle in progress is settled first. A run for panics and broken invariants; no one line fails it.
+#[test]
+fn every_original_save_plays_on_for_ten_turns() {
+    let Some(dir) = l2_testkit::fixtures_dir() else { l2_testkit::skip!("no fixtures") };
+    let mut played = 0;
+    for file in std::fs::read_dir(dir).expect("fixtures").flatten() {
+        let name = file.file_name().to_string_lossy().into_owned();
+        if !name.ends_with(".sav") {
+            continue;
+        }
+        let Ok(save) = l2_testkit::fixture_save(&name) else { l2_testkit::skip!("no Lords2.exe") };
+        let mut game = l2_game::scenario::from_save(&save, Tables::DEFAULT).expect("loads");
+        if game.battle.is_some() {
+            assert!(matches!(l2_game::turn::finish_battle(&mut game), l2_game::turn::TurnStep::Report(_)), "{name}");
+            l2_game::turn::dismiss_report(&mut game);
+        }
+        // `fought-old_turn.sav` stores `countyCount` 1 for three lords who are not in play, so a turn comes
+        // before the invariants.
+        assert!(l2_game::turn::end_turn(&mut game).is_some(), "{name}: stopped to ask a question");
+        play(&mut game, 9, &name);
+        played += 1;
+    }
+    assert!(played >= 20, "{played} saves");
+}

@@ -94,6 +94,7 @@ impl Kingdom {
             season,
             &mut self.rng,
             quirks,
+            self.options.siege_pack_events,
             &mut self.campaign.map,
             &mut report.messages,
         );
@@ -143,7 +144,7 @@ impl Kingdom {
                 self.options.quirks,
             );
             let empire = self.realms.get(owner).map_or(0, |r| r.tax_hap_empire as i32);
-            let take = tax::collect(&self.tables, &mut self.counties[id], empire);
+            let take = tax::collect(&self.tables, &mut self.counties[id], empire, self.options.quirks);
             tax::bank(&mut self.counties[id], &mut self.realms, take);
         }
     }
@@ -202,6 +203,7 @@ impl Kingdom {
                 &mut self.realms[id],
                 id as u8,
                 had_mercenaries,
+                self.options.quirks.is_fixed(l2_net::Quirk::ShortWageBillIsFree),
                 &mut report.messages,
             );
             self.apply_bankruptcy(id as u8, action);

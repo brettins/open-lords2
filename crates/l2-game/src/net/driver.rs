@@ -3,6 +3,7 @@
 
 mod again;
 mod behind;
+mod dial;
 
 use super::new_game;
 use crate::game::{Assets, Game};
@@ -16,16 +17,15 @@ use l2_net::{
     PeerId, PlayerSlot, Rejoin, Role, Roster, Start, TcpTransport, Transport, DEFAULT_PORT,
 };
 use super::InstallId;
-use std::io::ErrorKind;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
 pub use behind::play_on;
+pub(super) use dial::{connect, dial_address};
 
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 /// The client's name for the host's connection.
-const HOST: PeerId = PeerId(0);
+pub(super) const HOST: PeerId = PeerId(0);
 
 pub struct Driver {
     /// `None` while a join's connect runs on its own thread (net-join-blocks).
@@ -50,6 +50,8 @@ pub struct Driver {
     asking: Option<Instant>,
     /// C402: the game this host is out of and still runs for the others.
     behind: Option<Box<behind::Behind>>,
+    /// C386: the room's lines since `chat::in_room` last took them.
+    pub(super) heard: Vec<l2_net::Chat>,
 }
 
 impl Driver {
@@ -68,6 +70,7 @@ impl Driver {
             turned_away: None,
             asking: None,
             behind: None,
+            heard: Vec::new(),
         }
     }
 
@@ -114,7 +117,7 @@ impl Driver {
         self
     }
 
-    /// Returns at once; the connect (at most `CONNECT_TIMEOUT`) runs on a thread
+    /// Returns at once; the connect (at most `dial::CONNECT_TIMEOUT`) runs on a thread
     /// and [`Driver::pump`] picks it up. A code goes through `relay::configured()`.
     pub fn join(
         address: &str,
@@ -231,6 +234,12 @@ impl Driver {
         self.flush()
     }
 
+    /// C386.
+    pub(super) fn say(&mut self, text: &str) -> Result<(), String> {
+        self.heard.extend(self.lobby.say(text));
+        self.flush()
+    }
+
     /// C263: the host continues a saved game.
     pub fn with_save(mut self, resume: super::Resume) -> Driver {
         self.lobby = self.lobby.with_save(resume.saved, resume.save);
@@ -293,7 +302,8 @@ impl Driver {
                 let _ = transport.add(stream);
             }
         }
-        while let Some((peer, bytes)) = transport.poll() {
+        // [D] C403. Started: a quick joiner's first ticks are the session's, and stay queued as behind `Start`.
+        while let Some((peer, bytes)) = if self.lobby.started().is_some() { None } else { transport.poll() } {
             let Ok(message) = decode_all::<Message>(&bytes) else { continue };
             let install = match &message {
                 Message::Join(j) => InstallId(j.install),
@@ -319,6 +329,7 @@ impl Driver {
                     self.turned_away = None;
                     self.installs.push((slot, install));
                 }
+                Ok(LobbyEvent::Said(line)) => self.heard.push(line),
                 Ok(_) => {}
                 Err(LobbyError::Incompatible(why)) if self.lobby.role() == Role::Client => {
                     return Err(words::refusal(&LobbyError::Incompatible(why)));
@@ -395,23 +406,6 @@ pub(super) fn host_lobby(
     let lobby = Lobby::host(hello, name).map_err(|e| e.to_string())?;
     let lobby = lobby.with_shield(shield).with_unseated_gold(unseated_gold).with_numbered(crate::text::default_name_stem());
     Ok(lobby.with_setup(setup.to_vec()).with_fixes(fixes.bits()))
-}
-
-/// The join's thread: resolve, connect, and say why not in the player's terms.
-fn connect(address: &str) -> Result<TcpTransport, String> {
-    let bad = || format!("\"{address}\" is not an address. Type the host's, as 192.168.1.20:{DEFAULT_PORT}.");
-    let to = address.to_socket_addrs().map_err(|_| bad())?.next().ok_or_else(bad)?;
-    let stream = TcpStream::connect_timeout(&to, CONNECT_TIMEOUT).map_err(|e| match e.kind() {
-        ErrorKind::TimedOut | ErrorKind::WouldBlock => format!(
-            "No answer from {to} in {} seconds. Check the address, and that the host's firewall lets the game in.",
-            CONNECT_TIMEOUT.as_secs()
-        ),
-        ErrorKind::ConnectionRefused => {
-            format!("{to} refused the connection: no game is hosted there. Check the port.")
-        }
-        _ => format!("Could not reach {to}: {e}."),
-    })?;
-    TcpTransport::adopt(stream, HOST).map_err(|e| e.to_string())
 }
 
 /// A bound address as the others type it: all interfaces become the LAN's.

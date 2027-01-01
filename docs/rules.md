@@ -38,7 +38,7 @@ sequence — and one of them, between the merchants and the muster, is an empty 
 |---:|---|---|
 | 1 | Clock | advance season; roll the year if Winter is beginning |
 | 1a | Ledger | photograph every realm's gold, ore, timber and weapons, so the panels can show a change |
-| 2 | Events | deal one random event per eligible county |
+| 2 | Events | deal one random event per eligible county; the original campaign leaves out the Siege Pack's sixteen unless switched on (C455) |
 | 3 | Weather | roll each county's weather for the season |
 | 4 | **Tax** | collect; write the tax happiness terms |
 | 5 | Wages | pay the army |
@@ -377,7 +377,8 @@ own words — `L2.eng` groups 228–237, ten one-string groups the toggle picks 
 
 The shipped `Readme.txt` describes the same mechanic in English a third time, from the other
 end: *"turning a blacksmith on will reduce the resources available to other blacksmiths"*, and
-castle construction *"'off'"* as the way to choose which castle gets materials first.
+castle construction *"'off'"* as the way to choose which castle gets materials first. The original does not
+do that last one: `Castle_DeliverMaterials` (`0x00450CCD`) never reads the switch `[V]` (C454).
 
 ---
 
@@ -485,7 +486,8 @@ Two corollaries worth knowing:
   there drawn as idle figures for ever. That is the one case where a staffed site really is
   dead.
 * **Castle building has the same switch**, at a different address, and it is thrown the same
-  two ways: by clicking the castle on the map, and by dropping peasants on the castle cluster.
+  two ways: by clicking the castle on the map, and by dropping peasants on the castle cluster. In Enhanced
+  the click opens the information panel on the castle instead (`docs/decisions.md` C454).
 
 The tile panel — right-click a site on the map — says whether it is operational, which is a
 read-out of exactly this switch.
@@ -558,7 +560,8 @@ such tile is occupied the county stays at maximum unrest and never rises.
 **And your army can leave you.** Miss the wages and your mercenaries go at once; miss them
 again and your men start deserting; miss them for six seasons and *"Furious at their ill
 treatment, all your troops have deserted. All your armies are disbanded."* Paying in full
-once resets the whole ladder.
+once resets the whole ladder. A lord who is short pays nothing at all (B14); a network game takes what
+he has.
 
 ---
 
@@ -713,6 +716,7 @@ Confirmed against `england-turn1.sav`: realms 2 … 5 hold shields 2 … 5 and l
    - **give it the lowest shield 1 … 5 that nobody has taken yet**, and mark it taken;
    - then **choose its lord from that shield**: `g_lordChoice[(scenario & 3) * 0x14 +
      shield * 4 + n]` for `n` = 0 … 3, taking the first lord no earlier realm has taken.
+     The campaign (C269) and a network game (C390) use group 0 on every map, in place of `scenario & 3`.
 3. Copy the shield's two text pens out of `g_realmColour` into realm `+0x08` and `+0x09`
    (§2.2a of `docs/screens-county.md`).
 

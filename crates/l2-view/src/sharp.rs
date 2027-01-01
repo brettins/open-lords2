@@ -76,7 +76,7 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.on[i] = false;
         }
-        if let Some(f) = self.fine.as_mut() {
+        for f in self.fine.iter_mut().chain(&mut self.field) {
             f.on[i] = false;
         }
     }
@@ -86,7 +86,7 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.on[i..i + n].fill(false);
         }
-        if let Some(f) = self.fine.as_mut() {
+        for f in self.fine.iter_mut().chain(&mut self.field) {
             f.on[i..i + n].fill(false);
         }
     }
@@ -97,7 +97,7 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.on.fill(false);
         }
-        if let Some(f) = self.fine.as_mut() {
+        for f in self.fine.iter_mut().chain(&mut self.field) {
             f.on.fill(false);
         }
     }

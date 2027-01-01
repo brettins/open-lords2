@@ -19,7 +19,7 @@ pub enum Claim {
     /// An army, a county and a tile a split into a castle names.
     CastleSplit(usize, u8, (u8, u8)),
     NotNegative(i32),
-    /// The host is slot 0: `Driver::host` seats it there. [I]
+    /// The seat that hosts: slot 0, where `Driver::host` seats it, or the one that took over. `[D]` C403.
     Host,
     /// A network game's screens never send it.
     Withheld,
@@ -57,7 +57,7 @@ impl Game {
             Tile((x, y)) => usize::from(x.max(y)) < l2_kingdom::map::MAP_DIM,
             CastleSplit(army, c, tile) => self.offers_castle_split(army, c, tile),
             NotNegative(n) => n >= 0,
-            Host => self.realm_of(l2_net::PlayerSlot::new(0)) == Some(self.player),
+            Host => self.realm_of(self.net.host.unwrap_or(l2_net::PlayerSlot::new(0))) == Some(self.player),
             Withheld => false,
             Chooser => crate::turn::pending_question(self).is_none_or(|q| {
                 self.chooses(q.choice_for(self, self.player), (q.attacker_owner, q.defender_owner))
@@ -74,7 +74,7 @@ impl Game {
 
     /// As `concerns`: single player, and a battle with no seated side, are unguarded.
     fn chooses(&self, choice: u8, (a, d): (u8, u8)) -> bool {
-        !self.seated() || !(self.has_seat(a) || self.has_seat(d)) || choice == 1
+        !self.seated() || self.unseated(a, d) || choice == 1
     }
 
     /// The first claim the sender may not make; `player` is the sender.

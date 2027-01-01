@@ -68,6 +68,21 @@ impl Session {
         s
     }
 
+    /// `[D]` C403: this seat goes on for a lost host. A resync the host had begun is dropped, and
+    /// every claim with it: the others come back to this world (`Rejoin`). So does every packet
+    /// not yet run: the lost host's may never come, and a seat is taken back only once its own have run.
+    pub fn take_over(&mut self) {
+        self.authority = self.local;
+        let (now, me) = (self.tick.0, self.local.index());
+        self.inbox.retain(|&(t, s), _| t < now || s == me);
+        self.retired.values_mut().for_each(|from| *from = (*from).min(now));
+        self.barrier = None;
+        self.floor = self.simulated;
+        self.claims.clear();
+        self.divergence = None;
+        self.last_agreed = self.simulated;
+    }
+
     pub fn hash_at(&self, tick: Tick) -> Option<u64> {
         self.history.hash_at(tick)
     }

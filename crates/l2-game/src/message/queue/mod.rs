@@ -22,6 +22,8 @@ impl MessageQueue {
             timer: 0,
             letters: Vec::new(),
             tip_at: (0, 0),
+            answer: None,
+            aside: None,
         }
     }
 
@@ -64,6 +66,45 @@ impl MessageQueue {
         self.tip_at
     }
 
+    /// B357 fixed: the open record goes back to the slot [`MessageQueue::pull`] took it from. `false`, and it stays
+    /// open, when the ring has come round to that slot.
+    pub fn put_back(&mut self) -> bool {
+        let Some(open) = self.open else { return false };
+        let slot = self.tail.checked_sub(1).unwrap_or(RING - 1);
+        if !self.ring[slot].is_empty() {
+            return false;
+        }
+        self.ring[slot] = open;
+        self.aside = Some(open.group);
+        self.tail = slot;
+        self.pending = true;
+        self.close();
+        self.timer = 0;
+        true
+    }
+
+    /// [D] B357 fixed, ours: the last letter of `group` goes ahead of the ones waiting, so a letter set aside does
+    /// not open in its place.
+    pub fn bring_forward(&mut self, group: u16) -> bool {
+        let mut waiting = self.waiting();
+        let Some(at) = waiting.iter().rposition(|r| r.group == group) else { return false };
+        waiting[..=at].rotate_right(1);
+        self.ring = [Record::default(); RING];
+        self.ring[..waiting.len()].copy_from_slice(&waiting);
+        (self.tail, self.head) = (0, waiting.len() % RING);
+        true
+    }
+
+    /// [D] B357 fixed, ours: a letter put away unread is waiting to open again.
+    pub fn set_aside(&self) -> bool {
+        self.aside.is_some()
+    }
+
+    /// [D] B63 fixed, ours: the refusal the player's last click was answered with, not read yet.
+    pub fn answer(&self) -> Option<u16> {
+        self.answer
+    }
+
     pub fn pull(&mut self) -> bool {
         if self.timer >= 1 {
             return false;
@@ -85,6 +126,8 @@ impl MessageQueue {
         if self.tail > 0x31 {
             self.tail = 0;
         }
+        self.answer = self.answer.filter(|g| *g != slot.group);
+        self.aside = self.aside.filter(|g| *g != slot.group);
         self.open = Some(slot);
         self.timer = TIMER_START;
         true

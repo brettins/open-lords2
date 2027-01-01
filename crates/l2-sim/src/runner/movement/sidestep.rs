@@ -52,10 +52,8 @@ impl BattleRunner {
         {
             return false;
         }
-        let Some(dir) = dir_from_delta(target.0 as i32 - x as i32, target.1 as i32 - y as i32)
-        else {
-            return false;
-        };
+        // `Dir_FromDelta` (`0x0046F434`) answers 8 for his own cell [V]
+        let dir = dir_from_delta(target.0 as i32 - x as i32, target.1 as i32 - y as i32).unwrap_or(8);
         for d in crate::movement::side_step_order(dir) {
             let (dx, dy) = FACING_DELTA[d as usize];
             let (nx, ny) = (x as i32 + dx, y as i32 + dy);
@@ -63,6 +61,10 @@ impl BattleRunner {
                 continue;
             }
             if !self.side_step_cell_is_free(i, nx as usize, ny as usize) {
+                // `FUN_004904EC` (`0x004904EC`) asks `Cell_TryEnter` for each cell, and its first statement lights a hut (`00490000.c:274`) [V]
+                if self.step_lights(i, ny as usize * DIM + nx as usize) {
+                    self.bridge_fire_at(nx, ny);
+                }
                 continue;
             }
             self.fighters[i].facing = d;
@@ -81,10 +83,15 @@ impl BattleRunner {
     /// **A castle cell is refused.** `Cell_TryEnter` answers 5 or 6 there for
     /// the attacker and 1 for the garrison on its own walls; neither 5 nor 6
     /// is a step. `[D]`: it only narrows where a man may shuffle.
-    fn side_step_cell_is_free(&self, i: usize, nx: usize, ny: usize) -> bool {
+    pub(in crate::runner) fn side_step_cell_is_free(&self, i: usize, nx: usize, ny: usize) -> bool {
         let dst = ny * DIM + nx;
         // Cell_TryEnter 0x00490A44 00490000.c:286 `flags & 0x90`
-        if self.no_entry_for(i, dst) || self.occupant[dst].is_some() {
+        // [I] ours, C442: a Modern man does not side-step into fire
+        if self.no_entry_for(i, dst) || self.occupant[dst].is_some() || self.shuns_fire(i, dst) {
+            return false;
+        }
+        // [I] ours, C458
+        if self.leaves_castle(i, dst) {
             return false;
         }
         let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
@@ -118,8 +125,13 @@ impl BattleRunner {
             return;
         }
         {
-            let f = &self.fighters[i];
-            if f.hold > 0 || f.barred >= 4 {
+            // `00480000.c:6511-6515`: `holdIt` counts down only here, on a refused frame [V]
+            let f = &mut self.fighters[i];
+            if f.barred >= 4 {
+                return;
+            }
+            if f.hold > 0 {
+                f.hold -= 1;
                 return;
             }
         }
@@ -141,10 +153,21 @@ impl BattleRunner {
                 grid.blocked[c] = true;
             }
         }
+        // `Path_BuildTerrainTemplate` (`0x00471C1F`) does not run for a fire [V]; every fire for a Modern man `[I]` ours, C442
+        let fires = self.fires_on_route(i);
+        for &c in &fires {
+            grid.blocked[c] = true;
+        }
+        if self.keeps_to_castle(i) {
+            for c in (0..DIM * DIM).filter(|&c| !self.in_castle(c)) {
+                grid.blocked[c] = true; // [I] ours, C458
+            }
+        }
         // Path_BuildBlockedMap 0x00471F45 00470000.c:899-907 marks same-owner men, not same-side, and tests same unit [V]; ours [D] C328
         for (c, occ) in self.occupant.iter().enumerate() {
             if let Some(o) = occ {
-                if self.fighters[*o as usize].side == side && *o as usize != i {
+                // [I] ours, C437: a man finds his way through comrades he can trade places with
+                if self.fighters[*o as usize].side == side && *o as usize != i && !self.can_trade(i, *o as usize) {
                     grid.occupied[c] = true;
                 }
             }
@@ -194,19 +217,22 @@ impl BattleRunner {
                 let mut path = pathfind::extract(&grid, &search, start, dest);
                 path.reverse(); // consumed from the end
                 // A way `Path_Extract` cannot read back is 150, `barred` as it was `[V]`; its 0 is `Unreachable`, below
+                // `barred` stays: a step clears it (`BattleMan_Step` `0x0048F1DD`, `00480000.c:6582`), a route does not [V]
                 if !path.is_empty() {
                     f.path = path;
-                    f.barred = 0;
                 }
             }
             Outcome::NoSearchNeeded => {}
             // `00480000.c:6544-6557`: `barred + 1`, then `Path_NearestReachedNear` (`0x0047265D`)
             // and `Path_Extract` to the cell it found; a route under 150 steps is taken (`:6558`).
             Outcome::Unreachable => {
-                f.barred = f.barred.saturating_add(1);
+                // [I] ours, C442: while anything burns a Modern man goes on asking, for fire may be what shuts him in; at 4 he would ask no more.
+                if !plays_modern || fires.is_empty() {
+                    f.barred = f.barred.saturating_add(1);
+                }
                 // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man
                 // (`00470000.c:1052-1054`), no route.
-                // Ablation: `seam::no_orders_field` leaves the defence 52 of 129, the save 60.
+                // Ablation: `a_man_whose_nearest_reachable_cell_is_beside_him_gets_no_route`.
                 let near = pathfind::nearest_reached_near(&grid, &search, start, dest)
                     .filter(|&n| pathfind::chebyshev(start, n) >= 2);
                 if let Some(near) = near {
@@ -223,9 +249,7 @@ impl BattleRunner {
         // still 2 or 3 — `FUN_004904EC` answered 8 and no route came back — is
         // `delayState = state; state = 1; delay = 100`. **[V]**, decompiled.
         //
-        // The two early returns above — `hold > 0`, `barred >= 4` — are left
-        // out: they stand for `holdIt`'s own cooldown, which the original
-        // reloads on the way through this arm rather than at its tail. `[D]`.
+        // `hold > 0` above answers 0 without this delay, `00480000.c:6516-6518` [V]; `barred >= 4` above does too, `[D]`: the original waits 100 (`:6583`).
         if self.fighters[i].path.is_empty() {
             self.fighters[i].delay = PARK;
         }
@@ -251,11 +275,18 @@ impl BattleRunner {
     /// his own unit refuses stands a frame or two in formation and asks for no
     /// route.
     pub(crate) fn friendly_step(&mut self, i: usize, other: usize, dst: usize) {
-        if self.is_alive(other) && self.unit_of(i) == self.unit_of(other) {
+        if self.trade_places(i, other) {
+            return;
+        }
+        // [I] ours, C437: two men of one Modern block and one troop swap too; other troops are stepped around.
+        let paired = self.fighters[i].troop == self.fighters[other].troop && self.block_mates(i, other);
+        if self.is_alive(other) && (self.unit_of(i) == self.unit_of(other) || paired) {
             // `cur.onRoute = 0`, `00480000.c:6444`, ahead of the call.
             self.fighters[i].drop_route();
+            let own = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
             match self.swap_verdict(i, other) {
-                2 => return self.swap_places(i, other),
+                // [I] ours, C442: no swap that puts a Modern man in fire; C458: nor one that takes him out of his castle
+                2 if ![(i, dst), (other, own)].iter().any(|&(m, to)| self.shuns_fire(m, to) || self.leaves_castle(m, to)) => return self.swap_places(i, other),
                 0 => {
                     // `cur.state = 1` (`00480000.c:6458`) is [`Fighter::delay`]
                     // here, and `BattleMan_StateDelay` (`0x00482F91`) opens on

@@ -204,3 +204,21 @@ fn a_short_detour_is_not_too_long() {
     );
     assert!(!r.fighters[a[0]].path.is_empty());
 }
+
+/// `Path_Extract` (`0x00472392`, `00470000.c:1052-1054`) answers 150 for a cell beside the man: when the nearest cell he can reach is
+/// one step off, he is given no route. Ablation: `>= 2` on `near` in `request_path_with`.
+#[test]
+fn a_man_whose_nearest_reachable_cell_is_beside_him_gets_no_route() {
+    for (y, routed) in [(9, false), (7, true)] {
+        let mut r = field_battle();
+        let a = comrades(&r)[0];
+        place(&mut r, a, 10, y);
+        for c in (11..=13).flat_map(|y| (9..=11).map(move |x| y * DIM + x)).filter(|&c| c != 12 * DIM + 10) {
+            r.field.cells[c].flags |= crate::terrain::flag::IMPASSABLE;
+            r.sync_cell(c);
+        }
+        r.fighters[a].target = (10, 12);
+        r.request_path_with(a, false);
+        assert_eq!((r.fighters[a].barred, !r.fighters[a].path.is_empty()), (1, routed), "from row {y}");
+    }
+}

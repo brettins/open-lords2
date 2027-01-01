@@ -1,0 +1,10 @@
+{ "reviewed": "6a46e7fbf0668470c5f64137bfdd22823eaf151a",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/map/paint/units/rows.rs", "line": 24,
+      "address": "0x004050F6", "verdict": "departure",
+      "note": "B298: Map_DrawFrame runs FUN_00405602 (all overlays and path balls) and then FUN_00405487 (all units), 00400000.c:2830-2831; row_order merges the two by lattice row and column, only with units_in_depth_order on" },
+    { "file": "crates/l2-game/src/screens/map/paint/units/rows.rs", "line": 48,
+      "address": "0x0046634D", "verdict": "departure",
+      "note": "B298: Unit_StepOnce sets +0x149 = 1 and moves the unit to the new tile at once (00460000.c:4525-4526), and Map_DrawArmies walks that tile's list for the whole step; row_order files the unit under the tile it left while +0x149 is 1..7 and under the new one from 8" }
+  ] }

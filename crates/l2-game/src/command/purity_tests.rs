@@ -90,6 +90,20 @@ struct Allowed {
 
 const ALLOWED: &[Allowed] = &[
     Allowed {
+        file: "screens/experience_preview.rs",
+        pattern: "runner.step(",
+        gate: "let mut runner = BattleRunner::deploy_armies(",
+        back: 7,
+        why: "C414: the cards' own battle, never the player's",
+    },
+    Allowed {
+        file: "screens/experience_preview.rs",
+        pattern: "game.kingdom.realms[",
+        gate: "let mut game = Game::new(SEED);",
+        back: 4,
+        why: "C414: a `Game` made for the cards' pictures",
+    },
+    Allowed {
         file: "screens/map/camera.rs",
         pattern: "turn::wind(",
         gate: "if ctx.game.net.lockstep { turn::observe",
@@ -107,21 +121,21 @@ const ALLOWED: &[Allowed] = &[
         file: "screens/saveload/screen/methods.rs",
         pattern: "*ctx.game = ",
         gate: "if ctx.game.net.lockstep {",
-        back: 40,
+        back: 60,
         why: "C245: Load is refused in a network game",
     },
     Allowed {
         file: "screens/saveload/screen/methods.rs",
         pattern: "game.kingdom.campaign.battle_county = ",
         gate: "if ctx.game.net.lockstep {",
-        back: 40,
+        back: 60,
         why: "the loaded world, before the swap above",
     },
     Allowed {
         file: "screens/saveload/screen/methods.rs",
         pattern: "game.kingdom.campaign.move_cost = ",
         gate: "if ctx.game.net.lockstep {",
-        back: 40,
+        back: 60,
         why: "g_moveCost is .bss; the loaded world, before the swap",
     },
     Allowed {

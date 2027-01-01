@@ -54,7 +54,6 @@ impl Kingdom {
                     Err(crate::unit::CombineRefusal::TwoMercenaryBands) => {
                         out.posted.push(Posted::Letter(Letter::system(mo, 167)));
                     }
-                    // Army_Combine on two mobs merges them; ours refuses non-armies [I].
                     Err(_) => {}
                 }
                 return Arm::Over;

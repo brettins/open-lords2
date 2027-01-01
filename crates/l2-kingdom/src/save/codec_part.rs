@@ -656,7 +656,11 @@ pub const MAGIC: [u8; 8] = *b"L2KSAVE\x01";
 ///   empty, 4,100 full) in a last section, `dwellings` (#429). A 37 to 40 save finds its plots again from the map.
 /// * 42 — `castles.dat`: a 4-byte length for every county and 0x3200 bytes for each damaged castle, in a last
 ///   section, `castle_ruins` (#515). A 37 to 41 save has none: its damaged castle is whole at the next assault.
-pub const VERSION: u32 = 42;
+/// * 43 — realm `+0x4D`, one byte a realm in a last section, `castles_building` (C397). A 37 to 42 save counts
+///   its counties with castle work instead.
+/// * 44 — `Options::siege_pack_events`, one byte in a last section (C455). A 37 to 43 save takes its game's default,
+///   which `l2_game::save::decode` knows.
+pub const VERSION: u32 = 44;
 
 /// The header: magic, version, ruleset fingerprint, and the body length.
 pub const HEADER_LEN: usize = 8 + 4 + 8 + 4;

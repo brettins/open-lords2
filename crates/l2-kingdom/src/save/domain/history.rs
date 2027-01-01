@@ -30,18 +30,9 @@ pub(crate) fn decode_history(input: &mut Reader<'_>) -> Result<History, LoadErro
     if seasons != HISTORY_SEASONS || counties != HISTORY_COUNTIES {
         return Err(LoadError::CorruptHistory { head, tail, len });
     }
-    if head >= HISTORY_SEASONS || tail >= HISTORY_SEASONS || len > HISTORY_SEASONS {
-        return Err(LoadError::CorruptHistory { head, tail, len });
+    let mut entries = vec![[HistoryEntry::default(); HISTORY_COUNTIES]; HISTORY_SEASONS];
+    for slot in entries.iter_mut().flatten() {
+        *slot = HistoryEntry { population: input.i32()?, happiness: input.i8()? };
     }
-    let mut history = History::new();
-    history.head = head;
-    history.tail = tail;
-    history.len = len;
-    for season in 0..HISTORY_SEASONS {
-        for county in 0..HISTORY_COUNTIES {
-            history.entries[season][county] =
-                HistoryEntry { population: input.i32()?, happiness: input.i8()? };
-        }
-    }
-    Ok(history)
+    History::restore(entries, head, tail, len).ok_or(LoadError::CorruptHistory { head, tail, len })
 }

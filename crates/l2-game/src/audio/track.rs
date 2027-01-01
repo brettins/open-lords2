@@ -89,10 +89,10 @@ pub fn campaign(county_count: u8, share_of_map_pct: i32) -> Music {
 /// The pair of toggles `FUN_00477B2F` keeps, and the rule that steps them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BattleCycle {
-    /// `DAT_00553D28`.
-    field: u8,
-    /// `DAT_00553540`.
-    pub(super) siege: u8,
+    /// `g_battleTrackField` (`0x00553D28`), save block 195.
+    pub field: u8,
+    /// `g_battleTrackSiege` (`0x00553540`), save block 196.
+    pub siege: u8,
 }
 
 impl BattleCycle {
@@ -106,6 +106,13 @@ impl BattleCycle {
             BattleKind::Siege => Music::Battle(3 + self.step_siege()),
             BattleKind::Skirmish => Music::Battle(4 + self.step_siege()),
         }
+    }
+
+    /// A load's two `Music_StartBattle` calls: `Battle_EnterScreen` (`0x00477C89`, `00470000.c:3278`), then
+    /// `Game_StartTurnClock` (`0x004976A1`, `00490000.c:3152`). They leave the toggle as saved. `[V]` C381
+    pub fn resume(&mut self, kind: BattleKind) -> Music {
+        self.next(kind);
+        self.next(kind)
     }
 
     fn step_siege(&mut self) -> u8 {

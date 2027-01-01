@@ -10,12 +10,14 @@ pub(super) struct Behind {
     live: Live,
     /// The session's copy: `restore_own` changes the player's.
     world: Game,
+    /// The slot this host plays in; the room's host has slot 0.
+    slot: PlayerSlot,
 }
 
 impl Driver {
     /// `lobby` is the room to come, the host alone in it.
-    pub fn behind(live: Live, world: Game, lobby: Lobby) -> Driver {
-        Driver { behind: Some(Box::new(Behind { live, world })), ..Driver::over(None, lobby) }
+    pub fn behind(live: Live, world: Game, lobby: Lobby, slot: PlayerSlot) -> Driver {
+        Driver { behind: Some(Box::new(Behind { live, world, slot })), ..Driver::over(None, lobby) }
     }
 
     pub fn is_behind(&self) -> bool {
@@ -34,12 +36,12 @@ impl Driver {
 pub fn play_on(driver: &mut Option<Driver>) -> bool {
     let Some(b) = driver.as_mut().and_then(|d| d.behind.as_deref_mut()) else { return false };
     b.live.pump(&mut b.world);
-    super::super::end::save_season(&mut b.world);
+    super::super::end::save_due(&mut b.world);
     if b.live.others_play() {
         return false;
     }
     let Some(Driver { behind: Some(b), lobby, .. }) = driver.take() else { return false };
     let mates = b.live.into_room(&b.world);
-    *driver = Some(Driver::reopen(mates, lobby, &b.world.net.installs));
+    *driver = Some(Driver::reopen(mates, lobby, &b.world.net.installs, b.slot));
     true
 }

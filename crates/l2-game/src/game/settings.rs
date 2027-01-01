@@ -106,9 +106,11 @@ pub struct Prefs {
     pub sharp_text: bool,
     /// C282, `[D]` ours: a frame as wide as the window. On by default, as lords2-hd.
     pub wide: bool,
-    /// #163, C299, `[D]` ours: a `0x02` film's odd rows left black, as `_SmackToBuffer@28`
-    /// (`0x403AF0`) leaves them. Off by default: each row is written twice.
-    pub video_scanlines: bool,
+    /// C410, `[D]` ours, #310: saves as one list with maps; off is `Screen_SaveLoad` (`0x00414819`) as drawn. Off by default:
+    /// a new install answers *Classic or Enhanced*, and `prefs::decode` turns it on for a file from before the key.
+    pub save_list: bool,
+    /// C454, `[D]` ours: a click on your castle opens the information panel, `0x04`; off is `Map_Click`'s (`0x0043CE1A`) building switch.
+    pub castle_opens: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
     /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
@@ -129,6 +131,8 @@ pub struct Prefs {
     pub wasd_pan: bool,
     /// [D] ours, #192: the window holds the pointer while it has focus. On by default.
     pub keep_pointer: bool,
+    /// [D] ours, C420: ask GitHub for a newer version at the start.
+    pub look_for_updates: bool,
     /// C315, `[D]` ours, #133: the first-start question was answered; `ExperienceAsked=` in `prefs.ini`.
     pub experience_asked: bool,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
@@ -178,16 +182,18 @@ impl Default for Prefs {
             full_screen: true,
             sharp_text: false,
             wide: true,
-            video_scanlines: false,
+            save_list: false,
+            castle_opens: false,
             battle_zoomed_out: false,
             minimap_view: None,
             battle_controls: BattleControls::Classic,
-            fixes: l2_net::Quirks::FAITHFUL,
-            screen_fixes: crate::game::Quirks::default(),
+            fixes: l2_net::Quirks::PLAIN,
+            screen_fixes: crate::game::Quirks::plain(),
             tips_once: true,
             tips_read: 0,
             wasd_pan: true,
             keep_pointer: true,
+            look_for_updates: true,
             experience_asked: false,
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,

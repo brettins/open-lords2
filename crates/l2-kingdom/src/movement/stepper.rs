@@ -20,22 +20,21 @@ use crate::unit::{UnitKind, Units};
 /// > army stands still with `moveState = 2`. Only a dead end in the descent —
 /// > which a fully relaxed field should not produce — fails.
 pub fn order_move(map: &CampaignMap, units: &mut Units, id: usize, dest: (u8, u8), routing: Routing) -> Option<usize> {
-    repath(&map.cost_map(), map, units, id, dest, routing)
+    repath(&map.cost_map(), units, id, dest, routing)
 }
 
 /// `Move_FloodFill` + `Move_ExtractPath` (`0x004701AC`) against the stored `g_moveCost`, with no
 /// `Move_BuildCostMap` (0x0046FF43): Ai_AdvanceArmies 0x004A5667, PeasantMob_AdvanceAll, Merchant_AdvanceAll,
 /// Transport_RetargetAll, Army_Split; FUN_00467196 floods it too (step_aside). B108.
-pub fn repath(cost: &CostMap, map: &CampaignMap, units: &mut Units, id: usize, dest: (u8, u8), routing: Routing) -> Option<usize> {
+pub fn repath(cost: &CostMap, units: &mut Units, id: usize, dest: (u8, u8), routing: Routing) -> Option<usize> {
     let unit = units.get(id)?;
     let field = flood_fill(&cost, unit.tile(), routing);
     let path = extract_path(&cost, &field, dest)?;
     let steps = path.len();
-    let dest_county = map.county_at(dest.0, dest.1);
     let unit = units.get_mut(id).expect("checked just above");
     unit.path = path;
     unit.dest = Some(dest);
-    unit.dest_county = dest_county;
+    // `+0x151` stays: Path_CopyToUnit 0x004707BE, Unit_OrderMove 0x004A98FE and Ai_AdvanceArmies 0x004A5667 never write it [V]. C397.
     // Unit_OrderMove 0x004A98FE writes moving = 2 [V].
     unit.moving = true;
     unit.ordered = false;
@@ -47,11 +46,11 @@ pub fn repath(cost: &CostMap, map: &CampaignMap, units: &mut Units, id: usize, d
 /// (`FUN_00429418`, turn phase 3), `Merchant_AdvanceAll` (phase 6)
 /// AI's army walk — against [`order_move`] with [`Routing::Direct`], which is
 /// what a *human* order does. So [`Routing::PreferRoads`]'s doc comment is
-pub fn order_move_by_road(cost: &CostMap, map: &CampaignMap, units: &mut Units, id: usize, dest: (u8, u8)) -> Option<usize> {
-    let by_road = repath(cost, map, units, id, dest, Routing::PreferRoads);
+pub fn order_move_by_road(cost: &CostMap, units: &mut Units, id: usize, dest: (u8, u8)) -> Option<usize> {
+    let by_road = repath(cost, units, id, dest, Routing::PreferRoads);
     let steps = match by_road {
         Some(steps) if steps < crate::unit::MAX_PATH => Some(steps),
-        _ => repath(cost, map, units, id, dest, Routing::Direct).or(by_road),
+        _ => repath(cost, units, id, dest, Routing::Direct).or(by_road),
     };
     // Merchant_AdvanceAll 00420000.c:2954/:2962, Transport_RetargetAll :3517/:3525 `moving = 1`;
     // Units_AnyMovingOfKind 0x004A4F5B starts them [V].
@@ -410,7 +409,7 @@ pub fn destroy_field(county: &mut County, map: &mut CampaignMap, x: u8, y: u8) -
     } else {
         0
     };
-    map.set_terrain(x, y, 0);
+    crate::field::paint_tile(county, map, crate::map::index(x, y), 0);
     lost
 }
 

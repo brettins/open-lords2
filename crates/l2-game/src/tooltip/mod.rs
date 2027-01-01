@@ -161,6 +161,8 @@ pub fn screen_byte(id: ScreenId, game: &Game, mode: Option<u8>) -> Option<u8> {
         S::Ratings => Some(0x2E),
         S::Rank => Some(0x2F),
         S::MenuBar(_) => Some(0x32),
+        // [D] C410: the list covers the side panel, whose tips `DAT_004D6FB8[0x35]` shows.
+        S::SaveLoad(_) if game.prefs.save_list => None,
         S::SaveLoad(mode) => Some(mode.screen_id()),
         S::Options(page) => page.screen_id(),
         // WinHelpA leaves g_screenId at 0x31 (Opt_GameHelpContents 0x00434942) [I].
@@ -205,6 +207,8 @@ pub struct Tooltips {
     now: u64,
     stamp: Option<u64>,
     shown: Option<Shown>,
+    /// B107 fixed: hiding restamps, as FUN_00477131's change arm does.
+    pub rests_again: bool,
 }
 
 impl Tooltips {
@@ -247,6 +251,9 @@ impl Tooltips {
         }
         if self.shown.is_some() {
             // FUN_004770B8: the stamp is not touched.
+            if changed && self.rests_again {
+                self.stamp = Some(self.now);
+            }
             return changed && self.shown.take().is_some();
         }
         // FUN_00477131.

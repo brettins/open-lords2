@@ -27,7 +27,7 @@ function parse(body, repo) {
   return { fixes, refs };
 }
 
-// One pull_request event to steps. `landed`: merged into the default branch. `others`:
+// One pull_request event to steps. `landed`: merged into the default branch or a release branch. `others`:
 // issue numbers that open PRs other than this one name. A Fixes issue that lands is closed by
 // GitHub, which sets Done; a Refs issue stays open and In progress until close-out sets In review
 // (docs/agents.md *Closing out*, step 5).
@@ -128,7 +128,8 @@ function main() {
   }
   const pr = event.pull_request;
   if (event.action === 'edited' && pr.state !== 'open') return;
-  const landed = pr.merged && pr.base.ref === event.repository.default_branch;
+  // C419: a fix merged to a release branch has landed; the PR that brings the branch to main names none of its issues.
+  const landed = pr.merged && (pr.base.ref === event.repository.default_branch || pr.base.ref.startsWith('release/v'));
   // A PR from an author without write access counts only once merged.
   if (!landed && !TRUSTED.includes(pr.author_association)) return;
   const parsed = parse(pr.body, repo);

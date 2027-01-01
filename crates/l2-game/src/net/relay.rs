@@ -2,7 +2,8 @@
 //! and the relay*, C254). Every socket call here runs on a thread or without
 //! blocking: the `Driver` is pumped between frames (D-5).
 
-use l2_relay::client::{self, Fault};
+use l2_relay::client;
+pub use l2_relay::client::Fault;
 use l2_relay::protocol::{parse_answer, split_lines, write_line, Answer, Request};
 use std::io::{ErrorKind, Read};
 use std::net::TcpStream;
@@ -15,6 +16,8 @@ use std::time::Duration;
 pub const DEFAULT_RELAY: &str = "37.16.14.84:4714";
 pub const RELAY_VAR: &str = "LORDS2_RELAY";
 const CONNECT: Duration = Duration::from_secs(5);
+/// Tries a new host makes for the code: without it nobody finds the game. `[I]` ours.
+const TAKES: u32 = 5;
 /// A joiner waits this long for the host's ACCEPT (C254: the relay's own limit is 10 s).
 pub const JOIN_WAIT: Duration = Duration::from_secs(12);
 pub const NOT_CONFIGURED: &str =
@@ -27,6 +30,16 @@ pub fn configure(address: &str) {
     let _ = FLAG.set(address.trim().to_string());
 }
 
+thread_local! {
+    static HERE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// For tests: this thread's service, "" for none. [`configure`] would set every other test's too.
+#[doc(hidden)]
+pub fn configure_here(address: &str) {
+    HERE.set(Some(address.to_string()));
+}
+
 /// [D] C254, #62: `--relay`, `LORDS2_RELAY`, `relay=` in [`INI`] beside the exe,
 /// [`DEFAULT_RELAY`]; the first present wins, empty is none.
 pub fn configured() -> Option<String> {
@@ -34,16 +47,20 @@ pub fn configured() -> Option<String> {
         .ok()
         .and_then(|e| std::fs::read_to_string(e.with_file_name(INI)).ok())
         .and_then(|t| ini_relay(&t));
-    pick(FLAG.get().cloned(), std::env::var(RELAY_VAR).ok(), ini)
+    pick(HERE.with_borrow(Clone::clone).or_else(|| FLAG.get().cloned()), std::env::var(RELAY_VAR).ok(), ini)
 }
 
 /// [D] #62: the setup's join-code opt-out.
 pub const INI: &str = "network.ini";
 
 fn ini_relay(text: &str) -> Option<String> {
+    ini_value(text, "relay")
+}
+
+pub fn ini_value(text: &str, key: &str) -> Option<String> {
     text.lines()
         .filter_map(|l| l.split_once('='))
-        .find(|(k, _)| k.trim() == "relay")
+        .find(|(k, _)| k.trim() == key)
         .map(|(_, v)| v.trim().to_string())
 }
 
@@ -52,9 +69,13 @@ fn pick(flag: Option<String>, env: Option<String>, ini: Option<String>) -> Optio
     Some(s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
+pub fn ask_in(relay: &str, code: &str) -> Result<TcpStream, Fault> {
+    client::join(relay, code, CONNECT, JOIN_WAIT)
+}
+
 /// The joiner's thread: `JOIN 1 <code>` and the wait for `OK` (C254).
 pub fn join(relay: &str, code: &str) -> Result<TcpStream, String> {
-    client::join(relay, code, CONNECT, JOIN_WAIT).map_err(|fault| match fault {
+    ask_in(relay, code).map_err(|fault| match fault {
         Fault::Refused(why) if why == "unknown code" => {
             format!("No game has the code {code}. Check it with the host.")
         }
@@ -92,16 +113,50 @@ pub struct Host {
     control: Option<TcpStream>,
     buffer: Vec<u8>,
     code: Option<String>,
+    /// C403: what lets the next host take the code over; a relay from before it gives none.
+    key: Option<String>,
+    /// A new key is asked for (C403).
+    rekeying: bool,
     status: Option<String>,
     accepting: Vec<Receiver<Result<TcpStream, Fault>>>,
 }
 
 impl Host {
     pub fn open(relay: String) -> Host {
+        Host::ask(relay, |at| client::host(at, CONNECT))
+    }
+
+    /// C403: a lost host's code, which goes on as this one's.
+    pub fn take(p: l2_net::Pass) -> Host {
+        Host::ask(p.relay, move |at| {
+            let mut last = client::take(at, &p.code, &p.key, CONNECT);
+            for _ in 1..TAKES {
+                if !matches!(last, Err(Fault::Unreachable(_))) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_secs(1));
+                last = client::take(at, &p.code, &p.key, CONNECT);
+            }
+            last
+        })
+    }
+
+    /// `[D]` C403: whoever was given the key can no longer take the code over.
+    pub fn change_key(&mut self) {
+        let Some(control) = self.control.as_mut().filter(|_| self.key.is_some()) else { return };
+        self.key = None;
+        self.rekeying = write_line(control, &Request::NewKey.line()).is_ok();
+    }
+
+    pub fn is_rekeying(&self) -> bool {
+        self.rekeying
+    }
+
+    fn ask(relay: String, how: impl FnOnce(&str) -> Result<(TcpStream, String), Fault> + Send + 'static) -> Host {
         let (tx, rx) = mpsc::channel();
         let at = relay.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(client::host(&at, CONNECT));
+            let _ = tx.send(how(&at));
         });
         Host {
             relay,
@@ -109,6 +164,8 @@ impl Host {
             control: None,
             buffer: Vec::new(),
             code: None,
+            key: None,
+            rekeying: false,
             status: None,
             accepting: Vec::new(),
         }
@@ -118,6 +175,10 @@ impl Host {
         self.code.as_deref()
     }
 
+    pub fn pass(&self) -> Option<l2_net::Pass> {
+        Some(l2_net::Pass { relay: self.relay.clone(), code: self.code.clone()?, key: self.key.clone()? })
+    }
+
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
@@ -125,6 +186,7 @@ impl Host {
     fn lost(&mut self, why: String) {
         self.control = None;
         self.code = None;
+        (self.key, self.rekeying) = (None, false);
         self.status = Some(why);
     }
 
@@ -190,6 +252,7 @@ impl Host {
                     }
                 }
                 Some(Answer::Join(token)) => self.accept(token),
+                Some(Answer::Key(key)) => (self.key, self.rekeying) = (Some(key), false),
                 _ => {}
             }
         }

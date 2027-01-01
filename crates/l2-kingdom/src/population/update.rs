@@ -56,13 +56,17 @@ pub fn update_one(t: &Tables, county: &mut County, season: Season, quirks: Quirk
     // if (pct < 0) deaths += county.+0x2F8; else if (pct > 0) births += county.+0x2F8;
     // ```
     let p = county.event_population_pct;
-    county.event_population_swing = 0;
+    // B104: fixed, the figure stays for the letter `Event_Post` (`0x00448D7E`) has yet to show. `event_fired` stays up after
+    // it in ours (`Game::event_posted`), so the figure lasts until the county's next event; only that letter prints it.
+    if p != 0 || !county.event_fired || quirks.reproduces(Quirk::WaitingLetterLosesItsNumber) {
+        county.event_population_swing = 0;
+    }
     if p < 0 {
         county.event_population_swing = pct(deaths, -p) + EVENT_SWING_FLOOR;
     } else if p > 0 {
         county.event_population_swing = pct(births, p) + EVENT_SWING_FLOOR;
     }
-    if cap < county.event_population_swing {
+    if p != 0 && cap < county.event_population_swing {
         county.event_population_swing = cap;
     }
     if p < 0 {
@@ -87,29 +91,30 @@ pub fn update_one(t: &Tables, county: &mut County, season: Season, quirks: Quirk
 
     county.population -= county.emigrants;
     county.population += county.immigrants;
+    // `Population_UpdateAll` (`0x00449EF3`) stores 0 for `population < 1` after the percentage, which reads `left`. `[V]`
+    let left = county.population;
+    county.population = left.max(0);
 
     county.births = births;
     county.deaths = deaths;
     county.pop_band = county.compute_pop_band();
     // `PctOf` (`0x00404DC1`), `00440000.c:7378`-`7383` [V]
-    county.pop_change_pct = pct_of((county.population - county.pop_last).abs(), county.pop_last);
+    county.pop_change_pct = pct_of((left - county.pop_last).abs(), county.pop_last);
     county.change_reason = change_reason(county);
 }
 
 /// `L2.eng` group 65's *"Births / Deaths / Emigration / Immigration"* line,
 /// suppressed below a 6% change (`docs/kingdom.md` §1.2, county `+0x5B`).
 ///
-/// **`[I]` on the selection.** The document gives the five values, the ordering
-/// and the 6% suppression, and does not say how one of the four causes is
-/// picked when several moved. The largest contributor, ties broken by the
-/// enumeration order, is the only choice that makes the field mean anything.
+/// `Population_UpdateAll` (`0x00449EF3`) takes the strictly largest in this order. B16's negative
+/// deaths therefore never win. `[V]`
 fn change_reason(county: &County) -> ChangeReason {
     if county.pop_change_pct < CHANGE_REASON_MIN_PCT {
         return ChangeReason::None;
     }
     let candidates = [
         (county.births, ChangeReason::Births),
-        (county.deaths.abs(), ChangeReason::Deaths),
+        (county.deaths, ChangeReason::Deaths),
         (county.emigrants, ChangeReason::Emigration),
         (county.immigrants, ChangeReason::Immigration),
     ];

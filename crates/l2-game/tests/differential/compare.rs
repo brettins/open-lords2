@@ -4,7 +4,6 @@
 use std::collections::BTreeMap;
 
 use l2_formats::save::Save;
-use l2_kingdom::tables::Tables;
 
 use crate::fields::*;
 use crate::units::{slots, UNIT_FIELDS};
@@ -58,8 +57,7 @@ pub fn run_saves(
     before: &Save,
     after: &Save,
 ) -> Result<PairReport, String> {
-    let mut game = l2_game::scenario::from_save(before, Tables::DEFAULT)
-        .map_err(|e| format!("{name} does not import: {e:?}"))?;
+    let mut game = crate::played_on(before).map_err(|e| format!("{name} does not import: {e}"))?;
     // B108: `g_moveCost` (`0x004F4080`) is in no save. The game that wrote these pairs played on
     // with the map phase 7 had just built [I]; an import has none.
     game.kingdom.campaign.rebuild_move_cost();

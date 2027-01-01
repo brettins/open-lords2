@@ -60,8 +60,8 @@ fn fallen_host(assets: &Assets) -> (Vec<Seat>, Vec<Machine>) {
 }
 
 /// Ablations: `world` always `None` in `end_session` (the joiners' game stops); the clone moved
-/// after `restore_own`, or `!lockstep` in `leave::to_front_end` (the host's rules differ and the seats resync); `play_on` never ending
-/// (nobody is back in the room); `save_season` in `play_on`.
+/// after `restore_own`, or `leaving.is_none()` in `leave::to_front_end` (the host's rules differ and the seats resync); `play_on` never ending
+/// (nobody is back in the room); `save_due` in `play_on`.
 #[test]
 fn the_others_play_on_when_the_host_falls_and_all_meet_in_the_room() {
     kit::big_stack(|| {
@@ -110,7 +110,9 @@ fn a_joiner_stops_waiting_for_a_dropped_player_when_the_host_is_out() {
         let mut ctx = Ctx { game: &mut seats[1].game, assets: &assets };
         assert_eq!(NetWaitScreen::answers(&ctx)[0], Answer::ComputerPlays);
         kit::shot(&mut screens[1], &ctx, "joiner-chooses");
-        screens[1].handle(Event::KeyDown(Key::Enter), &mut ctx);
+        for key in [Key::Down, Key::Enter] {
+            screens[1].handle(Event::KeyDown(key), &mut ctx);
+        }
         let at = seats[1].tick();
         frames_until(&mut seats, &mut screens, &assets, "the game goes on", |s| s[1].tick() > at + 200);
         assert!(!seats[1].game.kingdom.realms[john].is_human, "the computer plays John's realm");
@@ -118,29 +120,21 @@ fn a_joiner_stops_waiting_for_a_dropped_player_when_the_host_is_out() {
     });
 }
 
-/// Ablations: `leave_behind` in `link::lobby` (the joiners read of a lost connection), or its
-/// `others_play = false` (Escape stays dead on the lobby page); the
-/// `others_play` guard in `LobbyScreen::handle` (a key stops the others' game).
+/// C403. Ablations: `leave_behind` in `link::lobby` (the others wait for a player who left), or its
+/// `others_play = false` (the room still says that a game is on).
 #[test]
-fn only_the_leave_button_takes_the_fallen_host_away_and_the_others_are_told() {
+fn the_fallen_host_leaves_the_room_and_the_others_play_on_without_a_stop() {
     kit::big_stack(|| {
         let Some(assets) = assets() else { l2_testkit::skip!("no install") };
         let _scope = kit::scope("host-falls-leaves");
         let (mut seats, mut screens) = fallen_host(&assets);
-        for e in [Event::KeyDown(Key::Escape), Event::KeyDown(Key::Enter), Event::RightClick { x: 320, y: 240 }] {
-            screens[0].handle(e, &mut Ctx { game: &mut seats[0].game, assets: &assets });
-        }
-        frames(&mut seats, &mut screens, &assets, 20);
-        assert_eq!(screens[0].ids(), ROOM);
-        assert!(seats[1].game.net.halted.is_none());
-        screens[0].handle(Event::Click { x: 416, y: 326 }, &mut Ctx { game: &mut seats[0].game, assets: &assets });
-        frames_until(&mut seats, &mut screens, &assets, "told", |s| s[1..].iter().all(|x| x.game.net.halted.is_some()));
-        assert_eq!(seats[1].game.net.halted.as_deref(), Some("Richard left the game."));
-        assert!(!seats[1].game.net.room, "no room to go back to");
-        let mut page = Machine::new(ROOM[0]);
-        page.push(ScreenId::Lobby);
-        page.handle(Event::KeyDown(Key::Escape), &mut Ctx { game: &mut seats[0].game, assets: &assets });
-        assert_eq!(page.ids(), ROOM[..1], "Escape works again once the host has left");
+        screens[0].handle(Event::KeyDown(Key::Escape), &mut Ctx { game: &mut seats[0].game, assets: &assets });
+        frames_until(&mut seats, &mut screens, &assets, "another host", |s| s[1..].iter().any(|x| x.game.net.hosting));
+        assert!(!seats[0].game.net.others_play);
+        let at = seats[1].tick();
+        frames_until(&mut seats, &mut screens, &assets, "the game goes on", |s| s[1..].iter().all(|x| x.tick() > at + 200));
+        assert!(seats[1..].iter().all(|s| s.game.net.halted.is_none() && s.game.net.waiting.is_empty()));
+        kit::agree(&seats[1..]);
     });
 }
 
@@ -155,10 +149,10 @@ fn a_joiner_can_only_leave_a_silent_host() {
     assert_eq!(NetWaitScreen::answers(&Ctx { game: &mut game, assets: &assets }).len(), 1);
 }
 
-/// *End game for all*, chosen while the "Defeat!" letter is up, ends it for all.
+/// A game over for every player ends for all.
 /// Ablation: `leaving == Leaving::Over` in `end_session`.
 #[test]
-fn a_defeated_host_can_still_end_the_game_for_everyone() {
+fn a_host_going_to_the_room_ends_the_game_for_everyone() {
     kit::big_stack(|| {
         let Some(assets) = assets() else { l2_testkit::skip!("no install") };
         let _scope = kit::scope("host-falls-ends");

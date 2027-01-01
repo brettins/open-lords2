@@ -24,8 +24,8 @@ impl Kingdom {
             r.raid_county = raid;
         }
         let garrisons_raised = self.run_ai_garrisons(realm_id);
-        let (frontier_raised, evacuations) = self.run_ai_frontier(realm_id);
-        ArmyReport { garrisons_raised, frontier_raised, evacuations }
+        let frontier_raised = self.run_ai_frontier(realm_id);
+        ArmyReport { garrisons_raised, frontier_raised }
     }
 
     /// Step 7's **second** pass — `FUN_0049F12F`, the castle garrisons.
@@ -110,12 +110,12 @@ impl Kingdom {
 
     /// Step 7's **third** pass — `FUN_0049F431`, hold the frontier or write it
     /// off.
-    pub fn run_ai_frontier(&mut self, realm_id: u8) -> (Vec<usize>, Vec<Evacuation>) {
-        let (mut raised, mut evacuations) = (Vec::new(), Vec::new());
+    pub fn run_ai_frontier(&mut self, realm_id: u8) -> Vec<usize> {
+        let mut raised = Vec::new();
         let Some(lord) = self.realms.get(realm_id as usize).map(|r| r.lord) else {
-            return (raised, evacuations);
+            return raised;
         };
-        let Some(p) = self.tables.ai_personality(lord) else { return (raised, evacuations) };
+        let Some(p) = self.tables.ai_personality(lord) else { return raised };
         let abandon_tax_rate = p.abandon_tax_rate;
         let year = self.year;
         for id in 1..=self.county_count.min(MAX_COUNTIES - 1) {
@@ -123,8 +123,8 @@ impl Kingdom {
             if c.owner != realm_id || (c.castle_type != 0 && c.garrison_unit() != 0) {
                 continue;
             }
-            let enemy = men_in_county(&self.campaign.units, &self.realms, id as u8, realm_id, true);
-            let mine = men_in_county(&self.campaign.units, &self.realms, id as u8, realm_id, false);
+            let enemy = hostile_men_in_county(&self.campaign.units, &self.realms, id as u8, realm_id);
+            let mine = own_men_in_county(&self.campaign.units, id as u8, realm_id);
             if enemy <= FRONTIER_ENEMY_MIN || mine >= enemy - FRONTIER_DEFICIT {
                 continue;
             }
@@ -151,16 +151,40 @@ impl Kingdom {
             let c = &mut self.counties[id];
             c.tax_rate = abandon_tax_rate;
             c.industry_share = 100;
-            if worth_evacuating(c) {
-                evacuations.push(Evacuation {
-                    from: id as u8,
-                    to: muster,
-                    grain: c.grain,
-                    herd: c.herd,
-                });
-            }
+            self.clear_out_stores(realm_id, id, muster);
         }
-        (raised, evacuations)
+        raised
+    }
+
+    /// `FUN_0049F431`'s last arm (`00490000.c:6725-6738`): with no merchant in the county the stores leave by
+    /// supply cart for the muster county, with one they are sold. `[V]` C397.
+    fn clear_out_stores(&mut self, realm_id: u8, county: usize, muster: u8) {
+        use crate::trade::{quote, trade, Good, Order};
+        let c = &self.counties[county];
+        if c.merchant_count == 0 {
+            if worth_evacuating(c) {
+                let (grain, herd) = (c.grain, c.herd);
+                let campaign = &mut self.campaign;
+                crate::supply::spawn(
+                    &campaign.map,
+                    &mut self.counties,
+                    &mut campaign.units,
+                    realm_id,
+                    county as u8,
+                    muster,
+                    grain,
+                    herd,
+                );
+            }
+            return;
+        }
+        let morale = self.campaign.units.get(c.merchant_unit as usize).map_or(0, |u| u.morale);
+        // `Ai_SellGood` (`0x004A4A3F`), grain then cattle.
+        for good in [Good::Grain, Good::Cattle] {
+            let held = crate::trade::stock(&self.counties, &self.realms, good, realm_id as usize, county);
+            let order = Order::sell(good, held, quote(&self.tables, good, morale), realm_id as usize, county);
+            let _ = trade(self, order);
+        }
     }
 
     /// `FUN_004A50AE` with the frontier pass's arguments: 50 % of the county,

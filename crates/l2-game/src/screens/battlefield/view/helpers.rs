@@ -1,4 +1,5 @@
 use l2_sim::terrain::DIM;
+use l2_view::scene::{draw_overview_cell, OverviewCell};
 use crate::battlefield::{
     Cursor, LiveBattle,
 };
@@ -34,6 +35,34 @@ pub(crate) fn overview_occupants(game: &crate::Game, live: &LiveBattle) -> Vec<u
         }
     }
     occupants
+}
+
+/// `Battle_LoadAssets` `0x004987B7`'s ladder. [V]
+pub(crate) fn ground_of(live: Option<&LiveBattle>) -> l2_view::scene::Ground {
+    l2_view::scene::Ground::for_battle(live.filter(|b| b.is_siege()).map(|b| b.runner.stone_castle()))
+}
+
+pub(crate) struct FieldPicture<'a> {
+    pub(crate) raster: l2_view::Canvas,
+    /// The palette `raster` is drawn in.
+    pub(crate) palette: &'a l2_formats::Palette,
+    /// The dot of `SIDE_B`'s men and of `SIDE_A`'s.
+    pub(crate) dots: [u8; 2],
+}
+
+/// The whole overview, `Overview_DrawRows` (`0x004BC51A`) [V]. [D] C410: for the save list, without the chequered edge.
+pub(crate) fn field_picture<'a>(ctx: &crate::screen::Ctx<'a>, live: &LiveBattle) -> Option<FieldPicture<'a>> {
+    let assets: &'a crate::game::Assets = ctx.assets;
+    let ground = ground_of(Some(live));
+    let sheets = assets.battle.as_ref()?.ground(ground).overview.as_ref()?;
+    let mut raster = l2_view::Canvas::new(l2_view::scene::OVERVIEW_SIDE, l2_view::scene::OVERVIEW_SIDE);
+    for (i, shield) in overview_occupants(ctx.game, live).into_iter().enumerate() {
+        let cell = if shield == 0 { OverviewCell::Ground } else { OverviewCell::Man(shield) };
+        draw_overview_cell(&mut raster, &live.runner.field, sheets, (i % DIM, i / DIM), cell);
+    }
+    let (b, a) = side_shields(ctx.game, live);
+    let dot = |shield: u8| sheets.men.frame(shield as usize).and_then(|f| f.indices.first().copied()).unwrap_or(0);
+    Some(FieldPicture { raster, palette: assets.shell.palette(ground.palette())?, dots: [dot(b), dot(a)] })
 }
 
 /// **A side's shield plate index**, `DAT_00568934` / `DAT_00568938` as
@@ -74,10 +103,10 @@ pub(crate) fn side_shields(game: &crate::Game, live: &LiveBattle) -> (u8, u8) {
 }
 
 /// `g_battleMenA` and `g_battleMenB` in the order `FUN_00423530` draws them —
-/// the count under the left shield first. `BattleRunner::men` is
-/// `Battle_CountMenByType`'s census, troop types 0 … 6.
+/// the count under the left shield first. `Battle_CountMenByType` (`0x00481B9A`, `00480000.c:713-720`)
+/// counts troop types 0 … 6: an engine's crew and an oil pot's are in neither. [V]
 pub(crate) fn side_men(live: &LiveBattle) -> (u32, u32) {
-    (live.runner.men(l2_sim::SIDE_B), live.runner.men(l2_sim::SIDE_A))
+    (live.runner.men_of_side(l2_sim::SIDE_B), live.runner.men_of_side(l2_sim::SIDE_A))
 }
 
 pub fn cursor_of(live: &LiveBattle) -> Cursor {

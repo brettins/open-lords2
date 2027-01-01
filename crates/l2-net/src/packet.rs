@@ -6,8 +6,15 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #123: 12 adds `NoSeat::Name` and `NoSeat::Full`.
 // `[D]` #365: 13 adds `Seated`.
 // `[D]` #360: 14 adds `Finished`.
-// `[D]` #359: 17 adds `ComputerPlays`.
-pub const PROTOCOL_VERSION: u16 = 17;
+// `[D]` C386: 15 adds `Chat`.
+// `[D]` C431: 24, a battle's report is its seat's own. 16 to 23 and 25 are reserved.
+// `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step.
+// `[D]` C393: 27, since a seed gives other starting counties.
+// `[D]` C455: 27, `ToggleOption` carries a fifth option.
+// `[D]` 27 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
+// `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
+// `[D]` #359: 30 adds `ComputerPlays`, and C403's `Heir`, `Open`, `Ways` and `Held`. 28 and 29 are kept for other work.
+pub const PROTOCOL_VERSION: u16 = 30;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;
@@ -210,6 +217,16 @@ pub enum Message {
     Finished,
     /// `[D]` #359: a joiner stops waiting for `slot`; the host hands its realm to the computer.
     ComputerPlays(PlayerSlot),
+    /// C386: the host passes a joiner's line on to the others.
+    Chat(crate::chat::Chat),
+    /// C403: the host to the seat that takes over if it is lost; with no marks, to one that no longer does.
+    Heir(Box<crate::takeover::Heir>),
+    /// C403: that seat's answer, the port it listens on.
+    Open(String),
+    /// C403: where the others go if they lose the host.
+    Ways(Vec<crate::takeover::Way>),
+    /// C403: the host has this player back and seats it once its last packets are run.
+    Held,
 }
 
 /// C256: the host's world after `tick`, and its digest, which the joiner's load must reproduce.
@@ -286,6 +303,11 @@ impl Encode for Message {
                 out.u8(TAG_COMPUTER_PLAYS);
                 out.u8(slot.index());
             }
+            Message::Chat(c) => {
+                out.u8(TAG_CHAT);
+                c.encode(out);
+            }
+            next @ (Message::Heir(_) | Message::Open(_) | Message::Ways(_) | Message::Held) => crate::takeover::encode(next, out),
             seat => crate::seat::encode(seat, out),
         }
     }
@@ -324,8 +346,10 @@ impl Decode for Message {
             TAG_DELAY => Ok(Message::Delay(input.u8()?)),
             TAG_FINISHED => Ok(Message::Finished),
             TAG_COMPUTER_PLAYS => Ok(Message::ComputerPlays(crate::seat::slot(input)?)),
+            TAG_CHAT => Ok(Message::Chat(crate::chat::Chat::decode(input)?)),
             TAG_SEATED => Ok(Message::Seated(crate::seat::slot(input)?)),
             tag @ crate::seat::TAG_LEAVING..=crate::seat::TAG_NO_SEAT => crate::seat::decode(tag, input),
+            tag @ crate::takeover::TAG_HEIR..=crate::takeover::TAG_HELD => crate::takeover::decode(tag, input),
             tag => Err(CodecError::BadTag { tag, expected: "message kind", at }),
         }
     }
@@ -346,6 +370,7 @@ const TAG_SEATED: u8 = 18;
 const TAG_FINISHED: u8 = 19;
 // `[D]` 20 and 21 are left for protocols 15 and 16.
 const TAG_COMPUTER_PLAYS: u8 = 22;
+const TAG_CHAT: u8 = 20;
 
 impl Encode for Mismatch {
     fn encode(&self, out: &mut Canonical) {

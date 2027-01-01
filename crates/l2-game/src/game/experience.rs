@@ -4,38 +4,30 @@
 use super::{fixes, BattleControls, Prefs, Quirks};
 use l2_net::Quirk;
 
-/// C315, the maintainer's list on #133, B340 (#531), and B341 to B344 (C355 to C357): what Enhanced fixes. Kept: B1, B17 and B280 (B280 is `even_game_speed`).
-const FIXED: [Quirk; 19] = [
+/// C315, the maintainer's list on #133: what Enhanced changes in how the original plays, on top of C444's plain fixes.
+/// Kept: B1, B8, B14, B17, B276, B280 and B309 (B280 is `even_game_speed`).
+const ENHANCED: [Quirk; 7] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,
-    Quirk::LostFieldCutsCropAgain,
-    Quirk::UnsownFieldLooksSown,
     Quirk::EventDeckParityLocksOutEvenCounties,
     Quirk::FoundWeaponFollowsCountyId,
     Quirk::EmpireTaxHappinessWraps,
-    Quirk::InflowListHasNoBreak,
-    Quirk::ExtinctCountyRecordsNegativeDeaths,
-    Quirk::FullHealthBandsGood,
     Quirk::UpgradeForgivesUnpaidCastle,
     Quirk::MercenaryBandOvershoots,
-    Quirk::DeadArcherKeepsShooting,
-    Quirk::EmptyGameIsWonBySlotZero,
-    Quirk::DeadHumanCanStillWin,
-    Quirk::MutualDestructionIsAWin,
-    Quirk::EnginesCannotBeReached,
-    Quirk::SplitGarrisonIsNotCounted,
-    Quirk::WagesWaitToBeCounted,
 ];
-const SCREEN_FIXED: [&str; 8] = [
-    "grey_county_name",
-    "music_hears_new_county",
-    "units_in_depth_order",
-    "film_waits_for_speech",
-    "escape_closes_what_is_open",
-    "thumbs_down_closes_split_prompt",
-    "end_screen_waits_for_its_click",
-    "overview_order_forgets_the_moat",
-];
+
+/// [D] C429: [`ENHANCED`] for the screen's half. B349.
+const SCREEN_ENHANCED: [&str; 1] = ["army_panel_says_when_food_is_short"];
+
+/// C444: whether Enhanced turns this rule change on.
+pub fn enhanced_changes(q: Quirk) -> bool {
+    ENHANCED.contains(&q)
+}
+
+/// C444: [`enhanced_changes`] for a field of `game::Quirks`.
+pub fn enhanced_changes_screen(field: &str) -> bool {
+    SCREEN_ENHANCED.contains(&field)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Experience {
@@ -47,9 +39,10 @@ pub enum Experience {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Rows {
     wide: bool,
+    save_list: bool,
+    castle_opens: bool,
     battle_zoomed_out: bool,
     minimap_view: bool,
-    video_scanlines: bool,
     battle_controls: BattleControls,
     fixes: l2_net::Quirks,
     screen_fixes: Quirks,
@@ -58,9 +51,10 @@ struct Rows {
 impl Rows {
     fn write(self, p: &mut Prefs) {
         p.wide = self.wide;
+        p.save_list = self.save_list;
+        p.castle_opens = self.castle_opens;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.minimap_view = Some(self.minimap_view);
-        p.video_scanlines = self.video_scanlines;
         p.battle_controls = self.battle_controls;
         p.fixes = self.fixes;
         p.screen_fixes = self.screen_fixes;
@@ -69,9 +63,10 @@ impl Rows {
     fn of(p: &Prefs) -> Rows {
         Rows {
             wide: p.wide,
+            save_list: p.save_list,
+            castle_opens: p.castle_opens,
             battle_zoomed_out: p.battle_zoomed_out,
             minimap_view: p.minimap_view_on(),
-            video_scanlines: p.video_scanlines,
             battle_controls: p.battle_controls,
             fixes: p.fixes,
             screen_fixes: p.screen_fixes,
@@ -89,46 +84,46 @@ impl Experience {
         }
     }
 
-    /// C315: the card's words, in the order of `Rows`.
+    /// C315: the card's words, in the order of `Rows`; `castle_opens` has none (C454).
     pub fn lines(self) -> [String; 6] {
         let own: [&str; 6] = match self {
             Experience::Classic => [
                 "4:3 picture, as in 1996",
+                "Save screen as in 1996",
                 "Battles at original size",
-                "Battle minimap, no box",
-                "Films with scanlines",
+                "Battle minimap as in 1996",
                 "Classic battle controls",
-                "Original bugs kept",
+                "Bugs fixed, original rules",
             ],
             Experience::Enhanced => [
                 "Wide screen",
+                "Save screen with maps",
                 "Battles open zoomed out",
-                "Battle minimap view box",
-                "Films without scanlines",
+                "Battle minimap, white box",
                 "Modern battle controls",
                 "",
             ],
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[5] = format!("{} original bugs fixed", FIXED.len() + SCREEN_FIXED.len());
+            lines[5] = format!("Bugs fixed, {} rules changed", ENHANCED.len() + SCREEN_ENHANCED.len());
         }
         lines
     }
 
     fn rows(self) -> Rows {
         let on = self == Experience::Enhanced;
-        let (mut fixes, mut screen_fixes) = (l2_net::Quirks::FAITHFUL, Quirks::default());
+        let (mut fixes, mut screen_fixes) = (l2_net::Quirks::PLAIN, Quirks::plain());
         if on {
-            FIXED.iter().for_each(|q| fixes.set_reproduced(*q, false));
-            SCREEN_FIXED.iter().for_each(|f| screen_fixes.set_fixed(f, true));
+            ENHANCED.iter().for_each(|q| fixes.set_reproduced(*q, false));
+            SCREEN_ENHANCED.iter().for_each(|f| screen_fixes.set_fixed(f, true));
         }
         Rows {
             wide: on,
+            save_list: on,
+            castle_opens: on,
             battle_zoomed_out: on,
             minimap_view: on,
-            // C299: the scanlines are `_SmackToBuffer@28`'s (`0x403AF0`), so Classic keeps them.
-            video_scanlines: !on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
             fixes,
             screen_fixes,
@@ -245,7 +240,7 @@ mod tests {
         assert_eq!(Experience::of(&Prefs::default()), None);
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
-        p.video_scanlines = true;
+        p.battle_zoomed_out = false;
         assert_eq!(Experience::of(&p), None);
     }
 
@@ -258,9 +253,10 @@ mod tests {
             e.apply(&mut p);
             let mut back = p;
             back.wide = before.wide;
+            back.save_list = before.save_list;
+            back.castle_opens = before.castle_opens;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.minimap_view = before.minimap_view;
-            back.video_scanlines = before.video_scanlines;
             back.battle_controls = before.battle_controls;
             back.fixes = before.fixes;
             back.screen_fixes = before.screen_fixes;
@@ -268,19 +264,22 @@ mod tests {
         }
     }
 
-    /// The maintainer's list on #133. Ablation: drop an entry of `FIXED` or `SCREEN_FIXED`, or add B1, B17 or B280.
+    /// The maintainer's list on #133, and C444. Ablation: drop an entry of `ENHANCED` or `SCREEN_ENHANCED`, or add B1 to it; add B267 to `Quirk::changes_play`.
     #[test]
-    fn enhanced_fixes_the_listed_bugs_and_keeps_three() {
+    fn both_fix_the_plain_bugs_and_enhanced_eight_rules_more() {
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B340,B341,B342,B64,B94,B293,B298,B299,B300,B343,B344"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B349,B354,B357,B359,B360,B387"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);
-        assert_eq!(crate::game::fixes::ids(&p), "");
+        assert_eq!(
+            crate::game::fixes::ids(&p),
+            "B15,B16,B51,B52,B53,B267,B274,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B354,B357,B359,B360,B387"
+        );
     }
 
     /// Ablation: compare `fixes` or `battle_controls` out of `Rows`.
@@ -372,10 +371,10 @@ mod tests {
     fn a_changed_view_row_does_not_stop_the_next_fix_and_is_kept() {
         for (saved, list) in [(Written::Custom, Some(true)), (Written::Custom, None), (Written::Absent, None)] {
             let mut p = enhanced_with_list(BEFORE_THIS);
-            p.video_scanlines = true;
+            p.battle_zoomed_out = false;
             p.battle_controls = BattleControls::Classic;
             carry_to(&mut p, saved, list, one_more_fix());
-            let want = Rows { video_scanlines: true, battle_controls: BattleControls::Classic, ..one_more_fix() };
+            let want = Rows { battle_zoomed_out: false, battle_controls: BattleControls::Classic, ..one_more_fix() };
             assert_eq!(Rows::of(&p), want, "{saved:?} {list:?}");
         }
     }
@@ -385,10 +384,10 @@ mod tests {
     fn a_custom_file_from_before_the_key_gets_the_fixes_it_missed() {
         for list in [BEFORE_B94, BEFORE_B300] {
             let mut p = enhanced_with_list(list);
-            p.video_scanlines = true;
+            p.battle_zoomed_out = false;
             carry_forward(&mut p, Written::Custom, None);
             assert!(fixes_are_enhanced(&p), "{list}");
-            assert!(p.video_scanlines);
+            assert!(!p.battle_zoomed_out);
         }
     }
 
@@ -396,7 +395,7 @@ mod tests {
     #[test]
     fn a_custom_file_from_before_the_key_with_an_edited_list_is_left_alone() {
         let mut p = enhanced_with_list(BEFORE_THIS);
-        p.video_scanlines = true;
+        p.battle_zoomed_out = false;
         p.fixes.set_reproduced(Quirk::DeadHumanCanStillWin, true);
         let before = p;
         carry_forward(&mut p, Written::Custom, None);

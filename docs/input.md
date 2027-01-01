@@ -289,6 +289,11 @@ printed once and asked again only on the next focus or press. The first build ha
 settings and left a window's pointer free by default; the maintainer played it and asked for
 on by default, so a window holds it too and Alt-Tab reaches the title bar and the desktop.
 
+### The wheel
+
+The mouse wheel is a gesture of ours alone: `App_WndProc` (`0x004B29BE`) has no case above
+`0x206` among the mouse messages, so none for `WM_MOUSEWHEEL` (`0x20A`) `[V]`. `Event::Wheel` reaches a save list (C410, `ours/saves-wheel`) and the bugs page (C444, `ours/options-quirks-wheel`) only.
+
 ## 6. What we reproduce, by kind
 
 The honest denominator. The arm count in `CLAUDE.md` counts **arms**; this counts

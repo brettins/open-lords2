@@ -190,6 +190,7 @@ impl Scenario {
                 army_count: s.army_count,
                 total_men: s.total_men,
                 castle_count: s.castle_count as i32,
+                castles_building: s.castles_building,
                 offer_pending: s.offer_pending != 0,
                 ally_candidate: s.ally_candidate,
                 ally: s.ally,
@@ -293,6 +294,7 @@ impl Scenario {
                 fight_humans_only_byte: l2_kingdom::battle::FIGHT_HUMANS_ONLY_DEFAULT,
                 exploration: g.opt_exploration != 0,
                 time_limit: g.opt_time_limit,
+                siege_pack_events: true,
                 // `docs/decisions.md` C62.
                 quirks: l2_kingdom::Quirks::FAITHFUL,
             },

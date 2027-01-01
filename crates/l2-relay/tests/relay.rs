@@ -1,21 +1,16 @@
 //! Protocol v1 against an in-process relay on 127.0.0.1 (C254).
 
+mod kit;
+
 use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
 use l2_relay::client::{self, Fault};
-use l2_relay::protocol::{self, parse_answer, parse_request, read_line, write_line, Answer, Request};
+use l2_relay::protocol::{self, parse_answer, parse_request, write_line, Answer, Request};
 use l2_relay::{Config, Relay, ALPHABET, CODE_LEN, LINE_MAX, TOKEN_LEN};
 
-const T: Duration = Duration::from_secs(5);
-
-fn relay(config: Config) -> String {
-    let relay = Relay::bind("127.0.0.1:0").expect("a loopback port");
-    let at = relay.local_addr().unwrap().to_string();
-    relay.with_config(config).spawn();
-    at
-}
+use kit::{answer, relay, T};
 
 fn quiet() -> Config {
     Config { log: false, ..Config::default() }
@@ -47,7 +42,7 @@ fn a_wrong_code_is_refused_by_name() {
 }
 
 fn read_join_token(ctl: &mut TcpStream) -> String {
-    match parse_answer(&read_line(ctl).expect("a line on the control connection")) {
+    match answer(ctl) {
         Some(Answer::Join(token)) => token,
         other => panic!("{other:?}"),
     }
@@ -127,7 +122,8 @@ fn a_joiner_times_out_when_the_host_never_accepts() {
 fn the_code_dies_with_the_control_connection() {
     let relay = Relay::bind("127.0.0.1:0").unwrap().with_config(quiet());
     let at = relay.local_addr().unwrap().to_string();
-    let live = relay.counter();
+    let handle = relay.handle();
+    let live = || handle.live_codes();
     relay.spawn();
     let (ctl, code) = client::host(&at, T).unwrap();
     assert_eq!(live(), 1);
@@ -166,8 +162,8 @@ fn the_control_connection_answers_ping_and_pings_an_idle_host() {
     let at = relay(Config { ping: Duration::from_millis(100), ..quiet() });
     let (mut ctl, _code) = client::host(&at, T).unwrap();
     write_line(&mut ctl, &Request::Ping.line()).unwrap();
-    assert_eq!(parse_answer(&read_line(&mut ctl).unwrap()), Some(Answer::Pong));
-    assert_eq!(parse_answer(&read_line(&mut ctl).unwrap()), Some(Answer::Ping));
+    assert_eq!(answer(&mut ctl), Some(Answer::Pong));
+    assert_eq!(answer(&mut ctl), Some(Answer::Ping));
 }
 
 /// Red on ablation of `config.silence` ignored in `session::host`.

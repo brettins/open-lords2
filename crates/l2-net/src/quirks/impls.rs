@@ -31,6 +31,17 @@ impl Quirk {
         Quirk::EnginesCannotBeReached,
         Quirk::SplitGarrisonIsNotCounted,
         Quirk::WagesWaitToBeCounted,
+        Quirk::ShortWageBillIsFree,
+        Quirk::ThirteenthUnitDeploysWithEnemy,
+        Quirk::EngineMarksOutliveTheSiege,
+        Quirk::FireWithNoSlotNeverDies,
+        Quirk::ForecastAtFullStaffing,
+        Quirk::MobCountsWhereItWas,
+        Quirk::RealmHealthOverflows,
+        Quirk::RepairIsBilledAgain,
+        Quirk::WaitingLetterLosesItsNumber,
+        Quirk::EarlyTurnEndSpendsTheNext,
+        Quirk::LoadKeepsLastMoveCosts,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -67,6 +78,17 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "B340",
             Quirk::SplitGarrisonIsNotCounted => "B341",
             Quirk::WagesWaitToBeCounted => "B342",
+            Quirk::ShortWageBillIsFree => "B14",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "B8",
+            Quirk::EngineMarksOutliveTheSiege => "B358",
+            Quirk::FireWithNoSlotNeverDies => "B102",
+            Quirk::ForecastAtFullStaffing => "B97",
+            Quirk::MobCountsWhereItWas => "B339",
+            Quirk::RealmHealthOverflows => "B347",
+            Quirk::RepairIsBilledAgain => "B84",
+            Quirk::WaitingLetterLosesItsNumber => "B104",
+            Quirk::EarlyTurnEndSpendsTheNext => "B99",
+            Quirk::LoadKeepsLastMoveCosts => "B108",
         }
     }
 
@@ -104,85 +126,87 @@ impl Quirk {
             Quirk::EnginesCannotBeReached => "EnginesCannotBeReached",
             Quirk::SplitGarrisonIsNotCounted => "SplitGarrisonIsNotCounted",
             Quirk::WagesWaitToBeCounted => "WagesWaitToBeCounted",
+            Quirk::ShortWageBillIsFree => "ShortWageBillIsFree",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "ThirteenthUnitDeploysWithEnemy",
+            Quirk::EngineMarksOutliveTheSiege => "EngineMarksOutliveTheSiege",
+            Quirk::FireWithNoSlotNeverDies => "FireWithNoSlotNeverDies",
+            Quirk::ForecastAtFullStaffing => "ForecastAtFullStaffing",
+            Quirk::MobCountsWhereItWas => "MobCountsWhereItWas",
+            Quirk::RealmHealthOverflows => "RealmHealthOverflows",
+            Quirk::RepairIsBilledAgain => "RepairIsBilledAgain",
+            Quirk::WaitingLetterLosesItsNumber => "WaitingLetterLosesItsNumber",
+            Quirk::EarlyTurnEndSpendsTheNext => "EarlyTurnEndSpendsTheNext",
+            Quirk::LoadKeepsLastMoveCosts => "LoadKeepsLastMoveCosts",
         }
     }
 
     pub const fn summary(self) -> &'static str {
         match self {
-            Quirk::HarvestIgnoresLabourCap => {
-                "Weather replaces the harvest instead of scaling it"
-            }
-            Quirk::EventDeckParityLocksOutEvenCounties => {
-                "Even-numbered counties never draw a random event"
-            }
-            Quirk::FoundWeaponFollowsCountyId => {
-                "Found and embezzled weapons ignore the county's smithy"
-            }
-            Quirk::EmpireTaxHappinessWraps => {
-                "Taxing a large empire hard can make it happier"
-            }
-            Quirk::AnyAleFillsATinyVillage => {
-                "One barrel buys full ale happiness under ten people"
-            }
-            Quirk::InflowListHasNoBreak => {
-                "The migration panel names the wrong county"
-            }
-            Quirk::ExtinctCountyRecordsNegativeDeaths => {
-                "A county that dies out reports negative deaths"
-            }
-            Quirk::AiUnrestDeadBand => {
-                "AI unrest is frozen between happiness 1 and 10"
-            }
-            Quirk::MercenaryBandOvershoots => {
-                "A band that made an offer skips the next county"
-            }
-            Quirk::EmptyGameIsWonBySlotZero => "An empty game is won by nobody",
-            Quirk::DeadHumanCanStillWin => "You can win a game you died in",
-            Quirk::MutualDestructionIsAWin => "Mutual destruction counts as a win",
-            Quirk::DeadArcherKeepsShooting => "An archer who has just died can still be ordered to fire",
-            Quirk::SplitShortfallGoesUneaten => {
-                "Pointing the ration split at an empty store eats less food"
-            }
-            Quirk::FullHealthBandsGood => "A county at full health is only Good, not Perfect",
-            Quirk::UpgradeForgivesUnpaidCastle => {
-                "Upgrading an unfinished castle forgives what it still owed"
-            }
-            // Issue #111: Ai_FindStandingCropTile 0x004A689D aims inside a county already chosen [V].
-            Quirk::UnsownFieldLooksSown => "Late-painted fields look grown and AI raids aim at them",
-            Quirk::LostFieldCutsCropAgain => "A lost wheat field cuts the crop again each season",
-            Quirk::MergeFreesMercenaryBand => {
-                "Merging armies lets their mercenary band be hired twice"
-            }
-            Quirk::MopUpSoldierStopsAfterKill => "On Mop-Up a soldier stands still after his first kill",
-            Quirk::MopUpIgnoresOrders => "A unit sent on Mop-Up ignores every later order",
-            Quirk::AiRallyOutlivesBattle => "A computer lord's rally call carries over into the next battle",
-            Quirk::BoxWrapsPastLastColumn => "A box dragged past the field's edge takes men from the next row",
-            Quirk::BesiegedCastleTakesArmies => "An army can still join a castle under siege",
-            Quirk::SeasonSortieIsNeverAsked => "A garrison that marches out at the season's end is never asked",
+            Quirk::HarvestIgnoresLabourCap => "The weather can bring in more grain than your reapers cut",
+            Quirk::EventDeckParityLocksOutEvenCounties => "Every second county never has a random event",
+            Quirk::FoundWeaponFollowsCountyId => "Found weapons do not match the county's blacksmith",
+            Quirk::EmpireTaxHappinessWraps => "Very high taxes in many counties can make people happier",
+            Quirk::AnyAleFillsATinyVillage => "Any ale at all fully cheers a village of under ten people",
+            Quirk::InflowListHasNoBreak => "The record of where newcomers came from keeps only one county",
+            Quirk::ExtinctCountyRecordsNegativeDeaths => "A county that dies out shows a minus number of deaths",
+            Quirk::AiUnrestDeadBand => "A computer lord's county at happiness 1 to 10 will not revolt",
+            Quirk::MercenaryBandOvershoots => "Mercenaries go missing for a season after the last county",
+            Quirk::EmptyGameIsWonBySlotZero => "With every lord fallen, the game still names a winner",
+            Quirk::DeadHumanCanStillWin => "You can be told \"Victory!\" after a computer lord has won",
+            Quirk::MutualDestructionIsAWin => "Falling together with your last opponent counts as a win",
+            Quirk::DeadArcherKeepsShooting => "Dead archers can get up and shoot",
+            Quirk::SplitShortfallGoesUneaten => "Rations set to an empty store feed people for less food",
+            Quirk::FullHealthBandsGood => "Full health counts as Good instead of Perfect",
+            Quirk::UpgradeForgivesUnpaidCastle => "Upgrading an unpaid castle cancels part of its bill",
+            Quirk::UnsownFieldLooksSown => "Grain painted after the sowing looks grown when it is not",
+            Quirk::LostFieldCutsCropAgain => "Losing a sown field cuts the crop again every season",
+            Quirk::MergeFreesMercenaryBand => "Combining armies lets the same mercenaries be hired twice",
+            Quirk::MopUpSoldierStopsAfterKill => "On Mop-Up a soldier stops after killing one man",
+            Quirk::MopUpIgnoresOrders => "After Mop-Up a unit ignores your orders",
+            Quirk::AiRallyOutlivesBattle => "A computer lord's archers can head for the last battle's spot",
+            Quirk::BoxWrapsPastLastColumn => "A selection box can pick up men across the field",
+            Quirk::BesiegedCastleTakesArmies => "An army can walk into a castle that is under siege",
+            Quirk::SeasonSortieIsNeverAsked => "You are not asked to fight a garrison that comes out",
             Quirk::EnginesCannotBeReached => "Soldiers cannot get close enough to attack a siege engine",
-            Quirk::SplitGarrisonIsNotCounted => "Soldiers split off from a garrison are not counted at once",
-            Quirk::WagesWaitToBeCounted => "Wages are out of date after a split or a defence sent home",
+            Quirk::SplitGarrisonIsNotCounted => "Soldiers split from a garrison are missing from the count",
+            Quirk::WagesWaitToBeCounted => "Wages shown are wrong after splitting an army",
+            Quirk::ShortWageBillIsFree => "A lord one crown short of the wages pays nothing at all",
+            Quirk::ThirteenthUnitDeploysWithEnemy => "A defender's thirteenth unit starts among the enemy",
+            Quirk::EngineMarksOutliveTheSiege => "A siege engine left behind blocks the ground in the next siege",
+            Quirk::FireWithNoSlotNeverDies => "A fire can burn until the battle ends",
+            Quirk::ForecastAtFullStaffing => "A mine or forest can forecast less than it will make",
+            Quirk::MobCountsWhereItWas => "Rebels are counted in the county they have just left",
+            Quirk::RealmHealthOverflows => "A realm of healthy counties can be scored as if it were sick",
+            Quirk::RepairIsBilledAgain => "A second assault bills the first one's castle repairs again",
+            Quirk::WaitingLetterLosesItsNumber => "A plague or wedding letter opened late shows 0 people",
+            // Turn_Tick 0x0049A010.
+            Quirk::EarlyTurnEndSpendsTheNext => "With a time limit, ending a turn early can end your next one at once",
+            Quirk::LoadKeepsLastMoveCosts => "Merchants and computer lords' armies lose a turn after a load",
         }
     }
 
     /// [D] #153: the bugs page's group; a new variant does not build without one.
     pub const fn section(self) -> Section {
+        if self.changes_play() {
+            return Section::RuleChanges;
+        }
         match self {
             Quirk::HarvestIgnoresLabourCap
             | Quirk::LostFieldCutsCropAgain
-            | Quirk::UnsownFieldLooksSown
             | Quirk::SplitShortfallGoesUneaten
-            | Quirk::AnyAleFillsATinyVillage => Section::FarmingAndFood,
-            Quirk::EventDeckParityLocksOutEvenCounties
+            | Quirk::AnyAleFillsATinyVillage
+            | Quirk::EventDeckParityLocksOutEvenCounties
             | Quirk::FoundWeaponFollowsCountyId
             | Quirk::EmpireTaxHappinessWraps
-            | Quirk::InflowListHasNoBreak
-            | Quirk::ExtinctCountyRecordsNegativeDeaths
             | Quirk::AiUnrestDeadBand
+            | Quirk::MobCountsWhereItWas
+            | Quirk::RepairIsBilledAgain
+            | Quirk::UpgradeForgivesUnpaidCastle
+            | Quirk::ShortWageBillIsFree
             | Quirk::FullHealthBandsGood => Section::Counties,
-            Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
             Quirk::MercenaryBandOvershoots
             | Quirk::DeadArcherKeepsShooting
+            | Quirk::ThirteenthUnitDeploysWithEnemy
             | Quirk::MergeFreesMercenaryBand
             | Quirk::MopUpSoldierStopsAfterKill
             | Quirk::MopUpIgnoresOrders
@@ -191,30 +215,102 @@ impl Quirk {
             | Quirk::BesiegedCastleTakesArmies
             | Quirk::SeasonSortieIsNeverAsked
             | Quirk::EnginesCannotBeReached
+            | Quirk::EngineMarksOutliveTheSiege
+            | Quirk::FireWithNoSlotNeverDies => Section::Battles,
+            Quirk::EarlyTurnEndSpendsTheNext | Quirk::LoadKeepsLastMoveCosts => Section::StuckOrLost,
+            Quirk::EmptyGameIsWonBySlotZero
+            | Quirk::DeadHumanCanStillWin
+            | Quirk::MutualDestructionIsAWin
+            | Quirk::RealmHealthOverflows => Section::Winning,
+            Quirk::InflowListHasNoBreak
+            | Quirk::ExtinctCountyRecordsNegativeDeaths
+            | Quirk::ForecastAtFullStaffing
             | Quirk::SplitGarrisonIsNotCounted
-            | Quirk::WagesWaitToBeCounted => {
-                Section::ArmiesAndBattles
-            }
-            Quirk::EmptyGameIsWonBySlotZero | Quirk::DeadHumanCanStillWin | Quirk::MutualDestructionIsAWin => {
-                Section::Winning
-            }
+            | Quirk::WagesWaitToBeCounted
+            | Quirk::WaitingLetterLosesItsNumber => Section::Words,
+            Quirk::UnsownFieldLooksSown => Section::DrawingAndSound,
         }
     }
 
-    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #21, #32.
+    /// Fixed in every lockstep game whatever the host chose; issues #15, #16, #17, #21, #32.
+    /// #17 leaves the AI-only and luck-of-the-start ones (B2, B3, B267) to the host.
     pub const fn fixed_online(self) -> bool {
         matches!(
             self,
             Quirk::SplitShortfallGoesUneaten
+                | Quirk::EmpireTaxHappinessWraps
+                | Quirk::AnyAleFillsATinyVillage
+                | Quirk::ShortWageBillIsFree
+                | Quirk::ThirteenthUnitDeploysWithEnemy
+                | Quirk::EmptyGameIsWonBySlotZero
+                | Quirk::DeadHumanCanStillWin
+                | Quirk::MutualDestructionIsAWin
                 | Quirk::FullHealthBandsGood
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::AiRallyOutlivesBattle
+        )
+    }
+
+    /// [D] C444: changes how the original plays or its balance, so it stays off until a player ticks it or
+    /// takes Enhanced. Every other switch is a plain bug, fixed for everyone unless the player keeps it.
+    pub const fn changes_play(self) -> bool {
+        matches!(
+            self,
+            Quirk::HarvestIgnoresLabourCap
+                | Quirk::EventDeckParityLocksOutEvenCounties
+                | Quirk::FoundWeaponFollowsCountyId
+                | Quirk::EmpireTaxHappinessWraps
+                | Quirk::AnyAleFillsATinyVillage
+                | Quirk::AiUnrestDeadBand
+                | Quirk::MercenaryBandOvershoots
+                | Quirk::SplitShortfallGoesUneaten
+                | Quirk::UpgradeForgivesUnpaidCastle
+                | Quirk::MergeFreesMercenaryBand
+                | Quirk::BesiegedCastleTakesArmies
+                | Quirk::ShortWageBillIsFree
+                | Quirk::ThirteenthUnitDeploysWithEnemy
         )
     }
 }
 
 impl Quirks {
     pub const FAITHFUL: Quirks = Quirks { bits: 0 };
+
+    /// [D] C444: every plain bug fixed, and nothing that changes how the original plays: what a new player gets.
+    pub const PLAIN: Quirks = {
+        let mut m = 0u64;
+        let mut i = 0;
+        while i < Quirk::ALL.len() {
+            if !Quirk::ALL[i].changes_play() {
+                m |= 1u64 << (Quirk::ALL[i] as u32);
+            }
+            i += 1;
+        }
+        Quirks { bits: m }
+    };
+
+    /// [D] C444: the saved word says which plain bugs are kept.
+    const SAYS_KEPT: u64 = 1 << 63;
+    /// [D] C444: every plain bug is kept, the ones a later build learns to fix too.
+    const KEEPS_ALL: u64 = 1 << 62;
+    /// The plain bugs a player can keep in every game; [`Quirk::fixed_online`]'s are not theirs in a network game.
+    const KEEPABLE: u64 = Quirks::PLAIN.bits & !Quirks::ONLINE;
+
+    /// [D] C444: a plain bug is written the other way round, 1 for kept, so one this build fixes and the
+    /// save's build did not reads as fixed.
+    pub(crate) const fn to_wire(self) -> u64 {
+        let all = if self.bits & Quirks::KEEPABLE == 0 { Quirks::KEEPS_ALL } else { 0 };
+        (self.bits ^ Quirks::PLAIN.bits) | Quirks::SAYS_KEPT | all
+    }
+
+    /// [D] C444: a word without [`Quirks::SAYS_KEPT`] is from before the plain bugs were fixed for everyone, and gets them.
+    pub(crate) const fn from_wire(wire: u64) -> Quirks {
+        if wire & Quirks::SAYS_KEPT == 0 {
+            return Quirks::from_bits(wire | Quirks::PLAIN.bits);
+        }
+        let bits = wire ^ Quirks::PLAIN.bits;
+        Quirks::from_bits(if wire & Quirks::KEEPS_ALL == 0 { bits } else { bits & !Quirks::KEEPABLE })
+    }
 
     pub const FIXED: Quirks = Quirks { bits: Quirks::MASK };
 
@@ -294,35 +390,39 @@ impl Quirks {
 }
 
 
-/// [D] #153: the bugs page's groups, in the order it lists them; display and sound first (#108).
+/// [D] #153, C444: the bugs page's groups in its order, the ones that hurt a player most first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Section {
-    ScreenAndSound,
-    FarmingAndFood,
-    Counties,
-    TradeAndBuilding,
-    ArmiesAndBattles,
+    Battles,
+    StuckOrLost,
     Winning,
+    Counties,
+    Words,
+    DrawingAndSound,
+    /// C444: [`Quirk::changes_play`]'s, whatever they touch.
+    RuleChanges,
 }
 
 impl Section {
-    pub const ALL: [Section; 6] = [
-        Section::ScreenAndSound,
-        Section::FarmingAndFood,
-        Section::Counties,
-        Section::TradeAndBuilding,
-        Section::ArmiesAndBattles,
+    pub const ALL: [Section; 7] = [
+        Section::Battles,
+        Section::StuckOrLost,
         Section::Winning,
+        Section::Counties,
+        Section::Words,
+        Section::DrawingAndSound,
+        Section::RuleChanges,
     ];
 
     pub const fn heading(self) -> &'static str {
         match self {
-            Section::ScreenAndSound => "Screen and sound",
-            Section::FarmingAndFood => "Farming and food",
-            Section::Counties => "Counties and people",
-            Section::TradeAndBuilding => "Trade and building",
-            Section::ArmiesAndBattles => "Armies and battles",
-            Section::Winning => "Winning",
+            Section::Battles => "Battles and sieges",
+            Section::StuckOrLost => "Getting stuck, or losing a message or a turn",
+            Section::Winning => "Winning and losing",
+            Section::Counties => "Counties and castles",
+            Section::Words => "Wrong words and numbers",
+            Section::DrawingAndSound => "Drawing and sound",
+            Section::RuleChanges => "Rule changes (your choice)",
         }
     }
 }

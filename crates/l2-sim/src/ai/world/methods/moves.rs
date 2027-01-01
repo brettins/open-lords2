@@ -171,12 +171,17 @@ impl World<'_> {
         l2_net::trace!("call", 0x0048C8AF, "Order_ChargeNearest", unit = cur);
         self.clear_withdrawing(cur);
         self.units.get_mut(cur).halted = true;
+        // Each man's target stays (`00480000.c:5110-5112`) [V]. [I] ours, C376: a Modern unit's men take the nearest enemy
+        let modern = self.units.get(cur).human;
         for f in self.figures.iter_mut() {
             if f.is_alive() && f.unit as usize == cur {
                 f.state = State::Chasing;
-                f.target = None;
+                if modern {
+                    f.target = None;
+                }
             }
         }
+        self.ai.charged.push(cur);
         self.ai.record(cur, Action::Charge);
     }
 
@@ -188,8 +193,10 @@ impl World<'_> {
         let mut all_found = true;
         for f in 0..self.figures.len() {
             // 00480000.c:5137 tests `owner != 0` only: a state-2 body still counting
-            // down is ordered too and stands up to shoot. B267 [V]
-            let ordered = if self.ai.quirks.reproduces(Quirk::DeadArcherKeepsShooting) {
+            // down is ordered too and stands up to shoot. B267 [V]. Its two callers run for a unit without
+            // `humanControlled` (`Battle_UpdateAllUnits` 0x00489401, :3636); a Modern unit's man stays down. #17 [V]
+            let bodies = self.ai.quirks.reproduces(Quirk::DeadArcherKeepsShooting) && !self.units.get(cur).human;
+            let ordered = if bodies {
                 self.figures[f].owner != 0
             } else {
                 self.figures[f].is_alive()

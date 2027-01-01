@@ -18,8 +18,6 @@ const CODE_CELL_H: i32 = 24;
 const REACH_Y: i32 = 0xA2;
 /// `[D]` C342.
 pub const STILL_PLAYED: &str = "The others are still playing. You will all be back here when their game ends.";
-/// `[D]` C402: the host's game runs the others', so leaving stops it.
-const HOST_STAYS: &str = "If you leave now, their game stops.";
 const CODE_HINT: &str = "They choose Join a game and type it.";
 const ROSTER_Y: i32 = 0xC4;
 const ROW: i32 = 22;
@@ -199,15 +197,14 @@ pub(super) fn roster_top(ctx: &Ctx, pens: &Pens, host: bool) -> i32 {
     ROSTER_Y.max(CODE_Y + pens.body.wrapped_height(&text, WIDTH) + 8)
 }
 
-pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, selected: usize) {
+pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, selected: Option<usize>) {
     let link = &ctx.game.net;
     draw::backdrop(ctx, canvas, pens, Heading::Text(&heading(link, host)));
     let roster_y = roster_top(ctx, pens, host);
     if let Phase::Failed(why) = &link.phase {
         pens.body.body_wrapped(canvas, LEFT, ROSTER_Y, WIDTH, why, font::TEXT);
     } else if waits(link) {
-        let why = if link.others_play { format!("{STILL_PLAYED} {HOST_STAYS}") } else { STILL_PLAYED.into() };
-        pens.body.body_wrapped(canvas, LEFT, ROSTER_Y, WIDTH, &why, font::TEXT);
+        pens.body.body_wrapped(canvas, LEFT, ROSTER_Y, WIDTH, STILL_PLAYED, font::TEXT);
     } else {
         match (&link.code, host) {
             (Some(code), true) => {
@@ -244,7 +241,7 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
     let shown = items(link, host);
     for (i, (item, r)) in shown.iter().zip(rects(link, host)).enumerate() {
         let enabled = *item != Item::Start || blocker(link).is_none();
-        let look = match (enabled, i == selected) {
+        let look = match (enabled, Some(i) == selected) {
             (false, _) => Look::Disabled,
             // `[D]` a page's only button needs no mark of which one Enter presses.
             (true, true) if shown.len() > 1 => Look::Selected,

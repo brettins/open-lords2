@@ -11,7 +11,8 @@ use l2_kingdom::tables::Tables;
 use l2_net::{PeerId, TcpTransport, Tick};
 use std::time::{Duration, Instant};
 
-const PATIENCE: Duration = Duration::from_secs(30);
+const NAMES: [&str; 3] = ["Matilda", "John", "Geoffrey"];
+pub const PATIENCE: Duration = Duration::from_secs(30);
 
 pub fn install(n: u8) -> InstallId {
     InstallId([0xA0 + n; 16])
@@ -116,6 +117,12 @@ pub fn host_of(assets: &Assets, resume: Option<net::Resume>) -> (Seat, u16) {
 
 /// #300: the host, with its own rule fixes chosen before it hosts; with any, its battles zoomed out.
 pub fn host_fixing(assets: &Assets, resume: Option<net::Resume>, fixes: l2_kingdom::Quirks) -> (Seat, u16) {
+    host_through(assets, resume, fixes, "")
+}
+
+/// `relay`: the join-code service, "" for none.
+fn host_through(assets: &Assets, resume: Option<net::Resume>, fixes: l2_kingdom::Quirks, relay: &str) -> (Seat, u16) {
+    net::relay::configure_here(relay);
     let mut h = Seat::new("Richard", install(0), Request::Host { addr: crate::loopback::ANY_PORT }, 30);
     // C315: `Game::own_quirks` reads the prefs, not the world.
     h.game.prefs.fixes = fixes;
@@ -171,12 +178,38 @@ pub fn game(assets: &Assets, n: u8) -> (Vec<Seat>, u16) {
     game_fixing(assets, n, l2_kingdom::Quirks::FAITHFUL)
 }
 
+/// [`game`] with every joiner in by the host's code, through the relay `at`.
+pub fn game_by_code(assets: &Assets, n: u8, at: &str) -> (Vec<Seat>, String) {
+    coded(assets, n, at, true)
+}
+
+/// `by_code` false: the host has a code while every joiner came by address.
+pub fn coded(assets: &Assets, n: u8, at: &str, by_code: bool) -> (Vec<Seat>, String) {
+    let (mut host, port) = host_through(assets, None, l2_kingdom::Quirks::FAITHFUL, at);
+    let t0 = Instant::now();
+    while host.game.net.code.is_none() {
+        assert!(t0.elapsed() < PATIENCE, "no code: {:?}", host.game.net.phase);
+        host.pump(assets);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let code = host.game.net.code.clone().unwrap();
+    let mut seats = vec![host];
+    seats.extend((1..n).map(|i| {
+        let mut s = Seat::joiner(NAMES[i as usize - 1], i, port);
+        s.game.net.requests.extend(by_code.then(|| Request::Join { address: code.clone() }));
+        s.game.net.requests.drain(..usize::from(by_code));
+        s
+    }));
+    start(&mut seats, assets, n as usize);
+    run(&mut seats, assets, 80);
+    (seats, code)
+}
+
 /// [`game`] under a host with its own rule fixes.
 pub fn game_fixing(assets: &Assets, n: u8, fixes: l2_kingdom::Quirks) -> (Vec<Seat>, u16) {
     let (host, port) = host_fixing(assets, None, fixes);
     let mut seats = vec![host];
-    let names = ["Matilda", "John", "Geoffrey"];
-    seats.extend((1..n).map(|i| Seat::joiner(names[i as usize - 1], i, port)));
+    seats.extend((1..n).map(|i| Seat::joiner(NAMES[i as usize - 1], i, port)));
     start(&mut seats, assets, n as usize);
     run(&mut seats, assets, 80);
     assert!(seats[0].tick() > 30, "the game never ran");
@@ -200,6 +233,16 @@ pub fn until(seats: &mut [Seat], assets: &Assets, what: &str, done: impl Fn(&[Se
         assert!(t0.elapsed() < PATIENCE, "never: {what}; ticks {:?}", seats.iter().map(Seat::tick).collect::<Vec<_>>());
         run(seats, assets, 1);
         std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// [`until`] for one seat, the others frozen.
+pub fn until_only(seat: &mut Seat, assets: &Assets, done: impl Fn(&Seat) -> bool) {
+    let t0 = Instant::now();
+    while !done(seat) {
+        assert!(t0.elapsed() < PATIENCE, "never; {:?}", seat.game.net.phase);
+        seat.pump(assets);
+        std::thread::sleep(Duration::from_micros(500));
     }
 }
 

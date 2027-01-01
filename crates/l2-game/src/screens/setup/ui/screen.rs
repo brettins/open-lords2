@@ -60,7 +60,9 @@ impl Screen for SetupScreen {
         if let Some(t) = self.import_event(event, ctx) {
             return t;
         }
-        if event == Event::KeyDown(Key::Escape) {
+        // [D] C410: the save list is a box of ours, and Escape closes it.
+        let listing = self.page == SetupPage::Load && ctx.game.prefs.save_list;
+        if event == Event::KeyDown(Key::Escape) && !listing {
             return Transition::Quit;
         }
         self.read_prefs(ctx);
@@ -110,6 +112,11 @@ impl SetupScreen {
     }
 
     fn handle_page(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        // [D] ours, C420.
+        // arm: ours/setup-update left-press
+        if self.page == SetupPage::Title && ctx.game.updates.event(event) {
+            return Transition::Stay;
+        }
         // `Screen_HandleInput`'s page-4 arm is the one that sets `g_editActive`
         // (`0x005AEB78`), and that flag is what decides whether a keystroke
         // reaches the buffer at all — so on every other page of the front end
@@ -244,7 +251,10 @@ impl SetupScreen {
         if matches!(base, SetupPage::Skirmish | SetupPage::SkirmishFile) {
             self.draw_field_picture(ctx, canvas);
         }
-        self.paint(ctx, canvas, &pen, &head, base);
+        // C410: the list draws its own box in the place of `FUN_004148E4`'s.
+        if base != SetupPage::Load || !ctx.game.prefs.save_list {
+            self.paint(ctx, canvas, &pen, &head, base);
+        }
         if base == SetupPage::Load {
             self.draw_load(ctx, canvas);
         }

@@ -1,0 +1,16 @@
+{ "reviewed": "fd99865d0e453c8157246fe4b023e063e60dff66",
+  "date": "2026-12-31",
+  "behaviours": [
+    {"file":"crates/l2-scenario/src/newgame/fields.rs","line":125,"address":"0x00497E65","verdict":"departure","note":"[D] C62: the draws come from our Pcg32, not Rand_Advance; the deal and the marker moved with the county match"},
+    {"file":"crates/l2-scenario/src/newgame/fields.rs","line":164,"address":"0x0049BC5F","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/divide/split_part.rs","line":89,"address":"0x004378B3","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/divide/split_part.rs","line":89,"address":"0x004376BB","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/divide/split_part.rs","line":121,"address":"0x00437FD7","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/unit/army/combine_part.rs","line":64,"address":"0x004AA181","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/unit/army/combine_part.rs","line":81,"address":"0x004AA181","verdict":"departure","note":"[D] C393: with B309 fixed the survivor's dead band is released before its id is written over; the original leaves it hired"},
+    {"file":"crates/l2-kingdom/src/unit/army/combine_part.rs","line":90,"address":"0x004AA181","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/unit/army/combine_part.rs","line":107,"address":"0x004AA181","verdict":"departure","note":"B309 fixed: a living absorbed band's hire record follows the survivor; a dead one is released by Army_Destroy as in the original"},
+    {"file":"crates/l2-game/src/command/garrison.rs","line":37,"address":"0x004A9372","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/siege/engine.rs","line":40,"address":"0x004A80DB","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/siege/engine.rs","line":112,"address":"0x004A8507","verdict":"match","note":""}
+  ] }

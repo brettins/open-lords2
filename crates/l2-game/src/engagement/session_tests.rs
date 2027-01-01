@@ -118,6 +118,23 @@ fn a_repeat_assault_opens_on_the_last_ones_field() {
     assert_eq!(again.field.cells[ditch].surface, l2_sim::siege::SURFACE_FILLED);
 }
 
+/// B358. Ablation: the `EngineMarksOutliveTheSiege` test in `ruins_of`, either way.
+#[test]
+fn an_engine_left_behind_blocks_the_next_assault_unless_fixed() {
+    for reproduced in [true, false] {
+        let (mut k, a, d) = two_armies();
+        k.options.quirks.set_reproduced(l2_net::Quirk::EngineMarksOutliveTheSiege, reproduced);
+        k.campaign.units.get_mut(a).unwrap().besieging_county = 5;
+        let mut first = begin_fight_in(&mut k, a, d, Some(3), 7, false).unwrap();
+        first.field.mark_engine(10, 70, true);
+        k.counties[5].castle_ruins = first.castle_ruins();
+        k.counties[5].castle_degraded = l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED;
+        let again = begin_fight_in(&mut k, a, d, Some(3), 7, false).unwrap();
+        let blocked = again.field.cells[70 * l2_sim::terrain::DIM + 10].flags & 0x80 != 0;
+        assert_eq!(blocked, reproduced);
+    }
+}
+
 /// Every campaign battle writes `g_battleCounty`. Ablation: drop the write in `resolve_battle`.
 #[test]
 fn a_campaign_battle_leaves_its_county_for_the_next_skirmish() {
@@ -147,4 +164,46 @@ fn a_battle_hands_its_rally_request_to_the_campaign() {
     (r.ai.rally_request, r.ai.rally_x, r.ai.rally_y) = (true, 12, 34);
     conclude_fight(&mut k, a, d, r);
     assert_eq!(k.campaign.ai_rally, (true, 12, 34));
+}
+
+/// `UnitOrder_FieldFoot` (`0x0048ACD2`, `00480000.c:4370`) and `UnitOrder_FieldMelee` (`0x0048B02B`, `:4459`): an odd `g_season`
+/// sends every computer unit to one point, an even one to two points by turns [V]. Ablations: `season` in `open_fight`; `runner.ai.season` in `deploy_prepared`.
+#[test]
+fn the_season_says_whether_the_computers_units_march_to_one_point() {
+    use l2_sim::ai::Action;
+    for (season, points) in [(1, 1), (2, 2), (3, 1), (4, 2)] {
+        let (mut k, a, d) = two_armies();
+        k.season = season;
+        let unit = k.campaign.units.get_mut(a).unwrap();
+        unit.troops[TroopType::Peasant.index()] = 200;
+        unit.men = 300;
+        // `Battle_UpdateStrengthAdvantage` weighs the computer's men against a player's.
+        k.campaign.units.get_mut(d).unwrap().owner_is_human = true;
+        let mut r = begin_fight(&mut k, a, d, None, 7).unwrap();
+        let mut ends = std::collections::BTreeSet::new();
+        for _ in 0..1_500 {
+            r.run(1);
+            ends.extend(r.ai.last_action.iter().filter_map(|a| if let Action::ToEnemyEnd(p) = a { Some(*p) } else { None }));
+        }
+        assert_eq!(ends.len(), points, "season {season}: {ends:?}");
+    }
+}
+
+/// A skirmish reads the last campaign's `g_season` [V]. Ablation: `season` in `skirmish_session`.
+#[test]
+fn a_skirmish_reads_the_last_campaigns_season() {
+    let mut game = crate::Game::new(2);
+    game.kingdom.season = 3;
+    assert_eq!(crate::setup::skirmish_session(&game).season, 3);
+}
+
+/// `g_season` (`0x0057C934`) is `.bss`: a skirmish before any campaign reads 0. Ablation: the `season` line in `scenario::title_world`.
+#[test]
+fn a_skirmish_before_any_campaign_reads_no_season() {
+    let Some(dir) = l2_testkit::install_dir() else { l2_testkit::skip!("no game install") };
+    let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
+    let assets = crate::game::Assets::load(&platform.vfs).expect("assets load");
+    let tables = l2_kingdom::tables::Tables::DEFAULT;
+    let game = crate::scenario::title_world(&assets, l2_net::Quirks::default(), tables).expect("the title world");
+    assert_eq!(crate::setup::skirmish_session(&game).season, 0);
 }

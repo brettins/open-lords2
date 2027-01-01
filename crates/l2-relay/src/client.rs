@@ -62,8 +62,17 @@ fn paired(mut stream: TcpStream, request: &Request, wait: Duration) -> Result<Tc
 
 /// `HOST 1` → `CODE <code>` (C254).
 pub fn host(relay: &str, timeout: Duration) -> Result<(TcpStream, String), Fault> {
+    control(relay, &Request::Host, timeout)
+}
+
+/// `TAKE 1 <code> <key>` → `CODE <code>`: the game goes on from here (C403).
+pub fn take(relay: &str, code: &str, key: &str, timeout: Duration) -> Result<(TcpStream, String), Fault> {
+    control(relay, &Request::Take(code.into(), key.into()), timeout)
+}
+
+fn control(relay: &str, request: &Request, timeout: Duration) -> Result<(TcpStream, String), Fault> {
     let mut stream = open(relay, timeout)?;
-    match ask(&mut stream, &Request::Host)? {
+    match ask(&mut stream, request)? {
         Answer::Code(code) => Ok((stream, code)),
         Answer::No(why) => Err(Fault::Refused(why)),
         other => Err(Fault::Protocol(other.line())),
@@ -80,4 +89,18 @@ pub fn join(relay: &str, code: &str, timeout: Duration, wait: Duration) -> Resul
 pub fn accept(relay: &str, token: &str, timeout: Duration) -> Result<TcpStream, Fault> {
     let stream = open(relay, timeout)?;
     paired(stream, &Request::Accept(token.into()), timeout)
+}
+
+/// `STATUS 1`, `FINISH 1` or `RESUME 1` → a `STATUS` line and, for the
+/// operator, a `GAME` line per live code, then the close (C409).
+pub fn operate(relay: &str, request: &Request, timeout: Duration) -> Result<Vec<Answer>, Fault> {
+    let mut stream = open(relay, timeout)?;
+    let mut answers = vec![ask(&mut stream, request)?];
+    loop {
+        match read_line(&mut stream) {
+            Ok(line) => answers.push(parse_answer(&line).ok_or(Fault::Protocol(line))?),
+            Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(answers),
+            Err(e) => return Err(e.into()),
+        }
+    }
 }

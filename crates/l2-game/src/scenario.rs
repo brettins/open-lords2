@@ -9,6 +9,7 @@ use l2_scenario::newgame::{MapError, NewGame};
 use l2_scenario::{ImportError, Scenario};
 
 use crate::game::Game;
+use crate::saved_battle::BATTLE_PHASE;
 
 pub const EXECUTABLE: &str = "Lords2.exe";
 pub const SAVE: &str = "lastturn.sav";
@@ -33,8 +34,8 @@ const REALM_STRIDE: u32 = l2_formats::save::REALM_STRIDE as u32;
 const REALM_COLOUR: u32 = 0x0A;
 
 /// **Ours, not the original's, and it could not be otherwise.** The original
-/// draws from two 31-bit LFSRs (`FUN_00404A46`) whose state is not among the
-/// blocks the save writes, and `l2-kingdom` draws from `l2_net::Pcg32`, which
+/// draws from two 31-bit LFSRs (`FUN_00404A46`), saved in blocks 18 and 19, and
+/// `l2-kingdom` draws from `l2_net::Pcg32`, which
 /// is a different generator with a different value stream. So the weather and
 /// the event deck will not follow the original's from this save; everything
 /// that does not draw a random number will.
@@ -67,6 +68,10 @@ pub enum Error {
     Import(ImportError),
     Save(l2_formats::SaveError),
     Map(MapError),
+    /// A save block holding what the original never writes there.
+    Value { what: &'static str, value: i32 },
+    /// `g_battlePhase` 2 over armies no battle can be raised from.
+    Battle,
 }
 
 impl core::fmt::Display for Error {
@@ -76,6 +81,8 @@ impl core::fmt::Display for Error {
             Error::Import(e) => write!(f, "{e}"),
             Error::Save(e) => write!(f, "{e}"),
             Error::Map(e) => write!(f, "{e}"),
+            Error::Value { what, value } => write!(f, "{value} is no {what}"),
+            Error::Battle => write!(f, "the battle it was saved in cannot be rebuilt"),
         }
     }
 }
@@ -110,6 +117,9 @@ pub fn from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
         Some(game) => game,
         None => campaign_from_save(save, tables)?,
     };
+    if let Some(music) = crate::saved_battle::saved_music(save) {
+        (game.battle_music, game.battle_music_loaded) = (music, true);
+    }
 
     // Realm `+0x0A`, the colour byte, stored **raw**.
     //
@@ -153,7 +163,9 @@ fn campaign_from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
     let mut game = Game::new(SEED);
     game.kingdom = scenario.kingdom_with_tables(SEED, tables);
     game.player = scenario.local_player;
-    game.map_slot = save.i32_at(SCENARIO_INDEX)?.max(0) as usize;
+    let slot = save.i32_at(SCENARIO_INDEX)?;
+    // `L2.eng` group 101 names the sixty.
+    game.map_slot = usize::try_from(slot).ok().filter(|&s| s < crate::screens::setup::MAP_COUNT).ok_or(Error::Value { what: "map", value: slot })?;
 
     for id in scenario.county_ids() {
         if let Some(c) = &scenario.counties[id] {
@@ -190,8 +202,12 @@ fn campaign_from_save(save: &Save, tables: Tables) -> Result<Game, Error> {
         // C320 [D]: the original keeps no near view in the file (`DAT_00543fbc`, `DAT_00543fc8` are in no block).
         game.loaded_far_view = game.loaded_view.take();
     }
+    crate::saved_campaign::resume(save, &mut game)?;
     resume_turn(save, &mut game);
-    crate::saved_battle::resume(save, &mut game);
+    // [D] C416: `FUN_004976A1` (`0x004976A1`) enters any battle; one we cannot rebuild is refused.
+    if crate::saved_battle::resume(save, &mut game).is_none() && save.i32_at(BATTLE_PHASE)? == 2 {
+        return Err(Error::Battle);
+    }
     Ok(game)
 }
 
@@ -212,7 +228,7 @@ pub fn new_game(
 ) -> Result<Game, Error> {
     let mut people = [0; MAX_REALMS];
     people[1] = shield;
-    build(assets, slot, settings, (human_players, &people, 1), seed, tables)
+    build(assets, slot, settings, (human_players, &people, 1), false, seed, tables)
 }
 
 /// The world behind the title page.
@@ -230,6 +246,8 @@ pub fn title_world(
     }
     // g_moveCost 0x004F4080 is .bss: zero until the first Game_NewGame, and a first load keeps it. [D] B108, #392.
     game.kingdom.campaign.move_cost = l2_kingdom::kingdom::Campaign::unbuilt_move_cost();
+    // g_season 0x0057C934 is .bss too, and a skirmish reads it (`UnitOrder_FieldFoot` 0x0048ACD2) [V]. #553
+    game.kingdom.season = 0;
     Ok(game)
 }
 
@@ -245,7 +263,7 @@ pub fn new_seated_game(
     tables: Tables,
 ) -> Result<Game, Error> {
     let humans = people.iter().filter(|&&s| s != 0).count();
-    build(assets, slot, settings, (humans, people, local), seed, tables)
+    build(assets, slot, settings, (humans, people, local), true, seed, tables)
 }
 
 fn build(
@@ -253,6 +271,7 @@ fn build(
     slot: usize,
     settings: &crate::setup::Settings,
     (human_players, people, local): (usize, &[u8; MAX_REALMS], u8),
+    multiplayer: bool,
     seed: u64,
     tables: Tables,
 ) -> Result<Game, Error> {
@@ -272,6 +291,7 @@ fn build(
         humans: *people,
         seed,
         campaign: settings.campaign,
+        multiplayer,
     };
     let scenario = Scenario::from_map(&map, &setup).map_err(Error::Map)?;
 
@@ -350,12 +370,8 @@ fn resume_turn(save: &Save, game: &mut Game) {
     let Ok(g) = save.globals() else { return };
     let turn = l2_kingdom::phase::TurnMachine::resumed(g.turn_phase, g.turn_phase_step, g.ai_cursor);
     game.kingdom.turn = turn.clone();
-    // `FUN_004976A1` resets every phase's AI programs on load [V]. [D] An autosave (phase 1, step 0) keeps its
-    // saved aiStep: the differential compares it with the original's own End Turn, never a load, and
-    // resetting there drops realm 1's score in all five pairs.
-    if (turn.phase, turn.step) != (Phase::NeutralCounties, 0) {
-        game.kingdom.restart_ai_programs();
-    }
+    // `FUN_004976A1`, called by every `Save_Read` (`0x004ADFE6`), resets the AI programs whatever the phase [V]. #579.
+    game.kingdom.restart_ai_programs();
     if turn.phase == Phase::ArmyMovement && turn.step >= 1 {
         crate::turn::resume_siege(game, g.siege_cursor.max(1) as usize);
     }

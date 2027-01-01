@@ -58,6 +58,8 @@ pub mod id {
 }
 
 pub mod flag {
+    /// A gate's arch or the roof over its passage: drawn after the men (`FUN_004BD07F` `0x004BD07F`). [V]
+    pub const OVER_FIGURES: u8 = 0x04;
     pub const IMPASSABLE: u8 = 0x10;
     pub const BLOCKED: u8 = 0x80;
     pub const NO_ENTRY: u8 = 0x90;

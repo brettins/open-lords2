@@ -1,6 +1,6 @@
-//! C260: seats coming and going under a game. A joiner that leaves, or that the
+//! C260: seats coming and going under a game. A joiner that leaves outside a battle, or that the
 //! host gives up waiting for, is handed to the computer at one tick on every seat; a
-//! dropped joiner is waited for and taken back on the same install. `docs/netcode.md` §8.
+//! joiner that drops, or leaves in a battle (C388), is waited for and taken back on the same install. `docs/netcode.md` §8.
 
 use super::*;
 use crate::command::ToComputer;
@@ -35,9 +35,11 @@ impl Live {
     /// C260: a seat taken back into a game under way; `game` is `resync::rebuild`'s.
     pub fn rejoin(transport: TcpTransport, game: &mut Game, r: &Rejoin) -> Result<Live, String> {
         let mut malformed = 0;
+        r.check()?;
         super::super::resync::adopt(game, &mut malformed, &r.state)?;
         seat_battle(game);
         game.net.lockstep = true;
+        game.net.host = Some(r.authority);
         let sim = Stepper { game: &mut *game, malformed: &mut malformed };
         if state_hash(&sim) != r.hash {
             return Err("the host's world did not load the same here".into());
@@ -71,6 +73,10 @@ impl Live {
 
     pub(super) fn is_host(&self) -> bool {
         self.session.local_slot() == self.session.authority()
+    }
+
+    pub(super) fn slot_of(&self, peer: PeerId) -> Option<PlayerSlot> {
+        self.peers.iter().find(|&&(p, _)| p == peer).map(|&(_, slot)| slot)
     }
 
     pub(super) fn is_seated(&self, peer: PeerId) -> bool {
@@ -122,7 +128,7 @@ impl Live {
         }
         for slot in self.awaited() {
             if self.is_host() {
-                self.to_computer(game, slot);
+                self.stop_waiting(game, slot);
             } else {
                 self.send_all(&Message::ComputerPlays(slot));
             }
@@ -135,18 +141,19 @@ impl Live {
 
     /// `[D]` #359: a joiner's answer; a seat that is back, or was never awaited, keeps its realm.
     pub(super) fn stop_waiting(&mut self, game: &mut Game, slot: PlayerSlot) {
-        if self.awaited().contains(&slot) {
+        // C403: a player still finding the new host is not given away.
+        if self.may_give(slot) && self.awaited().contains(&slot) {
             self.to_computer(game, slot);
         }
     }
 
-    /// C260: a closed connection. The host waits for that seat; a joiner lost its host.
-    pub(super) fn dropped(&mut self, gone: &[PeerId]) {
+    /// C260: a closed connection. The host waits for that seat; a joiner lost its host (C403).
+    pub(super) fn dropped(&mut self, game: &mut Game, gone: &[PeerId]) {
         self.strangers.retain(|p| !gone.contains(p));
         self.rejoining.retain(|(p, _)| !gone.contains(p));
         self.resting.retain(|(p, _)| !gone.contains(p));
         if !self.is_host() {
-            self.session.halt(HaltReason::Left);
+            self.lose_host(game, HaltReason::Left, false);
             return;
         }
         let slots: Vec<PlayerSlot> = self.peers.iter().filter(|(p, _)| gone.contains(p)).map(|&(_, s)| s).collect();
@@ -167,17 +174,35 @@ impl Live {
 
     /// Silent past [`QUIET`]: every seat names it (C262; a joiner names a silent host
     /// alone, whose forwarding stopped too). Past [`TIMEOUT`]: the host waits for that
-    /// seat as for a drop; a joiner stops only when its host's packet is the one missing (C240).
-    pub(super) fn silent(&mut self, missing: &[PlayerSlot]) {
+    /// seat as for a drop; a joiner has lost its host when that packet is the one missing (C240, C403).
+    /// C389: and when a stalled host has said nothing for [`TIMEOUT`],
+    /// whoever's packet is missing: only the host can wait for that seat or retire it.
+    pub(super) fn silent(&mut self, game: &mut Game, missing: &[PlayerSlot]) {
+        self.hush += 1;
+        if self.is_host() && self.hush >= BEAT {
+            self.hush = 0;
+            self.send_all(&Message::Delay(self.session.config().input_delay as u8));
+            for (peer, _) in self.rejoining.clone() {
+                self.send(peer, &Message::Held);
+            }
+        }
+        if !self.is_host() && self.hush >= TIMEOUT {
+            self.lose_host(game, HaltReason::Timeout, false);
+            return;
+        }
         if missing.iter().all(|s| self.waiting.contains(s)) {
             self.stalled = 0;
             self.quiet.clear();
+            if !self.is_host() && self.hush >= QUIET {
+                self.quiet.push(self.session.authority());
+            }
             return;
         }
         self.stalled += 1;
         if self.stalled >= QUIET {
             let host = self.session.authority();
-            self.quiet = match self.is_host() || !missing.contains(&host) {
+            let host_quiet = missing.contains(&host) || self.hush >= QUIET;
+            self.quiet = match self.is_host() || !host_quiet {
                 true => missing.iter().copied().filter(|s| !self.waiting.contains(s)).collect(),
                 false => vec![host],
             };
@@ -187,7 +212,7 @@ impl Live {
         }
         if !self.is_host() {
             if missing.contains(&self.session.authority()) {
-                self.session.halt(HaltReason::Timeout);
+                self.lose_host(game, HaltReason::Timeout, false);
             }
             return;
         }
@@ -203,19 +228,36 @@ impl Live {
     }
 
     pub(super) fn leaving(&mut self, game: &mut Game, peer: PeerId) {
-        let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) else { return };
+        let Some(slot) = self.slot_of(peer) else { return };
         let fallen = words::fallen(game, slot);
+        if game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r)) {
+            self.hold(game, peer);
+            game.net.notice = Some((words::left(&name_of(game, slot), true), NOTICE));
+            return;
+        }
         self.to_computer(game, slot);
         game.net.notice = Some((words::left(&name_of(game, slot), fallen), NOTICE));
     }
 
-    /// [D] #172: a joiner's refused tick hands its seat to the computer, as a leave does (C260), and tells it why (`NoSeat::Retired`).
+    /// `[D]` C260, C388: the seat is waited for, and the waiting box's *Let the computer play* alone
+    /// gives its realm to the computer.
+    pub(super) fn hold(&mut self, game: &mut Game, peer: PeerId) {
+        self.transport.disconnect(peer);
+        self.dropped(game, &[peer]);
+    }
+
+    /// [D] #172: a joiner's refused tick hands its seat to the computer, as a leave does (C260), and tells it why (`NoSeat::Retired`); in a battle it is waited for (C388).
     pub(super) fn remove_seat(&mut self, game: &mut Game, peer: PeerId) {
-        let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) else {
+        let Some(slot) = self.slot_of(peer) else {
             self.transport.disconnect(peer);
             return;
         };
         let fallen = words::fallen(game, slot);
+        if game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r)) {
+            self.hold(game, peer);
+            game.net.notice = Some((words::removed(&name_of(game, slot), true), NOTICE));
+            return;
+        }
         self.send(peer, &Message::NoSeat(NoSeat::Retired));
         let _ = self.transport.flush();
         self.to_computer(game, slot);
@@ -256,14 +298,19 @@ impl Live {
         self.strangers.retain(|&p| p != peer);
         let host = super::super::start::hello(&game.kingdom.tables, 0, PlayerSlot::new(0));
         let why = host.joinable(&join.hello);
-        let mine = |i: &super::super::InstallId| !i.is_nil() && i.0 == join.install;
-        let slot = game.net.installs.iter().find(|(_, i)| mine(i)).map(|&(s, _)| s);
+        let slot = self.seat_of(game, super::super::InstallId(join.install));
         let retired = |s: PlayerSlot| self.session.retired().iter().any(|&(r, _)| r == s);
         let answer = match slot {
             Some(s) if retired(s) => Message::NoSeat(NoSeat::Retired),
             Some(_) if !why.is_empty() => Message::Refused(why.clone()),
             Some(s) if self.waiting.contains(&s) => {
+                // [D] C403: a seat that asked twice sits on its last connection.
+                for (old, _) in self.rejoining.iter().filter(|&&(_, r)| r == s) {
+                    self.transport.disconnect(*old);
+                }
+                self.rejoining.retain(|&(_, r)| r != s);
                 self.rejoining.push((peer, s));
+                self.send(peer, &Message::Held);
                 return;
             }
             _ => Message::NoSeat(NoSeat::Started),
@@ -316,7 +363,8 @@ impl Live {
             self.waiting.retain(|&s| s != slot);
             self.send_but(peer, &Canonical::bytes_of(&Message::Back(slot)));
             self.peers.push((peer, slot));
-            game.net.notice = Some((format!("{} is back.", name_of(game, slot)), NOTICE));
+            self.welcome(game, slot);
+            self.retell();
         }
     }
 }

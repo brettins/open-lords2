@@ -8,6 +8,8 @@ use crate::saves::{self, Entry};
 pub struct SaveLoadScreen {
     mode: Mode,
     pub(super) entries: Vec<Entry>,
+    /// C416: the original's saves are in `entries`; they need `Assets`, which `new` has not.
+    gathered: bool,
     /// `g_fileListTop` (`0x004EA1A0`) — the index the visible page starts at.
     pub(super) top: usize,
     selected: Option<usize>,
@@ -28,7 +30,14 @@ pub struct SaveLoadScreen {
     pub(super) shift: (i32, i32),
     /// C263: the lobby's *Continue a saved game*; a load goes to the room.
     pub(super) resume: bool,
+    /// C410: opened on the first event, tick or draw with `Prefs::save_list` on.
+    list: Option<super::list::SaveList>,
+    /// C410: the file of the row the list picked; a hand-named file need not match its name in the box.
+    picked: Option<std::path::PathBuf>,
 }
+
+/// [D] C411: `INSETS`' name box less its edges.
+pub(super) const NAME_ROOM: i32 = INSETS[1].2 - 10;
 
 /// `Edit_Begin(&DAT_004EA130, 8, 0xA0, 1)` — the save box's own arguments, and
 /// **one of the three is deliberately not the original's.**

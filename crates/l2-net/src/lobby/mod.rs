@@ -1,5 +1,6 @@
 
 mod again;
+mod chat;
 mod lobby;
 mod codec;
 mod resume;
@@ -42,6 +43,11 @@ pub struct Roster {
 impl Roster {
     pub fn slots(&self) -> Vec<PlayerSlot> {
         self.players.iter().map(|p| p.slot).collect()
+    }
+
+    /// C403: `slot` hosts from here on.
+    pub fn set_host(&mut self, slot: PlayerSlot) {
+        self.players.iter_mut().for_each(|p| p.is_host = p.slot == slot);
     }
 
     pub fn host(&self) -> Option<&Player> {
@@ -146,6 +152,8 @@ pub enum LobbyEvent {
     ReadyChanged(PlayerSlot),
     RosterReplaced,
     Started(Start),
+    /// C386.
+    Said(crate::chat::Chat),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

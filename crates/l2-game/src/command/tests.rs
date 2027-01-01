@@ -173,10 +173,11 @@ fn rank_realms_is_the_courts_recount() {
 }
 
 
-pub(super) fn seated_question(attacker_owner: u8, defender_owner: u8) -> Game {
+pub(crate) fn seated_question(attacker_owner: u8, defender_owner: u8) -> Game {
     let mut g = Game::new(5);
     g.kingdom.set_county_count(3);
     g.seats = vec![(PlayerSlot::new(0), 1), (PlayerSlot::new(1), 2)];
+    (g.kingdom.realms[1].is_human, g.kingdom.realms[2].is_human) = (true, true);
     let q = crate::turn::Question {
         attacker: 0,
         defender: 1,

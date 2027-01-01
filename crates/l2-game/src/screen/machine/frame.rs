@@ -58,6 +58,7 @@ impl Machine {
             _ => 0,
         };
         let at = (self.pointer.0 - self.tip_origin(ctx.assets.frame_w), self.pointer.1);
+        self.tooltips.rests_again = ctx.game.presentation_quirks.tool_tip_rests_again;
         if self.tooltips.frame(enabled, changed, at, resolve) {
             self.dirty = true;
         }
@@ -67,11 +68,19 @@ impl Machine {
     pub(super) fn pump_messages(&mut self, ctx: &mut Ctx) {
         // arm: 0x00472E46/battle-phase-swallows-messages frame
         let fighting = self.ids().iter().any(|id| matches!(id, ScreenId::Battlefield));
-        if fighting && ctx.game.messages.is_open() {
-            self.dismiss_letter(ctx);
+        // B357 fixed: the ring waits for the battle's end; a tip posted in it is about it, and shows.
+        let waits = fighting && ctx.game.presentation_quirks.letters_wait_to_be_read;
+        let field_tip = matches!(self.ids().as_slice(), [.., ScreenId::Battlefield, ScreenId::Tip] | [.., ScreenId::Battlefield, ScreenId::Tip, ScreenId::Message]);
+        if waits && field_tip {
+            // Below, as off the field.
+        } else if fighting && ctx.game.messages.is_open() {
+            self.set_letter_aside(ctx);
             self.dirty = true;
             return;
+        } else if waits {
+            return;
         }
+        // [D] C428: a letter open when a network game's season turns stays open over the fade; Msg_Pump would drop it unread.
         if self.top_id() == Some(ScreenId::Message) {
             if ctx.game.messages.advance(ctx.game.multiplayer) == crate::message::Tick::TimedOut {
                 // `Msg_Pump`'s two timeouts call `Msg_Dismiss`, and so reach
@@ -82,10 +91,13 @@ impl Machine {
             }
             return;
         }
+        // Msg_Pump 0x00472E46 (00470000.c:1469) pulls nothing on the season's fade, 0x23 and 0x24 [V]. C428.
         let pumps = match self.top_id() {
-            Some(ScreenId::Campaign) => true,
+            Some(ScreenId::Campaign) => self.fade().is_none(),
             Some(ScreenId::Battlefield) => true,
             Some(ScreenId::Tip) => true,
+            // B63 fixed: a refusal from a screen opened over the village is read over the village, as it was over the map.
+            Some(ScreenId::Village(_)) => ctx.game.presentation_quirks.village_stays_open && self.answer_first(ctx),
             Some(ScreenId::Job(_, job)) => job + 1 == crate::message::PUMP_JOB,
             _ => false,
         };
@@ -101,8 +113,25 @@ impl Machine {
                 self.push(ScreenId::Message);
             }
         } else if ctx.game.messages.is_open() {
-            self.dismiss_letter(ctx);
+            self.set_letter_aside(ctx);
             self.dirty = true;
+        }
+    }
+
+    fn answer_first(&self, ctx: &mut Ctx) -> bool {
+        let messages = &mut ctx.game.messages;
+        messages.answer().is_some_and(|g| messages.bring_forward(g))
+    }
+
+    /// `Msg_Pump`'s `Msg_Dismiss` when a battle or another screen is up; B357 fixed, the letter waits instead.
+    /// An ending's has acted already (`message::show`), and a floating tip belongs to its click.
+    fn set_letter_aside(&mut self, ctx: &mut Ctx) {
+        use crate::message::category::{ENDING, TIP};
+        let keeps = ctx.game.messages.open().is_some_and(|r| !matches!(r.category, ENDING | TIP));
+        if ctx.game.presentation_quirks.letters_wait_to_be_read && keeps && ctx.game.messages.put_back() {
+            ctx.game.tips.restore();
+        } else {
+            self.dismiss_letter(ctx);
         }
     }
 
@@ -271,7 +300,7 @@ impl Machine {
         // [D] ours, #155: the keys feed the same g_mapScrollDir, so Map_ScrollThrottle 0x004BBBE3 paces both.
         let map_on_top = self.top_id() == Some(ScreenId::Campaign);
         edge.or_else(|| {
-            let held = if game.prefs.wasd_pan { self.pan_keys } else { Default::default() };
+            let held = if game.prefs.wasd_pan && !self.chat_typing(game) { self.pan_keys } else { Default::default() };
             crate::edge_scroll::keys(held, map_on_top, game.messages.is_open(), game.map_zoom_far)
         })
     }

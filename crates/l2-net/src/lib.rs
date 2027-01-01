@@ -54,11 +54,13 @@
 //! ```
 
 pub mod canonical;
+pub mod chat;
 pub mod command;
 pub mod desync;
 pub mod fixed;
 pub mod hash;
 pub mod lobby;
+mod mark;
 pub mod lockstep;
 pub mod nat;
 pub mod packet;
@@ -67,6 +69,7 @@ pub mod quirks;
 pub mod replay;
 pub mod rng;
 pub mod seat;
+pub mod takeover;
 pub mod tcp;
 #[cfg(feature = "trace")]
 pub mod trace;
@@ -79,6 +82,7 @@ pub use canonical::{
     decode_all, Canonical, CodecError, Decode, Digest, Encode, Reader, SectionDigest,
     CHECKSUM_SEED,
 };
+pub use chat::{Chat, MAX_CHAT};
 pub use command::{
     commands_are_distinct, order_commands, Command, PlayerSlot, Tick, MAX_PLAYERS,
 };
@@ -102,6 +106,8 @@ pub use quirks::{Group, Quirk, Quirks, Section};
 pub use replay::{Replay, ReplayMismatch, REPLAY_MAGIC, REPLAY_VERSION};
 pub use rng::{Pcg32, DEFAULT_STREAM};
 pub use seat::{NoSeat, Rejoin};
+pub use mark::mark;
+pub use takeover::{Heir, Pass, Way};
 pub use tcp::{TcpTransport, MAX_OUTBOX};
 pub use transport::{
     frame, Endpoint, FrameReader, Loopback, PeerId, Transport, TransportError, MAX_FRAME,

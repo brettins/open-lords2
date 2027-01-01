@@ -2,6 +2,7 @@ use super::*;
 use super::woodland::*;
 use crate::missile::{Missile, Missiles};
 use crate::terrain::{Battlefield, DIM};
+use l2_net::{Quirk, Quirks};
 
 /// **Set one cell burning** — `FUN_00485675` (`0x00485675`).
 ///
@@ -11,11 +12,14 @@ use crate::terrain::{Battlefield, DIM};
 /// +0x3E = cell.surface;  cell.surface = 10;
 /// if (+0x3E == 7) { cell.flags = 0; cell.elevation = 0; flags2 = (flags2 & 0xE3) | 4; cell.frame = 0; }
 /// ```
-pub fn ignite(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: i32, param: i16) -> usize {
+pub fn ignite(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: i32, param: i16, quirks: Quirks) -> Option<usize> {
     let cell = y as usize * DIM + x as usize;
     let saved = field.cells[cell].surface;
     if let Some(slot) = missiles.alloc() {
         *missiles.get_mut(slot) = fire_record(x, y, FIRE_LIFE.wrapping_sub(param), saved);
+    } else if quirks.is_fixed(Quirk::FireWithNoSlotNeverDies) {
+        // B102: fixed, as `FUN_00485861`'s `if (iVar1 != 0)`.
+        return None;
     }
     let c = &mut field.cells[cell];
     c.surface = SURFACE_BURNING;
@@ -25,7 +29,7 @@ pub fn ignite(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: i32, 
         c.to_ground_sheet();
         c.gfx = 0;
     }
-    cell
+    Some(cell)
 }
 
 /// **Set one woodland cell catching** — `FUN_00485861` (`0x00485861`).
@@ -85,8 +89,8 @@ pub fn put_out(field: &mut Battlefield, fire: &Missile) -> usize {
 /// counts as a neighbour**, oil included. A cell of surface 5 beside the fire
 /// is only scorched: `FUN_00485B47` masks its frame to the low nibble and
 /// touches no rule.
-pub fn bridge_fire(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: i32) -> Vec<usize> {
-    let mut touched = vec![ignite(field, missiles, x, y, BRIDGE_FIRE_PARAM)];
+pub fn bridge_fire(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: i32, quirks: Quirks) -> Vec<usize> {
+    let mut touched = Vec::from_iter(ignite(field, missiles, x, y, BRIDGE_FIRE_PARAM, quirks));
     let mut c: i16 = 0;
     for r in 1..=BRIDGE_SPREAD_RADIUS {
         for cy in (y - r)..=(y + r) {
@@ -97,7 +101,7 @@ pub fn bridge_fire(field: &mut Battlefield, missiles: &mut Missiles, x: i32, y: 
                 let cell = cy as usize * DIM + cx as usize;
                 match field.cells[cell].surface {
                     SURFACE_BRIDGE => {
-                        touched.push(ignite(field, missiles, cx, cy, BRIDGE_FIRE_PARAM - c));
+                        touched.extend(ignite(field, missiles, cx, cy, BRIDGE_FIRE_PARAM - c, quirks));
                         c = (c + BRIDGE_SPREAD_STEP).min(BRIDGE_FIRE_PARAM);
                     }
                     // `FUN_00485B47` (`0x00485B47`): `flags2 = (flags2 & 0xE3) | 4; frame &= 0x0F`.

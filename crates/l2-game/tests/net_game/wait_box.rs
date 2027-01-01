@@ -10,7 +10,7 @@ use l2_game::text::{NAME_MAX_PIXELS, NAME_MAX_TYPED};
 use l2_view::Canvas;
 
 /// 15 and 16 characters; the name field takes 0x10 (`Edit_Begin(…, 0x10, 0xC0, …)`).
-const LONG: [&str; 4] = ["Maximilian Woods", "Lady Gwendolyn W", "Bartholomew Wynn", "William Mowbray"];
+pub const LONG: [&str; 4] = ["Maximilian Woods", "Lady Gwendolyn W", "Bartholomew Wynn", "William Mowbray"];
 
 fn some(n: usize) -> Vec<String> {
     LONG[..n].iter().map(|s| s.to_string()).collect()

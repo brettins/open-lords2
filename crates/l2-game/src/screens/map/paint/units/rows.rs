@@ -43,15 +43,13 @@ pub fn row_order(game: &crate::game::Game, overlays: &[(usize, Overlay)], path: 
     for (rank, (mut row, mut col, id)) in units_by_cell(game).into_iter().enumerate() {
         let Some(u) = game.kingdom.campaign.units.get(id) else { continue };
         // Unit_StepOnce 0x0046634D: x/y are the new tile at +0x149 = 1; the walk tables drag the
-        // figure back toward the old one (docs/screens.md §5.2), so it sorts with the deeper.
-        if u.sub_tile != 0 {
+        // figure back toward the old one (docs/screens.md §5.2), so for the first half its feet
+        // are on the old tile. #156.
+        if (1..l2_kingdom::tables::SUBTILE_SPAN / 2).contains(&u.sub_tile) {
             let (dx, dy) = l2_kingdom::movement::STEP_DIRECTIONS[usize::from(u.facing & 7)];
             let (bx, by) = (i32::from(u.x) - dx, i32::from(u.y) - dy);
             if bx >= 0 && by >= 0 {
-                let back = campaign::tile_to_cell(bx as usize, by as usize);
-                if back.0 > row {
-                    (row, col) = back;
-                }
+                (row, col) = campaign::tile_to_cell(bx as usize, by as usize);
             }
         }
         keyed.push(((row, col, 2, rank), RowDraw::Unit(id)));

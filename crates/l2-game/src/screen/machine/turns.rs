@@ -10,6 +10,7 @@ impl Machine {
     pub fn update(&mut self, ctx: &mut Ctx) {
         // B299 [D], #304: ours, no counter in the original; counts frames, not Game Speed steps.
         ctx.game.films.speech_wait = ctx.game.films.speech_wait.saturating_sub(1);
+        self.chat_frame(ctx.game);
         self.update_screens(ctx);
         self.keep_halt_on_top(ctx.game);
     }
@@ -25,7 +26,7 @@ impl Machine {
             || (net.lockstep && l2_kingdom::victory::opponents_in_play(&game.kingdom.realms, game.player) == 0);
         let stopped = net.halted.is_some() && net.after_halt.is_none();
         let halt = stopped && !over;
-        let awaited = !net.waiting.is_empty() || !net.quiet.is_empty();
+        let awaited = net.awaits();
         let wait = !stopped && !over && net.lockstep && awaited && game.leaving.is_none();
         self.keep_on_top(ScreenId::NetWait, wait);
         self.keep_on_top(ScreenId::NetHalt, halt);
@@ -58,7 +59,7 @@ impl Machine {
         // FUN_00476E21 0x00476E21 restored g_screenId at the dismissal, before this gate [V].
         self.seat_tip_host(ctx.game);
         let withheld = self.ticks_withheld(ctx.game);
-        let net = ctx.game.multiplayer || ctx.game.net.lockstep;
+        let net = ctx.game.networked();
         let speed = ctx.game.prefs.game_speed;
         // FUN_004BB978 004b0000.c:7638 g_optGameSpeed [V]; [D] netcode: one seat's speed cannot pace a shared world.
         // 004b0000.c:7640 `if (DAT_0053f238 == 0)`: the battle's pause word withholds, unstamped [V].
@@ -244,6 +245,10 @@ impl Machine {
         self.autosave |= self.stack[depth].take_autosave();
         if let Transition::Push(id) = t {
             if self.stack.iter().any(|s| s.id() == id) {
+                return false;
+            }
+            // [D] C431: a report the world does not wait for closes no screen this seat has open.
+            if id == ScreenId::BattleResult && ctx.game.net.lockstep && depth + 1 < self.stack.len() {
                 return false;
             }
         }

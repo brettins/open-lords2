@@ -1,4 +1,5 @@
 use super::super::*;
+use l2_view::fine::Ratio;
 use l2_sim::runner::BattleRunner;
 use l2_sim::terrain::DIM;
 use crate::input::Rect;
@@ -127,13 +128,17 @@ impl LiveBattle {
         self.castle_level.is_some()
     }
 
+    pub fn ground(&self) -> l2_view::scene::Ground {
+        l2_view::scene::Ground::for_battle(self.is_siege().then(|| self.runner.stone_castle()))
+    }
+
     /// The outcome banner has had its frames: the screen settles the battle.
     pub fn over(&self) -> bool {
         self.mode == Mode::Outcome && self.outcome_ticks > OUTCOME_FRAMES
     }
 
     /// The camera, clamped so the viewport never leaves the 80 × 80 field —
-    /// `FUN_0047ED34`, which `Map_ScrollStep` and both centring paths call.
+    /// `FUN_0047ED34`, which `BattleMap_Click`, `Battle_RecallGroup` and `Battle_Frame` call.
     pub(crate) fn clamp_cam(&mut self) {
         let c = self.wide.camera(self.cam.0, self.cam.1);
         self.cam = (c.x as i32, c.y as i32);
@@ -141,9 +146,9 @@ impl LiveBattle {
 
     /// C300: the camera for a frame `frame_w` wide. Drawing passes the canvas's
     /// width: under a box the battle is not refitted, so `wide` may be stale.
-    /// C291: `far` is the seat's zoom, read when drawing for the same reason.
-    pub fn camera_at(&self, frame_w: i32, far: bool) -> l2_view::scene::Camera {
-        l2_view::scene::Wide::at(frame_w, far).camera(self.cam.0, self.cam.1)
+    /// C291: `zoom` is the seat's, read when drawing for the same reason.
+    pub fn camera_at(&self, frame_w: i32, zoom: Ratio) -> l2_view::scene::Camera {
+        l2_view::scene::Wide::at(frame_w, zoom).camera(self.cam.0, self.cam.1)
     }
 
     /// #270: `wide` as drawn at the camera, the layout input reads.
@@ -156,18 +161,18 @@ impl LiveBattle {
     pub fn view(&self) -> Rect {
         let w = self.placed();
         let r = view_of(w);
-        let x0 = r.x.max(w.x(-self.cam.0) / w.scale);
-        let x1 = (r.x + r.w).min(w.x(DIM as i32 - self.cam.0) / w.scale);
+        let x0 = r.x.max(w.scale.to_frame(w.x(-self.cam.0)));
+        let x1 = (r.x + r.w).min(w.scale.to_frame_up(w.x(DIM as i32 - self.cam.0)));
         // #213: the part-row's lines below row 79 are the field's edge, not a cell.
-        let y1 = (r.y + r.h).min(w.y(DIM as i32 - self.cam.1) / w.scale);
+        let y1 = (r.y + r.h).min(w.scale.to_frame_up(w.y(DIM as i32 - self.cam.1)));
         Rect::new(x0, r.y, x1 - x0, y1 - r.y)
     }
 
     /// C300: refit to a frame `frame_w` wide; the camera keeps the original
     /// window, so the cells under the screen's centre stay there. C291: so does
-    /// `far`, the seat's zoom.
-    pub fn fit(&mut self, frame_w: i32, far: bool) {
-        let wide = l2_view::scene::Wide::at(frame_w, far);
+    /// `zoom`, the seat's.
+    pub fn fit(&mut self, frame_w: i32, zoom: Ratio) {
+        let wide = l2_view::scene::Wide::at(frame_w, zoom);
         if wide != self.wide {
             let resized = wide.frame_left() != self.wide.frame_left();
             if wide.scale != self.wide.scale && !resized {
@@ -178,7 +183,7 @@ impl LiveBattle {
             if self.mode == Mode::Drag {
                 self.mode = Mode::Field;
             }
-            // C300: its x was in the old width; held, `update_hover` would read it until the pointer moves.
+            // C300: its x was in the old width; held, `update_hover` would read it until the pointer moves or is pressed (#650).
             self.pointer_in &= !resized;
             self.clamp_cam();
             self.redraw = true;
@@ -192,8 +197,8 @@ impl LiveBattle {
         let pointed = self.pointer_in && v.contains(self.pointer.0, self.pointer.1);
         let at = if pointed { self.pointer } else { (v.x + v.w / 2, v.y + v.h / 2) };
         let (cx, cy) = self.cell_at(at.0, at.1);
-        let mut x = cx as i32 - (at.0 * to.scale - to.x(0)).div_euclid(TILE);
-        let mut y = cy as i32 - (at.1 * to.scale - to.y(0)).div_euclid(TILE);
+        let mut x = cx as i32 - (to.scale.to_plane(at.0) - to.x(0)).div_euclid(TILE);
+        let mut y = cy as i32 - (to.scale.to_plane(at.1) - to.y(0)).div_euclid(TILE);
         let last = DIM as i32 - 1;
         let (left, right) = (self.cam.0 + from.first_whole() <= 0, self.cam.0 + from.last_whole() >= last);
         let (top, bottom) = (self.cam.1 + from.first_row() <= 0, self.cam.1 + from.last_row() >= last);
@@ -213,7 +218,7 @@ impl LiveBattle {
     /// `(px − origin) / 16` on the frame: `FUN_004BC142`'s other tile size.
     pub fn cell_at(&self, x: i32, y: i32) -> (u8, u8) {
         let w = self.placed();
-        let (x, y) = (x * w.scale, y * w.scale);
+        let (x, y) = (w.scale.to_plane(x), w.scale.to_plane(y));
         let cx = (self.cam.0 + (x - w.x(0)).div_euclid(TILE)).clamp(0, DIM as i32 - 1);
         let cy = (self.cam.1 + (y - w.y(0)).div_euclid(TILE)).clamp(0, DIM as i32 - 1);
         (cx as u8, cy as u8)
@@ -227,8 +232,8 @@ impl LiveBattle {
     /// a quarter-tile of tolerance at each edge. **[V]**
     pub(crate) fn box_corners(&self, a: (i32, i32), b: (i32, i32)) -> ((u8, u8), (u8, u8)) {
         let (w, s) = (self.placed(), self.wide.scale);
-        let (x0, x1) = (a.0.min(b.0) * s, a.0.max(b.0) * s);
-        let (y0, y1) = (a.1.min(b.1) * s, a.1.max(b.1) * s);
+        let (x0, x1) = (s.to_plane(a.0.min(b.0)), s.to_plane(a.0.max(b.0)));
+        let (y0, y1) = (s.to_plane(a.1.min(b.1)), s.to_plane(a.1.max(b.1)));
         let near = |p: i32, origin: i32, first: i32| {
             let d = p - origin;
             let mut c = d.div_euclid(TILE);
@@ -256,6 +261,15 @@ impl LiveBattle {
         ((c(lx), c(ly)), (hx.clamp(0, u8::MAX as i32) as u8, c(hy)))
     }
 
+    /// The pointer is here, moved or pressed: a battle opened under a still mouse gets a press with no move before it (#650).
+    /// `Battle_UpdateHover` (`0x0047ED9B`) reads `g_mouseX` every frame, moved or not [V] (`00470000.c:6430`, called at
+    /// `004b0000.c:6751`). [D] ours learns the mouse's place from a move or a press
+    /// alone, so the hover and the cursor shape wait for one when a battle opens or a man walks under a still mouse.
+    pub fn point_at(&mut self, x: i32, y: i32) {
+        self.pointer = (x, y);
+        self.pointer_in = true;
+        self.update_hover();
+    }
 
     /// `Battle_UpdateHover` (`0x0047ED9B`), once a frame.
     ///
@@ -322,6 +336,10 @@ impl LiveBattle {
         if self.hover.friendly.is_some() || self.hover.friendly_picked.is_some() {
             return Cursor::Select;
         }
+        // [I] ours, C442: the ladder's attack cursor over a hut a Modern click burns; the original has no such order.
+        if self.hover.on_field && self.aims_at_hut() {
+            return Cursor::Attack;
+        }
         if self.hover.on_field {
             return Cursor::Move;
         }
@@ -357,8 +375,9 @@ impl LiveBattle {
         // A battle is never screen 0x10, the map's move order [I].
         self.scroll_wait = crate::screen::pace::scroll_interval_ticks(scroll_speed, false);
         let (dx, dy) = crate::battlefield::cell_step(dir);
-        // C291: a step is 32 frame pixels at either zoom, two cells zoomed out.
-        let (dx, dy) = (dx * self.wide.scale, dy * self.wide.scale);
+        // C291: a step is one cell, two zoomed out. #639 `[D]`: two at an odd scale also,
+        // 43 frame pixels at 3 and 38 at 5.
+        let (dx, dy) = (dx * self.wide.scale.to_plane_up(1), dy * self.wide.scale.to_plane_up(1));
         let before = self.cam;
         self.cam = (self.cam.0 + dx, self.cam.1 + dy);
         self.clamp_cam();

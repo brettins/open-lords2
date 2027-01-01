@@ -663,7 +663,9 @@ agree to it. The host's `Prefs::battle_zoomed_out` goes out as
 `Roster::far_battles`; under lockstep `Game::battle_zoomed_out` reads it and the
 Z key and the Options row are held. A preference, not a quirk: it is given, not
 compared, so nothing refuses. Each player's own preference is untouched in
-`prefs.ini`.
+`prefs.ini`. At an odd window scale of 3 or more the zoomed-out
+picture is drawn at the even scale below, with black borders (C424). A seat at scale 1 is
+not zoomed out. The frame's width differs from seat to seat.
 
 ### Enforcing this
 
@@ -861,6 +863,16 @@ the gold moves only if the sender still holds it), an end of alliance
 (opcode `0x48`, `Net_DiploPost` → `Diplo_Post`), applied by every peer. The
 answers to a plea for help or attack are `SendLetter` kinds 7..=10 and change
 nothing but the asker's ring.
+
+### What a seat has open (C431)
+
+A menu or panel, a letter and a battle's report are their seat's own and stop no tick. A fight being played
+holds everyone. `advance`
+(`turn/engine/control.rs`) hands the report to `Link::reports` on every seat at the tick the battle is
+settled; closing it is no command. A battle's question does stop the world, on every seat at one tick,
+because the armies stand on one tile until it is answered. The seat with the choice sends the answer, and
+sends *no* itself after 20 seconds, as `Battle_PromptTimedOut` (`0x004BBEA7`) does `[V]`; the frame count behind
+that is presentation, and only the command it sends reaches the world.
 
 ### The phase machine is part of the contract
 
@@ -1280,7 +1292,8 @@ to `lobby-modern-ux-idea` are the next subsection.
 The two cases C252 cannot reach, CGNAT and a router with both protocols off, need a third
 machine both sides can connect *out* to. `crates/l2-relay` is that machine and nothing more:
 a std-only TCP relay that issues codes and copies bytes. It keeps no accounts and writes
-nothing to disk; a code lives exactly as long as the host's control connection.
+nothing to disk; a code lives as long as the host's control connection, and a code somebody has
+joined by for 2 minutes more, so that the next host can take it (C403).
 
 **Protocol v1.** TCP, ASCII lines ending in `\n` for the handshake (at most 64 bytes a line),
 then raw bytes piped. The alphabet is `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 32 symbols with no
@@ -1289,17 +1302,29 @@ then raw bytes piped. The alphabet is `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 32 sym
 
 | Who | Sends | Relay answers |
 |---|---|---|
-| Host, *control* connection | `HOST 1` | `CODE ABCDEF`; later `JOIN <token>` once per joiner; `PING` after 20 s idle |
+| Host, *control* connection | `HOST 1` | `CODE ABCDEF`, then `KEY <key>` (16 symbols); later `JOIN <token>` once per joiner; `PING` after 20 s idle |
 | Either side of a control connection | `PING` | `PONG` (the relay drops a control connection silent for 90 s) |
+| The next host, a new control connection (C403) | `TAKE 1 ABCDEF <key>` | `CODE ABCDEF` and a new `KEY`; the old control connection is closed; `NO unknown code` for a wrong key |
+| Host, on its control connection (C403) | `KEY` | a new `KEY`; the old key is dead |
 | Joiner | `JOIN 1 ABCDEF` | `OK` once paired, then bytes; `NO unknown code`; `NO host did not answer` after 10 s; `NO too many waiting` past 4 |
 | Host, a *new* connection per joiner | `ACCEPT 1 <token>` | `OK`, then bytes; `NO unknown token` |
+| Anyone | `STATUS 1` | `STATUS <codes> <joined> <connections> open`, `finishing` or `done`, then a close |
+| A program on the relay's own machine | `STATUS 1`, `FINISH 1`, `RESUME 1` | the same line, then `GAME <code> <joined> <minutes>` per code |
+
+**Finishing (C409).** After `FINISH 1` or SIGTERM the relay gives out no new codes
+(`NO restarting soon`), except to an address that is in a pair or was within 2 minutes. Codes
+already given out and running pairs go on. It is done when no pair is left and 2 minutes have
+passed since `FINISH` and since the last new code, `JOIN`, or pair's start or end; at once when
+no code is left and nobody was in a pair within 2 minutes. After SIGTERM it then exits.
 
 Behind a proxy (`--proxy-protocol`) a PROXY v1 line of at most 107 bytes comes first (#14).
 Anything else, an over-long line or an unknown version is closed without an answer. Limits:
 4 joiners waiting on one code (the game seats 5), 64 KiB buffered per
 direction (one buffer, `write_all` before the next read), and per address 4 live codes, 36 open
 connections and one new connection a second after a burst of 36; 768 connections and 256 codes
-in all (C340; `tools/relay/README.md` *Limits per address*). A host past a code
+in all (C340; `tools/relay/README.md` *Limits per address*). A code waiting for its next host is not counted, and
+`TAKE` is not refused by the code limits or by `FINISH`, so takeovers can put an address or the relay past them;
+the connection limits hold. The code then counts for the new host's address. A host past a code
 limit is told `NO too many games from your address` or `NO too many games`; a connection past
 its address's limit `NO too many connections from your address`; past 768 it is closed without an
 answer. A pair with no bytes either way for an hour is closed. The pair closes when either side
@@ -1328,7 +1353,7 @@ service is configured. Type the host's address instead."*
 game crosses the relay, one hop of added latency on every tick, which §4's 32 ms input delay does feel (unmeasured). The
 follow-up is to try the C252 public address first and fall back to the relay. No listing of
 open games, no chat, no persistence: a relay restart drops every code and the lobby shows
-none. The relay sees the game's bytes, unencrypted, which §8 states for anyone on the path;
+none, and drops every game still on it (*Finishing* above waits for them). The relay sees the game's bytes, unencrypted, which §8 states for anyone on the path;
 `tools/relay/README.md` says so to whoever runs one, and how (VPS with the systemd unit,
 fly.io or Docker with the two-stage Dockerfile, or locally for a LAN).
 
@@ -1452,9 +1477,9 @@ have enabled.
   when it dies the game plays by address exactly as before (`DEFAULT_RELAY` is `""` until
   one is deployed). It sees the game's unencrypted bytes, as the bullet below says anyone on
   the path does.
-- **No host migration** (C260). A joiner that leaves or drops is handed to the computer
-  or waited for (*A seat that goes*, below); a host that leaves, ends, or goes silent for
-  sixty seconds (`net::TIMEOUT`) stops every joiner's game. Each joiner's frozen world gives
+- **A game stops only when nobody can host it.** A joiner that leaves or drops is handed to the computer
+  or waited for (*A seat that goes*, below); a host that leaves or is lost is followed by the next
+  player (*The next host*, below, C403). With no next host known or none found the joiner's game stops. Each joiner's frozen world gives
   every other seat's realm to the AI (`is_human = false`, which `ai::steps` skips), and the
   stopped box offers *Continue alone* and *Leave game*; when the host ended the game, *To the lobby*
   takes *Leave game*'s place (C342). C240's halt on any seat's drop is gone.
@@ -1465,24 +1490,26 @@ have enabled.
   `command/purity_tests.rs` holds presentation code to commands, with each gated exception
   named.
 
-### The host's save (C257)
+### Saves (C257, C403)
 
-**The host's save is the game's.** Only the host's File menu has Save, and the host autosaves
+**The host's save is the game's.** Any player may save (C403), and the host autosaves
 every season: `net/sim.rs` encodes the world at the tick the season ends, and the app writes it
 between ticks (`saves::NET_AUTOSAVES`). One local write is a consistent snapshot because under
 lockstep every seat's world at a tick is the same world, which the digest checks every tick;
-the season's tick is a clean boundary, with no turn in flight. Joiners keep no copy. The
+the season's tick is a clean boundary, with no turn in flight. The host also saves after every battle
+with a person in it (`saves::NET_BATTLE_SAVE`, C447). A joiner's file names
+only its own install. The
 original had every seat write its own at one tick instead (net command `0x17`,
 `NetCmd_WriteSaveGame` `0x00442D00`) and resume by every seat reading its own copy (`0x1D`).
 The save records which install played each realm (`Game::owners`, an id each install keeps
-in `prefs.ini`; the host knows every seat's from its `Join`). In game, Quit is *Leave game* for a joiner and *End game for all* for the host
-(with a save first). A joiner's goodbye closes its session through `Live::leave` and hands its
-realm over (C260, below); the host's `Halt(Ended)` stops the others, and
-the host's session becomes the room (C342, below).
+in `prefs.ini`; the host knows every seat's from its `Join`). In game, Quit is *Leave game* for everyone (C403). A joiner's
+goodbye closes its session through `Live::leave` and hands its realm over (C260, below); a host's,
+`Halt(Left)`, hands over the game too (*The next host*, below). A game over for good sends `Halt(Ended)`,
+and the host's session becomes the room (C342, below).
 
 ### A seat that goes (C260)
 
-**A joiner that leaves is handed to the computer, and everyone else plays on.** *Leave game*
+**A joiner that leaves outside a battle is handed to the computer, and everyone else plays on.** *Leave game*
 sends `Message::Leaving` after the packets the seat sealed. The host runs
 `Session::retire(slot, from)` with `from` the first tick it has no packet for (TCP keeps one
 seat's packets in order, so it has the rest), tells every joiner `Retire { slot, from }`,
@@ -1495,12 +1522,22 @@ play. The original eliminated a departing realm (`Net_OnSessionEvent` `0x0043E6A
 `TIMEOUT` at the host, pauses the game: the host sends `Away(slot)`, and every seat shows the
 waiting box, *"Waiting for a player"* over the player's name (`ScreenId::NetWait`, held on top
 of the stack like the stopped box). Any seat's way on is *Let the computer play*, the same handover as a leave (`[D]` #359: a joiner's
-answer is `Message::ComputerPlays(slot)`, protocol 17, and the host acts on it only for a seat it
+answer is `Message::ComputerPlays(slot)`, and the host acts on it only for a seat it
 awaits). There is no countdown: the host is there, and a friend whose router
 hiccupped should not come back to find the computer spent their treasury. A seat that goes
 silent on an open connection (a laptop asleep, a frozen process) is named in the same box
 after five seconds (`net::QUIET`, C262), and the box goes when it answers; past `TIMEOUT` the host drops the connection
-and waits for a rejoin as above. A joiner whose host is the silent one names the host alone, and can only leave.
+and waits for a rejoin as above. A joiner whose host is the silent one names the host alone, and
+looks for the next host after `TIMEOUT` (C403), whoever's packet is missing: a stalled host sends its input delay every second
+(`net::live::BEAT`) as a sign of life (C389).
+
+**In a battle a leaver is waited for too** (C388). While a battle is on the field or asked, whoever fights it
+(`turn::mid_battle`), `Leaving` and a refused tick are a lost connection: every seat freezes under the waiting box, the
+player may come back, and only *Let the computer play* gives the realm away. A realm that has fallen is not waited for.
+
+**A battle in hand goes with the realm** (C388). `turn::settle_unseated` gives the men of a realm the
+computer has taken to the battle AI, on every seat at one tick, and settles a battle or a battle question
+that no player is left in.
 
 **Rejoin by install.** The lobby's `Join` carries the install id from `prefs.ini`. After `Start`
 the host keeps its port and code; a `Join` from a dropped seat's install gets
@@ -1516,18 +1553,18 @@ seated as the lowest free number with its padding kept, and the joiner is told i
 `Message::Seated(slot)` ahead of the roster (protocol 13), since it can no longer find itself by
 the name it typed; any other held name, digits or not, is still `NoSeat::Name`. `[D]` #241: the end-of-game words are ours (`L2.eng` 224 and 258 carry
 only the letters). A joiner reads "<host> ended the game." when the host
-sends `Halt(Ended)` (*End game for all*, or a finished game), and "<host> left the game." when it sends
-`Halt(Left)` (*Leave* on the room page, C402); the host reads "<name> left." and, only when a realm is left for the
+sends `Halt(Ended)` (a finished game), and "<host> left the game." when it sends
+`Halt(Left)` and no next host is known (C403); the host reads "<name> left." and, only when a realm is left for the
 computer, "The computer now plays their realm." `[D]` #172: a joiner removed for a refused tick reads
 "<name> was removed." with the same second line, and the removed joiner's stopped box says "That
 game went on without you: the computer plays your realm now." (`NoSeat::Retired`).
 The id is not authentication (v1 has none, above). `[D]` #172: the id is not sent either. The
 room's roster, `Start` and `Rejoin` carry `SavedRealm::owner` as zeros, and the saves in `Start`,
 `Resync` and `Rejoin` have their `owners` cleared (`save::encode_anonymous`); only the host holds
-the ids it seats by, so a peer has no rival's id to copy. One connection holds one seat
+the ids it seats by, so a peer has no rival's id to copy. The next host gets a mark of each instead (C403). One connection holds one seat
 (`LobbyError::AlreadySeated`). A joiner whose tick the session refuses (`SessionError`, now also
 more than `MAX_ACKS` acks, an ack for a tick at or after the packet's own, or a repeated command
-sequence number) loses its seat to the computer (`Live::remove_seat`), as a leave does; the others
+sequence number) loses its seat to the computer (`Live::remove_seat`), as a leave does, or in a battle is waited for; the others
 play on. A joiner's own protocol `Halt` is a lost connection: the host waits, as for a lost connection, and
 the joiner may rejoin. A tick claiming the host's own seat is refused like one claiming another
 peer's (#28). `[I]` an ack carrying a wrong state hash still forces a resync, as a real divergence
@@ -1550,10 +1587,37 @@ A connection that is open but was never seated stays a stranger in the next game
 **A defeated host's session runs on behind its room.** `net::end_session` hands `Live` and a copy of the
 world to `Driver::behind`, and `net::play_on` pumps it once a tick, since the host is the clock (#26).
 The host sees the room page with only *Leave*. When the last joiner's connection has finished, left or
-dropped, `Live::into_room` reopens the room as C342 does. Leaving the page early sends `Halt(Left)`: the
-host relays every packet, so the others' game stops. The host's seat keeps its slot, since `Claim::Host` reads
-slot 0's realm; the realm is out of play, so no turn waits for it, and `Live::clear_report` dismisses its unread
+dropped, `Live::into_room` reopens the room as C342 does. Leaving the page early sends `Halt(Left)`, and the
+next host takes over (below). The host's seat keeps its slot, since `Claim::Host` reads
+its realm (`Link::host`); the realm is out of play, so no turn waits for it, and `Live::clear_report` dismisses its unread
 report of a battle that no other player still in the game fought in.
+
+### The next host (C403)
+
+**Named beforehand.** During the game the host sends the lowest connected slot `Heir`: a mark of every
+seat's install id (`l2_net::mark`, SHA-256 of it with the game's own random salt, cut to 16 bytes) and, with a join
+code, the relay's key (protocol 19). The marks let it recognise a player who comes back and not pose as one. That seat, if it plays by address, opens a port on the
+interface it plays through and answers `Open(address)`; one that plays by code opens none, since Windows
+may ask the player to allow it. Everyone hears `Ways`: that address, the code, or both. When the seat,
+its connection or the code changes the host does it again, withdraws the old naming with an empty `Heir`, and asks the relay for a new key (`KEY`), so the one that seat holds is dead.
+A world built without the lobby has no installs and no next host.
+
+**The host is gone.** On `Halt(Left)` the next host takes over at once, and gives the leaver's realm to the
+computer, or in a battle waits for them as for a lost connection (`turn::battle_waits_for`). On a closed connection, or `TIMEOUT`
+of silence, every seat closes its side and asks (`Join`) at the old host's address and by the code in turn; the next host
+takes over after two rounds with no host there (`ROUNDS`). A round in which nothing could be asked,
+because the relay or this computer's own network is down, counts for nothing. The rest try the next host's address too, and stop after `TIMEOUT`,
+or twice that once a host has answered that the game runs: it may not have missed the seat yet.
+
+**Taking over.** `Session::take_over` drops every packet not yet run but its own: the lost
+host's may never come, and a seat is taken back only once its own have run. The world is not
+advanced, so nobody has to agree on what was in flight: each seat comes back by C260's `Rejoin` into the new host's world.
+The host answers `Held` at once and every `BEAT`, so a seat waiting its turn does not try elsewhere; `TIMEOUT` without one and it does. `Claim::Host` follows `Link::host`.
+For 15 s, while anyone but the old host is awaited, no box has *Let the computer play*, and the new host refuses it for them (`SETTLE`).
+
+**Two hosts.** A host with no player connected asks at the other's: the next host's after 15 s, or, for one that took
+over, the old host's after 5 s. Whoever is answered plays there. So a player cut off alone returns to the game, and
+a host that was only silent returns as a player. The room after such a game seats the new host in slot 0, and the old one in its slot.
 
 ### Continuing a saved game (C263)
 
@@ -1569,10 +1633,20 @@ out is rebuilt (B108). The original's resume was net command `0x1D`, each seat r
 copy (`NetCmd_Read_1D` `0x00443143`); here only the host holds one. A save of about 70 KB fits
 one frame (`MAX_FRAME` is 1 MiB). `PROTOCOL_VERSION` 5.
 
+### Chat (C386)
+
+`Message::Chat` (protocol 15) carries one line: the sender's seat and 1 to 64 characters. A joiner
+sends its line to the host; the host puts the connection's own seat on it, whatever the message
+says, and passes it to the others, in the room and in a game alike. A blank line, a longer one or
+one with a control character is refused on decode. A line is
+presentation: it is in no tick packet, no digest, no save and no recorded game, and it waits for
+nobody, so it arrives while the game is held for a silent player. In the original it is network
+command 6, beside the game commands (`NetCmd_WriteChatLine` `0x00441D2A`) `[V]`.
+
 ### Recorded games (net-replay-hardening)
 
 Every network game the app plays is written to `<data dir>/replays/net-<seed>-slot<n>.l2nr`
-on halt, at a divergence (C256) and on exit: `Start`, the lobby's quirks, the seat, the tables hash and the
+on halt, at a divergence (C256), when its seat takes over as host (C403; nothing after that is recorded) and on exit: `Start`, the lobby's quirks, the seat, the tables hash and the
 session's `Replay`. `l2-game <install> --verify-replay <file>` rebuilds the world from
 `Start` in a fresh process and checks every tick's hash; exit 0 is bit-exact
 (`net_game` `a_recorded_network_game_replays_bit_exact_in_a_fresh_process`).

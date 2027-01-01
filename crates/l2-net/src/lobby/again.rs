@@ -21,9 +21,13 @@ impl Lobby {
         }
     }
 
-    pub(super) fn on_finished(&mut self, peer: PeerId) -> Result<LobbyEvent, LobbyError> {
+    pub(super) fn slot_of(&self, peer: PeerId) -> Result<PlayerSlot, LobbyError> {
         let seat = self.seats.iter().find(|(p, _)| *p == peer);
-        let &(_, slot) = seat.ok_or(LobbyError::Unknown(peer))?;
+        seat.map(|&(_, slot)| slot).ok_or(LobbyError::Unknown(peer))
+    }
+
+    pub(super) fn on_finished(&mut self, peer: PeerId) -> Result<LobbyEvent, LobbyError> {
+        let slot = self.slot_of(peer)?;
         for message in [Message::Seated(slot), Message::Roster(self.roster.clone())] {
             self.outbox.push(Outgoing { to: Some(peer), message });
         }

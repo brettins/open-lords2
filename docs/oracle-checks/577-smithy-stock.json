@@ -1,0 +1,7 @@
+{ "reviewed": "9e4b79687cbf493992e1b09f9ec37ef19e9aefb1",
+  "date": "2026-12-29",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs", "line": 112, "address": "0x0044E852", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/industry/production.rs", "line": 284, "address": "0x0044E852", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/industry/production.rs", "line": 330, "address": "0x0044EF4E", "verdict": "match", "note": "" }
+  ] }

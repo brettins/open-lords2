@@ -67,6 +67,8 @@ pub struct Link {
     pub roster: Roster,
     pub me: Option<PlayerSlot>,
     pub hosting: bool,
+    /// C403: the seat that hosts the running game, the same on every seat; `None` is slot 0.
+    pub host: Option<PlayerSlot>,
     /// Where the others reach this host, for the lobby screen.
     pub reach: Vec<std::net::SocketAddr>,
     pub port: PortMap,
@@ -99,6 +101,10 @@ pub struct Link {
     pub notice: Option<(String, u32)>,
     /// The season `net::frame` finished, or a battle's order in either kind of game (#493), for the campaign screen to show.
     pub done: Option<Box<crate::turn::TurnOutcome>>,
+    /// `[D]` C431: battles decided and not yet read here, oldest first; the world does not wait for them.
+    pub reports: Vec<crate::engagement::BattleReport>,
+    /// `[D]` C431: the battle question up here, the frames since it rose or was answered, and whether this seat has answered it.
+    pub asked: Option<(crate::turn::Question, u32, bool)>,
     /// `FUN_0041A844`'s heartbeat, per seat.
     pub beat: super::status::Beat,
     /// C260: each seat's install, known to the host from the lobby's `Join`s.
@@ -110,10 +116,13 @@ pub struct Link {
     pub waiting: Vec<String>,
     /// C262: seats silent past `QUIET` on an open connection, by name.
     pub quiet: Vec<String>,
-    /// `[D]` #359: the silent seat is the host, which no answer of this seat's reaches.
+    /// `[D]` #359: only *Leave the game* is offered: the host is the one awaited, or the others are
+    /// still finding a new host (C403).
     pub host_silent: bool,
     /// C402: this host's own game is over and the room waits for the others' to end.
     pub others_play: bool,
+    /// `[D]` C403: this seat plays through the join-code service, not by the host's address.
+    pub by_code: bool,
     /// C260, #359: this seat's answer on the waiting box; `Live::control` acts on it.
     pub computer_plays: bool,
     /// C260: the host's `Rejoin` this world was built from; the app starts its session from it.
@@ -123,11 +132,18 @@ pub struct Link {
     /// #300: this player's own rule fixes while the world plays a host's; [`restore_own`] writes
     /// them back when the player leaves, and after `continue_alone` they wait for the next game.
     pub own_fixes: Option<l2_kingdom::Quirks>,
+    /// C386: this seat's chat.
+    pub chat: super::chat::Talk,
 }
 
 impl Link {
     pub fn default_address() -> String {
         format!("127.0.0.1:{DEFAULT_PORT}")
+    }
+
+    /// C260, C262: the game waits for a dropped or a silent player.
+    pub fn awaits(&self) -> bool {
+        !self.waiting.is_empty() || !self.quiet.is_empty()
     }
 }
 
@@ -186,6 +202,9 @@ fn started(
             let own_fixes = Some(game.own_quirks());
             world.net =
                 Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, ..game.net.clone() };
+            // `NetCmd_ReadStartGame` (`0x004419F9`) clears both chat buffers. [V]
+            world.net.chat = Default::default();
+            world.net.reports.clear();
             world.keep_prefs(game.prefs);
             world.tips = game.tips;
             Some(world)
@@ -211,6 +230,7 @@ fn rejoined(driver: &mut Option<Driver>, game: &mut Game, assets: &Assets, table
             let own_fixes = Some(game.own_quirks());
             world.net =
                 Link { phase: Phase::Started, requests: Vec::new(), roster, rejoin: Some(r), own_fixes, ..game.net.clone() };
+            world.net.reports.clear();
             world.keep_prefs(game.prefs);
             world.tips = game.tips;
             world.tips.resume();
@@ -238,6 +258,10 @@ pub fn lobby(
     let link = &mut game.net;
     let mut joined_now = false;
     for request in std::mem::take(&mut link.requests) {
+        // C386: a room's lines stay in it.
+        if matches!(request, Request::Host { .. } | Request::Join { .. } | Request::Leave) {
+            link.chat = Default::default();
+        }
         let result = match (request, driver.as_mut(), link.identity.clone()) {
             (Request::Host { addr }, None, Some(id)) => {
                 // `[I]` the host's seed, drawn as `new_game_seed` draws one.
@@ -247,6 +271,7 @@ pub fn lobby(
                 let install = game.prefs.install;
                 let far = game.prefs.battle_zoomed_out;
                 let resume = link.resume.take();
+                link.by_code = false;
                 let file = resume.as_ref().map_or(id.map_file.clone(), |r| r.map_file.clone());
                 let setup = id.setup.encode_with(file.as_deref());
                 let fixes = resume.as_ref().map_or(own.online(), |r| r.fixes);
@@ -262,6 +287,7 @@ pub fn lobby(
                 // `[I]` a joiner asks for slot 0 and the host reseats it (`on_join`).
                 let hello = super::hello(&tables, 0, PlayerSlot::new(0));
                 let joined = Driver::join(&address, hello, &id.name, id.shield);
+                link.by_code = l2_relay::as_code(&address).is_some();
                 joined.map(|d| {
                     *driver = Some(d.with_install(game.prefs.install));
                     link.phase = Phase::Connecting(address);
@@ -319,6 +345,7 @@ pub fn lobby(
     link.relay = d.relay_status().map(String::from);
     link.turned_away = d.turned_away().map(String::from);
     link.installs = d.installs().to_vec();
+    super::chat::in_room(d, link);
     if let Some(n) = link.auto {
         let me = link.me.and_then(|s| link.roster.get(s));
         let all_ready = link.roster.players.iter().all(|p| p.is_host || p.ready);
@@ -350,6 +377,13 @@ pub fn restore_own(game: &mut Game) {
 /// own stay in `own_fixes` for their next game (`Game::own_quirks`).
 pub fn continue_alone(game: &mut Game) {
     let (identity, own_fixes) = (game.net.identity.take(), game.net.own_fixes);
-    game.net = Link { identity, own_fixes, ..Link::default() };
+    let reports = std::mem::take(&mut game.net.reports);
+    game.net = Link { identity, own_fixes, reports, ..Link::default() };
     game.multiplayer = false;
+    // C388: `Live` no longer carries this seat's clicks, so the battle's screen steps it again.
+    if let Some(b) = game.battle.as_deref_mut() {
+        b.deferred = false;
+        b.outbox.clear();
+        b.awaiting.clear();
+    }
 }
