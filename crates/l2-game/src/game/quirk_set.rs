@@ -31,9 +31,8 @@
 ///
 /// [`PRESENTATION`] names every field and the `docs/bugs.md` entry it undoes,
 /// and [`Quirks::get`] / [`Quirks::set`] go through it. Rust cannot enumerate a
-/// struct's fields, and the quirks page must be able to walk *both* sets to show
-/// one tri-state parent — a parent that spoke for only half of them would be a
-/// parent a player could not trust. `crates/l2-testkit/tests/quirks_catalogue/main.rs`
+/// struct's fields, and the quirks page must be able to walk *both* sets for its
+/// two choices and its groups' boxes (C444). `crates/l2-testkit/tests/quirks_catalogue/main.rs`
 /// asserts the table names every field and no others.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Quirks {

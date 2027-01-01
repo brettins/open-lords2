@@ -7,8 +7,8 @@ use crate::shell::{self, font, Pen};
 
 pub struct OptionsScreen {
     pub(super) page: Page,
-    /// #276: the bug pointed at, or reached with Up and Down.
-    pub(super) hover: Option<usize>,
+    /// #276, C444: the line pointed at, or reached with Up and Down.
+    pub(super) hover: Option<QuirkItem>,
     pub(super) top: usize,
     pub(super) pointer: Option<(i32, i32)>,
     /// #276: [`quirk_fine`], read off the window at each event and each draw.
@@ -174,10 +174,10 @@ impl Screen for OptionsScreen {
                     set_quirk_choice(i, ctx.game);
                     return Transition::Stay;
                 }
-                if let Some(i) = OptionsScreen::quirk_at(self.fine, self.top, x, y) {
-                    toggle_quirk(i, ctx.game);
+                if let Some(item) = OptionsScreen::quirk_at(self.fine, self.top, x, y) {
+                    toggle_item(item, ctx.game);
                     // [D] C444: the tip is the pressed row's, not one the keys left over it.
-                    (self.pointer, self.hover) = (Some((x, y)), Some(i));
+                    (self.pointer, self.hover) = (Some((x, y)), Some(item));
                 }
                 Transition::Stay
             }
@@ -198,8 +198,8 @@ impl Screen for OptionsScreen {
                     Key::Up => self.step_quirk(false),
                     Key::Down => self.step_quirk(true),
                     Key::Space => {
-                        if let Some(i) = self.hover {
-                            toggle_quirk(i, ctx.game);
+                        if let Some(item) = self.hover {
+                            toggle_item(item, ctx.game);
                         }
                     }
                     _ => {}

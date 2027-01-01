@@ -49,12 +49,9 @@ fn the_arrow_that_cannot_scroll_is_hidden() {
     assert_eq!(screen.quirk_arrows_shown(), [true, false], "at the end");
 }
 
-/// #153: a heading takes a line and no tick; every bug sits under its group's heading.
-/// Ablation: `quirk_at` returning a bug for a heading's line; `quirk_items` without headings.
+/// #153: every bug sits under its group's heading. Ablation: `quirk_items` without headings.
 #[test]
-fn a_heading_is_a_line_and_not_a_box() {
-    let (mut game, assets) = world();
-    let mut screen = OptionsScreen::new(Page::Quirks);
+fn a_heading_is_a_line_over_its_group() {
     let items = options::quirk_items();
     let rows = options::quirk_rows();
     assert_eq!(items[0], options::QuirkItem::Heading(l2_kingdom::Section::Battles));
@@ -65,11 +62,6 @@ fn a_heading_is_a_line_and_not_a_box() {
             options::QuirkItem::Bug(i) => assert_eq!(Some(rows[i].section), under, "{}", rows[i].entry),
         }
     }
-    let before = (game.kingdom.options.quirks, game.presentation_quirks);
-    let (hx, hy) = mid(OptionsScreen::quirk_hit(false, 0, 0));
-    assert_eq!(OptionsScreen::quirk_at(false, 0, hx, hy), None);
-    click(&mut screen, &mut game, &assets, hx, hy);
-    assert_eq!((game.kingdom.options.quirks, game.presentation_quirks), before, "a heading took a press");
 }
 
 /// #276, C444: in every scroll position the last line in view is inside the window, clear of the arrows, the choices and OK.

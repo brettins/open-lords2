@@ -46,7 +46,7 @@ fn every_group_heading_leaves_room_for_its_rule() {
     let small = assets.shell.small.as_ref().expect("Fntl2_9.pl8");
     for s in l2_kingdom::Section::ALL {
         let w = small.width(s.heading());
-        assert!(w + 4 + 16 <= OptionsScreen::quirk_list_area(false).w, "{} is {w} px", s.heading());
+        assert!(QUIRK_LIST_X - OptionsScreen::quirk_list_area(false).x + w + 4 + 16 <= OptionsScreen::quirk_list_area(false).w, "{} is {w} px", s.heading());
     }
 }
 
@@ -101,5 +101,24 @@ fn a_bug_is_explained_only_while_it_is_pointed_at() {
             screen.handle(Event::Pointer { x, y: r.y + 1 }, &mut Ctx { game: &mut game, assets: &assets });
             assert_eq!(plates(&mut screen, &mut game) > none + 100, more, "scale {scale}, x {x}");
         }
+    }
+}
+
+/// C444: a group's box is full, a bar or empty. Ablation: the heading's `check_box`; the `None` arm there.
+#[test]
+fn a_groups_box_shows_all_part_or_none_of_it() {
+    let (mut game, assets) = world!();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let r = OptionsScreen::quirk_hit(false, 0, 0);
+    let rows = options::quirk_rows();
+    let group: Vec<_> = rows.iter().copied().filter(|q| q.section == rows[0].section).collect();
+    for (kept, want) in [(0, [true, true]), (1, [false, true]), (group.len(), [false, false])] {
+        for (i, row) in group.iter().enumerate() {
+            options::set_quirk(*row, i < kept, &mut game);
+        }
+        let mut canvas = l2_view::Canvas::new(640, 480);
+        screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+        let ink = [3, 6].map(|dy| canvas.at(r.x as usize + 6, r.y as usize + dy) == l2_game::shell::font::TEXT);
+        assert_eq!(ink, want, "{kept} of {} kept", group.len());
     }
 }

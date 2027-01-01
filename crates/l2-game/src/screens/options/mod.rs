@@ -226,7 +226,7 @@ fn entry_number(entry: &str) -> u32 {
     entry.trim_start_matches('B').chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0)
 }
 
-/// [D] #153: one line of the bugs page's list; a heading takes a line and no tick.
+/// [D] #153, C444: one line of the bugs page's list; a heading's box is its whole group's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QuirkItem {
     Heading(l2_kingdom::Section),
@@ -326,6 +326,29 @@ pub fn set_quirk_choice(i: usize, game: &mut crate::Game) {
     for row in quirk_rows() {
         if i == 1 || !quirk_changes_play(row) {
             set_quirk(row, i == 1, game);
+        }
+    }
+}
+
+fn group(section: l2_kingdom::Section) -> impl Iterator<Item = QuirkRow> {
+    quirk_rows().into_iter().filter(move |r| r.section == section)
+}
+
+/// [D] C444: a group's box: ticked, clear, or `None` for part of it.
+pub fn group_ticked(section: l2_kingdom::Section, game: &crate::Game) -> Option<bool> {
+    let mut ticks = group(section).map(|r| quirk_ticked(r, game));
+    let first = ticks.next()?;
+    ticks.all(|t| t == first).then_some(first)
+}
+
+/// [D] C444: a press on a group's box ticks every bug in it, or clears them when all it can move are ticked.
+/// A network game's held rows stay; [`QUIRK_HELD`] says so when the press would have moved one, or the whole group is held.
+pub fn toggle_group(section: l2_kingdom::Section, game: &mut crate::Game) {
+    let held = group(section).all(|r| quirk_locked(r, game));
+    let clear = group(section).filter(|r| !quirk_locked(*r, game)).all(|r| quirk_ticked(r, game));
+    for row in group(section) {
+        if held || quirk_ticked(row, game) == clear {
+            set_quirk(row, clear, game);
         }
     }
 }

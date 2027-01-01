@@ -55,11 +55,16 @@ pub fn quirk_words(row: QuirkRow) -> Vec<String> {
     words
 }
 
-/// [D] #276: a press or Space on a row.
-pub(super) fn toggle_quirk(i: usize, game: &mut crate::Game) {
-    let row = quirk_rows()[i];
-    let now = quirk_reproduced(row, game);
-    set_quirk(row, !now, game);
+/// [D] #276, C444: a press or Space on a row or a group's heading.
+pub(super) fn toggle_item(item: QuirkItem, game: &mut crate::Game) {
+    match item {
+        QuirkItem::Heading(section) => toggle_group(section, game),
+        QuirkItem::Bug(i) => {
+            let row = quirk_rows()[i];
+            let now = quirk_reproduced(row, game);
+            set_quirk(row, !now, game);
+        }
+    }
 }
 
 /// [D] #276, C444: the list's measures in the frame's pixels. `gap` is the clear rows above a group
@@ -131,6 +136,14 @@ impl OptionsScreen {
 
     /// #276: the highlighted bug, an index into [`quirk_rows`].
     pub fn quirk_highlight(&self) -> Option<usize> {
+        self.hover.and_then(|it| match it {
+            QuirkItem::Bug(i) => Some(i),
+            QuirkItem::Heading(_) => None,
+        })
+    }
+
+    /// C444: the highlighted line, a bug or a group's heading.
+    pub fn quirk_line_lit(&self) -> Option<QuirkItem> {
         self.hover
     }
 
@@ -143,7 +156,7 @@ impl OptionsScreen {
 
     /// [D] #276: no box for a row out of view.
     fn hide_hover(&mut self) {
-        if self.hover.is_some_and(|i| self.quirk_slot(i).is_none()) {
+        if self.hover.is_some_and(|it| self.item_slot(it).is_none()) {
             self.hover = None;
         }
     }
@@ -161,29 +174,24 @@ impl OptionsScreen {
         }
     }
 
-    /// [D] #276: Up and Down move the highlight a bug at a time, from the edge of the view when
+    /// [D] #276, C444: Up and Down move the highlight a line at a time, from the edge of the view when
     /// there is none, and scroll to keep it and its group's heading in view.
     pub(super) fn step_quirk(&mut self, down: bool) {
         let items = quirk_items();
-        let in_view = || items.iter().skip(self.top).take(quirk_lay(self.fine).view()).filter_map(|it| match it {
-            QuirkItem::Bug(i) => Some(*i),
-            QuirkItem::Heading(_) => None,
-        });
-        let last = quirk_rows().len().saturating_sub(1);
-        let next = match self.hover {
+        let last = items.len().saturating_sub(1);
+        let at = match self.hover.and_then(|lit| items.iter().position(|it| *it == lit)) {
             Some(i) if down => (i + 1).min(last),
             Some(i) => i.saturating_sub(1),
-            None if down => in_view().next().unwrap_or(0),
-            None => in_view().last().unwrap_or(0),
+            None if down => self.top,
+            None => (self.top + quirk_lay(self.fine).view() - 1).min(last),
         };
-        let Some(at) = items.iter().position(|it| *it == QuirkItem::Bug(next)) else { return };
         let first = if at > 0 && matches!(items[at - 1], QuirkItem::Heading(_)) { at - 1 } else { at };
         if first < self.top {
             self.top = first;
         } else if at >= self.top + quirk_lay(self.fine).view() {
             self.top = at + 1 - quirk_lay(self.fine).view();
         }
-        self.hover = Some(next);
+        self.hover = Some(items[at]);
     }
 
     /// [D] issue #107: an arrow that cannot move is not drawn. `Widget_Draw` 0x0040CFD2 has no
@@ -195,7 +203,11 @@ impl OptionsScreen {
 
     /// #153: the line a bug row sits on, when it is in view.
     pub fn quirk_slot(&self, row: usize) -> Option<usize> {
-        let at = quirk_items().iter().position(|it| *it == QuirkItem::Bug(row))?;
+        self.item_slot(QuirkItem::Bug(row))
+    }
+
+    fn item_slot(&self, item: QuirkItem) -> Option<usize> {
+        let at = quirk_items().iter().position(|it| *it == item)?;
         (self.top..self.top + quirk_lay(self.fine).view()).contains(&at).then(|| at - self.top)
     }
 
@@ -246,15 +258,12 @@ impl OptionsScreen {
         (Rect::new(x, y, w, h), lines)
     }
 
-    /// #153: the bug under (x, y), as an index into [`quirk_rows`]; a heading is none.
-    pub fn quirk_at(fine: bool, top: usize, x: i32, y: i32) -> Option<usize> {
+    /// #153, C444: the line under (x, y).
+    pub fn quirk_at(fine: bool, top: usize, x: i32, y: i32) -> Option<QuirkItem> {
         let items = quirk_items();
         let slot = (0..quirk_lay(fine).view().min(items.len().saturating_sub(top)))
             .find(|s| OptionsScreen::quirk_hit(fine, top, *s).contains(x, y))?;
-        match items[top + slot] {
-            QuirkItem::Bug(i) => Some(i),
-            QuirkItem::Heading(_) => None,
-        }
+        Some(items[top + slot])
     }
 
     pub(super) fn draw_quirks(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
@@ -309,24 +318,25 @@ impl OptionsScreen {
             let (x, top) = line_at(fine, self.top, slot);
             let (text_x, right, top) = (words_x(k, x), (x + lay.w) * k, top * k);
             let y = top + drop;
+            if self.hover == Some(item) {
+                shell::inset_rect(on, text_x - 3, top, right - text_x + 3, lay.pitch * k);
+            }
             let i = match item {
                 QuirkItem::Bug(i) => i,
                 QuirkItem::Heading(section) => {
-                    let end = say(on, x * k, y, section.heading(), QUIRK_HEADING_INK);
+                    check_box(on, x * k, y, group_ticked(section, ctx.game));
+                    let end = say(on, text_x, y, section.heading(), QUIRK_HEADING_INK);
                     on.fill_rect(end + 4, y + 6, right - end - 4, 1, QUIRK_HEADING_INK);
                     continue;
                 }
             };
             let row = &rows[i];
-            if self.hover == Some(i) {
-                shell::inset_rect(on, text_x - 3, top, right - text_x + 3, lay.pitch * k);
-            }
-            check_box(on, x * k, y, quirk_ticked(*row, ctx.game));
+            check_box(on, x * k, y, Some(quirk_ticked(*row, ctx.game)));
             let lock = if quirk_fixed_online(*row, ctx.game) { QUIRK_LOCK } else { "" };
             let line = quirk_line(quirk_summary(*row), lock, right - text_x, |s| plain.width_in(Face::Small, s));
             say(on, text_x, y, &line, font::TEXT);
         }
-        if let Some((i, slot)) = self.hover.and_then(|i| Some((i, self.quirk_slot(i)?))) {
+        if let Some((i, slot)) = self.quirk_highlight().and_then(|i| Some((i, self.quirk_slot(i)?))) {
             let (r, lines) = OptionsScreen::quirk_tip(fine, self.top, slot, &quirk_words(rows[i]), plain);
             crate::tooltip::plate(on, r, k);
             for (y, line) in lines {
@@ -339,13 +349,15 @@ impl OptionsScreen {
     }
 }
 
-fn check_box(canvas: &mut Canvas, x: i32, y: i32, ticked: bool) {
-    // [D] C283: an outline, dark when ticked, as a check box reads on the parchment.
+/// [D] C283: an outline, dark when ticked, as a check box reads on the parchment; C444: a bar across it for part of a group.
+fn check_box(canvas: &mut Canvas, x: i32, y: i32, ticked: Option<bool>) {
     let n = QUIRK_BOX;
     for (rx, ry, w, h) in [(x, y, n, 1), (x, y + n - 1, n, 1), (x, y, 1, n), (x + n - 1, y, 1, n)] {
         canvas.fill_rect(rx, ry, w, h, font::TEXT);
     }
-    if ticked {
-        canvas.fill_rect(x + 2, y + 2, n - 4, n - 4, font::TEXT);
+    match ticked {
+        Some(true) => canvas.fill_rect(x + 2, y + 2, n - 4, n - 4, font::TEXT),
+        Some(false) => {}
+        None => canvas.fill_rect(x + 2, y + n / 2 - 1, n - 4, 2, font::TEXT),
     }
 }
