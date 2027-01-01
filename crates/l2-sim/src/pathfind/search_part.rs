@@ -51,7 +51,8 @@ pub fn search_with(scratch: &mut Scratch, grid: &Grid, start: Pos, dest: Pos) ->
             }
         }
 
-        for (dx, dy) in NEIGHBOURS {
+        // Path_Search 0x0047095E 00470000.c:307-394: clockwise from north, as FACING_DELTA [V]
+        for (dx, dy) in crate::facing::FACING_DELTA {
             let nx = (cur % DIM) as i32 + dx;
             let ny = (cur / DIM) as i32 + dy;
             if nx < 0 || ny < 0 || nx >= DIM as i32 || ny >= DIM as i32 {

@@ -17,7 +17,7 @@ fn a_tie_takes_the_straight_line_toward_the_start() {
     assert_eq!(path, vec![Pos::new(11, 10), Pos::new(12, 10)]);
 }
 
-/// `00470000.c:1069` [V]: `g_cellIndexNeighbours` runs in facing order, north first. Ablation, run: iterate `NEIGHBOURS`; the route goes through (11, 9).
+/// `00470000.c:1069` [V]: `g_cellIndexNeighbours` runs in facing order, north first. Ablation, run: iterate `FACING_DELTA` in reverse; the route goes through (11, 9).
 #[test]
 fn a_tie_off_the_straight_line_takes_the_first_neighbour_in_facing_order() {
     let s = field(&[((10, 10), 1), ((11, 9), 2), ((11, 11), 2), ((12, 10), 3)]);
@@ -40,4 +40,17 @@ fn a_route_of_150_waypoints_is_no_route() {
         let at = |n: usize| Pos::new(snake[n].0, snake[n].1);
         assert_eq!(extract(&Grid::open(), &field(&cells), at(0), at(steps)).len(), want);
     }
+}
+
+/// `00470000.c:307-394` [V]: `Path_Search` tries a square's neighbours clockwise from north, so south-east is
+/// fourth, and the search ends before the west square is spread from. Ablation: the order before #715,
+/// N NW NE W E SW SE S, in `search_with`; (8, 10) is priced.
+#[test]
+fn the_search_spreads_clockwise_from_north() {
+    let mut g = Grid::open();
+    let dest = Pos::new(12, 12);
+    g.set_cost(dest, 1); // turns the straight walk down, so the search runs
+    let s = search(&g, Pos::new(10, 10), dest);
+    let cost = |x: usize, y: usize| s.cost[y * DIM + x];
+    assert_eq!((cost(12, 12), cost(10, 8), cost(8, 10)), (4, 3, 0));
 }

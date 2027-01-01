@@ -21,9 +21,6 @@ pub const IMPASSABLE: u16 = 999;
 pub const QUEUE_CAP: usize = 0x1900;
 pub const MAX_WAYPOINTS: usize = 150;
 
-const NEIGHBOURS: [(i32, i32); 8] =
-    [(0, -1), (-1, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (1, 1), (0, 1)];
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Pos {
     pub x: u8,

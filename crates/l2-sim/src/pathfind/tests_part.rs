@@ -134,7 +134,7 @@ mod tests {
     fn a_fully_walled_destination_is_unreachable() {
         let mut g = Grid::open();
         let dest = Pos::new(40, 40);
-        for (dx, dy) in NEIGHBOURS {
+        for (dx, dy) in crate::facing::FACING_DELTA {
             g.block(Pos::new((40 + dx) as u8, (40 + dy) as u8));
         }
         let s = search(&g, Pos::new(5, 5), dest);
