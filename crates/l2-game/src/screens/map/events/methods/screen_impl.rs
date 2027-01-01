@@ -36,7 +36,10 @@ impl Screen for MapScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        self.fit(ctx.assets.frame_w);
+        self.refit(ctx.game, ctx.assets);
+        if self.zoom_event(event, ctx) {
+            return Transition::Stay;
+        }
         // Screen_FrameInput 00420000.c:6795 gate, open after End Turn in single player: a phase-6
         // county-strip click opened 0x14 in the trace [V]; Turn_Tick 0x0049A010 phases 1-3 likewise.
         // C249.
@@ -86,7 +89,7 @@ impl Screen for MapScreen {
 // with no overlay this falls through
             // `return 0` does.
             Event::RightClick { x, y } if self.clear_minimap_mode(x, y) => {}
-            Event::RightClick { x, y } if self.map_clip().contains(x, y) => {
+            Event::RightClick { x, y } if self.on_map(x, y) => {
                 // arm: 0x0042FF10/move-order-right-cancels right-release
                 if self.selected_unit.is_some() {
                     self.cancel_move_selection();
@@ -265,7 +268,7 @@ impl Screen for MapScreen {
                     }
                     // arm: 0x0042FF10/minimap-closes-the-surface left-press
                     return Transition::Reveal;
-                } else if self.map_clip().contains(x, y) {
+                } else if self.on_map(x, y) {
                     return self.map_click(ctx, x, y);
                 }
             }
@@ -275,7 +278,7 @@ impl Screen for MapScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        self.fit(ctx.assets.frame_w);
+        self.refit(ctx.game, ctx.assets);
         if let Some(unit) = ctx.game.begin_move_order.take() {
             // Map_BeginMoveSelection 00430000.c:4033 `Move_BuildCostMap();` [V], on every seat.
             ctx.issue(crate::command::BeginMove {});
@@ -368,7 +371,7 @@ impl Screen for MapScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-        self.fit(ctx.assets.frame_w);
+        self.refit(ctx.game, ctx.assets);
         self.ensure(ctx);
         self.ensure_minimap(ctx);
         // `Screen_DrawWidgets` (`0x004BA26E`)'s `0x10` arm calls
@@ -384,98 +387,16 @@ impl Screen for MapScreen {
         // `Map_BeginMoveSelection` (`0x0043723A`) included.
         let (px, py) = self.pointer;
         self.update_hover_path(px, py);
-        let ink = &ctx.assets.ink;
-        let game = &ctx.game;
-        let k = &game.kingdom;
-        let clip = self.map_clip();
-
-        canvas.copy_plane(&self.base);
-        l2_net::trace_do!(l2_net::trace_draw::replay("map-base"););
-
-
-        let debug = game.prefs.debug_overlay;
-        for id in k.county_ids().filter(|_| debug) {
-            let (ax, ay) = (game.anchor_x[id] as usize, game.anchor_y[id] as usize);
-            if game.hides_tile(l2_kingdom::map::index(ax as u8, ay as u8)) {
-                continue;
-            }
-            let Some((cx, cy)) = campaign::tile_centre(self.view, &self.zoom, ax, ay) else {
-                continue;
-            };
-            let owner = k.counties[id].owner as usize;
-            let colour = ink.realm.get(owner).copied().unwrap_or(ink.dim);
-            fill_clipped(
-                canvas,
-                cx - MARKER - 1,
-                cy - MARKER - 1,
-                MARKER * 2 + 3,
-                ink.background,
-                clip,
-            );
-            fill_clipped(
-                canvas,
-                cx - MARKER,
-                cy - MARKER,
-                MARKER * 2 + 1,
-                colour,
-                clip,
-            );
-        }
-
-        self.draw_far_box(ctx, canvas, debug);
-
-        if debug && game.is_players(game.selected) {
-            for (tile, kind) in k.field_tiles(game.selected as usize) {
-                if game.hides_tile(tile) {
-                    continue;
-                }
-                let (tx, ty) = l2_kingdom::map::coords(tile);
-                let Some((cx, cy)) =
-                    campaign::tile_centre(self.view, &self.zoom, tx as usize, ty as usize)
-                else {
-                    continue;
-                };
-                let m = brush::FIELD_MARKER;
-                fill_clipped(
-                    canvas,
-                    cx - m - 1,
-                    cy - m - 1,
-                    m * 2 + 3,
-                    ink.background,
-                    clip,
-                );
-                fill_clipped(
-                    canvas,
-                    cx - m,
-                    cy - m,
-                    m * 2 + 1,
-                    field_colour(ink, kind),
-                    clip,
-                );
-            }
-        }
-
-        // `FUN_004071A0` handles all four arms inside a single lattice-ordered
-        // traversal,
-        // earlier one. Ours draws every herd and then every flag, so the flag
-        // wins instead. A tile is never both, so nothing is drawn twice; the
-        // only visible difference is a 58 × 30 meadow overlapping the 32 × 24
-// banner of the town up and to its left. Recorded
-        // over — merging the passes means the county loop
-        // becoming one, which is a bigger change than the defect.
-        // Map_DrawFrame 00400000.c:2830: the Sprite_TopIt pass (FUN_00405602) before the armies (FUN_00405487).
-        if ctx.game.presentation_quirks.units_in_depth_order {
-            // B298 fixed.
-            draw_by_row(self, canvas, ctx, clip);
+        let ratio = self.zoom.ratio;
+        if ratio == Ratio::ONE {
+            draw_ground(self, canvas, ctx);
         } else {
-            draw_herds(self, canvas, ctx, clip);
-            draw_damage(self, canvas, ctx, clip);
-            draw_flags(self, canvas, ctx, clip);
-            draw_path_preview(self, canvas, ctx, clip);
-            draw_units(self, canvas, ctx, clip);
+            canvas.clear(ctx.assets.ink.background);
+            draw_ground(self, canvas.fine_plane_at(ratio), ctx);
+            canvas.fine_claim_at(ratio, self.map_in_frame());
         }
 
-        draw_paused(canvas, ctx, clip);
+        draw_paused(canvas, ctx, self.map_in_frame());
         draw_menu_bar(canvas, ctx, false);
         draw_right_panel(self, canvas, ctx);
         draw_unit_banner(self, canvas, ctx);

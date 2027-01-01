@@ -48,6 +48,20 @@ impl Ratio {
     pub const fn to_frame(self, v: i32) -> i32 {
         v * self.den / self.num
     }
+
+    /// One axis of the plane over `n` frame pixels with logical 0 at `origin`: its length, its
+    /// own origin and [`Fine::phase`].
+    fn axis(self, n: usize, origin: i32) -> (usize, i32, i32) {
+        let at = self.to_plane_up(origin);
+        let phase = at * self.den - origin * self.num;
+        ((n * self.num as usize + phase as usize).div_ceil(self.den as usize), at, phase)
+    }
+
+    /// #638: a canvas as large as [`Canvas::fine_plane_at`]'s plane over a frame `w` x `h`.
+    pub fn canvas(self, w: usize, h: usize, origin: i32) -> Canvas {
+        let (across, at, _) = self.axis(w, origin);
+        Canvas { origin: at, ..Canvas::new(across, self.axis(h, 0).0) }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,10 +95,8 @@ impl Canvas {
     /// #639: the plane at `r` x the frame's pixels.
     pub fn fine_plane_at(&mut self, r: Ratio) -> &mut Canvas {
         let blocks = self.width * self.height;
-        let (origin, origin_y) = (r.to_plane_up(self.origin), r.to_plane_up(self.origin_y));
-        let phase = (origin * r.den - self.origin * r.num, origin_y * r.den - self.origin_y * r.num);
-        let size = |n: usize, phase: i32| (n * r.num as usize + phase as usize).div_ceil(r.den as usize);
-        let (w, h) = (size(self.width, phase.0), size(self.height, phase.1));
+        let ((w, origin, phase_x), (h, origin_y, phase_y)) = (r.axis(self.width, self.origin), r.axis(self.height, self.origin_y));
+        let phase = (phase_x, phase_y);
         let (slot, _) = slots(r, &mut self.fine, &mut self.field);
         if slot.as_ref().is_none_or(|f| f.ratio != r || f.plane.width != w || f.plane.height != h) {
             let on = vec![false; blocks];

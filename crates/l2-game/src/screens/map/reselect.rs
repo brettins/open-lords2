@@ -4,7 +4,7 @@ use l2_kingdom::map::CampaignMap;
 impl MapScreen {
     // Map_DrawFrame 0x004050F6 00400000.c:2844: `if (best != g_selectedCounty && g_mapZoom == 0)`.
     pub(super) fn reselect_busiest(&self, ctx: &mut Ctx) {
-        if self.zoom.id != NEAR.id {
+        if self.zoom.id != NEAR.id || self.keep_county {
             return;
         }
         // C314 [D]: the original's 8 by 30 only; the columns and rows C282 adds are not tallied.
