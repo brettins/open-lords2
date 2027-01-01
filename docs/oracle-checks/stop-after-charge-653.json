@@ -1,0 +1,6 @@
+{ "reviewed": "0a7ea24b3fb73fb59e94063d85c28b0ff9a437ca",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 89, "address": "0x0043C77A", "verdict": "departure", "note": "[I] ours, C437: Stop and Hold keep or gather the block, units that charged apart from those that stayed. The original's stop (0x0048B386) orders the one unit to its own middle" },
+    { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 115, "address": "0x00483E55", "verdict": "departure", "note": "[I] ours, C437: a man in state 5 after a chase counts by his cell; the original leaves his target at the enemy's last cell (00480000.c:1667-1673) and asks no such question" }
+  ] }

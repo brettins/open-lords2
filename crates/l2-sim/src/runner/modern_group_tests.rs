@@ -188,3 +188,49 @@ fn an_enemy_pointed_at_is_everyones_place() {
     assert!(r.group_dests(&mine, (40, 20), Some(foe)).iter().all(|&d| d == (40, 20)));
     assert!(r.group_dests(&mine, (40, 20), None).iter().any(|&d| d != (40, 20)));
 }
+
+/// Ablate `charge_is_over` in `holds_its_place`'s first test, or `if self.charge_is_over(m)`; `State::Chasing` in `place_kept`: the block walks back to the place it charged from.
+#[test]
+fn stop_after_a_charge_keeps_the_units_where_they_fought() {
+    for (verb, chasing) in [(Verb::Stop, false), (Verb::Hold, false), (Verb::Stop, true)] {
+        let mut r = duel(&[(Troop::Swordsmen, 24)], &[(Troop::Peasants, 1)]);
+        let (mine, foe) = (units_of(&r, ME), units_of(&r, FOE)[0]);
+        put(&mut r, foe, 5, 5);
+        send(&mut r, &mine, (40, 40));
+        r.run(1000);
+        r.charge_all(ME);
+        for (k, &u) in mine.iter().enumerate() {
+            let old: Vec<(u8, u8)> = r.members(u).into_iter().map(|m| r.fighters[m].target).collect();
+            put(&mut r, u, 62, 58 + 3 * k as u8);
+            let state = if k == 0 && chasing { State::Chasing } else { State::Standing };
+            for (m, target) in r.members(u).into_iter().zip(old) {
+                r.fighters[m].target = target;
+                r.sim.figures[r.fighters[m].sim].state = state;
+            }
+        }
+        r.command(ME, &men(&r, &mine), verb, (0, 0), None, false);
+        for &u in &mine {
+            let d = r.unit_dest(u);
+            assert!(chebyshev(d.0, d.1, 64, 61) <= 5, "{verb:?} {d:?}");
+            assert_eq!(d, r.unit_dest(mine[0]), "{verb:?}: one block");
+        }
+    }
+}
+
+/// Ablate `went(u) == went(unit)` in `place_kept`: the unit that charged walks half the way back.
+#[test]
+fn stop_leaves_a_unit_that_charged_alone_where_it_fought() {
+    let mut r = duel(&[(Troop::Swordsmen, 24)], &[(Troop::Peasants, 1)]);
+    let (mine, foe) = (units_of(&r, ME), units_of(&r, FOE)[0]);
+    put(&mut r, foe, 5, 5);
+    send(&mut r, &mine, (40, 40));
+    r.run(1000);
+    put(&mut r, mine[0], 50, 40);
+    for m in r.members(mine[0]) {
+        r.sim.figures[r.fighters[m].sim].state = State::Standing;
+    }
+    let u = *r.units.get(mine[0]);
+    r.command(ME, &men(&r, &mine), Verb::Stop, (0, 0), None, false);
+    assert_eq!(r.unit_dest(mine[0]), (u.x, u.y));
+    assert!(mine[1..].iter().all(|&u| r.unit_dest(u) == (40, 40)));
+}
