@@ -278,6 +278,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u
         shift_held: false,
         ctrl_held: false,
         net: Default::default(),
+        updates: Default::default(),
         ai_granted: false,
         player,
         // This comment used to read *"The original saves from the campaign map

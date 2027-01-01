@@ -3,7 +3,7 @@
 
 #[cfg(windows)]
 mod imp {
-    use std::os::windows::ffi::OsStrExt;
+    use l2_update::wide;
     use std::path::PathBuf;
     use windows_sys::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_APARTMENTTHREADED};
     use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
@@ -63,10 +63,6 @@ mod imp {
     extern "system" {
         fn SHBrowseForFolderW(bi: *const BROWSEINFOW) -> *mut core::ffi::c_void;
         fn SHGetPathFromIDListW(pidl: *const core::ffi::c_void, path: *mut u16) -> i32;
-    }
-
-    fn wide(s: &str) -> Vec<u16> {
-        std::ffi::OsStr::new(s).encode_wide().chain([0]).collect()
     }
 
     fn from_wide(b: &[u16]) -> String {

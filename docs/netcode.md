@@ -862,6 +862,16 @@ the gold moves only if the sender still holds it), an end of alliance
 answers to a plea for help or attack are `SendLetter` kinds 7..=10 and change
 nothing but the asker's ring.
 
+### What a seat has open (C431)
+
+A menu or panel, a letter and a battle's report are their seat's own and stop no tick. A fight being played
+holds everyone. `advance`
+(`turn/engine/control.rs`) hands the report to `Link::reports` on every seat at the tick the battle is
+settled; closing it is no command. A battle's question does stop the world, on every seat at one tick,
+because the armies stand on one tile until it is answered. The seat with the choice sends the answer, and
+sends *no* itself after 20 seconds, as `Battle_PromptTimedOut` (`0x004BBEA7`) does `[V]`; the frame count behind
+that is presentation, and only the command it sends reaches the world.
+
 ### The phase machine is part of the contract
 
 Turn resolution must be an explicit, ordered sequence of phases, not "whatever

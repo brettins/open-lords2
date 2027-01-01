@@ -338,7 +338,6 @@ pub struct Game {
     /// [`crate::tip`].
     ///
 /// not-encoded: per-peer display state, and per *run*.
-    ///
     /// The original clears it at start-up and on the toggle and never on a new
     /// game or a load, so `screens::setup` and `screens::saveload` carry it
     /// across the two places a whole `Game` is replaced.
@@ -368,6 +367,8 @@ pub struct Game {
     pub ctrl_held: bool,
     /// not-encoded: the lobby screen's mailbox, presentation. [`crate::net::Link`].
     pub net: crate::net::Link,
+    /// not-encoded: C420, the update box on the title page; the app fills it.
+    pub updates: crate::update::Shown,
     /// not-encoded: #100, the custom-game page's Import; the app answers it.
     pub map_import: map_import::Mailbox,
     /// **The turn timer** — `DAT_005440C8` and the three globals beside it. See

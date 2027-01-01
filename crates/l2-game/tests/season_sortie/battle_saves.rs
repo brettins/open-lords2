@@ -172,9 +172,11 @@ fn only_the_host_keeps_a_battle_save_and_as_itself() {
             sim.step(Tick(t), &[]);
             t += 1;
         }
+        let asked = turn::pending_question(&sim.game);
         let order: l2_game::command::GameCommand = l2_game::command::AnswerBattle { answer: Answer::Decline }.into();
         sim.step(Tick(t), &[Command { slot: other, seq: 0, payload: Canonical::bytes_of(&order) }]);
-        assert!(turn::pending_question(&sim.game).is_none(), "the battle was settled");
+        // C431: no report holds a network game, so the same tick asks the next siege.
+        assert_ne!(turn::pending_question(&sim.game), asked, "the first battle was settled");
         let saved = sim.game.after_battle.save.take().map(|b| load(&b).player);
         assert_eq!(saved, hosting.then_some(HOST));
     }

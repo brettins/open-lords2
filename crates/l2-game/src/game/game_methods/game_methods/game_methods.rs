@@ -60,6 +60,7 @@ impl Game {
             shift_held: false,
             ctrl_held: false,
             net: Default::default(),
+            updates: Default::default(),
             turn_clock: crate::turn_clock::TurnClock::default(),
             films: crate::movie::Reel::default(),
             pace: Default::default(),

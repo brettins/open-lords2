@@ -77,6 +77,11 @@ pub fn pending_report(game: &Game) -> Option<&BattleReport> {
     game.turn.as_ref().and_then(|p| p.unseen.as_ref())
 }
 
+/// The battle screen `0x13` shows on this seat.
+pub fn report_shown(game: &Game) -> Option<&BattleReport> {
+    game.net.reports.first().or_else(|| pending_report(game))
+}
+
 pub fn turn_in_flight(game: &Game) -> bool {
     game.turn.is_some()
 }
