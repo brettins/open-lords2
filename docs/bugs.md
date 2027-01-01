@@ -1284,7 +1284,7 @@ with the store untouched (`Siege_RecordCastleDamage`, `0x004784CA`), so a lord w
 
 **Reproduced**, in `castle_status_block` (`crates/l2-game/src/screens/job/castle.rs`). **Switchable**, a presentation
 switch (`Quirks::castle_panel_says_when_it_is_paid`): fixed, when the store covers the bill each line owed ends *"of
-stone due at season end,"* or *"of wood due at season end."*, and the builders line reads *"No builders until next season."* Fixed unless the player keeps it (C444). `decisions.md` C440.
+stone due at season end,"* or *"of wood due at season end."*, and the builders line reads *"Repairs start next season."* or *"Building starts next season."*. With no builders to come it stays as the original's (C450). Fixed unless the player keeps it (C444). `decisions.md` C440.
 
 ### B387 — Each campaign map resets the Advanced options
 
