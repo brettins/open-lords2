@@ -20,3 +20,17 @@ fn escape_over_a_panel_does_not_bring_back_a_pointer_that_left() {
     assert_eq!(m.ids(), vec![ScreenId::Campaign], "the panel closed");
     assert_eq!(m.scroll_dir(&game, 640), None);
 }
+
+/// C468. Ablation: `keep_on_top(ScreenId::Leave, false)` in `keep_halt_on_top`.
+#[test]
+fn the_leave_box_goes_when_the_network_game_stops() {
+    let mut m = Machine::new(ScreenId::Campaign);
+    m.push(ScreenId::Leave);
+    let mut game = crate::game::Game::new(1);
+    for (r, human) in [(1, true), (2, false)] {
+        (game.kingdom.realms[r].in_play, game.kingdom.realms[r].is_human) = (true, human);
+    }
+    (game.net.lockstep, game.net.halted) = (true, Some("Richard left.".into()));
+    m.keep_halt_on_top(&game);
+    assert_eq!(m.ids(), [ScreenId::Campaign, ScreenId::NetHalt]);
+}

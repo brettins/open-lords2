@@ -29,6 +29,10 @@ impl Machine {
         let halt = stopped && !over;
         let awaited = net.names_missing();
         let wait = !stopped && !over && net.lockstep && awaited && game.leaving.is_none();
+        if halt {
+            // [D] C468: with the game stopped there is no network game to leave, and played on alone it has the exit box.
+            self.keep_on_top(ScreenId::Leave, false);
+        }
         self.keep_on_top(ScreenId::NetWait, wait);
         self.keep_on_top(ScreenId::NetHalt, halt);
     }

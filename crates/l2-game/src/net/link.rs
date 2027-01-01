@@ -214,8 +214,10 @@ fn started(
         Ok(mut world) => {
             let origin = Some(Box::new(super::replay::Origin { start }));
             let own_fixes = Some(game.own_quirks());
+            // A battle nobody came back for ends in `resume::build`, and its season with it.
+            let done = world.net.done.take();
             world.net =
-                Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, ..game.net.clone() };
+                Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, done, ..game.net.clone() };
             // `NetCmd_ReadStartGame` (`0x004419F9`) clears both chat buffers. [V]
             world.net.chat = Default::default();
             world.net.reports.clear();

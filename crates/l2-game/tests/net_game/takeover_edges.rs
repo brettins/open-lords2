@@ -153,7 +153,7 @@ fn host_leaves(fought: bool) {
             let _ = seats[0].game.issue(m);
         }
         kit::until(&mut seats, &assets, "a battle", |s| {
-            s.iter().all(|s| s.game.battle.is_some() == fought && turn::pending_question(&s.game).is_some() != fought)
+            s.iter().all(|s| s.game.battle.is_some() == fought && (fought || turn::pending_question(&s.game).is_some()))
         });
         let realm = seats[0].game.player as usize;
         seats[0].game.leaving = Some(Leaving::Leave);
