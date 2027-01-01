@@ -14498,7 +14498,7 @@ A seat with no side in a battle kept the prompt, "The opponents are deciding", u
 The original takes that seat to the battlefield: network command 0x3C reaches `NetCmd_ReadStartBattle` (`0x00444A9B`), which runs `Battle_Start`
 (`0x004778A0`), and that writes `g_screenId = 0x29` with no test of the seat `[V]`. With the setting on, the prompt closes when the battle starts and the seat has its map:
 - It can scroll, choose a county on the small map, and chat. The map takes no other click or right click, the menu bar included, and sends no order. End Turn is refused as before.
-- Letters, tips, and an order asked for before the battle wait for its end, as they did under the prompt. When it starts, an open letter goes back in the queue (or closes, with B357 kept), an open tip closes, and a slider being dragged is let go. A seat whose own game is over keeps its ending letter (C346).
+- Letters, tips, and an order asked for before the battle wait for its end. When it starts, an open letter goes back in the queue (or closes, with B357 kept), an open tip closes, and a slider being dragged is let go. A seat whose own game is over keeps its ending letter (C346).
 - Two rows at the top left say where the battle is and who fights, in the chat's look. No `L2.eng` group has the words.
 With the setting off the prompt stays, as ours had it; that departs from the original too `[D]`. Only this seat's screens read the setting; nothing of it is sent or in the digest.
 Tests: `l2-game/tests/net_game/others_fight.rs`, each ablated.
