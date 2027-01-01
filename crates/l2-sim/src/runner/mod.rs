@@ -43,6 +43,7 @@ pub use save::{end_of, end_tag};
 mod modern;
 mod modern_engines;
 mod modern_block;
+mod modern_bridge;
 mod modern_notice;
 mod modern_flag;
 mod modern_group;
@@ -54,6 +55,8 @@ mod modern_tests;
 mod modern_order_tests;
 #[cfg(test)]
 mod modern_engine_tests;
+#[cfg(test)]
+mod modern_bridge_tests;
 #[cfg(test)]
 mod modern_castle_tests;
 #[cfg(test)]

@@ -1,0 +1,109 @@
+//! C463: a Modern besieger's order at a raised drawbridge. Each test names the line whose removal turns it red.
+
+use super::modern_tests::*;
+use super::*;
+use crate::siege::{FLAG_DRAWBRIDGE, SURFACE_DRAWBRIDGE, SURFACE_GROUND};
+
+/// A cliff along row 40, a raised bridge in it on x 38..=41 and open ground behind. Ours are besiegers at row 60, the enemy far behind the cliff.
+fn gate(ours: &[(Troop, u16)]) -> BattleRunner {
+    let mut r = duel(ours, &[(Troop::Pikemen, 1)]);
+    r.siege.is_siege = true;
+    r.siege.castle_level = 3;
+    for x in 0..DIM {
+        let c = &mut r.field.cells[40 * DIM + x];
+        (c.flags, c.surface) = match x {
+            38..=41 => (FLAG_DRAWBRIDGE, SURFACE_DRAWBRIDGE),
+            _ => (terrain::flag::IMPASSABLE, SURFACE_GROUND),
+        };
+    }
+    r.rebuild_blocked();
+    let foe = unit_of_troop(&r, Troop::Pikemen);
+    put(&mut r, foe, 70, 5);
+    let mine: Vec<usize> = (1..=MAX_UNITS).filter(|&u| u != foe && r.units.get(u).is_live()).collect();
+    for (k, &u) in mine.iter().enumerate() {
+        put(&mut r, u, 34 + 6 * k as u8, 60);
+        r.units.get_mut(u).side = SIDE_B;
+        for m in r.members(u) {
+            r.fighters[m].side = SIDE_B;
+        }
+    }
+    r
+}
+
+fn all(r: &BattleRunner) -> Vec<usize> {
+    (0..r.fighters.len()).filter(|&i| r.fighters[i].side == SIDE_B && r.is_alive(i)).collect()
+}
+
+fn send(r: &mut BattleRunner, at: (u8, u8)) {
+    let men: Vec<u8> = all(r).into_iter().map(|m| m as u8).collect();
+    assert!(r.command(ME, &men, Verb::Move, at, None, false).is_some());
+}
+
+fn cells(r: &BattleRunner, men: &[usize]) -> Vec<(u8, u8)> {
+    men.iter().map(|&m| (r.fighters[m].x, r.fighters[m].y)).collect()
+}
+
+/// Ablate the `bridge_dests` call in `command` and the men change cells below the bridge for good; set `GATEHOUSE` to 0
+/// and the click behind the bridge does; ablate `ox > east || ..` and they stand in front of it.
+#[test]
+fn men_sent_at_a_raised_drawbridge_stand_still_beside_it() {
+    for at in [(38, 40), (41, 40), (39, 38)] {
+        let mut r = gate(&[(Troop::Macemen, 6)]);
+        send(&mut r, at);
+        r.run(1200);
+        let men = all(&r);
+        let there = cells(&r, &men);
+        assert!(there.iter().all(|&(x, y)| y > 40 && y < 46 && !(37..=42).contains(&x)), "{at:?}: {there:?}");
+        for _ in 0..1200 {
+            r.step();
+            assert_eq!(cells(&r, &men), there, "{at:?}, frame {}", r.tick);
+        }
+    }
+}
+
+/// Ablate `+ apart(middle, ..)`: the men at the east end walk past the bridge to its west side.
+#[test]
+fn men_take_the_side_of_the_bridge_they_come_from() {
+    for (x, east) in [(20, false), (55, true)] {
+        let mut r = gate(&[(Troop::Macemen, 6)]);
+        let unit = unit_of_troop(&r, Troop::Macemen);
+        put(&mut r, unit, x, 45);
+        send(&mut r, (39, 40));
+        assert_eq!(r.unit_dest(unit).0 > 40, east, "{:?}", r.unit_dest(unit));
+    }
+}
+
+/// Ablate `rams` in `reform_unit`: two rams get a slot each, the first gives up below the bridge and the gate takes no hit.
+#[test]
+fn two_rams_sent_at_the_drawbridge_do_not_block_each_other() {
+    let mut r = gate(&[(Troop::BatteringRams, 2)]);
+    let unit = unit_of_troop(&r, Troop::BatteringRams);
+    put(&mut r, unit, 36, 57);
+    let second = r.members(unit)[1];
+    crate::runner::movement::place(&mut r, second, 39, 57);
+    send(&mut r, (40, 40));
+    r.run(4000);
+    assert!(r.siege.gate_breached, "{} hits", r.siege.gate_hits);
+}
+
+/// Ablate `filter(inner)` in `ram_cell`: a ram at the bridge's end meets the gatepost.
+#[test]
+fn rams_sent_with_their_army_break_the_drawbridge() {
+    for at in [(38, 40), (40, 40), (41, 40), (39, 38)] {
+        let mut r = gate(&[(Troop::BatteringRams, 2), (Troop::Macemen, 12)]);
+        send(&mut r, at);
+        r.run(4000);
+        assert!(r.siege.gate_breached, "{at:?}: {} hits", r.siege.gate_hits);
+    }
+}
+
+/// Once it is down the click is an order like any other. Ablate the `raised_bridge_near` guard.
+#[test]
+fn men_sent_at_a_fallen_drawbridge_walk_onto_it() {
+    let mut r = gate(&[(Troop::Macemen, 6)]);
+    crate::siege::smash_walls(&mut r.field, 40, 41, crate::siege::SMASH_RADIUS);
+    r.rebuild_blocked();
+    send(&mut r, (39, 40));
+    let unit = unit_of_troop(&r, Troop::Macemen);
+    assert_eq!(r.unit_dest(unit), (39, 40));
+}

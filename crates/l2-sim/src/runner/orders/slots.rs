@@ -17,7 +17,9 @@ impl BattleRunner {
         let (footprint, cols) = self.unit_geometry(unit, &members);
         let target = self.unit_dest(unit);
         let dest_is_water = self.dest_is_water(target);
-        if self.rect_is_clear(unit, target, members.len(), footprint, cols) {
+        let one_cell = self.units.get(unit).category == 6 && self.ai.approach_score > 6;
+        let rams = self.rams_at_bridge(unit);
+        if !rams && self.rect_is_clear(unit, target, members.len(), footprint, cols) {
             let rect = formation::compute_rect(target, members.len(), footprint, cols);
             let mut assigned = vec![false; members.len()];
             for i in 0..members.len() {
@@ -28,8 +30,8 @@ impl BattleRunner {
                 assigned[k] = true;
                 self.send_figure(unit, members[k], x, y, dest_is_water);
             }
-        } else if self.units.get(unit).category == 6 && self.ai.approach_score > 6 {
-            // `Formation_AssignAllToTarget` 0x00489981: a tower goes at the wall cell itself [V]
+        } else if rams || one_cell {
+            // `Formation_AssignAllToTarget` 0x00489981: a tower goes at the wall cell itself [V]; Modern rams at a raised bridge too [I], C463
             let mut assigned = vec![false; members.len()];
             let (x, y) = (target.0 as i32, target.1 as i32);
             while let Some(k) = self.nearest_free_figure(&members, &assigned, x, y) {

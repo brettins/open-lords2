@@ -14075,6 +14075,14 @@ asks for one unit and `BattleMen_SwapPlaces` (`0x0049005F`) for one troop, then 
 pushes back [V]; with several troops in one block that leaves holes. An enemy pointed at, the moat, and for the
 besieger the castle and a hut he is to burn (C442) keep their own rule: every unit goes to that cell.
 
+**C463 — Modern: men sent at a raised drawbridge stop beside it, and rams get at it (#698).**
+`Cell_TryEnter` (`0x00490A44`, `00490000.c:287`) answers 0 for flag `0x40`, so a man never hits a raised drawbridge; `Cell_TryEnterEngineOrtho` (`0x00490FA2`, `:485`) answers 6 to a ram alone `[V]`. The manual says the same of hacking the gate: *"This will not work on Drawbridges"* (p. 89) `[V]`.
+In the original a man sent there is refused, side-steps (`FUN_004904EC`, `0x004904EC`), and the step clears `barred` (`0x0048F1DD`, `00480000.c:6582`), the count that would make him give up `[V]`. Ours did the same: on a player's save six macemen sent at the bridge walked up to 175 steps each in 3,000 frames and never stood still.
+Under Modern controls, `[I]` ours: men ordered at the bridge, or at a cell within 3 of it that they cannot walk to (its gatehouse), form up beside it on the side they come from, clear of its columns. They stay there when it falls. `Formation_ComputeRect` (`0x0048A1C9`) sends two rams to a cell each at the bridge's ends, where the first gives up within 3 cells of its own (`00480000.c:6574`) and stands in the other's way `[V]`; each now goes at one cell with bridge on both sides, so an order to the whole army breaks the bridge on that save, where it had not in 3,000 frames.
+Measured with the moat unfilled, 600 men and two rams sent at the bridge of a level 3 and a level 4 castle, three clicks each: 1,717 to 4,313 steps by the men in frames 2,000 to 4,000 before, 0 now.
+Catapults and towers keep the order as it was. Classic keeps the original's behaviour. An order inside the castle, more than 3 cells from the bridge, still leaves men moving about outside.
+Tests: `runner/modern_bridge_tests.rs`, each with its ablation.
+
 **C404 — Soldiers who have lost men hit less hard, and an army's size sets what "full" means (#609).**
 `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) sets a soldier's melee attack from his strength band, and `Melee_Tick` (`0x00494908`, `00490000.c:1798`) adds that `[V]`. Ours always struck at band 0: a swordsman down to his last men hit for 15 where the original hits for 6. The original sets the band on the striker's own tick; ours reads it at the blow, so a man he lost since then already counts `[D]`.
 `Battle_LoadStrengthBands` (`0x0047F42D`) takes the thresholds from the battle's size class `[V]`; ours took them from the side's own men per figure, so a small army raised at half the class's started at full strength. The table at `0x004D9800` equals our three fractions at all nine classes.
