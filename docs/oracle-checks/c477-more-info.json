@@ -1,0 +1,48 @@
+{
+  "reviewed": "8fe1b55db4ea2d4ddd66cbeed726ad35b9584268",
+  "date": "2027-01-01",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/screens/experience_info.rs",
+      "line": 25,
+      "address": "0x0042150B",
+      "verdict": "departure",
+      "note": "C477 [D]: a list of ours; FUN_0042150B is setup page 0xD, a Ui_DrawBox file list over the skirmish page in skirmish.256. Its border is set 0, ours set 1"
+    },
+    {
+      "file": "crates/l2-game/src/screens/experience_info.rs",
+      "line": 33,
+      "address": "0x0040D1BC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/experience_info.rs",
+      "line": 146,
+      "address": "0x0040E7E4",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screen/types.rs",
+      "line": 184,
+      "address": "0x004B29BE",
+      "verdict": "departure",
+      "note": "C477 [D]: the wheel on a list of ours; App_WndProc stops at 0x206 among the mouse messages and has no VK_UP or VK_DOWN case"
+    },
+    {
+      "file": "crates/l2-game/src/screens/experience.rs",
+      "line": 130,
+      "address": "0x004B29BE",
+      "verdict": "departure",
+      "note": "C315 [D]: ahead of the intro Escape takes the lit card; case 0x1b sets g_quitRequest outside phase 3"
+    },
+    {
+      "file": "crates/l2-game/src/screens/experience.rs",
+      "line": 83,
+      "address": "0x004B3571",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}
