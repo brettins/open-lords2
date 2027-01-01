@@ -3,7 +3,7 @@ use l2_sim::ai::COMMIT_THOUGHTS;
 use l2_sim::runner::{BattleRunner, Conclusion};
 use l2_sim::{Side, SIDE_A, SIDE_B};
 
-/// [D] C445, ours: the original waits as long as a battle takes ([`MAX_TICKS`]).
+/// [D] C445, ours: the original has no limit ([`MAX_TICKS`]).
 pub const FIGHT_OUT_TICKS: u32 = 40_000;
 
 /// [D] C445, ours: ticks without a wound before both armies in a field are told to close by [`COMMIT_THOUGHTS`]; after two such spells every unit goes at the nearest.

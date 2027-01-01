@@ -114,8 +114,8 @@ impl LiveBattle {
         self.outcome_ticks = 0;
     }
 
-    /// [D] C445, B381: Autocalc once the clock has run. `false` when the battle never ends.
-    /// A paused battle's pause is lifted: `machine/turns.rs` withholds the clock the banner runs on, where `FUN_004782C5` (`004b0000.c:6705`) counts on.
+    /// [D] C445, B381: Autocalc once the clock has run. `false` when it does not end within `FIGHT_OUT_TICKS`.
+    /// Unpauses: `machine/turns.rs` stops the banner's clock in a pause; `FUN_004782C5` (`004b0000.c:6705`) does not.
     pub(crate) fn fight_out(&mut self) -> bool {
         let Some(c) = crate::engagement::fight_out(&mut self.runner) else { return false };
         self.conclude(c);

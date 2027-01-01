@@ -173,7 +173,7 @@ impl Order for BattleOrder {
             }
         }
         // FUN_0043BDCD 0x0043BDCD: `if (g_multiplayer != 0) Battle_WriteBackCasualties()` at the yes,
-        // before command 0x3F's Battle_GiveUp (`00430000.c:6899-6907`) [V]. B76 fixed does it alone too. C417, C445.
+        // before command 0x3F's Battle_GiveUp (`00430000.c:6899-6907`) [V]. Ours does it in single player too, with B76 or B381 fixed. C417, C445.
         let keeps = game.multiplayer
             || quirks.is_fixed(l2_net::Quirk::AutocalcRevivesTheDead)
             || quirks.is_fixed(l2_net::Quirk::AutocalcIgnoresTheBattle);

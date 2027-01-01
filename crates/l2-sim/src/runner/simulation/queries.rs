@@ -33,7 +33,7 @@ impl BattleRunner {
     /// [D] ours, C445: the computer leads both sides of a field battle, each with its own globals.
     /// `Battle_UpdateStrengthAdvantage` (`0x0047FC01`) weighs its men against a human's, so one set
     /// reads two computer sides as hopelessly weak and both hold back. `first` keeps the set it has.
-    /// `multiplayer` is cleared for the jitter: without it two equal armies both read 0 and wait.
+    /// `multiplayer` is cleared so the reading is jittered: unjittered, two equal armies both read 0 and wait.
     /// The second set draws its own approach lane and rally group, which `Battle_Start` (`0x004778A0`) draws once a battle.
     pub fn lead_both(&mut self, first: Side) {
         let second = other_side(first);

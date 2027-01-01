@@ -130,7 +130,7 @@ pub fn take_the_field(game: &mut Game) -> bool {
 
 /// * **it ended** — `Battle_CheckOutcome` (`0x00477DFC`) —
 ///   the simulation produced are written back;
-/// * **the player retreated, or autocalculated with B76 kept** — `FUN_0043BE65`, which runs
+/// * **the player retreated, or autocalculated with B76 and B381 kept** — `FUN_0043BE65`, which runs
 ///   `Battle_AutoResolve` and **never calls `Battle_WriteBackCasualties`**. So
 /// every man killed so far is unkilled,
 ///   armies as they walked on. Reproduced by dropping the runner on the floor
@@ -145,7 +145,7 @@ pub fn take_the_field(game: &mut Game) -> bool {
 /// back. So **the same Autocalc button keeps the casualties in a network game
 /// and throws them away in a solo one**; the Retreat confirms have no such arm
 /// at all and discard in both. `docs/bugs.md` B76. Ours writes a network
-/// Autocalc's casualties, and a lone one's with B76 fixed (C445), back when the order lands ([`write_back`]), before this runs. C417.
+/// Autocalc's casualties, and a single-player one's with B76 or B381 fixed (C445), back when the order lands ([`write_back`]), before this runs. C417.
 ///
 /// It is worth stating what this does *not* mean,
 /// and wrong. A battle fought to its conclusion writes back — that is
@@ -193,7 +193,7 @@ fn hold_question(game: &mut Game) {
 /// armies that marched on for the report, as `DAT_00568420` / `DAT_0056843C` do [V]. C417.
 pub(crate) fn write_back(game: &mut Game) {
     // [D] ours: a skirmish has no campaign records here. The original fills `g_units[1]` and `[2]`
-    // (`FUN_0042BA40`, 0x0042BA40; the men, `Skirmish_FillArmies`, 0x0042BF46) and writes them back without a test of `DAT_0057A0F0`.
+    // (`FUN_0042BA40`, 0x0042BA40; the men, `Skirmish_FillArmies`, 0x0042BF46) and writes them back without a test of `DAT_0057A0F0` [V].
     if game.battle.as_deref().is_none_or(|b| b.skirmish) {
         return;
     }

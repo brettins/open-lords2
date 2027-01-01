@@ -379,8 +379,8 @@ rules are reachable only from `UnitOrder_SiegeAttKnight`.
 
 **Switchable**, the Autocalc half, fixed unless the player keeps it (C445). Behavioural switch
 `Quirk::AutocalcRevivesTheDead`: `BattleOrder::run` (`command/battle.rs`) writes the casualties back before
-`l2_game::turn::finish_battle` runs the sum, as the original does in a network game (C417). Kept, a single-player Autocalc
-drops the battle. A Retreat drops it in both modes, switch or not. `armies.md` §7.1.
+`l2_game::turn::finish_battle` runs the sum, as the original does in a network game (C417). With this and B381 both kept,
+a single-player Autocalc drops the battle. A Retreat drops it in both modes, switch or not. `armies.md` §7.1.
 
 ### B381 — Autocalc in a running battle ignores the battle
 

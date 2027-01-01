@@ -13837,9 +13837,9 @@ player's garrison goes at the nearest enemy every 200 ticks, C186's stand-in, on
 no human both armies hold back, and 300 peasants against 300 stood still for 40,000 ticks. After 1,000 ticks without a wound
 both armies are told to charge; after 2,000 every unit goes at the nearest enemy until blood is drawn.
 **Measured** `[D]`. Equal armies (peasants, mixed, bows) on the 48 battlefields, the player attacking and defending: 139 of 288
-won, 76 attacking and 63 defending. The first version, C186's stand-in for the player's men alone, won 38. Over 1,076 sieges and
-battles on a bare field at four moments and 720 on the 48 battlefields, 9 did not end within 40,000 ticks; those are settled by
-the sum with the men still standing. In five of the seven sieges the gate had held.
+won, 76 attacking and 63 defending. C186's stand-in for the player's men alone won 38. Over 1,076 sieges and
+battles on a bare field from four starting moments and 720 on the 48 battlefields, 9 did not end within 40,000 ticks; those are settled by
+the sum with the men still standing. Seven of the 9 were sieges; in five the gate had held.
 **What it costs.** The computer is a plain general: who fights well by hand does better by hand.
 **Left out.** A skirmish's Autocalc still ends it with the men as they stand. An original save counts as running, one made in the opening pause too.
 An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat is otherwise unchanged.
