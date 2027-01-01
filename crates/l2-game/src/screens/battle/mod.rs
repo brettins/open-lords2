@@ -161,6 +161,9 @@ const MEDALLION: Rect = Rect::new(0x34, 0x44, 0x52, 0x52);
 pub const MEDALLION_SHEET: &str = "Icon_tmp.pl8";
 pub const MEDALLION_BATTLE: usize = 0x37;
 pub const MEDALLION_SIEGE: usize = 0x38;
+pub(crate) fn medallion(siege: bool) -> usize {
+    if siege { MEDALLION_SIEGE } else { MEDALLION_BATTLE }
+}
 pub const MEDALLION_AT: (i32, i32) = (0x35, 0x45);
 /// `Sprite_WGenSprite(shield + 0x30, …)` — the two realms' shields, above their
 /// names. `Battle_ChooseSettlement` (`0x004A6A30`) writes

@@ -9,10 +9,10 @@ use l2_game::screen::{Ctx, Machine, ScreenId};
 use l2_game::screens::{battle::REPORT_FRAMES, map::SPLIT_SLIDER};
 use l2_game::{game::Assets, turn};
 use l2_kingdom::victory::Outcome;
-use l2_view::{campaign, chrome, Canvas};
+use l2_view::Canvas;
 
 /// Realm 1 takes the field against realm 3, which no seat plays; seat 1 is realm 2.
-fn fight(on: bool) -> Option<Table> {
+pub(crate) fn fight(on: bool) -> Option<Table> {
     let mut t = table(3)?;
     t.seats[1].game.prefs.map_in_fights = on;
     t.attack();
@@ -22,7 +22,7 @@ fn fight(on: bool) -> Option<Table> {
     Some(t)
 }
 
-fn picture(s: &mut Seat, assets: &Assets) -> Canvas {
+pub(crate) fn picture(s: &mut Seat, assets: &Assets) -> Canvas {
     let mut c = Canvas::screen();
     s.screens.draw(&Ctx { game: &mut s.game, assets }, &mut c);
     c
@@ -53,8 +53,9 @@ fn a_seat_that_looks_on_gives_no_order_and_gets_no_letter() {
     let Some(mut t) = fight(true) else { l2_testkit::skip!("no install") };
     let mut chosen = std::collections::BTreeSet::new();
     let s = &mut t.seats[1];
+    let (watch, _) = s.screens.watch_button(&s.game, 640).expect("C476's");
     for y in (0..480).step_by(6) {
-        for x in (0..640).step_by(6) {
+        for x in (0..640).step_by(6).filter(|&x| !watch.contains(x, y)) {
             let mut ctx = Ctx { game: &mut s.game, assets: &t.assets };
             for e in [Event::Pointer { x, y }, Event::Click { x, y }, Event::Release { x, y }, Event::RightClick { x, y }] {
                 s.screens.handle(e, &mut ctx);
@@ -129,39 +130,6 @@ fn a_beaten_seat_keeps_its_ending_letter_when_the_others_fight() {
     s.game.messages.enqueue(Record { from: me, group: 224, category: category::ENDING, ..Record::default() }, me);
     t.frames(5);
     assert_eq!(t.seats[1].screens.ids(), [ScreenId::Campaign, ScreenId::Message]);
-}
-
-/// Ablations: `draw_fight` in `Machine::draw`; either name in it; its `swatch`; `concerns` in `others_fight`.
-#[test]
-fn the_map_says_who_fights_and_only_during_the_fight() {
-    let Some(mut t) = fight(true) else { l2_testkit::skip!("no install") };
-    let Table { seats, assets, .. } = &mut t;
-    let s = &mut seats[1];
-    let with = picture(s, assets);
-    s.game.prefs.map_in_fights = false;
-    let without = picture(s, assets);
-    s.game.prefs.map_in_fights = true;
-    let drawn: Vec<(usize, usize)> = (0..640 * 480).map(|i| (i % 640, i / 640)).filter(|&(x, y)| with.at(x, y) != without.at(x, y)).collect();
-    let (right, foot) = (drawn.iter().map(|p| p.0).max().unwrap_or(0), drawn.iter().map(|p| p.1).max().unwrap_or(0));
-    assert!(right > 60 && right < chrome::minimap_hit_area().x0 as usize, "to {right}");
-    assert!(drawn.iter().all(|p| p.1 as i32 >= campaign::TOP_BAR_H) && foot < campaign::TOP_BAR_H as usize + 40, "to {foot}");
-    let shield = chrome::realm_pen(s.game.kingdom.realms[1].shield_index).expect("a colour");
-    assert!(drawn.iter().filter(|&&(x, y)| with.at(x, y) == shield).count() >= 25, "the fighter's colour");
-    s.game.player_names[1] = l2_game::text::PlayerName::new(&"W".repeat(l2_game::text::NAME_MAX_TYPED));
-    let long = picture(s, assets);
-    assert!((0..60).any(|y| (right + 20..right + 60).any(|x| long.at(x, y) != without.at(x, y))), "the fighter's own name");
-    s.game.player_names[3] = s.game.player_names[1];
-    let both = picture(s, assets);
-    let edge = chrome::minimap_hit_area().x0 as usize;
-    let end = (edge - 20..640).filter(|&x| (campaign::TOP_BAR_H as usize..60).any(|y| both.at(x, y) != without.at(x, y))).count();
-    assert_eq!(end, 0, "two of the longest names end on the map");
-    let fighter = &mut seats[0];
-    fighter.screens = Machine::new(ScreenId::Campaign);
-    let [on, off] = [true, false].map(|on| {
-        fighter.game.prefs.map_in_fights = on;
-        picture(fighter, assets).pixels
-    });
-    assert!(on == off, "not for a seat in the fight");
 }
 
 /// The outcome window is the battlefield's own drawing. Ablations: `w.contains` in `draw_chat`; `outcome_window`'s `filmed`.

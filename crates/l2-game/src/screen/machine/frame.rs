@@ -54,7 +54,11 @@ impl Machine {
             crate::tooltip::ladder::CAMPAIGN => {
                 crate::tooltip::campaign_tip(&crate::tooltip::Sidebar::of(game, minimap), x, y)
             }
-            crate::tooltip::ladder::BATTLE => crate::tooltip::battle_tip(x, y),
+            // [D] C476: a seat that looks on has no use for the field's buttons or a selection.
+            crate::tooltip::ladder::BATTLE => match crate::tooltip::battle_tip(x, y) {
+                0x18 | 0x1A.. if crate::command::others_fight(game).is_some() => 0,
+                tip => tip,
+            },
             _ => 0,
         };
         let at = (self.pointer.0 - self.tip_origin(ctx.assets.frame_w), self.pointer.1);

@@ -5,6 +5,7 @@ mod drawing;
 mod minimap;
 mod edge;
 mod chat;
+mod watch;
 #[cfg(test)]
 mod escape_tests;
 #[cfg(test)]

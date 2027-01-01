@@ -68,7 +68,7 @@ pub fn layout(ctx: &Ctx, tip: Shown) -> (crate::input::Rect, Vec<String>) {
     (crate::input::Rect::new(tip.x, tip.y, w, h), lines)
 }
 
-fn pen<'a>(ctx: &'a Ctx) -> Pen<'a> {
+pub(crate) fn pen<'a>(ctx: &'a Ctx) -> Pen<'a> {
     // `DAT_005AEA40 = 1` around both passes: flat text, no emboss.
     Pen {
         assets: &ctx.assets.shell,

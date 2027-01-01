@@ -354,7 +354,7 @@ impl Default for BattlefieldScreen {
 /// and so which row of [`crate::movie::battle_films`].
 fn outcome_banner(game: &crate::Game, live: &LiveBattle) -> usize {
     // Screen_BattleOutcome 0x00423241, `00420000.c:983-984`: owner 0 draws 0xC/0xD.
-    if live.choice_owner == 0 {
+    if looks_on(game, live) {
         return 6;
     }
     let Some(c) = live.conclusion else { return 1 };

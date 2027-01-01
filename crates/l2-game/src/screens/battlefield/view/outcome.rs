@@ -7,8 +7,13 @@ use crate::battlefield::{LiveBattle, Mode};
 use crate::screen::Ctx;
 use crate::shell::{font, Pen};
 
+/// `g_battleChoiceOwner` is 0 on a seat with no side [V]; ours is one number for all seats (C476).
+pub(crate) fn looks_on(game: &crate::Game, live: &LiveBattle) -> bool {
+    live.choice_owner == 0 || crate::command::others_fight(game).is_some()
+}
+
 pub(crate) fn outcome_window(game: &crate::Game, live: &LiveBattle) -> Option<crate::input::Rect> {
-    let filmed = game.prefs.animations && live.choice_owner != 0;
+    let filmed = game.prefs.animations && !looks_on(game, live);
     (live.mode == Mode::Outcome).then(|| if filmed { FILMED } else { OUTCOME_BOX })
 }
 

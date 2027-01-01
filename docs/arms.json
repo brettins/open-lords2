@@ -4516,6 +4516,17 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
+      "id": "ours/watch-a-battle",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00, 0x29",
+      "gesture": "left-press",
+      "what": "In a network game, while other seats fight, the battle picture at the map's bottom right opens the battlefield, and the road picture in the same corner of the field goes back to the map.",
+      "why": "Decision C476. The original takes every seat to the field (NetCmd_ReadStartBattle 0x00444A9B) and has no way back to the map, so it needs neither [V]. Only with Prefs::map_in_fights (Enhanced).",
+      "ours": "crates/l2-game/src/screen/machine/watch.rs"
+    },
+    {
       "id": "ours/windowed-toggle",
       "status": "invention",
       "removed": false,

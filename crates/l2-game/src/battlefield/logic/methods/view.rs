@@ -392,7 +392,19 @@ impl LiveBattle {
         self.redraw = true;
     }
 
-
+    /// [D] C476: the living figure nearest the middle of them all, which may itself be empty ground.
+    pub(crate) fn look_at_the_fighting(&mut self) {
+        let men: Vec<(i32, i32)> = (0..self.runner.fighters.len())
+            .filter(|&i| self.runner.is_alive(i))
+            .map(|i| (i32::from(self.runner.fighters[i].x), i32::from(self.runner.fighters[i].y)))
+            .collect();
+        let n = men.len().max(1) as i32;
+        let mid = men.iter().fold((0, 0), |m, f| (m.0 + f.0, m.1 + f.1));
+        let off = |f: &&(i32, i32)| (f.0 - mid.0 / n).pow(2) + (f.1 - mid.1 / n).pow(2);
+        if let Some(&(x, y)) = men.iter().min_by_key(off) {
+            self.look_at((x as u8, y as u8));
+        }
+    }
 }
 
 /// #213, C305 `[D]` ours: `VIEW` to the frame's last line on a wide frame.

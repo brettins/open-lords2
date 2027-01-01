@@ -24,6 +24,7 @@ impl Machine {
             chat_front: 0,
             chat_pressed: (false, false),
             chat_ink: false,
+            watch_seen: None,
         }
     }
 
@@ -163,7 +164,7 @@ impl Machine {
             self.dirty = true;
             return;
         }
-        if self.chat_event(event, ctx) || self.chat_takes_press(event, ctx) {
+        if self.chat_event(event, ctx) || self.chat_takes_press(event, ctx) || self.watch_press(event, ctx) {
             return;
         }
         // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends;

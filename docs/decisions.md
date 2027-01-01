@@ -14499,7 +14499,7 @@ The original takes that seat to the battlefield: network command 0x3C reaches `N
 (`0x004778A0`), and that writes `g_screenId = 0x29` with no test of the seat `[V]`. With the setting on, the prompt closes when the battle starts and the seat has its map:
 - It can scroll, choose a county on the small map, and chat. The map takes no other click or right click, the menu bar included, and sends no order. End Turn is refused as before.
 - Letters, tips, and an order asked for before the battle wait for its end. When it starts, an open letter goes back in the queue (or closes, with B357 kept), an open tip closes, and a slider being dragged is let go. A seat whose own game is over keeps its ending letter (C346).
-- Two rows at the top left say where the battle is and who fights, in the chat's look. No `L2.eng` group has the words.
+- A button opens the battle and says where it is and who fights (C476).
 With the setting off the prompt stays, as ours had it; that departs from the original too `[D]`. Only this seat's screens read the setting; nothing of it is sent or in the digest.
 Tests: `l2-game/tests/net_game/others_fight.rs`, each ablated.
 
@@ -14513,6 +14513,16 @@ What it costs, all `[D]` ours:
 - C388's stall is for the battle's own players. When another player leaves or drops, the battle goes on and the waiting box comes after it; that player's leave box reads "The game will wait for you."
 Protocol 38: no message changed, but an older build would run a watcher's order in the battle.
 Tests: `l2-net/tests/lockstep/watch_tests.rs`, `l2-net/tests/pace.rs`, `l2-game/tests/net_game/watch_lag.rs`, each ablated.
+
+**C476 — A button to watch a battle other players fight.**
+`[D]` ours, on `Prefs::map_in_fights` (C472). The original takes every seat to the field when a battle starts and gives it no way back to the map (`NetCmd_ReadStartBattle`, `0x00444A9B`) `[V]`. Every copy already runs the battle, so opening and leaving it sends nothing.
+- On the map, the picture of the battle prompt (`Icon_tmp.pl8` 0x37, 0x38 for a siege) stands at the bottom right, by the side panel. In the battle the road picture (24) stands there, and goes back to the map. That sheet is in the map's colours, so in the battle each of its pixels takes the nearest entry of the battle's palette.
+- Pointing at it shows the place and the two sides in the original's tooltip plate, whether or not tool tips are on, because nothing else on the map says it. It takes the place of C472's two rows at the top left.
+- The view opens on the living figure nearest the middle of all of them; the field's own first view is often empty grass.
+- A seat that watches only looks: the small field and the frame's edges move its view, and it can chat. The field, its five buttons, the keys and the menu bar take nothing from it, and its Modern controls are not announced to the others.
+- The outcome window has the neutral words and no film. `Screen_BattleOutcome` (`0x00423241`) shows those where `g_battleChoiceOwner` is 0 `[V]`.
+- When the battle ends the seat is back on its map, with the report.
+Tests: `l2-game/tests/net_game/watch.rs`, each ablated.
 
 **C371 — A castle switched off takes no builders.**
 `Labour_Allocate` (`0x0044F6E7`) zeroes the castle ceiling when `+0x1C3` is 0 or `+0x1B0` is 0 `[V]`: the original routine was run on generated counties and agreed with that rule, 464 of them reaching the switch. Ours gated on `+0x1C3` alone, so *"Building off"* moved the share and the builders stayed on the site.

@@ -29,7 +29,7 @@ pub(crate) fn ownerless_plain(ctx: &Ctx) -> String {
     ownerless(ctx).trim_matches(['"', '.']).to_string()
 }
 
-/// `[D]` ours: the save list's words and the map's (C410, C472).
+/// `[D]` ours: the save list's words (C410).
 pub(crate) fn battle_in(county: &str) -> String {
     format!("Battle in {county}")
 }
@@ -66,7 +66,7 @@ pub(crate) fn draw_frame(
     };
     blit(
         canvas,
-        if is_siege { MEDALLION_SIEGE } else { MEDALLION_BATTLE },
+        medallion(is_siege),
         MEDALLION_AT.0,
         MEDALLION_AT.1,
     );

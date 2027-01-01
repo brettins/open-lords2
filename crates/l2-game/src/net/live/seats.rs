@@ -157,20 +157,27 @@ impl Live {
         self.send_all(&Message::Away(slot));
     }
 
+    /// C389: a joiner stops when a stalled host has said nothing for [`TIMEOUT`],
+    /// whoever's packet is missing: only the host can wait for that seat or retire it.
+    pub(super) fn host_is_gone(&mut self) -> bool {
+        self.hush += 1;
+        let gone = !self.is_host() && self.hush >= TIMEOUT;
+        if gone {
+            self.session.halt(HaltReason::Timeout);
+        }
+        gone
+    }
+
     /// Silent past [`QUIET`]: every seat names it (C262; a joiner names a silent host
     /// alone, whose forwarding stopped too). Past [`TIMEOUT`]: the host waits for that
     /// seat as for a drop.
-    /// C389: a joiner stops when a stalled host has said nothing for [`TIMEOUT`],
-    /// whoever's packet is missing: only the host can wait for that seat or retire it.
     pub(super) fn silent(&mut self, missing: &[PlayerSlot]) {
-        self.hush += 1;
+        if self.host_is_gone() {
+            return;
+        }
         if self.is_host() && self.hush >= BEAT {
             self.hush = 0;
             self.send_all(&Message::Delay(self.session.config().input_delay as u8));
-        }
-        if !self.is_host() && self.hush >= TIMEOUT {
-            self.session.halt(HaltReason::Timeout);
-            return;
         }
         if missing.iter().all(|s| self.waiting.contains(s)) {
             self.stalled = 0;

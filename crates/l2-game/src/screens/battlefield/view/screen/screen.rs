@@ -61,6 +61,15 @@ impl Screen for BattlefieldScreen {
             return Transition::Pop;
         }
         let mode = ctx.game.battle.as_ref().map(|b| b.mode).unwrap_or(Mode::Field);
+        // [D] C476: a seat that watches only looks, so of its presses the overview's alone stand; with no man of its own there it orders none.
+        let looks = match event {
+            Event::Pointer { .. } | Event::PointerLeft | Event::Release { .. } | Event::KeyDown(Key::Char('Z')) => true,
+            Event::Click { x, y } => battlefield::OVERVIEW.contains(x, y),
+            _ => false,
+        };
+        if !looks && crate::command::others_fight(ctx.game).is_some() {
+            return Transition::Stay;
+        }
         let (shift, ctrl) = (ctx.game.shift_held, ctx.game.ctrl_held);
         let view_box = ctx.game.prefs.minimap_view_on();
         BattlefieldScreen::refit(ctx);
@@ -259,7 +268,8 @@ impl Screen for BattlefieldScreen {
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
         // FUN_00433DEB 0x00433DEB, the same box's yes to prompt 1 in a skirmish (`abandoned`).
-        if ctx.game.battle.as_ref().is_some_and(|b| b.autocalc || b.abandoned) {
+        let watches = crate::command::others_fight(ctx.game).is_some();
+        if !watches && ctx.game.battle.as_ref().is_some_and(|b| b.autocalc || b.abandoned) {
             self.redraw = true;
             return self.settle(ctx);
         }
@@ -278,7 +288,9 @@ impl Screen for BattlefieldScreen {
         let steps = if ctx.game.networked() { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         live.latch_controls(scheme);
-        live.announce_modern();
+        if !watches {
+            live.announce_modern();
+        }
         if after_film {
             live.skip_outcome();
         }
@@ -301,7 +313,7 @@ impl Screen for BattlefieldScreen {
         }
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         let raised = live.mode == Mode::Outcome && !self.outcome_seen;
-        let decides = live.choice_owner != 0;
+        let decides = live.choice_owner != 0 && !watches;
         self.redraw |= live.take_redraw();
         if raised {
             self.outcome_seen = true;

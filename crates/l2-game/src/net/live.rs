@@ -372,11 +372,8 @@ impl Live {
         }
         let Some(r) = self.pending.take_if(|r| r.tick == at) else {
             self.stalled += 1;
-            // As in `silent`: a host that beats is on its way to the barrier (C475).
-            self.hush += 1;
-            if self.hush >= TIMEOUT {
-                self.session.halt(HaltReason::Timeout);
-            }
+            // A host that beats is on its way to the barrier (C475).
+            self.host_is_gone();
             return false;
         };
         if let Err(e) = super::resync::adopt(game, &mut self.malformed, &r.state) {
