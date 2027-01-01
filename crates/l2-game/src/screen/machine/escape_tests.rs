@@ -21,7 +21,7 @@ fn escape_over_a_panel_does_not_bring_back_a_pointer_that_left() {
     assert_eq!(m.scroll_dir(&game, 640), None);
 }
 
-/// C468. Ablation: `keep_on_top(ScreenId::Leave, false)` in `keep_halt_on_top`.
+/// C474. Ablation: `keep_on_top(ScreenId::Leave, false)` in `keep_halt_on_top`.
 #[test]
 fn the_leave_box_goes_when_the_network_game_stops() {
     let mut m = Machine::new(ScreenId::Campaign);
