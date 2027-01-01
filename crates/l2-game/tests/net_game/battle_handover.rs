@@ -174,7 +174,7 @@ fn the_computer_fights_for_a_player_who_did_not_come_back() {
     });
 }
 
-/// Ablation: the `hand_over` call in `hand_to_ai`; `b.deferred = false` in `continue_alone` (the battle never moves again).
+/// Ablation: the `hand_over` call in `hand_to_ai`; `b.deferred = false` (the battle never moves again) and `unsaved = true` in `continue_alone`.
 #[test]
 fn a_joiner_who_loses_the_host_in_mid_battle_fights_the_computer() {
     kit::big_stack(|| {
@@ -188,7 +188,9 @@ fn a_joiner_who_loses_the_host_in_mid_battle_fights_the_computer() {
         assert!(!commanded(g, SIDE_B), "the lost host's men wait for the host");
         assert!(commanded(g, SIDE_A), "the joiner's men are the joiner's");
         let g = &mut seats[0].game;
+        g.unsaved = false;
         net::continue_alone(g);
+        assert!(g.unsaved, "C468: the way out offers a save");
         let tick = g.battle.as_deref().unwrap().runner.tick;
         let mut m = l2_game::screen::Machine::new(l2_game::screen::ScreenId::Battlefield);
         let mut ctx = l2_game::screen::Ctx { game: g, assets: &assets };

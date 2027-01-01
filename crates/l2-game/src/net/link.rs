@@ -370,6 +370,8 @@ pub fn continue_alone(game: &mut Game) {
     let reports = std::mem::take(&mut game.net.reports);
     game.net = Link { identity, reports, ..Link::default() };
     game.multiplayer = false;
+    // C468: a network save is the host's, so this player has none.
+    game.unsaved = true;
     // C388: `Live` no longer carries this seat's clicks, so the battle's screen steps it again.
     if let Some(b) = game.battle.as_deref_mut() {
         b.deferred = false;

@@ -272,7 +272,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u
         owners,
         leaving: None,
         map_import: Default::default(),
-        season_save: None, after_battle: Default::default(),
+        season_save: None, after_battle: Default::default(), unsaved: false,
         shift_held: false,
         ctrl_held: false,
         net: Default::default(),

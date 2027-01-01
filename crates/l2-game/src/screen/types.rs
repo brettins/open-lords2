@@ -58,6 +58,8 @@ pub enum ScreenId {
     MenuBar(usize),
     /// Ours, C257: leaving or ending a network game. [`crate::screens::leave`].
     Leave,
+    /// Ours, C468: leaving a game for the main menu. [`crate::screens::exit_menu`].
+    ExitToMenu,
     /// Ours, C315: Classic or Enhanced, asked before the intro. [`crate::screens::experience`].
     Experience,
     About,
@@ -200,6 +202,7 @@ impl ScreenId {
             ScreenId::Setup(page) => Box::new(crate::screens::setup::SetupScreen::new(page)),
             ScreenId::Lobby => Box::new(crate::screens::lobby::LobbyScreen::new()),
             ScreenId::Leave => Box::new(crate::screens::leave::LeaveScreen::new()),
+            ScreenId::ExitToMenu => Box::new(crate::screens::exit_menu::ExitMenuScreen::default()),
             ScreenId::NetHalt => Box::new(crate::screens::net_halt::NetHaltScreen::new()),
             ScreenId::NetWait => Box::new(crate::screens::net_wait::NetWaitScreen::new()),
             ScreenId::Confirm(ask) => Box::new(crate::screens::confirm::ConfirmScreen::new(ask)),

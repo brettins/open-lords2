@@ -54,6 +54,7 @@ struct Rows {
     castle_opens: bool,
     boxes_hold: bool,
     season_scroll: bool,
+    exit_to_menu: bool,
     battle_zoomed_out: bool,
     battle_controls: BattleControls,
     fixes: l2_net::Quirks,
@@ -67,6 +68,7 @@ impl Rows {
         p.castle_opens = self.castle_opens;
         p.boxes_hold = self.boxes_hold;
         p.season_scroll = self.season_scroll;
+        p.exit_to_menu = self.exit_to_menu;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.battle_controls = self.battle_controls;
         p.fixes = self.fixes;
@@ -80,6 +82,7 @@ impl Rows {
             castle_opens: p.castle_opens,
             boxes_hold: p.boxes_hold,
             season_scroll: p.season_scroll,
+            exit_to_menu: p.exit_to_menu,
             battle_zoomed_out: p.battle_zoomed_out,
             battle_controls: p.battle_controls,
             fixes: p.fixes,
@@ -98,7 +101,7 @@ impl Experience {
         }
     }
 
-    /// C315: the card's words, in the order of `Rows`; `castle_opens` (C454), `season_scroll` (C451) and `boxes_hold` (C465) have none.
+    /// C315: the card's words, in the order of `Rows`; `castle_opens` (C454), `season_scroll` (C451), `boxes_hold` (C465) and `exit_to_menu` (C468) have none.
     pub fn lines(self) -> [String; 5] {
         let own: [&str; 5] = match self {
             Experience::Classic => [
@@ -136,6 +139,7 @@ impl Experience {
             castle_opens: on,
             boxes_hold: on,
             season_scroll: on,
+            exit_to_menu: on,
             battle_zoomed_out: on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
             fixes,
@@ -285,6 +289,7 @@ mod tests {
             back.castle_opens = before.castle_opens;
             back.boxes_hold = before.boxes_hold;
             back.season_scroll = before.season_scroll;
+            back.exit_to_menu = before.exit_to_menu;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.battle_controls = before.battle_controls;
             back.fixes = before.fixes;
