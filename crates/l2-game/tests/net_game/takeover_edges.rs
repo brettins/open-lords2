@@ -123,7 +123,7 @@ fn a_world_with_impossible_seats_is_refused() {
 }
 
 /// A host who says goodbye in a battle is waited for, and one answer gives the realm away.
-/// Ablations: `battle_waits_for` in `take_over` (the computer has it at once), and `waits` in the line beside it.
+/// Ablations: `battle_waits_for` in `seats::goodbye` (the computer has it at once), and `waits ||` beside it.
 #[test]
 fn a_host_who_leaves_in_mid_battle_is_waited_for() {
     host_leaves(true);

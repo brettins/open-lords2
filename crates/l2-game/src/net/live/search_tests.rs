@@ -1,6 +1,6 @@
 use super::*;
 use crate::net::start::hello;
-use l2_net::PlayerSlot;
+use l2_net::{PeerId, PlayerSlot};
 use std::time::Duration;
 
 /// A host with this seat waiting for it, and the seat.

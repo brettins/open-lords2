@@ -50,7 +50,7 @@ fn left(assets: &Assets) -> (Vec<Seat>, u16) {
     (seats, port)
 }
 
-/// Ablation: the `battle_waits_for` arm of `Live::leaving` (the computer fights on at once).
+/// Ablation: `battle_waits_for` in `seats::goodbye` (the computer fights on at once).
 #[test]
 fn a_battle_stands_still_when_a_player_leaves_until_the_host_lets_the_computer_play() {
     kit::big_stack(|| {
@@ -75,7 +75,7 @@ fn a_battle_stands_still_when_a_player_leaves_until_the_host_lets_the_computer_p
     });
 }
 
-/// Ablation: the `battle_waits_for` arm of `Live::leaving` (her seat is retired).
+/// Ablation: `battle_waits_for` in `seats::goodbye` (her seat is retired).
 #[test]
 fn a_player_who_left_a_battle_can_come_back_to_it() {
     kit::big_stack(|| {
