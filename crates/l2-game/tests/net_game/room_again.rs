@@ -150,7 +150,7 @@ fn after_a_save() {
     let bytes = l2_game::save::encode(&first[0].game);
     drop(first);
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
-    let (mut host, port) = kit::host_of(&assets, Some(Resume::of(&saved, bytes)));
+    let (mut host, port) = kit::host_of(&assets, Some(Resume::of(&saved, bytes, &assets.shell)));
     // The lobby's save picker names no map (`LobbyScreen::picked`).
     host.game.net.identity.as_mut().unwrap().setup.map = saved.map_slot as u8 + 1;
     let mut seats = vec![host, Seat::joiner("Matilda", 1, port)];

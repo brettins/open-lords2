@@ -55,6 +55,8 @@ pub fn adopt(game: &mut Game, malformed: &mut u32, bytes: &[u8]) -> Result<(), S
         return Err(l2_net::DAMAGED.into());
     }
     game.kingdom = host.kingdom;
+    // #728: a realm handed over goes by its lord.
+    game.player_names = host.player_names;
     // [V] `FUN_0049B973` resyncs through `Save_Read` (`0x004ADFE6`), which plays no bank slot. Issue #285.
     game.worlds = game.next_world();
     // [D] in neither a save nor the digest (B108). Without `move_cost` the seats

@@ -361,7 +361,7 @@ impl SaveLoadScreen {
         let read = saves::read_as_saved(&path, ctx.game.kingdom.tables, ctx.assets.custom_maps());
         match (read, std::fs::read(&path)) {
             (Ok(game), Ok(bytes)) => {
-                let mut resume = crate::net::Resume::of(&game, bytes);
+                let mut resume = crate::net::Resume::of(&game, bytes, &ctx.assets.shell);
                 resume.map_file = ctx.assets.custom_map(game.map_slot).map(|c| c.bytes.clone());
                 ctx.game.net.resume = Some(Box::new(resume));
                 Transition::Pop

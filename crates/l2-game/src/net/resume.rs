@@ -4,7 +4,6 @@
 
 use crate::game::Game;
 use crate::scenario::Error;
-use crate::text::{PlayerName, PLAYER_NAME_LEN};
 use l2_kingdom::realm::LORD_HUMAN;
 use l2_kingdom::tables::Tables;
 use l2_net::{PlayerSlot, SavedRealm, Start};
@@ -23,13 +22,16 @@ pub struct Resume {
 
 impl Resume {
     /// `[D]` every realm still in play is offered; `Game::owners` names who played it.
-    pub fn of(game: &Game, save: Vec<u8>) -> Resume {
+    pub fn of(game: &Game, save: Vec<u8>, shell: &crate::shell::ShellAssets) -> Resume {
         let realms = game.kingdom.realms.iter().enumerate().skip(1);
         let saved = realms
             .filter(|(_, r)| r.in_play)
             .map(|(i, r)| {
                 let owner = game.owners.iter().find(|(o, _)| *o as usize == i).map_or([0; 16], |(_, id)| id.0);
-                SavedRealm { realm: i as u8, name: game.player_names[i].as_str().to_string(), shield: r.shield_index, owner }
+                // #728: a realm handed to a lord keeps no name.
+                let name = Some(game.player_names[i].as_str().to_string()).filter(|n| !n.is_empty());
+                let name = name.unwrap_or_else(|| crate::shell::lord_title(shell, r.lord));
+                SavedRealm { realm: i as u8, name, shield: r.shield_index, owner }
             })
             .collect();
         Resume { saved, save: without_owners(game, save), map_file: None, fixes: game.kingdom.options.quirks.online() }
@@ -64,6 +66,10 @@ pub fn build(assets: &crate::game::Assets, start: &Start, me: PlayerSlot, tables
     game.forget_map_view();
     game.kingdom.options.quirks = game.kingdom.options.quirks.online();
     let seats = seats(start);
+    // `[D]` the realm is a byte from the host's message.
+    if seats.iter().any(|&(_, r)| usize::from(r) >= game.kingdom.realms.len()) {
+        return Err(missing("a seat has a realm that is not in it".into()));
+    }
     let seated = |r: u8| seats.iter().any(|&(_, s)| s == r);
     for (r, realm) in game.kingdom.realms.iter_mut().enumerate() {
         realm.is_human = seated(r as u8);
@@ -73,8 +79,7 @@ pub fn build(assets: &crate::game::Assets, start: &Start, me: PlayerSlot, tables
         }
     }
     for p in start.roster.players.iter().filter(|p| p.realm != 0) {
-        let name: String = p.name.chars().take(PLAYER_NAME_LEN).collect();
-        game.player_names[p.realm as usize] = PlayerName::new(&name);
+        game.player_names[p.realm as usize] = super::start::realm_name(&p.name);
     }
     crate::turn::seat_lords(&mut game);
     for r in 0..game.kingdom.realms.len() as u8 {

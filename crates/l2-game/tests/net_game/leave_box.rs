@@ -115,3 +115,46 @@ fn the_rows_sit_midway_in_their_frame_and_take_no_key() {
         assert!(ctx.game.leaving.is_none() && ctx.game.net.after_halt.is_none() && !ctx.game.net.computer_plays, "{who}: a key answered");
     }
 }
+
+/// #728: two realms handed over at once each have a line, and the scroll fits them evenly.
+/// Ablations in `net/status.rs`: `taken` cleared before the `push` in `ToComputer::run`; the `lines()` split; `TEXT_DY` 16; `fit` `cols`.
+#[test]
+fn the_takeover_line_sits_midway_in_its_scroll() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let mut widths = Vec::new();
+    for two in [false, true] {
+        let mut game = Game::new(1);
+        for (r, shield, who) in [(2, 5, "Maximilian Woods"), (3, 2, "Ann")].into_iter().take(1 + usize::from(two)) {
+            let realm = &mut game.kingdom.realms[r as usize];
+            (realm.in_play, realm.is_human, realm.shield_index) = (true, true, shield);
+            game.player_names[r as usize] = l2_game::text::PlayerName::new(who);
+            game.seats.push((l2_net::PlayerSlot::new(r), r));
+        }
+        game.multiplayer = true;
+        for r in [2, 3].into_iter().take(1 + usize::from(two)) {
+            game.issue(l2_game::command::ToComputer { realm: r });
+        }
+        l2_game::net::tell_who_took(&mut game, &assets);
+        let said = game.net.notice.clone().expect("a line").0;
+        let want = ["The Countess now plays Maximilian Woods's realm.", "The Knight now plays Ann's realm."];
+        assert_eq!(said, want[..1 + usize::from(two)].join("\n"));
+
+        let ctx = Ctx { game: &mut game, assets: &assets };
+        let mut full = Canvas::screen();
+        l2_game::net::draw_status(&ctx, &mut full, 0);
+        let drawn = Canvas::screen().diff_pixels(&full);
+        let side = |f: fn(&(i32, i32)) -> i32| (drawn.iter().map(f).min().unwrap(), drawn.iter().map(f).max().unwrap() + 1);
+        let ((x0, x1), (y0, y1)) = (side(|p| p.0), side(|p| p.1));
+        let mut bare = Canvas::screen();
+        Pen::for_screen(&ctx).window(&mut bare, x0, y0, (x1 - x0 + 15) / 16, (y1 - y0 + 15) / 16, BOX_SET);
+        let ink = bare.diff_pixels(&full);
+        let end = |f: fn(&(i32, i32)) -> i32| (ink.iter().map(f).min().unwrap(), ink.iter().map(f).max().unwrap() + 1);
+        let ((l, r), (t, b)) = (end(|p| p.0), end(|p| p.1));
+        widths.push(r - l);
+        // The rolls' edge lines, as above.
+        let (above, below) = (t - y0 - 15, y1 - 16 - b);
+        assert!((above - below).abs() <= 1 && (8..=12).contains(&above), "two {two}: {above} above, {below} below");
+        assert!(((l - x0) - (x1 - r)).abs() <= 3, "two {two}: {} left, {} right", l - x0, x1 - r);
+    }
+    assert_eq!(widths[0], widths[1], "the second realm's line runs on from the first");
+}

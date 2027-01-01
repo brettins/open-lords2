@@ -26,7 +26,7 @@ pub(crate) fn hand_over(game: &mut Game, realms: &[u8]) {
 
 /// `[D]` #728: a computer's realm with no lord gets one who is not in the game, dealt as `Realms_AssignLords`
 /// (`0x0049CAAA`) deals a network game's (group 0). `g_aiPersonality` has no record for lord 0, so the realm stood idle.
-/// At most five realms are in play, so one of the four lords is free.
+/// At most five realms are in play and a person plays one of the other four, so one of the four lords is free.
 pub(crate) fn seat_lords(game: &mut Game) {
     for r in 1..game.kingdom.realms.len() {
         let realms = &game.kingdom.realms;

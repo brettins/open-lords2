@@ -4,6 +4,7 @@
 //! are ours [D]: `L2.eng` has no group for any of them (C243).
 
 use crate::screen::Ctx;
+use crate::screens::choice_box::ROLL;
 use crate::shell::{font, Pen};
 use l2_view::Canvas;
 
@@ -11,8 +12,8 @@ const BOX: (i32, i32, i32) = (160, 200, 20);
 
 /// C256's notice, clear of the menu bar and the centre box; it wraps to the box and grows. [D]
 const NOTICE_BOX: (i32, i32, i32) = (160, 40, 20);
-/// `[D]` 10 clear pixels from the top roll's edge line to the letters, and as many under them.
-const TEXT_DY: i32 = 25;
+/// `[D]` the letters sit midway between the rolls' edge lines, within a pixel.
+const TEXT_DY: i32 = ROLL.0 + 10;
 
 /// `FUN_0042476B` (`0x0042476B`, 00420000.c:1396) `(10, 0x1E)` from `Battle_Frame` (`004b0000.c:6786`):
 /// `Pl8_DrawFrame(&g_panelsSheet, 0x105, 10, 30)`. [V]
@@ -26,12 +27,17 @@ pub const HEART_RIM: (i32, i32, i32, i32, u8) = (1, 475, 10, 5, 0x3F);
 pub const HEART_LIVE: u8 = 0xFA;
 pub const HEART_IDLE: u8 = 0xF9;
 
-/// `[D]` #728: a handed-over realm's line, with its lord's title from `L2.eng` group 7.
+/// `[D]` #728: a line for each handed-over realm, with its lord's title from `L2.eng` group 7.
 pub fn tell_who_took(game: &mut crate::Game, assets: &crate::game::Assets) {
-    let Some((who, realm)) = game.net.taken.take() else { return };
-    let title = crate::shell::lord_title(&assets.shell, game.kingdom.realms[realm as usize].lord);
-    let lord = if title.is_empty() { "The computer" } else { &title };
-    game.net.notice = Some((super::words::handed_over(lord, &who), super::live::NOTICE));
+    if game.net.taken.is_empty() {
+        return;
+    }
+    let line = |(who, realm): (String, u8)| {
+        let title = crate::shell::lord_title(&assets.shell, game.kingdom.realms[realm as usize].lord);
+        super::words::handed_over(if title.is_empty() { "The computer" } else { &title }, &who)
+    };
+    let lines: Vec<String> = std::mem::take(&mut game.net.taken).into_iter().map(line).collect();
+    game.net.notice = Some((lines.join("\n"), super::live::NOTICE));
 }
 
 /// `FUN_0041A844`'s statics: `DAT_004E59A0` the countdown, `DAT_004E59C0` the
@@ -68,7 +74,8 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
     }
     if let (Some((text, _)), None) = (&link.notice, &link.halted) {
         let (x, y, cols) = NOTICE_BOX;
-        let lines = Pen::for_screen(ctx).wrap(text, cols * 16 - 32);
+        let pen = Pen::for_screen(ctx);
+        let lines: Vec<String> = text.lines().flat_map(|l| pen.wrap(l, cols * 16 - 32)).collect();
         boxed(ctx, canvas, (x, y, cols), &lines);
     }
     let in_battle = ctx.game.battle.is_some();
@@ -92,7 +99,7 @@ fn boxed(ctx: &Ctx, canvas: &mut Canvas, (x, y, cols): (i32, i32, i32), lines: &
     let x = x + (cols - fit) * 8;
     pen.window(canvas, x, y, fit, lines.len() as i32 + 3, crate::shell::BOX_SET);
     for (i, line) in lines.iter().enumerate() {
-        pen.body(canvas, x + (fit * 16 - wide) / 2, y + TEXT_DY + 16 * i as i32, line, font::TEXT);
+        pen.body(canvas, x + (fit * 16 - wide) / 2, y + TEXT_DY + pen.line_step() * i as i32, line, font::TEXT);
     }
 }
 

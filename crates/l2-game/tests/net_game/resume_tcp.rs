@@ -30,12 +30,16 @@ fn resume() {
     // John's realm had gone to the Bishop.
     let given = &mut first[0].game.kingdom.realms[realms[2] as usize];
     (given.is_human, given.lord) = (false, 4);
+    first[0].game.player_names[realms[2] as usize] = l2_game::text::PlayerName::EMPTY;
     let bytes = l2_game::save::encode(&first[0].game);
     let turns = first[0].game.turns_played;
     drop(first);
 
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
-    let resume = Resume::of(&saved, bytes);
+    let resume = Resume::of(&saved, bytes, &assets.shell);
+    // #728. Ablation: `lord_title` there.
+    let bishop = resume.saved.iter().find(|r| r.realm == realms[2]).unwrap();
+    assert_eq!(bishop.name, "The Bishop", "the room's list has a blank row");
     // #300. Ablation: `fixes` in `Resume::of`.
     assert_eq!(resume.fixes, saved.kingdom.options.quirks.online());
     // #172. Ablation: `without_owners` in `Resume::of`.

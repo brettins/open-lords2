@@ -20,7 +20,7 @@ const HEAD_DY: i32 = 0x14;
 const CAPS_DY: i32 = HEAD_DY - 1;
 const TEXT_DY: i32 = 0x30;
 /// `[V]` `Panels.pl8` frames 208 to 231: the rolls' thin edge lines are row 14 and the last cell's row 0; clear parchment lies between.
-const ROLL: (i32, i32) = (15, 16);
+pub(crate) const ROLL: (i32, i32) = (15, 16);
 /// `[D]` the least parchment over the heading and under the list.
 const EDGE: i32 = 9;
 pub const INSET_DX: i32 = 0x18;

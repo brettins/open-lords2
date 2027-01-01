@@ -99,7 +99,7 @@ pub fn resumed(assets: &l2_game::game::Assets, bytes: Vec<u8>, newcomer: bool) -
 /// The seats, and the host's port.
 pub fn resumed_at(assets: &l2_game::game::Assets, bytes: Vec<u8>, newcomer: bool) -> (Vec<Seat>, u16) {
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
-    let (first, port) = kit::host_of(assets, Some(Resume::of(&saved, bytes)));
+    let (first, port) = kit::host_of(assets, Some(Resume::of(&saved, bytes, &assets.shell)));
     let mut seats = vec![first, Seat::joiner("Matilda", if newcomer { 9 } else { 1 }, port)];
     let t0 = Instant::now();
     while seats[0].game.net.roster.len() < 2 {

@@ -99,8 +99,8 @@ pub struct Link {
     pub after_halt: Option<AfterHalt>,
     /// C256: a passing line, such as a resync; counts down in pumps.
     pub notice: Option<(String, u32)>,
-    /// The player whose realm a lord took this tick, and the realm; [`super::tell_who_took`] puts it in words.
-    pub taken: Option<(String, u8)>,
+    /// Each player whose realm a lord took this tick, and the realm; [`super::tell_who_took`] puts it in words.
+    pub taken: Vec<(String, u8)>,
     /// The season `net::frame` finished, or a battle's order in either kind of game (#493), for the campaign screen to show.
     pub done: Option<Box<crate::turn::TurnOutcome>>,
     /// `[D]` C431: battles decided and not yet read here, oldest first; the world does not wait for them.

@@ -9,6 +9,7 @@ use l2_kingdom::victory::Outcome;
 use l2_game::command::{Answer, AnswerBattle, MoveUnit};
 use l2_game::game::Assets;
 use l2_game::net::{own_seat, resync, Live, QUIET, TIMEOUT};
+use l2_game::text::PlayerName;
 use l2_game::{turn, Game};
 use l2_game::screens::leave::Leaving;
 use l2_sim::{SIDE_A, SIDE_B};
@@ -104,7 +105,7 @@ fn a_second_game_from_the_room_still_goes_by_code() {
 }
 
 /// A world whose seats cannot be is refused before any of it is taken in. Ablation: the check in `adopt`
-/// (`name_of` indexes past the lords' names).
+/// (`name_of` indexes past the lords' names); #728: `player_names` there.
 #[test]
 fn a_world_with_impossible_seats_is_refused() {
     let seat = PlayerSlot::new;
@@ -116,10 +117,12 @@ fn a_world_with_impossible_seats_is_refused() {
     ] {
         let mut world = Game::new(1);
         world.seats = seats.clone();
+        world.player_names[3] = PlayerName::new("Matilda");
         let mut mine = Game::new(1);
         let took = resync::adopt(&mut mine, &mut 0, &resync::encode(&world, 0));
         assert_eq!(took.is_ok(), ok, "{seats:?}: {took:?}");
         assert_eq!(mine.seats == seats, ok);
+        assert_eq!(mine.player_names[3] == world.player_names[3], ok, "a realm keeps a name its lord took away");
     }
 }
 

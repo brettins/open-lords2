@@ -116,11 +116,16 @@ fn name_the_lords(game: &mut Game, assets: &Assets, start: &Start, seats: &[(Pla
     for realm in 0..MAX_REALMS {
         let seated = seats.iter().find(|&&(_, r)| r as usize == realm);
         let name: String = match seated.and_then(|&(s, _)| start.roster.get(s)) {
-            Some(p) => p.name.chars().take(PLAYER_NAME_LEN).collect(),
+            Some(p) => p.name.clone(),
             None => crate::shell::lord_title(&assets.shell, game.kingdom.realms[realm].lord),
         };
-        game.player_names[realm] = PlayerName::new(&name);
+        game.player_names[realm] = realm_name(&name);
     }
+}
+
+/// A room name is up to `l2_net::MAX_NAME` long; a realm keeps the first [`PLAYER_NAME_LEN`].
+pub(super) fn realm_name(name: &str) -> PlayerName {
+    PlayerName::new(&name.chars().take(PLAYER_NAME_LEN).collect::<String>())
 }
 
 #[cfg(test)]
