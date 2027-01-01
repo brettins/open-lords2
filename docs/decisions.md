@@ -14273,10 +14273,10 @@ and the rows now cut to their width with three dots, and the bar behind a chosen
 
 **C457 — A random event gets its own row on the happiness page. Ours (B388).**
 `Event_RollAll` (`0x00448819`) moves county `+0x0C` before `Happiness_UpdateAll` (`0x0044BAEA`) copies it to
-*"Last season"*, so the witch's +10 sat in that figure and *"From events"* (`+0x17`) was blank `[V]`.
-`[D]` Ours clears `+0x17` at the roll, records what the event moved there, and takes it back out of *"Last season"*.
+*"Last season"*, so the witch's +10 sits in that figure and *"From events"* (`+0x17`) is blank `[V]`.
+`[D]` Ours clears `+0x17` at the roll, records the event's change in it, and leaves that change out of *"Last season"*.
 The happiness is the same; only `+0x0D` and `+0x17` differ from the original, for *Witch !!*, *Holy Relic* and *No songs*.
-Always on, with no switch. Tests: `event/tests/tests/happiness_row.rs`, ablated.
+Always on, with no switch: it corrects a report, never play. Tests: `event/tests/tests/happiness_row.rs`, ablated.
 
 **C442 — Huts and fire in a siege (#665).**
 Two differences from the original, fixed under both schemes. `FUN_004904EC` (`0x004904EC`), the side-step, asks `Cell_TryEnter` (`0x00490A44`) about each cell it tries, until one is free, and `Cell_TryEnter`'s first statement lights a hut (`00490000.c:274`) `[V]`; ours lit one only on a walking step. `FUN_00485675` (`0x00485675`) rebuilds no path map, so `Path_Search` (`0x0047095E`) goes round a burning hut `[V]`; ours routed through it. `[D]` Ours opens the cell to routes once the fire is out, the original when both maps are next rebuilt, even while it burns: a tower docks (`00490000.c:692`), a wall collapses (`00470000.c:5980`) or a drawbridge falls (`00490000.c:2734`).

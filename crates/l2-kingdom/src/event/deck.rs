@@ -92,7 +92,7 @@ pub fn roll_all(
         counties[id].event_grain_pct = 0;
         counties[id].event_herd_pct = 0;
         counties[id].tax_suppressed = false;
-        // `[D]` B388: ours; `Event_RollAll` leaves `+0x17` alone.
+        // `[D]` B388: cleared here, not in `happiness::update`, so the event below reaches the page.
         counties[id].shown_events = 0;
 
         index += 1;

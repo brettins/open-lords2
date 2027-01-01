@@ -46,3 +46,25 @@ fn a_season_without_an_event_clears_the_row() {
     happiness::update(&mut counties[1], true, 1, Q);
     assert_eq!((counties[1].happiness_last, counties[1].shown_events), (67, 0));
 }
+
+/// Ablation: `roll_all` clearing `shown_events` after `fire` instead of before it.
+#[test]
+fn a_witch_from_the_deck_reaches_the_page() {
+    let year = T.event.first_year + 1;
+    let found = (0..2_000).any(|seed| {
+        let mut counties = vec![county_at(67); 2];
+        let mut purses = vec![RealmPurse::default(); 6];
+        roll_all(
+            T, &mut counties, 1, &|_| true, &mut purses, year, Season::Summer,
+            &mut Pcg32::from_seed(seed), Q, &mut CampaignMap::default(), &mut Vec::new(),
+        );
+        let c = &mut counties[1];
+        if c.event_id != EventKind::Witch.id() {
+            return false;
+        }
+        happiness::update(c, true, 1, Q);
+        assert_eq!((c.happiness_last, c.shown_events), (67, 10));
+        true
+    });
+    assert!(found, "no seed dealt a witch");
+}
