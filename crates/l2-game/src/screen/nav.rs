@@ -131,17 +131,11 @@ impl Nav {
         }
     }
 
+    /// Small pieces alone: full-size ones draw straight on the frame, C259's sharp text with them.
     pub fn stamp(&self, canvas: &mut Canvas, art: &Canvas, at: Place) {
         let Some(round) = art.drawn_box() else { return };
         let to = (round.x0 + at.dx, round.y0 + at.dy);
-        match at.small {
-            true => canvas.small_stamp(self.ratio, art, round, to),
-            false => {
-                let was = (std::mem::take(&mut canvas.origin), std::mem::take(&mut canvas.origin_y));
-                canvas.stamp(art, round, to);
-                (canvas.origin, canvas.origin_y) = was;
-            }
-        }
+        canvas.small_stamp(self.ratio, art, round, to);
     }
 
     /// `draw`n in the original's place for it, where the side panel is now.

@@ -117,11 +117,6 @@ impl Canvas {
         });
     }
 
-    /// C469: what was drawn in `from` of `art`, on the frame itself, its top left at `to`.
-    pub fn stamp(&mut self, art: &Canvas, from: Clip, to: (i32, i32)) {
-        art.each_drawn(from, |x, y, c| self.put(x + to.0, y + to.1, c));
-    }
-
     pub(crate) fn small_shows(&self) -> bool {
         self.small.as_ref().is_some_and(|s| s.on.contains(&true))
     }
