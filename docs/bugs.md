@@ -1291,8 +1291,9 @@ Advanced page of the Options menu, and sets them again on each map. **[V]** on t
 
 **Switchable**, fixed unless the player keeps it (C444). Presentation switch `next_map_keeps_the_rules`, since it only
 chooses what a single-player campaign's next map starts with: fixed, the next map, or the same map replayed after a loss,
-keeps the four. A new campaign still starts at the defaults. Kept, the reset is `CampaignMap::settings`
-(`crates/l2-game/src/victory.rs`). `decisions.md` C456.
+keeps the four, and our Siege Pack choice (C455). A new campaign still starts at the defaults. Kept, the reset is
+`CampaignMap::settings` (`crates/l2-game/src/victory.rs`), and `start_campaign_row` for the Siege Pack choice.
+`decisions.md` C456.
 
 ### B329 — At the far zoom, the click that should close a letter zooms in and leaves it up
 
