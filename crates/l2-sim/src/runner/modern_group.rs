@@ -89,16 +89,16 @@ impl BattleRunner {
         self.gather(unit, &foot, there)
     }
 
-    /// Whether `unit`'s men at rest stand in the block `with` forms at its destination. With `reform_gate` set they have not been sent there
+    /// Whether the men of `with`, all of them so that its units stay together, have places in the block it forms at `unit`'s destination. With `reform_gate` set they have not been sent there
     /// yet: after a move they rest at the last order's place, after a stop at this one's. `[I]` ours, C437.
     fn holds_its_place(&self, unit: usize, with: &[usize]) -> bool {
         if !self.units.get(unit).reform_gate {
             return true;
         }
-        let men = with.iter().map(|&u| self.members(u).len()).sum();
-        let slots = self.block_slots(with, self.unit_dest(unit), men).unwrap_or_default();
+        let men: Vec<usize> = with.iter().flat_map(|&u| self.members(u)).collect();
+        let slots = self.block_slots(with, self.unit_dest(unit), men.len()).unwrap_or_default();
         let target = |m: usize| (self.fighters[m].target.0 as i32, self.fighters[m].target.1 as i32);
-        self.members(unit).into_iter().all(|m| slots.contains(&target(m)))
+        men.into_iter().all(|m| slots.contains(&target(m)))
     }
 
     /// The middle of `foot`'s men, or `there` when it is within 2 cells of that, if `unit` is near enough to join them and a man can stand on it.

@@ -72,6 +72,24 @@ fn stop_and_then_hold_at_once_leave_a_unit_in_its_block() {
     assert_eq!(stand(&r, &mine), block);
 }
 
+/// Ablate `men.into_iter()` in `holds_its_place` for the men of `unit`: one unit's places lie in the new block too, so it goes on alone.
+#[test]
+fn stop_right_after_a_short_move_does_not_split_the_block() {
+    for rows in 1..=4 {
+        let mut r = duel(&[(Troop::Archers, 36), (Troop::Swordsmen, 4)], &[(Troop::Peasants, 1)]);
+        let mine = units_of(&r, ME);
+        // Four men in the last row, which the new block covers too.
+        let last = unit_of_troop(&r, Troop::Swordsmen);
+        put(&mut r, last, 40, 60);
+        send(&mut r, &mine, (40, 40));
+        r.run(1000);
+        r.command(ME, &men(&r, &mine), Verb::Move, (40, 40 + rows), None, false);
+        r.run(1);
+        r.command(ME, &men(&r, &mine), Verb::Stop, (0, 0), None, false);
+        assert!(mine.iter().all(|&u| r.unit_dest(u) == r.unit_dest(mine[0])), "{rows}");
+    }
+}
+
 /// Ablate `holds_its_place` in `place_kept`: the men still rest at the old place, and the block marches to the click.
 #[test]
 fn stop_right_after_a_move_keeps_the_block_from_leaving() {
