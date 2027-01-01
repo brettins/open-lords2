@@ -6,7 +6,7 @@ use l2_sim::runner::{Army, BattleRunner};
 use l2_sim::terrain::{CELLS, DIM};
 use l2_sim::Troop;
 use l2_view::canvas::{Clip, HEIGHT, WIDTH};
-use l2_view::fine::FINE;
+use l2_view::fine::{Ratio, FINE};
 use l2_view::ink::nearest;
 use l2_view::scene::OVERVIEW_ROWS_PER_FRAME;
 use l2_view::Canvas;
@@ -42,20 +42,23 @@ pub const fn width(e: Experience) -> i32 {
     (frame_w(e) / SHRINK) as i32
 }
 
-/// C414: drawn on C291's fine plane, [`FINE`] pixels to the frame's one.
+/// C414: drawn on C291's plane. #639: at [`Ratio::zoomed`] of the window's scale, so each of
+/// its pixels is whole screen pixels.
 pub struct Picture {
     w: i32,
+    ratio: Ratio,
     pixels: Vec<u8>,
 }
 
 impl Picture {
-    pub fn of(e: Experience, ctx: &Ctx, palette: &Palette) -> Option<Picture> {
+    pub fn of(e: Experience, ctx: &Ctx, ratio: Ratio, palette: &Palette) -> Option<Picture> {
         let art = ctx.assets.battle.as_ref()?;
         let mut game = staged(e);
         let mut frame = Canvas::new(frame_w(e), HEIGHT);
         frame.origin = Frame::wide_origin(frame_w(e) as i32);
         let ctx = Ctx { game: &mut game, assets: ctx.assets };
         let mut battle = BattlefieldScreen::new();
+        battle.picture = Some(if ctx.game.battle_zoomed_out() { Ratio::FINE } else { Ratio::ONE });
         // `Overview_Step` (`0x004BC1D1`) paints it whole, `0x004BCBDC` flags the view's edge, twenty steps of four rows paint that.
         for _ in 0..=DIM / OVERVIEW_ROWS_PER_FRAME {
             battle.step_overview(&ctx, Some(frame_w(e) as i32));
@@ -63,40 +66,30 @@ impl Picture {
         battle.draw(&ctx, &mut frame);
         let mut rgba = vec![0; frame.width * FINE * HEIGHT * FINE * 4];
         frame.to_rgba_at(art.palette(), FINE, &mut rgba);
-        Some(Picture { w: width(e), pixels: shrink(&rgba, frame.width * FINE, palette) })
+        let to = (ratio.to_plane_up(width(e)) as usize, ratio.to_plane_up(H) as usize);
+        let pixels = shrink(&rgba, (frame.width * FINE, HEIGHT * FINE), to, palette);
+        Some(Picture { w: width(e), ratio, pixels })
     }
 
     pub fn draw(&self, canvas: &mut Canvas, x: i32, y: i32) {
         canvas.fill_rect(x - 1, y - 1, self.w + 2, H + 2, font::TEXT);
-        let (s, w) = (FINE as i32, self.w as usize * FINE);
-        let plane = canvas.fine_plane();
-        for (row, line) in self.pixels.chunks_exact(w).enumerate() {
-            for (col, &p) in line.iter().enumerate() {
-                plane.put(x * s + col as i32, y * s + row as i32, p);
-            }
-        }
-        canvas.fine_claim(Clip::new(x, y, x + self.w, y + H));
+        let r = self.ratio;
+        let (w, h) = (r.to_plane_up(self.w), r.to_plane_up(H));
+        canvas.fine_page(r, Clip::new(x, y, x + self.w, y + H), |col, row| {
+            self.pixels[(row.min(h - 1) * w + col.min(w - 1)) as usize]
+        });
     }
 }
 
-fn shrink(rgba: &[u8], w: usize, palette: &Palette) -> Vec<u8> {
-    let area = (SHRINK * SHRINK) as u32;
-    let mut out = Vec::with_capacity(rgba.len() / 4 / area as usize);
+fn shrink(rgba: &[u8], from: (usize, usize), to: (usize, usize), palette: &Palette) -> Vec<u8> {
     let mut known = vec![None; 1 << 15];
-    for band in rgba.chunks_exact(w * 4 * SHRINK) {
-        for x in (0..w).step_by(SHRINK) {
-            let mut sum = [0u32; 3];
-            for line in band.chunks_exact(w * 4) {
-                for px in line[x * 4..(x + SHRINK) * 4].chunks_exact(4) {
-                    (0..3).for_each(|c| sum[c] += u32::from(px[c]));
-                }
-            }
-            let [r, g, b] = sum.map(|c| c / area / 8);
+    l2_view::shrink::sums(from, to, |x, y| std::array::from_fn(|c| rgba[(y * from.0 + x) * 4 + c]))
+        .map(|(sum, n)| {
+            let [r, g, b] = sum.map(|c| c / n / 8);
             let known = &mut known[(r << 10 | g << 5 | b) as usize];
-            out.push(*known.get_or_insert_with(|| nearest(palette, [r, g, b].map(|c| (c * 8 + 4) as u8))));
-        }
-    }
-    out
+            *known.get_or_insert_with(|| nearest(palette, [r, g, b].map(|c| (c * 8 + 4) as u8)))
+        })
+        .collect()
 }
 
 /// C414: the pictures' own battle and `Game`.

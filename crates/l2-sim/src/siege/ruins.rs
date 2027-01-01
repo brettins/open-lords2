@@ -10,6 +10,12 @@ pub fn read_ruins(field: &Battlefield) -> Vec<u8> {
     field.cells.iter().flat_map(|c| [c.gfx, c.flags]).collect()
 }
 
+/// B358, fixed: the saved cells without the `0x80` marks of engines that are not there. `FUN_0049207E`
+/// (`0x0049207E`) is the only writer of `0x80` on a castle's field. `[V]`
+pub fn without_engine_marks(saved: &[u8]) -> Vec<u8> {
+    saved.chunks_exact(2).flat_map(|c| [c[0], c[1] & !crate::terrain::flag::BLOCKED]).collect()
+}
+
 /// `Castle_LoadRuins` (`0x004AEA70`, `004a0000.c:6399-6434`), over a castle built and classified afresh.
 /// Returns the corner cells `FUN_004917DD` files with `DefencePost_Append` (`00490000.c:788`). `[V]`
 ///

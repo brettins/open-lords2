@@ -118,6 +118,23 @@ fn a_repeat_assault_opens_on_the_last_ones_field() {
     assert_eq!(again.field.cells[ditch].surface, l2_sim::siege::SURFACE_FILLED);
 }
 
+/// B358. Ablation: the `EngineMarksOutliveTheSiege` test in `ruins_of`, either way.
+#[test]
+fn an_engine_left_behind_blocks_the_next_assault_unless_fixed() {
+    for reproduced in [true, false] {
+        let (mut k, a, d) = two_armies();
+        k.options.quirks.set_reproduced(l2_net::Quirk::EngineMarksOutliveTheSiege, reproduced);
+        k.campaign.units.get_mut(a).unwrap().besieging_county = 5;
+        let mut first = begin_fight_in(&mut k, a, d, Some(3), 7, false).unwrap();
+        first.field.mark_engine(10, 70, true);
+        k.counties[5].castle_ruins = first.castle_ruins();
+        k.counties[5].castle_degraded = l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED;
+        let again = begin_fight_in(&mut k, a, d, Some(3), 7, false).unwrap();
+        let blocked = again.field.cells[70 * l2_sim::terrain::DIM + 10].flags & 0x80 != 0;
+        assert_eq!(blocked, reproduced);
+    }
+}
+
 /// Every campaign battle writes `g_battleCounty`. Ablation: drop the write in `resolve_battle`.
 #[test]
 fn a_campaign_battle_leaves_its_county_for_the_next_skirmish() {

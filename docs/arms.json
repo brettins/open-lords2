@@ -349,7 +349,7 @@
       "gesture": "key",
       "addr": "0x00401D26",
       "what": "Edit_Insert has TWO branches with DIFFERENT limits and the wrong-looking one is the default. g_editInsert (0x005C9280) starts at zero, zero is the OVERWRITE branch -- `buf[caret++] = ch`, bounded only by the caret reaching the character limit -- and the insert branch additionally needs the LENGTH to be under it. So arriving on the name page, whose field is seeded with the name you already have, and typing E, d gives Edayer1 and not Ed. docs/bugs.md B79.",
-      "note": "Reproduced as found, not corrected. The caret glyph follows it and is the opposite way round to the usual convention: underline for overwrite, I-beam for insert.",
+      "note": "C444: fixed unless the player keeps B79 (typing_replaces_the_name): the name opens selected and typing replaces it. The caret glyph follows it and is the opposite way round to the usual convention: underline for overwrite, I-beam for insert.",
       "ours": "crates/l2-game/src/text/mod.rs",
       "evidence": "V"
     },
@@ -925,7 +925,7 @@
       "gesture": "hover-at-edge",
       "addr": "0x0042FF10",
       "what": "Map_EdgeScroll() returning non-zero CLOSES the panel. Holding the cursor at the edge of the screen with the information panel up puts you back on the map.",
-      "note": "C285: Map_EdgeScroll is one port, edge_scroll::dir, which Machine::scroll_dir feeds once a frame through Game::scroll_dir. Both refusals, g_messageGroup and the far zoom, are in it. The close steps the map first, Screen::edge_step, #128.",
+      "note": "C285: Map_EdgeScroll is one port, edge_scroll::dir, which Machine::scroll_dir feeds once a frame through Game::scroll_dir. Both refusals, g_messageGroup and the far zoom, are in it. The close steps the map first, Screen::edge_step, #128. B348: fixed unless the player keeps it, the panel stays and the map does not step.",
       "evidence": "V",
       "merged": "0x00432221/info-panel-edge-scroll-leaves (management-screens) was a second record for this arm and was folded in here. Its text: 0x04's arm runs Map_EdgeScroll SECOND, and a scroll CLOSES THE PANEL: `if (Map_EdgeScroll()) { g_screenId = 0; FUN_0043CC56(); }`. Pushing the pointer into the edge of the screen with the information panel up dismisses it.",
       "ours": "crates/l2-game/src/screens/info/screen/screen_impl.rs"
@@ -1029,7 +1029,7 @@
       "gesture": "left-press",
       "addr": "0x0042FF10",
       "what": "`if (picked && leftPressed && g_mapZoom == 2) { g_screenId = 0; Map_ZoomInAtTile(); return; }` -- at the far zoom a left PRESS on a tile zooms the map in on it, and the arm RETURNS rather than falling through to Map_Click. So at zoom 2 the left button does not select anything; it zooms.",
-      "note": "The arm RETURNS, so Map_Click and every tile arm below it are unreachable at zoom 2. Guarded on there being no move-order selection, because the arm is inside the g_screenId == 0 ladder and 0x10 has its own four-line arm with no zoom test. Map_ZoomInAtTile's centring is Map_CentreOnTile's, which is MapScreen::centre_on_tile.",
+      "note": "C444: fixed unless the player keeps B329 (far_click_closes_letter): with a letter open the click goes to Map_Click. The arm RETURNS, so Map_Click and every tile arm below it are unreachable at zoom 2. Guarded on there being no move-order selection, because the arm is inside the g_screenId == 0 ladder and 0x10 has its own four-line arm with no zoom test. Map_ZoomInAtTile's centring is Map_CentreOnTile's, which is MapScreen::centre_on_tile.",
       "evidence": "V",
       "ours": "crates/l2-game/src/screens/map/events/mod.rs"
     },
@@ -3046,7 +3046,7 @@
       "gesture": "frame",
       "addr": "0x00472E46",
       "what": "Msg_Pump’s FIRST test, inside the screen ladder rather than beside it: `if (g_battlePhase == 2 && g_messageGroup != 0) Msg_Dismiss(); else { pull, count down, draw }`. It closes the OPEN window and does not stop the pull -- the record’s old wording said it skipped the pull too, and the guard on g_messageGroup is what makes that wrong: with nothing up, the else arm runs, the next record is drawn, and this test dismisses it on the following frame. A battle therefore DRAINS the ring at one letter per two frames rather than holding it, and each letter flashes for a frame.",
-      "note": "Built in Machine::pump_messages, ahead of the ladder, where g_battlePhase == 2 is the battlefield anywhere in our stack -- the same reading crate::audio::scene takes, since the original’s 0x29, 0x2A and 0x2B are one screen of ours. It sits beside 0x0047685D/message-scroll-dismiss, recorded under the battlefield group because a battle raises messages (the siege gate button enqueues three): those go into the ring during phase 2 and are now pulled and swallowed there, not held until the phase leaves 2. Still not driven against the original, so what a player sees of the one-frame flash is unobserved.",
+      "note": "C444: fixed unless the player keeps B357 (letters_wait_to_be_read): the open letter goes back in the ring and the ring waits for the battle's end. Built in Machine::pump_messages, ahead of the ladder, where g_battlePhase == 2 is the battlefield anywhere in our stack -- the same reading crate::audio::scene takes, since the original’s 0x29, 0x2A and 0x2B are one screen of ours. It sits beside 0x0047685D/message-scroll-dismiss, recorded under the battlefield group because a battle raises messages (the siege gate button enqueues three): those go into the ring during phase 2 and are now pulled and swallowed there, not held until the phase leaves 2. Still not driven against the original, so what a player sees of the one-frame flash is unobserved.",
       "evidence": "V",
       "ours": "crates/l2-game/src/screen/mod.rs"
     },
@@ -3058,7 +3058,7 @@
       "gesture": "frame",
       "addr": "0x00472E46",
       "what": "Msg_Pump runs only on g_screenId 0x00, 0x27, 0x29 and 0x0F-with-g_jobPanelJob-8; on ANY OTHER SCREEN its else branch is `if (g_messageGroup != 0) Msg_Dismiss();`. Opening the village, a county panel or the armoury with a letter on screen throws the letter away unread.",
-      "note": "A frame arm rather than a gesture, and recorded because it is what makes the scroll behave like part of the map rather than part of the interface: it is why walking into a screen loses a message. Msg_Pump has ONE caller, Battle_Frame (0x004B99C0), so this belongs to the frame driver and to no screen -- which is why it is reproduced in Machine::update rather than in a screen module.",
+      "note": "A frame arm rather than a gesture, and recorded because it is what makes the scroll behave like part of the map rather than part of the interface: it is why walking into a screen loses a message. The season's fade (0x23, 0x24) is another screen too: a queued letter is not pulled on it (C428). A move order (0x10) is as well, and ours still pulls there. Msg_Pump has ONE caller, Battle_Frame (0x004B99C0), so this belongs to the frame driver and to no screen -- which is why it is reproduced in Machine::update rather than in a screen module.",
       "evidence": "V",
       "ours": "crates/l2-game/src/screen/mod.rs"
     },
@@ -3405,7 +3405,7 @@
       "addr": "0x004B29BE",
       "what": "App_WndProc's VK_ESCAPE case: `if (g_appPhase == 3) Menu_Quit(); else g_quitRequest = 1; return 0;`. g_appPhase is 1 through the start-up films and 2 on the front end, so Escape during the intro QUITS THE PROGRAM -- after setting DAT_004EABB4, which would otherwise have skipped the film.",
       "ours": "crates/l2-game/src/screen/machine.rs",
-      "note": "The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is built on the setup pages 2026-12-05 (#96, screens/setup/ui/screen.rs) and not during the films: ours skips the film on Escape as on any key.",
+      "note": "C444: B300's fix (escape_closes_what_is_open) is on by default, so Escape closes an open menu, box or panel first. The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is built on the setup pages 2026-12-05 (#96, screens/setup/ui/screen.rs) and not during the films: ours skips the film on Escape as on any key.",
       "evidence": "V"
     },
     {
@@ -4091,8 +4091,8 @@
       "group": "options-panels",
       "screen": "ours",
       "gesture": "key",
-      "what": "On the bugs page, Up and Down move the highlight a bug at a time and scroll the list to keep it in view; Space ticks the highlighted bug.",
-      "why": "Issue #276: the explanation strip needs a path with no pointer. The page is ours. App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case, and WM_CHAR is Battle_FormationKey then Edit_TypeChar 0x00401A20, which calls FUN_00401D26, a no-op unless the text-field flag DAT_005AEB78 is set; this page has no text field, so the three keys shadow nothing [V], docs/oracle-checks/check-276-bugs-page.json.",
+      "what": "On the bugs page, Up and Down move the highlight a line at a time and scroll the list to keep it in view; Space ticks the highlighted bug or group.",
+      "why": "Issue #276: a bug's explanation needs a path with no pointer. The page is ours. App_WndProc 0x004B29BE WM_KEYDOWN has no VK_UP/VK_DOWN case, and WM_CHAR is Battle_FormationKey then Edit_TypeChar 0x00401A20, which calls FUN_00401D26, a no-op unless the text-field flag DAT_005AEB78 is set; this page has no text field, so the three keys shadow nothing [V], docs/oracle-checks/check-276-bugs-page.json.",
       "ours": "crates/l2-game/src/screens/options/screen.rs",
       "evidence": "V"
     },
@@ -4102,10 +4102,22 @@
       "group": "options-panels",
       "screen": "ours",
       "gesture": "left-press",
-      "what": "The fifth page: a tri-state parent check box and one row per switchable defect across both homes, answered on the press anywhere on the row, with a highlight whose explanation is drawn in a box beside the list, or over or under the row where there is no room beside it (#303). OptionsScreen's QUIRK_ROWS lines show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll the list a line at a time.",
+      "what": "The fifth page: two choice buttons and one row per switchable defect across both homes, answered on the press anywhere on the row, with a highlight whose explanation is drawn in a box beside the row, or over or under it where the list is one column (C444). A group's heading is a row too: it switches the whole group and has no explanation. Drawn fine, the list is two columns and shows whole. In one column QUIRK_ROWS lines show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll it a line at a time.",
       "note": "KEPT. The original has no such page and could not -- to it these are not settings. docs/decisions.md C62. Counted so that the markers in options.rs describe the whole module.",
       "removed": false,
       "ours": "crates/l2-game/src/screens/options/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/options-quirks-wheel",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "ours",
+      "gesture": "wheel",
+      "what": "On the bugs page, the mouse wheel scrolls the list three lines a notch.",
+      "why": "C444: the list is longer than the page. The page is ours, and App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
+      "ours": "crates/l2-game/src/screens/options/screen.rs",
       "evidence": "V"
     },
     {

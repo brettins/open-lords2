@@ -88,7 +88,7 @@ struct App {
     frame_log: frame_log::FrameLog,
     /// C410: the part of a wheel notch not yet scrolled.
     wheel: f64,
-    /// [D] C410: Enter or Escape first pressed on the save list; its repeats are dropped.
+    /// [D] C410, C443: Enter first pressed on the save list, or Escape anywhere; its repeats are dropped.
     once: Option<l2_game::input::Key>,
     /// [D] ours, #237: `None` shows the picture by `Machine::present`.
     card: Option<card::Card>,

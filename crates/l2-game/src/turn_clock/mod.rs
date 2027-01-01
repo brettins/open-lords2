@@ -57,15 +57,13 @@
 //! bugs.md` B99); a fought battle's `+10`
 //! (`Battle_Start` saves `DAT_005440C8 + 10` into `DAT_0053E994`,
 //! `Battle_ReturnToCampaign(1)` rebases the start on it); a siege assault
-//! zeroing `DAT_0055403C` so that the next turn does not restart the count; and
+//! zeroing `DAT_0055403C` so that the next turn does not restart the count; the timer
+//! hiding in phases 1 to 3 (`FUN_0041A639`, [`TurnClock::value`]); and
 //! an in-game load's own `+10` — [`TurnClock::resumed`].
 //!
 //! * the count carrying on through the rest of phase 4 after End Turn while the
 //!   AI realms finish stepping — ours freezes it at the click, because our
 //! phase 4 comes after 1, 2 and 3;
-//! * the timer hiding during phases 1 … 3 (where `Turn_BeginPlayersTurn` has
-//!   cleared the person's counter and `DAT_0055403C` is still 2) — the same
-//!   rotation puts those phases first in ours;
 //! * the network game's 2.5-second restart delay and its ten-second `Turn_End`
 //!   resend. `g_multiplayer` is never set in this workspace, and a multiplayer
 //!   clock is `docs/netcode.md`'s to design, not this module's to port.
@@ -102,6 +100,8 @@ pub const EXPIRED: i32 = -1;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TurnState {
     Players,
+    /// Phases 1 to 3, whose arms of `Turn_Tick` (`0x0049A010`) touch no clock but the assault's [V].
+    Opening,
     Idle,
     Ended,
 }
@@ -111,18 +111,24 @@ pub struct Frame {
     pub limit: i32,
     pub turn: TurnState,
     pub battle: bool,
+    /// `Quirk::EarlyTurnEndSpendsTheNext` (B99) fixed.
+    pub full_turns: bool,
 }
 
 impl Frame {
     pub fn of(game: &Game) -> Frame {
         let turn = if crate::turn::players_turn_ended(game) {
             TurnState::Ended
+        } else if crate::turn::before_players_phase(game) {
+            TurnState::Opening
         } else if crate::turn::turn_in_flight(game) {
             TurnState::Idle
         } else {
             TurnState::Players
         };
-        Frame { limit: game.kingdom.options.time_limit, turn, battle: game.battle.is_some() }
+        let options = &game.kingdom.options;
+        let full_turns = options.quirks.is_fixed(l2_net::Quirk::EarlyTurnEndSpendsTheNext);
+        Frame { limit: options.time_limit, turn, battle: game.battle.is_some(), full_turns }
     }
 }
 
@@ -191,7 +197,7 @@ mod tests {
     }
 
     fn players(limit: i32) -> Frame {
-        Frame { limit, turn: TurnState::Players, battle: false }
+        Frame { limit, turn: TurnState::Players, battle: false, full_turns: false }
     }
 
     fn run(c: &mut TurnClock, f: Frame, n: u32) -> Tick {
@@ -334,7 +340,7 @@ mod tests {
         assert_eq!(c.remaining(), 20, "block 174");
 
         let mut back = TurnClock::from_save(c.remaining());
-        back.resumed(120);
+        back.resumed(120, false);
         assert_eq!(back.value(120, false, false), Some(30));
         // `DAT_0055403C = 0` (`:3080`): the loaded turn is the person's own and
         // live, so the resumed count is the one that runs.
@@ -356,10 +362,37 @@ mod tests {
         run(&mut c, players(240), ticks_for(100_000));
         let ended = Frame { turn: TurnState::Ended, ..players(240) };
         run(&mut c, ended, ticks_for(1_000));
-        c.assault_launched();
-        run(&mut c, ended, ticks_for(1_000));
+        // The season's end leaves no turn in flight and phase 1. Ablation: `before_players_phase` in `Frame::of`.
+        let mut g = Game::new(7);
+        g.kingdom.options.time_limit = 240;
+        g.kingdom.turn.phase = l2_kingdom::phase::Phase::NeutralCounties;
+        let opening = Frame::of(&g);
+        assert_eq!((c.tick(opening), opening.turn), (Tick::Waiting, TurnState::Opening));
+        c.assault_launched(false);
+        run(&mut c, opening, ticks_for(1_000));
         assert_eq!(c.tick(players(240)), Tick::Running, "no restart");
         assert_eq!(c.value(240, false, false), Some(138));
+    }
+
+    /// B99 fixed. Ablation: `f.full_turns` in `TurnClock::tick`, or in `assault_launched`; the `Opening` return there.
+    #[test]
+    fn a_fixed_clock_gives_every_turn_its_whole_limit() {
+        for assault in [false, true] {
+            let mut c = TurnClock::default();
+            let mine = Frame { full_turns: true, ..players(30) };
+            run(&mut c, mine, ticks_for(20_000));
+            let ended = Frame { turn: TurnState::Ended, ..mine };
+            run(&mut c, ended, ticks_for(8_000));
+            // Turn_Tick's phases 1 to 3, the assault in 2.
+            let opening = Frame { turn: TurnState::Opening, ..mine };
+            run(&mut c, opening, ticks_for(4_000));
+            if assault {
+                c.assault_launched(true);
+            }
+            run(&mut c, opening, ticks_for(4_000));
+            assert_eq!(c.tick(mine), Tick::Restarted, "assault {assault}");
+            assert_eq!((c.remaining(), c.end_turn_pending()), (30, false));
+        }
     }
 
     #[test]

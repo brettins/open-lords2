@@ -213,10 +213,14 @@ impl Screen for BattlefieldScreen {
                     ctx.game.net.notice = Some((ZOOM_HELD.into(), crate::net::NOTICE));
                     return Transition::Stay;
                 }
-                let far = !ctx.game.prefs.battle_zoomed_out;
-                ctx.game.prefs.battle_zoomed_out = far;
+                // [D] #639: at 1 screen pixel to the frame's one there is no smaller whole size.
+                if l2_view::fine::Ratio::zoomed(ctx.assets.window_scale) == l2_view::fine::Ratio::ONE {
+                    return Transition::Stay;
+                }
+                ctx.game.prefs.battle_zoomed_out ^= true;
+                let zoom = zoom(ctx.game, ctx.assets);
                 if let Some(b) = ctx.game.battle.as_deref_mut() {
-                    b.fit(ctx.assets.frame_w, far);
+                    b.fit(ctx.assets.frame_w, zoom);
                     b.update_hover();
                 }
                 self.redraw = true;
@@ -248,9 +252,9 @@ impl Screen for BattlefieldScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        let far = ctx.game.battle_zoomed_out();
+        let zoom = zoom(ctx.game, ctx.assets);
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w, far);
+            b.fit(ctx.assets.frame_w, zoom);
         }
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
@@ -271,7 +275,7 @@ impl Screen for BattlefieldScreen {
         let speed = ctx.game.prefs.scroll_speed;
         let edge = ctx.game.scroll_dir;
         let scheme = ctx.game.prefs.battle_controls;
-        let steps = if ctx.game.multiplayer || ctx.game.net.lockstep { 1 } else { ctx.game.pace.steps() };
+        let steps = if ctx.game.networked() { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         live.latch_controls(scheme);
         live.announce_modern();
@@ -371,7 +375,7 @@ impl Screen for BattlefieldScreen {
         let ink = &ctx.assets.ink;
         let p = Pen::for_screen(ctx);
 
-        let cam = live.camera_at(canvas.width as i32, ctx.game.battle_zoomed_out());
+        let cam = live.camera_at(canvas.width as i32, self.zoom_of(ctx));
         let chrome = ctx.assets.chrome.as_ref();
         draw_field(canvas, cam, |canvas| {
             match ctx.assets.battle.as_ref() {
@@ -442,7 +446,8 @@ impl Screen for BattlefieldScreen {
         // does, so the battle film (`MovieScreen`) lands in the window's recess.
         let own = canvas.origin;
         canvas.origin = crate::screen::Frame::page_origin(canvas.width as i32);
-        if live.paused && live.mode != Mode::Outcome {
+        let stopped = crate::screen::pace::says_paused(ctx.game);
+        if (live.paused || stopped) && live.mode != Mode::Outcome {
             // `FUN_00423B4F`: group 32 index 0 in the heading font at
             // (0x10E, `PAUSED_Y`), with system frame 0x4D beside it at (400, 0x1C4).
             let s = ctx.assets.shell.text(GROUP_PAUSED, 0).to_string();

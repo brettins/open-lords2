@@ -207,6 +207,8 @@ pub struct Tooltips {
     now: u64,
     stamp: Option<u64>,
     shown: Option<Shown>,
+    /// B107 fixed: hiding restamps, as FUN_00477131's change arm does.
+    pub rests_again: bool,
 }
 
 impl Tooltips {
@@ -249,6 +251,9 @@ impl Tooltips {
         }
         if self.shown.is_some() {
             // FUN_004770B8: the stamp is not touched.
+            if changed && self.rests_again {
+                self.stamp = Some(self.now);
+            }
             return changed && self.shown.take().is_some();
         }
         // FUN_00477131.

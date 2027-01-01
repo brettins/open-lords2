@@ -276,6 +276,8 @@ pub mod fanfare {
     ///
     /// Both play it to the *loser*: `g_battleLoser` holds the winner. `[V]` docs/bugs.md B62.
     pub const AFTER_BATTLE: &str = "ff_lose.wav";
+    /// B62 fixed; the exe never names it.
+    pub const WON_BATTLE: &str = "Ff_win.wav";
 }
 
 /// The lord voices: `<kt|bn|ct|bp><group>_<1..=4>.wav`, `0x004E0258`.

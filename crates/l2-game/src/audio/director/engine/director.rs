@@ -444,7 +444,7 @@ impl Director {
         // Battle_ReturnToCampaign 0x004AB383: one verdict per settled battle. [V]
         for r in reports.get(self.battles..).unwrap_or_default() {
             let (a, d) = (r.attacker_owner, r.defender_owner);
-            if let Some(name) = after_battle(r.verdict.attacker_won, a, d, game.player) {
+            if let Some(name) = after_battle(r.verdict.attacker_won, a, d, game.player, game.presentation_quirks.won_battle_has_its_fanfare) {
                 audio.play_file(name, false);
             }
         }

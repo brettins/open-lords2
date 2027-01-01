@@ -148,6 +148,21 @@ pub fn deliver_castle_materials(county: &mut County, realm: &mut Realm) {
     county.castle_stone_owed = take_from(&mut realm.stone, county.castle_stone_owed);
 }
 
+/// Whether the store covers all county `id` still owes when `Castle_BuildTick` (`0x004508DE`) reaches it: lower counties
+/// are paid first, and `Industry_ProduceAll` (`0x0044E852`) has fed the smithies [V]. [D] The smithies are taken at the
+/// panel's forecast, and what the season quarries, cuts or loses to an event is left out. B354, C440.
+pub fn castle_bill_in_store(t: &Tables, counties: &[County], realm: &Realm, id: usize) -> bool {
+    let owner = counties[id].owner;
+    let held = || counties.iter().enumerate().skip(1).filter(|(_, c)| c.owner == owner);
+    let smithies: i32 = held().map(|(_, c)| panel_figures(t, c)[0]).sum();
+    let (mut wood, mut stone) = ((realm.wood - smithies).max(0), realm.stone);
+    let mut owed = (0, 0);
+    for (_, c) in held().take_while(|&(i, _)| i <= id).filter(|(_, c)| c.castle_degraded != 0) {
+        owed = (take_from(&mut wood, c.castle_wood_owed), take_from(&mut stone, c.castle_stone_owed));
+    }
+    owed == (0, 0)
+}
+
 /// `FUN_00450FB4` — **how much of the materials bill has arrived**, as
 /// a percentage,
 pub fn castle_materials_percent(county: &County) -> i32 {
@@ -225,6 +240,13 @@ pub fn castle_labour_estimate(_t: &Tables, county: &County) -> (i32, i32) {
         return (crate::county::LABOUR_NO_FLOOR, 0);
     }
     (crate::county::LABOUR_NO_FLOOR, county.castle_work_left.max(0))
+}
+
+/// `Castle_BuildEstimate` (`0x00450E46`); its `+0x1A6` is worked out by [`castle_seasons_left`].
+pub fn refresh_castle(t: &Tables, county: &mut County) {
+    let (wanted, useful) = castle_labour_estimate(t, county);
+    county.labour_wanted[crate::tables::JOB_CASTLE_BUILDING] = wanted;
+    county.labour_useful[crate::tables::JOB_CASTLE_BUILDING] = useful;
 }
 
 /// County `+0x280`, `+0x284`, `+0x288` and `+0x28C` — **the four figures

@@ -27,6 +27,7 @@ impl SetupScreen {
             autosave: false,
             track: crate::victory::Track::First,
             name: begin_name(text::DEFAULT_PLAYER_NAME),
+            typing_replaces: false,
             saved_name: text::DEFAULT_PLAYER_NAME.to_string(),
             prefs_read: false,
             load: None,

@@ -65,7 +65,7 @@ pub fn update(tips: &mut Tips, view: &View) -> Option<u16> {
         Some(g::CASTLE_BUILDING)
     } else if screen == Some(0x10) && unshown(g::ARMY_MOVEMENT) {
         Some(g::ARMY_MOVEMENT)
-    } else if tips.invaded {
+    } else if tips.invaded && !(view.invasion_waits && tips.hosting) {
         tips.invaded = false;
         unshown(g::INVASIONS).then_some(g::INVASIONS)
     } else {
@@ -94,6 +94,9 @@ pub fn show(game: &mut Game, group: u16) -> bool {
         payload: 0,
     };
     game.messages.enqueue(record, player);
+    if game.presentation_quirks.letters_wait_to_be_read && (game.battle.is_some() || game.messages.set_aside()) {
+        game.messages.bring_forward(group);
+    }
     true
 }
 

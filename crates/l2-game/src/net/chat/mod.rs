@@ -6,7 +6,7 @@
 //! `Chat_Frame` (`0x00420316`) counts and draws. [V]
 
 mod draw;
-pub use draw::{draw_lines, last, rows, swatch, Plain, Row, CREAM, FOOT, PAUSED_FOOT, ROW, ROWS, TYPED_W, WIDTH};
+pub use draw::{draw_lines, edged, last, rows, swatch, Plain, Row, CREAM, FOOT, PAUSED_FOOT, ROW, ROWS, TYPED_W, WIDTH};
 
 use super::{Driver, Link};
 use crate::game::Game;

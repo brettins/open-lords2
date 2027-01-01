@@ -24,11 +24,13 @@ pub(crate) struct Shot<'a> {
 struct Planes {
     size: (usize, usize),
     sharp: bool,
-    fine: bool,
+    fine: Option<(usize, usize)>,
     frame: wgpu::Texture,
     mask: wgpu::Texture,
     hi: wgpu::Texture,
     far: wgpu::Texture,
+    field_size: Option<(usize, usize)>,
+    field: wgpu::Texture,
     bind: wgpu::BindGroup,
 }
 
@@ -145,6 +147,7 @@ impl Card {
                 plane(3),
                 plane(4),
                 plane(5),
+                plane(6),
             ],
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -184,20 +187,23 @@ impl Card {
     }
 
     fn planes(&mut self, device: &wgpu::Device, canvas: &Canvas) -> &Planes {
-        let (size, sharp, fine) = ((canvas.width, canvas.height), canvas.is_sharp(), canvas.fine.is_some());
-        if self.planes.as_ref().is_some_and(|p| (p.size, p.sharp, p.fine) == (size, sharp, fine)) {
+        let (size, sharp) = ((canvas.width, canvas.height), canvas.is_sharp());
+        let dims = |f: &Option<Box<l2_view::fine::Fine>>| f.as_ref().map(|f| (f.plane.width, f.plane.height));
+        let (fine, field) = (dims(&canvas.fine), dims(&canvas.field));
+        if self.planes.as_ref().is_some_and(|p| (p.size, p.sharp, p.fine, p.field_size) == (size, sharp, fine, field)) {
             return self.planes.as_ref().unwrap();
         }
         self.planes = None;
         let (w, h) = size;
         let r8 = wgpu::TextureFormat::R8Uint;
-        let (s, f) = (l2_view::sharp::SCALE, l2_view::fine::FINE);
+        let s = l2_view::sharp::SCALE;
         let frame = texture(device, w, h, r8);
         let mask = texture(device, w, h, r8);
         let hi = if sharp { texture(device, w * s, h * s, r8) } else { texture(device, 1, 1, r8) };
-        let far = if fine { texture(device, w * f, h * f, r8) } else { texture(device, 1, 1, r8) };
+        let sized = |d: Option<(usize, usize)>| d.map_or_else(|| texture(device, 1, 1, r8), |(w, h)| texture(device, w, h, r8));
+        let (far, field_plane) = (sized(fine), sized(field));
         let view = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
-        let views = [view(&frame), view(&mask), view(&hi), view(&far), view(&self.palette)];
+        let views = [view(&frame), view(&mask), view(&hi), view(&far), view(&self.palette), view(&field_plane)];
         let mut entries = vec![wgpu::BindGroupEntry { binding: 0, resource: self.uniform.as_entire_binding() }];
         for (i, v) in views.iter().enumerate() {
             entries.push(wgpu::BindGroupEntry { binding: i as u32 + 1, resource: wgpu::BindingResource::TextureView(v) });
@@ -207,14 +213,14 @@ impl Card {
             layout: &self.layout,
             entries: &entries,
         });
-        self.planes.insert(Planes { size, sharp, fine, frame, mask, hi, far, bind })
+        self.planes.insert(Planes { size, sharp, fine, field_size: field, frame, mask, hi, far, field: field_plane, bind })
     }
 
     /// The frame's planes and palette, as they stand, to the card.
     pub(crate) fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, shot: &Shot) {
         let c = shot.canvas;
         let sharp = c.sharp.as_ref();
-        let fine = c.fine.as_ref();
+        let (fine, field) = (c.fine.as_ref(), c.field.as_ref().filter(|f| f.on.contains(&true)));
         let mut mask = std::mem::take(&mut self.mask);
         mask.clear();
         mask.resize(c.width * c.height, 0);
@@ -229,6 +235,11 @@ impl Card {
                 *m |= (on as u8) << 1;
             }
         }
+        if let Some(f) = field {
+            for (m, &on) in mask.iter_mut().zip(&f.on) {
+                *m |= (on as u8) << 2;
+            }
+        }
         let p = self.planes(device, c);
         write(queue, &p.frame, &c.pixels, 1);
         write(queue, &p.mask, &mask, 1);
@@ -238,6 +249,9 @@ impl Card {
         if let Some(f) = fine {
             write_used(queue, &p.far, &f.plane.pixels, &f.on, l2_view::fine::FINE);
         }
+        if let Some(f) = field {
+            write(queue, &p.field, &f.plane.pixels, 1);
+        }
         self.mask = mask;
         let mut rgba = [0u8; 256 * 4];
         for (i, px) in rgba.chunks_exact_mut(4).enumerate() {
@@ -245,7 +259,9 @@ impl Card {
             px[3] = 0xff;
         }
         write(queue, &self.palette, &rgba, 4);
-        let words = [shot.origin.0 as u32, shot.origin.1 as u32, shot.shown.0, shot.shown.1, shot.k.max(1), self.srgb as u32, 0, 0];
+        // #639: the battlefield's plane's ratio and phase, two 16-bit halves each.
+        let part = field.map_or([0, 0], |f| [(f.ratio.num, f.ratio.den), f.phase].map(|(hi, lo)| (hi as u32) << 16 | lo as u32));
+        let words = [shot.origin.0 as u32, shot.origin.1 as u32, shot.shown.0, shot.shown.1, shot.k.max(1), self.srgb as u32, part[0], part[1]];
         let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
         queue.write_buffer(&self.uniform, 0, &bytes);
     }

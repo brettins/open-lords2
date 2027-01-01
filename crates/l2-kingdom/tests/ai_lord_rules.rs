@@ -128,6 +128,6 @@ fn an_army_that_turns_on_an_enemy_keeps_its_target() {
 fn a_realms_mean_health_is_summed_in_one_byte() {
     let mut k = kingdom();
     let counties = k.counties.clone();
-    l2_kingdom::ai::update_realm_totals(&mut k.realms[1], &counties[..], 5, LORD, 0, 0);
+    l2_kingdom::ai::update_realm_totals(&mut k.realms[1], &counties[..], 5, LORD, 0, 0, l2_net::Quirks::FAITHFUL);
     assert_eq!(k.realms[1].mean_health, 104 / 4);
 }

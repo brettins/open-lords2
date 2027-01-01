@@ -117,9 +117,13 @@ fn a_modern_order_at_a_hut_burns_that_hut_and_nobody_stands_in_the_fire() {
 }
 
 fn two_units() -> (BattleRunner, [usize; 2]) {
-    let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Macemen, 4)], &[(Troop::Pikemen, 4)]);
+    swordsmen_and(Troop::Catapults, 1)
+}
+
+fn swordsmen_and(troop: Troop, n: u16) -> (BattleRunner, [usize; 2]) {
+    let mut r = duel(&[(Troop::Swordsmen, 4), (troop, n)], &[(Troop::Pikemen, 4)]);
     r.siege.is_siege = true;
-    let mine = [unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Macemen)];
+    let mine = [unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, troop)];
     let foe = unit_of_troop(&r, Troop::Pikemen);
     put(&mut r, foe, 70, 5);
     for (unit, y) in mine.into_iter().zip([36, 46]) {
@@ -132,18 +136,21 @@ fn two_units() -> (BattleRunner, [usize; 2]) {
     (r, mine)
 }
 
-/// Ablate `off_the_huts` in `command`: one unit's place in the group is the hut, and it burns.
+/// Only engines get a place apart from the click (C437). Ablate `off_the_huts` in `command`: the catapult's is the hut,
+/// and it holds an order to burn it.
 #[test]
 fn a_place_in_a_group_that_falls_on_a_hut_is_no_order_to_burn_it() {
     let (mut r, mine) = two_units();
-    let (dx, dy) = (r.units.get(mine[0]).x as i32 - 21, r.units.get(mine[0]).y as i32 - 41);
-    hut_at(&mut r, (40 + dx) as u8 - 1, (41 + dy) as u8 - 1);
+    let (x, y) = r.group_dests(&mine, (40, 41), None)[1];
+    assert_ne!((x, y), (40, 41));
+    hut_at(&mut r, x - 1, y - 1);
     r.command(ME, &men(&r, &mine), Verb::Move, (40, 41), None, false).unwrap();
+    assert!(mine.iter().all(|&u| r.ordered_hut(u).is_none()));
     run_counting_burns(&mut r, mine[0], 1_200);
     assert_eq!(standing(&r), 9);
 }
 
-/// Ablate `|| self.is_hut` in `group_dests`: an offset takes both units off the hut. Ablate `order_unit` in
+/// Ablate `|| self.is_hut` in `group_dests`: the catapult lines up behind the men, off the hut. Ablate `order_unit` in
 /// `burn_ordered_huts`: the second still has the first's order.
 #[test]
 fn two_units_sent_at_one_hut_burn_it_and_both_stop() {
@@ -161,6 +168,38 @@ fn two_units_sent_at_one_hut_burn_it_and_both_stop() {
     let late = r.units.get(mine[1]);
     let near = |t: (u8, u8)| crate::unit::chebyshev(late.x as i16, late.y as i16, t.0 as i16, t.1 as i16) < 5;
     assert!(r.members(mine[1]).iter().all(|&m| near(r.fighters[m].target)));
+}
+
+/// Ablate `self.gather(u, &group, None)` in `stopping_places`: each unit stops round its own middle. Ablate `<= GATHER`
+/// there: the units far behind move the middle away from the rest. Ablate `burns_men` in `block_slots`: a man's place is in the fire.
+#[test]
+fn a_block_that_burns_a_hut_stops_as_one_block_out_of_the_fire() {
+    let mut r = duel(&[(Troop::Swordsmen, 48)], &[(Troop::Pikemen, 4)]);
+    r.siege.is_siege = true;
+    let mine: Vec<usize> = (1..=MAX_UNITS).filter(|&u| r.units.get(u).is_live() && r.units.get(u).owner == ME).collect();
+    let foe = unit_of_troop(&r, Troop::Pikemen);
+    put(&mut r, foe, 70, 5);
+    for (k, &unit) in mine.iter().enumerate() {
+        put(&mut r, unit, 20, if k < mine.len() / 2 { 36 + 3 * k as u8 } else { 75 });
+        r.units.get_mut(unit).side = SIDE_B;
+        for m in r.members(unit) {
+            r.fighters[m].side = SIDE_B;
+        }
+    }
+    hut_at(&mut r, HUT.0, HUT.1);
+    r.command(ME, &men(&r, &mine), Verb::Move, (HUT.0 + 1, HUT.1 + 1), None, false).unwrap();
+    while standing(&r) > 0 {
+        r.step();
+        assert!(r.tick < 1_200);
+    }
+    let near = &mine[..mine.len() / 2];
+    assert!(near.len() > 1, "{}", mine.len());
+    assert!(near.iter().all(|&u| r.block_units(u).is_some()));
+    (0..=crate::unit::REFORM_ON_ORDER).for_each(|_| r.step());
+    for m in mine.iter().flat_map(|&u| r.members(u)) {
+        let (x, y) = r.fighters[m].target;
+        assert!(!fire::burns_men(r.field.cells[cell(x, y)].surface), "{x},{y}");
+    }
 }
 
 /// Ablate `forget_hut` in `charge_all` or in `command`: the hut order outlives the charge or the merge.
@@ -196,8 +235,10 @@ fn modern_men_do_not_trade_places_into_fire() {
         let man = man_at(&mut r, mine, (50, 40), (55, 40));
         let comrade = r.members(mine)[1];
         place(&mut r, comrade, 51, 40);
-        r.fighters[comrade].target = (51, 40);
-        fire::ignite(&mut r.field, &mut r.missiles, alight, 40, 0);
+        // Waiting on his way, so `trade_places` leaves the two to the swap.
+        r.fighters[comrade].target = (51, 45);
+        r.fighters[comrade].delay = 50;
+        fire::ignite(&mut r.field, &mut r.missiles, alight, 40, 0, r.ai.quirks);
         r.enter(man, Pos::new(51, 40));
         assert_eq!((r.fighters[comrade].x, r.fighters[comrade].y), (51, 40), "fire at {alight}");
     }
@@ -215,7 +256,7 @@ fn a_modern_man_shut_in_by_fire_waits_and_then_goes_on() {
     }
     for (x, y) in (49..=50).flat_map(|x| (39..=41).map(move |y| (x, y))) {
         if (x, y) != (50, 40) {
-            fire::ignite(&mut r.field, &mut r.missiles, x, y, 0);
+            fire::ignite(&mut r.field, &mut r.missiles, x, y, 0, r.ai.quirks);
         }
     }
     let mut far = 0;
@@ -226,4 +267,21 @@ fn a_modern_man_shut_in_by_fire_waits_and_then_goes_on() {
         assert!(frame > 600 || far == 50, "frame {frame}: at {far}");
     }
     assert_eq!(far, 60);
+}
+
+/// C442 with C437: two units sent at a hut, then charged, do not walk back to it when the fight ends. Ablate `!hut` in `engage`.
+#[test]
+fn units_charged_off_a_hut_do_not_go_back_to_it() {
+    let (mut r, mine) = swordsmen_and(Troop::Macemen, 4);
+    hut_at(&mut r, HUT.0, HUT.1);
+    r.command(ME, &men(&r, &mine), Verb::AttackMove, (HUT.0 + 1, HUT.1 + 1), None, false).unwrap();
+    r.charge_all(ME);
+    for &u in &mine {
+        r.modern.modes[u].engaged = true;
+    }
+    r.step();
+    for &u in &mine {
+        let (x, y) = r.unit_dest(u);
+        assert!(!r.is_hut(cell(x as u8, y as u8)), "unit {u} is sent back to ({x}, {y})");
+    }
 }
