@@ -39,6 +39,9 @@ impl BattleRunner {
         // [D] before the men, where the original's `Battle_UpdateAllUnits` follows them (`004b0000.c:6947`-`6951`):
         // men ordered between frames set off on the 20th frame, not the 21st.
         for u in reform {
+            if self.keeps_its_places(u) {
+                continue;
+            }
             // [I] ours, C376: the 500-frame reform leaves a Modern unit's men at the engine they attack; a player's order does not
             let stay = self.is_modern(u) && !self.units.get(u).reform_gate;
             let at_engines = if stay { self.men_at_engines(u) } else { Vec::new() };

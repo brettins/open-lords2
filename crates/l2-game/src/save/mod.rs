@@ -205,6 +205,18 @@ fn offers_from_the_queue(game: &mut Game) {
     }
 }
 
+/// [D] B99 fixed: a save written before the player's phase has yet to get its turn's limit.
+fn turn_restarts(game: &Game) -> bool {
+    game.kingdom.options.quirks.is_fixed(l2_net::Quirk::EarlyTurnEndSpendsTheNext) && crate::turn::before_players_phase(game)
+}
+
+/// [D] C464: a game one player loads takes the fixes `prefs` holds, as an original `.sav` does, and not the save's own.
+pub fn take_the_players_fixes(game: &mut Game) {
+    crate::screens::options::quirks_follow_prefs(game);
+    let restarts = turn_restarts(game);
+    game.turn_clock.restart_after_load(restarts);
+}
+
 /// **`FUN_004976A1` (`0x004976A1`)** — what `Save_Read` (`0x004ADFE6`) runs once
 /// the blocks are read, `004a0000.c:5954`, and the answer to where a load lands:
 /// `g_screenId = 0` (`00490000.c:3128`), then `if (g_battlePhase == 2)
@@ -225,8 +237,7 @@ pub fn resume(game: &mut Game) {
     // `DAT_0055403C = 0; DAT_005440C8 += 10; _DAT_00568D9C = …` —
     // `00490000.c:3110-3112`, the load's ten-second grace on the turn clock.
     let options = &game.kingdom.options;
-    let restarts = options.quirks.is_fixed(l2_net::Quirk::EarlyTurnEndSpendsTheNext) && crate::turn::before_players_phase(game);
-    game.turn_clock.resumed(options.time_limit, restarts);
+    game.turn_clock.resumed(options.time_limit, turn_restarts(game));
     game.kingdom.restart_ai_programs();
     // The load's `Music_StartBattle` calls are `Audio`'s to make. C381
     game.battle_music_loaded = true;

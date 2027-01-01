@@ -96,7 +96,7 @@ impl Screen for OptionsScreen {
     fn frame(&self) -> crate::screen::Frame {
         let (x, _, cols, ..) = self.page.window();
         match self.page.is_quirks() {
-            true => crate::screen::Frame::ClearOfPanel(x + cols * 16),
+            true => crate::screen::Frame::OnMap(x + cols * 8),
             false => crate::screen::Frame::Centred,
         }
     }
@@ -169,7 +169,8 @@ impl Screen for OptionsScreen {
                 if let Some(i) = self.press.event(&self.widgets(), event) {
                     return self.fire(i, ctx);
                 }
-                let Event::Click { x, y } = event else { return Transition::Stay };
+                // The second of two quick presses in one place is a press too.
+                let (Event::Click { x, y } | Event::DoubleClick { x, y }) = event else { return Transition::Stay };
                 if let Some(i) = (0..CHOICE_WORDS.len()).find(|i| OptionsScreen::choice_hit(*i).contains(x, y)) {
                     set_quirk_choice(i, ctx.game);
                     return Transition::Stay;

@@ -133,6 +133,7 @@ impl Experience {
 
     pub fn apply(self, p: &mut Prefs) {
         self.rows().write(p);
+        p.set_aside = Prefs::default().set_aside;
     }
 
     /// C315: read off the rows; `None` is neither.

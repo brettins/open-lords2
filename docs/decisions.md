@@ -13461,7 +13461,7 @@ A plain move order keeps him, as in the original `[V]`, so archers marched out o
 `BattleUnit_Classify` (`0x0048143B`) runs before the `category < 5` test (`:4355`, `:4373`), so a garrison's bows, raised as category 9 or 10, keep him and stop short too `[V]`.
 `[D]`: ours drops him as he dies, where the original shoots at the body until its slot is freed; `reload_tick` looses none at a body. The `H` and `V` keys do not set him, though the original passes them the enemy and the woodland flag under the pointer (`00430000.c:7361`).
 A unit of bows and melee men is split: C375.
-`[I]` ours, Modern controls: an order with no enemy in it lets him go, Line and Column aside. An engaging bow unit shoots at the ordered man's unit once he is in range. A Modern click on an enemy is a move and does not engage, so only an order given under Classic controls, before a switch, reaches that. A man held there whose target dies or leaves his own weapon's range takes another; before, he stood where he was and stopped shooting.
+`[I]` ours, Modern controls: an order with no enemy in it lets him go; Line and Column do so for a unit of archers and crossbowmen alone (C459). An engaging bow unit shoots at the ordered man's unit once he is in range. A man held there whose target dies or leaves his own weapon's range takes another; before, he stood where he was and stopped shooting. C459 governs such a unit.
 A battle save holds him: save version 16; 12 to 15 still load.
 Tests: `runner/ordered_target_tests.rs`, `runner/save.rs`.
 
@@ -13818,23 +13818,20 @@ only Enhanced's side. C444 reversed this for the plain bugs.
 **The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
 as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
 closed, so a choice asked once could not have held it. A new game and a hosted game take the
-prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs into every new
-`Game` (`Game::keep_prefs`). The bugs page writes the prefs only while the game plays the
-player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
-"In use" is read off the prefs, so over a loaded save it names the player's choice, not that
-save's rules.
+prefs' rules, and so does a loaded save (C464; it kept its own until 2027-01-01). The screen fixes go with the prefs into every new
+`Game` (`Game::keep_prefs`). The bugs page writes the prefs (`options::set_quirk`), and "In use" is read off them.
 **A fix joining Enhanced does not strand the player who chose it** (#404, #437). `prefs.ini` also writes
 `Experience=` (the card the rows read as when saved, or `Custom`) and `FixesFrom=` (`Enhanced` when the fix list
 alone was Enhanced's when saved, or `Custom`). `game::carry_forward` runs at load: a list saved as Enhanced's and
 within today's gets today's, whatever the view rows and the controls say, and only the fixes are written.
-`FixesFrom=Custom` is left alone. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
+`carry_forward` leaves `FixesFrom=Custom` alone; C464 turns on the rule changes newer than that file when its ticks are closer to Enhanced. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
 With `Experience=Custom` or no `Experience=`, the list is taken as Enhanced's only when it is exactly one of the three
 in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a view row or the controls differ from Enhanced's too.
 `[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
 switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
 was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
 
-**A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
+**A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369).
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
 only the view rows, the controls and the screen fixes change, and the rule fixes wait for the
@@ -13923,11 +13920,31 @@ its words and never over its own row. At half size the list is two columns and a
 A group's heading has a box of its own: a press ticks the whole group, or clears it when all it can move are ticked, and a bar in the box
 marks a group ticked in part (the maintainer's word: each group is switched as one). In a network game a press on a held row, on a group wholly held, or on a group with a held row it would
 move, says why (`QUIRK_HELD`); the page itself no longer does. The list is at half size only
-at an even window scale; at an odd one half a pixel is not a whole number of screen pixels (#639). The page moves left
-where centring would put it over the side panel (`Frame::ClearOfPanel`).
+at an even window scale; at an odd one half a pixel is not a whole number of screen pixels (#639). The page's middle is where the options
+boxes have theirs, the middle of the map area (`Frame::OnMap`); a 640-wide window has no room for that, and there the page covers the side panel.
 **Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
 first start (C414's screen).
 **Not here.** Retreat (B76's other half) changes what retreating is worth, so it is a rule change: B381, C453.
+
+**C464 — A rule change newer than the player's settings joins the ticks they have. Ours.**
+The maintainer, 2027-01-01: a player who took Enhanced keeps what was selected after an update, and has "the new thing selected as well". C315 did that
+only while the fix list was exactly Enhanced's. One tick changed by hand made it `FixesFrom=Custom`, and no rule change that joined Enhanced
+later reached that player: B349 (an army called fed in a county with no food) was off in a file with every box ticked.
+`prefs.ini` now writes `LeftOff=`, the rule changes left unticked. One in neither `Fixes=` nor `LeftOff=` is newer than the file and
+takes Enhanced's value when more than half of Enhanced's rule changes the file knew are ticked (`fixes::join_newer`), else Classic's, which is off. A tick
+outside Enhanced's list is as far from both and does not count. Every other tick stays. Plain bugs need none of this: `KeptBugs=` (C444) does it.
+`[D]` In a file from before `LeftOff=`, every rule change but the seven of Enhanced's that the nightly and numbered versions had is taken as newer. So B349
+switched off by hand comes back on if most of Enhanced's others are ticked: once for a file from a build of `main` of 2027-01-01, and again each time a version from before `LeftOff=` saves the file.
+`[D]` One of today's rule changes that joins Enhanced later stays off in a Custom file, which names it in `LeftOff=`: that player saw it and left it off.
+A loaded save takes the player's fixes from `prefs.ini` (below), so a rule change that joins Enhanced later needs no mark in the save.
+**A save one player loads plays by the player's own fixes.** This replaces C315's *"a loaded save keeps its own"*, which was ours: a game loaded from
+before the player took Enhanced ran on its old rules, and the bugs page (the game's rules) and the Classic or Enhanced box (`prefs.ini`) disagreed. `saveload` calls
+`save::take_the_players_fixes` after `Save_Read`'s half, as an original `.sav` already took them. Every one of these rules could already be switched during a game. A
+tick outside a network game is now always the player's own, so a set of rules for one save alone is no longer kept. A network game keeps its host's rules, and a player who goes on alone after it has their own back.
+**"Keep every original bug" sets the rule changes aside**, `SetAside=` in `prefs.ini`, and *Fix the bugs* ticks them again. One set by hand since stays as it was set, one a network game holds is not touched, and taking a card forgets them.
+**The page.** `Frame::OnMap` puts it and the Classic or Enhanced box in the middle of the map area. Its rows are sorted once: a pointer move cost 5 ms, and a press
+after 300 moves in half a second was acted on 1.08 s late (15 ms now, measured at 1920x1080). The second of two quick presses in one place counts.
+Tests: `game/fixes.rs`, `prefs_tests.rs`, `saveload/first_turn_tests.rs`, `page_quirks/detail_tests.rs`, `machine/drawing.rs`, each ablated.
 
 **C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
@@ -14091,7 +14108,7 @@ Its effect was measured with C373's, not alone. Tests: `orders/tests_idle.rs`, `
 
 **C377 — A second soldier leaves a duel as it is, an archer in range shoots on, and the computer reads the season (#527, #553).**
 `BattleMan_Step` (`0x0048F1DD`) turns the enemy to the man who meets him, and calls in the enemy's unit, only if the enemy is not already in a duel, state 4 (`00480000.c:6489`) `[V]`. Ours started an enemy's duel over for each soldier who noticed him. Noticing him and walking into his cell both go through `step_at_enemy`.
-`BattleMan_StateCloseToAttack` (`0x00484BF9`) with its target in range shoots and never calls `BattleMan_Step` (`:2042-2106`) `[V]`, so an archer or crossbowman looks past an enemy beside him until that enemy strikes. Still closing, or with his target gone (`:2036`, `:2003`), he looks, and meets an engine beside him as well as a man `[V]`. `[D]` ours: Modern controls follow the same rule.
+`BattleMan_StateCloseToAttack` (`0x00484BF9`) with its target in range shoots and never calls `BattleMan_Step` (`:2042-2106`) `[V]`, so an archer or crossbowman looks past an enemy beside him until that enemy strikes. Still closing, or with his target gone (`:2036`, `:2003`), he looks, and meets an engine beside him as well as a man `[V]`. `[D]` ours: Modern controls follow the same rule, but a Modern archer with no picked enemy shoots at the one beside him (C452).
 `UnitOrder_FieldFoot` (`0x0048ACD2`) and `UnitOrder_FieldMelee` (`0x0048B02B`) test `g_season & 1`: in spring and autumn the computer's units march to one point, else to two by turns `[V]`. `Session::season` carries it into every battle. A skirmish reads the last campaign's season, and 0 before any campaign (`.bss`) `[V]`, so `title_world` starts at 0.
 A loaded original campaign battle keeps its approach lane, rally group, counters and rally point (blocks 92, 93, 186 to 189, 192), as a skirmish does (C368) `[V]`. C416 puts original saves in the load list.
 Measured before and after, #527 alone. Computer sieges, 60 army sizes a row (levels 1, 2 and 3 with catapults, 3 with a tower, 4 with catapults, 4 with a tower): castles taken 58 and 59, 60 and 60, 57 and 57, 58 and 59, 59 and 59, 50 and 50. A player's army sent at the flag, 30 sizes a row: all taken, except Classic at level 2, 27 and 26. Open field, 100 sizes a row: a player's mixed army against the computer's won 2 and 1; the computer's foot against a player's archers won 99 and 100; in those two sets the median battle ended 7 and 3 in 100 sooner.
@@ -14108,7 +14125,7 @@ Test: `arches::a_gates_arch_covers_whoever_is_under_it`, ablated.
 In the original an archer or crossbowman may shoot with an enemy beside him `[V]`: neither `BattleMan_FireMissile` (`0x00483337`, a man at rest) nor `BattleMan_StateCloseToAttack` (`0x00484BF9`, a man sent to shoot, with his target in range; C377) looks beside him. The arrow hits the first enemy in its line (`Missile_Step` `0x00492C8B`) `[V]`. Once struck he is in state 4, and `BattleMan_StateMelee` (`0x004831D8`) does not shoot `[V]`. Classic does the same.
 Modern's `engage` gives a bow unit `Order_ShootAtUnit` (`0x0048C974`) when none of its men is shooting. That sets state 17 on each man it finds a target for `[V]`, so with every man left in the unit struck, each left his fight on every other tick, shot, and was struck again. The men in a fight stay in it; the rest shoot.
 `BattleMan_StateMelee` sends a man whose enemy is dead on a chase (state 8) `[V]`. While a comrade was shooting, a Modern archer stayed in that chase or stood idle. `[I]` ours: he shoots again as soon as an enemy is in range, except while his unit is shooting at the ground (`targetCell`).
-`[I]` ours: a Modern archer with no order shoots at one enemy until he is dead or out of range. In the original an archer at rest with no ordered target picks the nearest before each shot (`00480000.c:1457`), an engine counting as 35 cells farther `[V]`, so he turns on an enemy who comes up beside him.
+Leaving the fight also kept him from harm: he takes an ordinary blow only on his own tick in state 4 (`Melee_Tick` `0x00494908`, `00490000.c:1796-1799`) `[V]`, and only once his recovery has run out. An archer whose slot comes before his attacker's has had his tick when the enemy meets him, and the order took him out of state 4 before the next; in the other slot order the recovery each meeting adds held blows off only until the recovery counter wrapped (`BattleMan_Step`, `00480000.c:6489-6498`) `[I]`. In a 400-tick duel an archer struck by a swordsman took no hits before and 805 after. So a mixed Modern army wins less: of 960 open-field battles on attack-move against the computer, 442 before and 299 after. Neither measurement is a test.
 Tests: `runner/modern_split_tests.rs`, each ablated.
 
 **C437 — Modern: units moved together form one block; C272's offsets go (#653).**
@@ -14127,6 +14144,28 @@ asks for one unit and `BattleMen_SwapPlaces` (`0x0049005F`) for one troop, then 
 pushes back [V]; with several troops in one block that leaves holes. An enemy pointed at, the moat, and for the
 besieger the castle and a hut he is to burn (C442) keep their own rule: every unit goes to that cell.
 
+**C452 — A Modern archer with no picked enemy shoots the nearest enemy, looking again before each shot (#678).**
+In the original an archer or crossbowman at rest picks the nearest enemy 10 ticks before his reload ends (`BattleMan_FireMissile` `0x00483337`, `00480000.c:1455-1466`; an engine counts as 35 cells farther, `Missile_FindTarget` `0x004956CC`) `[V]`. Modern holds its archers in state 17, where the original keeps one target until he is gone (`BattleMan_StateCloseToAttack` `0x00484BF9`, `:1999`) `[V]`, so they shot past an enemy who came up beside them. `[D]` ours: `aim_within` looks again at that point of the reload. A man in the open therefore shoots into the bailey, as in `BattleMan_FireMissile` `[V]`; `Order_ShootAtUnit` refuses that target (B33). An enemy the player picked comes first while he is in range (#530).
+Measured before and after. Open field, a mixed Modern army against the computer's, 480 battles for each order, half with about 180 men against 150 and half with four times as many: won 125 and 124 on attack-move, 6 and 7 standing still. Castles taken of 48, levels 0 to 4: by a Modern army from the computer, 48, 48, 48, 0, 0 both times; by the computer from a Modern garrison, 48, 48, 48, 42, 42 and 48, 48, 48, 43, 41.
+Test: `runner/modern_split_tests.rs`, ablated.
+
+**C459 — Modern archers pointed at one enemy stand and shoot him if they can; the others walk only until they can (#696).**
+`BattleUnit_Order` (`0x00479E90`) gives the unit one place at bow range of the clicked enemy, and `BattleUnit_Reform` (`0x0048970E`) sends every man to a cell round it when `reTarg` runs out `[V]`, so men who could already shoot him walk too. Modern did the same. On `A` and a click it also dropped the enemy, and the men went at his cell. Classic keeps the original's rule.
+`[I]` ours, for a unit of archers and crossbowmen alone: a man with the picked enemy in his weapon's range stands and shoots him, in state 5 with the unit's `orderedTarget`; state 5 reaches the full 15 or 8 cells (`BattleMan_FireMissile` `0x00483337`, `00480000.c:1445-1457`) `[V]`, where state 17 stops at 2 less. Each of the others walks to the cell fewest steps away that is in range and that no other man stands still on or is sent to, by a way round standing men and engines. He follows an enemy who leaves his range. A man with no such cell stays and shoots the nearest in reach. Queued orders wait until the picked enemy is dead. A garrison's men look for that cell inside the castle (C458).
+Nobody swaps places with a man who stands with the picked enemy in range, and he shoots past an enemy beside him until that enemy strikes him (C441). When the enemy is dead the men stay where they are. So do archers who shot unasked, unless they are on an attack-move, and the 500-frame reform passes over them. After a plain move or Hold that reform still runs; it also runs for a man who gave up his way (`Path_DetourTooLong` `0x00472227`), and men stopped on their way still form up. Line and Column let the enemy go.
+Other units: `A` and a click on a man is an attack-move to his cell; on an engine, they attack it (C354). A unit merged from bows and other men keeps the one-place order.
+Measured: an open-field battle as in C452, 480 each for `A` and a click and for a right-click, the archers sent at the nearest enemy every 300 ticks: won 181 before and 186 after with `A`, 178 and 186 with a right-click; before is without C452 too. On a plain attack-move C459 changes no result of those 480. Sixty-four archers, an enemy who cannot die, 600 ticks: 545 shots before and 699 after with most men in range, 175 and 329 with none.
+Network protocol 28 (C452, C459, C462, C463 and C430's rule for a hit).
+Tests: `runner/modern_attack_tests.rs`, `runner/modern_places_tests.rs`, `runner/ordered_target_tests.rs`, `battlefield/modern_tests.rs`, each ablated.
+
+**C463 — Modern: men sent at a raised drawbridge stop beside it, and rams get at it (#698).**
+`Cell_TryEnter` (`0x00490A44`, `00490000.c:287`) answers 0 for flag `0x40`, so a man never hits a raised drawbridge; `Cell_TryEnterEngineOrtho` (`0x00490FA2`, `:485`) answers 6 to a ram alone `[V]`. The manual says the same of hacking the gate: *"This will not work on Drawbridges"* (p. 89) `[V]`.
+In the original a man sent there is refused, and once beside his own cell he side-steps to any free one (`FUN_004904EC` `0x004904EC`, `00490000.c:106`); each step clears `barred` (`0x0048F1DD`, `00480000.c:6582`), the count that would make him give up `[V]`. Ours did the same: on a player's save six macemen sent at the bridge walked up to 175 steps each in 3,000 frames and never stood still.
+Under Modern controls, `[I]` ours: men ordered at the bridge, or at a cell within 3 of it that they cannot walk to (its gatehouse), form up beside it on the side they come from, clear of its columns. They stay there when it falls. Ground they can walk to and the moat are ordered as before. Units sent one after another, while paused too, get places side by side, so the way to the bridge stays clear; an order queued behind another reserves no place. `Formation_ComputeRect` (`0x0048A1C9`) sends two rams to the cells 2 west and 1 east of the click, and a refused ram closer than 3 to its own stops for good (`00480000.c:6575`) `[V]`. On that save the stopped ram stood in the other's way. Each now goes at one cell with bridge on both sides, so an order to the whole army breaks the bridge on that save, where it had not in 3,000 frames.
+Measured with the moat unfilled, 600 men and two rams sent at the bridge of a level 3 and a level 4 castle, three clicks each: 1,717 to 4,313 steps by the men in frames 2,000 to 4,000 before, 0 now.
+Catapults, towers and a unit of rams and men merged with `M` keep the order as it was. Classic keeps the original's behaviour. An order inside the castle, more than 3 cells from the bridge, still leaves men moving about outside.
+Tests: `runner/modern_bridge_tests.rs`, each with its ablation.
+
 **C404 — Soldiers who have lost men hit less hard, and an army's size sets what "full" means (#609).**
 `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) sets a soldier's melee attack from his strength band, and `Melee_Tick` (`0x00494908`, `00490000.c:1798`) adds that `[V]`. Ours always struck at band 0: a swordsman down to his last men hit for 15 where the original hits for 6. The original sets the band on the striker's own tick; ours reads it at the blow, so a man he lost since then already counts `[D]`.
 `Battle_LoadStrengthBands` (`0x0047F42D`) takes the thresholds from the battle's size class `[V]`; ours took them from the side's own men per figure, so a small army raised at half the class's started at full strength. The table at `0x004D9800` equals our three fractions at all nine classes.
@@ -14141,6 +14180,11 @@ An archer waiting in state 1 shoots while more than 5 ticks are left (`BattleMan
 Modern does the same.
 In the original and left out of ours: a computer's charge (`Order_ChargeNearest` `0x0048C8AF`) can make a dying soldier stand up and charge, as in B267; and the counters its unit orders keep (`0x004D9C74` to `0x004D9C88`, `0x0056D8A4`, `0x00568234`) are never reset between battles.
 Tests: `runner/orders/tests_bodies.rs`, `ordered_target_tests.rs`, `dying_tests.rs`, each ablated. Not tested: a body in a loaded original save (`import.rs`), since none of the saves holds one. `ram_home_tests.rs` now looks at the front ram, not the middle of the unit, and fights seed 1 instead of 123. A siege's seed picks one of about eight battles. In some of them the battle ends before the second ram is home, before and after these rules: an engine waits while a man or a body is on its leading edge (`Cell_TryEnterEngineOrtho` `0x00490FA2`) `[V]`. With 123 that now happens at level 4.
+
+**C462 — An order makes a soldier forget the moat cell he was filling (#695).**
+`Formation_SendFigure` (`0x00489B8D`, `00480000.c:3921-3923`) sets `+0x18F`, `+0x18E` and `+0x190` to 0 on every order `[V]`; ours kept `moat_cell`. A digger who left the moat for a fight or another order then shovelled wherever he stood when he was next sent to the moat, and his loads counted on the far cell.
+On load, a soldier set to fill a moat cell not beside him forgets it and walks to the moat `[D]`: older saves hold such soldiers. A man in another state keeps his cell until his next order, so a network resync does not change the battle the host plays on.
+Tests: `movement/tests_digger.rs`, each ablated. `ram_home_tests.rs` fights seed 4 instead of 1: over seeds 1 to 8 at castle levels 3 and 4, the battle ends before the rams are home in 4 of 16 with this rule and in 4 others without it.
 
 **C406 — What C404 and C405 did to battles (#609).**
 `no_orders_field.rs` fights the original's saved battle, which left the defence 60 of 129; ours leaves 60. One fight's count is weak evidence `[I]`: over 75 variants, the attacker's first group from 1 man smaller to 13 larger, the defender's up to 2 either way, the defence ends with 46 to 63 (median 59), against 47 to 62 (median 58) before. The defence holds in all.
@@ -14207,6 +14251,7 @@ Without the walk, one swordsman behind the wall of a level 0, 1 or 2 castle drew
 A Modern garrison's first three units of archers or crossbowmen, categories 9 and 10 (`BattleUnit_Create` `0x00480662`), took the melee side of this test and charged down at a besieger near them or touching one of them. They now shoot like any other bows. At levels 1 to 4 such a garrison holds out longer or as long, and with more men left; at level 0 the castle falls sooner, at a median frame of 4700, 5200 before.
 Limit: the walk decides whether a unit charges, not at whom. `Melee_ChooseChaseTarget` (`0x004954DD`) has no such test `[V]`, so with one enemy in reach a man may still go for a nearer one behind a wall.
 Every figure in C430, before and now, includes archers fighting hand to hand when struck (C441) and huts and fire in a siege (C442). 240 field battles under a Modern attack-move, as won/lost by the side given it (the rest unfinished): 71/124 before, 74/134 now. With armies four times the size: 40/165 before, 51/162 now. 48 sieges at each castle level, once under a Modern attack-move at the keep's flag and once against a Modern garrison: as many castles fall as before, but for level 3 against a Modern garrison, 43 before and 42 now. All of it was measured before C437's blocks.
+A hit is answered by the same rule, at any distance (#700): soldiers shot by archers they cannot walk to, as on a castle wall, charged at them. `[I]` ours: they go on. In the original a player's soldiers answer no missile hit, and nor do the computer's besiegers. In the field the computer's foot and melee units, at their next think, march at the attacker when their side is strong enough (`UnitOrder_FieldFoot` `0x0048ACD2`, `UnitOrder_FieldMelee` `0x0048B02B`), with no test for a way (`Order_OntoUnit` `0x0048C4BD`); otherwise they step back from him or charge the nearest enemy `[V]`. 48 sieges at each level on an attack-move, before and after: as many castles fall, level 2 at a median frame of 6360 before and 5780 after.
 Tests: `runner/modern_notice_tests.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
@@ -14413,9 +14458,7 @@ Protocol 24: an older copy would wait for the report. Tests: `net_game/open_boxe
 **C427 — Everyone moves on the first turn after a load. Ours.**
 `Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`, so the first game loaded after launch has no
 routes until the season turns (`bugs.md` B108). `Quirk::LoadKeepsLastMoveCosts` switches it, a plain bug (C444): fixed unless the player keeps it.
-A save holds the fixes it was played with, and one made before this switch reads as unfixed. The load box therefore reads the
-player's own setting, so the fix reaches every older save `[D]`; its row on the bugs page shows and changes that setting,
-in a game with other fixes too. Network games already
+A save made before this switch reads as unfixed, so the load box reads the player's own setting `[D]`. Since C464 the loaded game takes all of the player's fixes. Network games already
 rebuild the map on a resume (C263).
 Tests: `screens/saveload/first_turn_tests.rs`, ablated.
 

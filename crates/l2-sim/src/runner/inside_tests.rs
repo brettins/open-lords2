@@ -45,17 +45,51 @@ fn most_outside(r: &mut BattleRunner, unit: usize, frames: u32) -> usize {
     most
 }
 
-/// Bows stop 3 cells inside their range, here at 12, `Order_StopShortOfTarget` (`0x00497437`) `[V]`. Ablate `place_inside` in `order_with` and
+fn order_at(r: &mut BattleRunner, unit: usize, enemy: usize) {
+    announce(r);
+    let at = (r.fighters[enemy].x, r.fighters[enemy].y);
+    r.order_with(unit, at.0, at.1, Some(enemy), false, Formation::Keep, false);
+}
+
+/// A unit's bows stop 3 cells inside their range, here at 12, `Order_StopShortOfTarget` (`0x00497437`) `[V]`. Ablate `place_inside` in `order_with` and
 /// the place is (23, 35), outside; ablate its `keep` test and they stay where they are.
 #[test]
 fn bows_ordered_at_an_enemy_outside_go_to_the_nearest_place_inside_that_reaches_him() {
     let (mut r, mine, enemy) = yard(35);
-    shoot_at(&mut r, mine, enemy);
+    order_at(&mut r, mine, enemy);
     assert_eq!((r.units.get(mine).target_x, r.units.get(mine).target_y), (23, 30), "12 cells from x 35, on the walk");
     let (mut r, mine, enemy) = yard(60);
     let at = (r.units.get(mine).x, r.units.get(mine).y);
-    shoot_at(&mut r, mine, enemy);
+    order_at(&mut r, mine, enemy);
     assert_eq!((r.units.get(mine).target_x, r.units.get(mine).target_y), at, "no place inside reaches him");
+}
+
+/// C459: each archer looks for his own place. Ablations in `shooting_place`: `kept_in`, and they choose the nearer two cells at (23, 35), which only the
+/// field leads to; `may_stand`, and a man who is outside stays there.
+#[test]
+fn bows_pointed_at_an_enemy_outside_each_find_a_place_inside() {
+    let (mut r, mine, enemy) = yard(38);
+    for x in 23..=24 {
+        r.field.cells[35 * DIM + x].surface = SURFACE_BAILEY;
+    }
+    shoot_at(&mut r, mine, enemy);
+    let sim = r.fighters[enemy].sim;
+    for _ in 0..900 {
+        assert_eq!(most_outside(&mut r, mine, 1), 0);
+        (r.sim.figures[sim].hits, r.sim.figures[sim].men) = (0, 9);
+    }
+    for m in r.members(mine) {
+        assert!(r.is_in_range(m, sim), "{:?}", (r.fighters[m].x, r.fighters[m].y));
+    }
+    let man = r.members(mine)[0];
+    place(&mut r, man, 15, 45);
+    r.fighters[man].target = (15, 45);
+    r.settle();
+    for _ in 0..900 {
+        r.step();
+        (r.sim.figures[sim].hits, r.sim.figures[sim].men) = (0, 9);
+    }
+    assert!(r.in_castle(r.fighters[man].y as usize * DIM + r.fighters[man].x as usize));
 }
 
 /// Ablate the `attack_move` line in `run_verb` and, the pikeman dead, they walk on to where he stood.
@@ -223,14 +257,17 @@ fn stop_and_hold_keep_a_garrison_inside_where_the_wall_bends_in() {
     }
 }
 
-/// Ablate `stop_inside` in `engage`: the fight over, the unit reforms on the field between its men.
+/// Ablate `stop_inside` in `engage` (`due`) or in `stand_down`: the fight over, the unit's place is on the field between its men.
 #[test]
 fn a_garrison_unit_round_a_corner_reforms_inside() {
-    let (mut r, units) = round_the_corner(&[(Troop::Archers, 4)]);
-    r.modern.realms = 1 << ME;
-    r.modern.modes[units[0]].engaged = true;
-    r.engage(units[0]);
-    assert!(!r.modern.modes[units[0]].engaged);
-    let (x, y) = r.unit_dest(units[0]);
-    assert!(r.in_castle(y as usize * DIM + x as usize), "({x}, {y})");
+    for due in [true, false] {
+        let (mut r, units) = round_the_corner(&[(Troop::Archers, 4)]);
+        r.modern.realms = 1 << ME;
+        r.modern.modes[units[0]].engaged = true;
+        r.units.get_mut(units[0]).reform_gate = due;
+        r.engage(units[0]);
+        assert!(!r.modern.modes[units[0]].engaged);
+        let (x, y) = r.unit_dest(units[0]);
+        assert!(r.in_castle(y as usize * DIM + x as usize), "({x}, {y})");
+    }
 }

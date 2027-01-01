@@ -121,8 +121,9 @@ impl LiveBattle {
         }
         self.last_group = None;
         if self.disarm() {
-            let cell = self.cell_at(x, y);
-            return self.issue(Verb::AttackMove, cell, None, shift);
+            // [I] ours, C459: on an enemy, archers shoot him; the others attack-move to the place.
+            let (cell, target) = (self.cell_at(x, y), self.hover.enemy.filter(|_| self.hover.on_field));
+            return self.issue(Verb::AttackMove, cell, target, shift);
         }
         self.press_field(x, y)
     }

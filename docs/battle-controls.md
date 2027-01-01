@@ -94,7 +94,9 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   beside him is left to fight. The original offers the cell once an order
   and at most once every 500 frames to the nearest man, fighting or not, and Classic keeps that: there a
   second click is what puts a new man on the flag. [I] ours.
-* **A besieger's order at the castle is an attack on it** (#442): a wall, a rampart, a raised drawbridge or the
+* **Men cannot attack a raised drawbridge** (#698, C463): only a ram can, as in the original (`Cell_TryEnter` `0x00490A44`) [V].
+  Men ordered at it, or at the gatehouse over it, form up beside it and stand there; rams go at the bridge. Men merged with `M` into a unit of rams keep the order as it was. [I] ours.
+* **A besieger's order at the castle is an attack on it** (#442): a wall, a rampart or the
   keep, also when a melee unit is sent at an enemy standing there. A man hitting a wall under that order keeps
   hitting it until he is ordered away or an enemy attacks him. Under attack-move a melee unit also leaves when
   it joins a fight, but not for a near enemy or an arrow; bows still shoot an enemy in range. The group
@@ -289,6 +291,9 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   (below), at the AI's own acquire radius (`Enemy_NearestUnit`: 8 cells foot, 9 melee); melee
   charges (`Order_ChargeNearest`), bows and crossbows shoot in weapon range and do not walk,
   and a struck archer or crossbowman fights hand to hand, then shoots again (C441);
+  with no enemy picked by the player, each shoots the nearest, looking again before every shot (C452);
+  a unit of archers and crossbowmen alone, pointed at one enemy by a right-click or `A` and a click: those in range
+  stand and shoot him, and the others walk until they are in range (C459);
   the unit stops and reforms when no enemy is left within that radius ([I] ours: a charged AI
   unit's chase has no range limit, `Melee_ChooseChaseTarget`). With no attack-move point, its
   siege engines stay at their work through that reform (`[I]` ours, C384).

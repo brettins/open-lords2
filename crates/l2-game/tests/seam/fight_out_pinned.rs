@@ -28,6 +28,6 @@ fn autocalc_ends_a_battle_in_the_same_bytes_on_every_platform() {
         let (a, d) = (m(STORM, 1, player_attacks), m(GARRISON, 2, !player_attacks));
         got.push(ended(BattleRunner::deploy_siege(siege::our_castle(4), 96, a, d, 4)));
     }
-    let want: [(u32, u64); 4] = [(4112, 2207464814478955126), (6282, 15065924998305086085), (5066, 1349423796402512536), (4370, 1111729790968198059)];
+    let want: [(u32, u64); 4] = [(4112, 2207464814478955126), (6282, 3796126974440271591), (5066, 1349423796402512536), (4370, 1111729790968198059)];
     assert_eq!(got, want);
 }

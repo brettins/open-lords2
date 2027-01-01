@@ -75,7 +75,7 @@ impl BattleRunner {
         })
     }
 
-    /// A cell of the castle a besieger can be sent at: standing wall, rampart, raised drawbridge or keep. `[I]` ours, #442.
+    /// A cell of the castle a besieger can be sent at: standing wall, rampart, raised drawbridge (only a ram hits it, C463) or keep. `[I]` ours, #442.
     pub(super) fn is_castle(&self, x: usize, y: usize) -> bool {
         use crate::siege::{FLAG_DRAWBRIDGE, FLAG_KEEP, FLAG_WALL, SURFACE_KEEP, SURFACE_RAMPART_WALK};
         let c = self.field.at(x, y);
