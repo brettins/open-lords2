@@ -109,7 +109,7 @@ fn field_foot_or_melee(
             if w.ai.engagement_count > w.ai.engagement_budget {
                 w.ai.commit_counter += 3;
             } else if w.ai.men_missile < w.ai.men_total / 8 {
-                w.ai.commit_counter += 20;
+                w.ai.commit_counter += COMMIT_THOUGHTS;
             } else {
                 w.ai.rally_request = true;
                 let (ax, ay) = w.unit_pos(attacker);

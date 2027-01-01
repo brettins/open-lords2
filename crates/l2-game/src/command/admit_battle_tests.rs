@@ -68,6 +68,7 @@ pub(super) fn rows() -> Vec<Row> {
         row(question, 1, AnswerBattle { answer: Answer::Decline }.into()),
         row(battle, 1, FinishBattle {}.into()),
         row(battle, 1, op(BattleOp::Autocalc)),
+        row(battle, 1, op(BattleOp::Retreat)),
         row(battle, 0, op(BattleOp::Sally)),
         row(low_castle, 1, op(BattleOp::Sally)),
         row(battle, 1, order(60_000)),
@@ -94,6 +95,7 @@ fn each_seat_may_play_its_own_part() {
     let mut g = battle();
     let own = [
         (1, op(BattleOp::Autocalc)),
+        (1, op(BattleOp::Retreat)),
         (2, op(BattleOp::Sally)),
         (2, order(figure_of(&g, 1))),
         (2, op(BattleOp::Formation { unit: unit_of(&g, 2), formation: Formation::Line })),

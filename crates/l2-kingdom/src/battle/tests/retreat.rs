@@ -63,6 +63,29 @@ fn an_army_of_small_lines_does_not_survive_a_retreat_at_all() {
     assert!(units.get(a).is_none());
 }
 
+/// [D] C453: a garrison that came out against its besiegers and retreated is an army in the open. Ablation: `l.besieged_by = 0`.
+#[test]
+fn a_garrison_that_came_out_and_retreated_is_no_longer_besieged() {
+    let (mut counties, mut realms) = world();
+    let mut names = ArmyNames::new();
+    let mut units = Units::new();
+    let g = army(&mut units, 1, true, &[(TroopType::Peasant, 200)]);
+    let b = army(&mut units, 2, false, &[(TroopType::Archer, 100)]);
+    crate::station::restore(&mut counties, &mut units, &[(g, 2)]).unwrap();
+    units.get_mut(g).unwrap().besieged_by = b as u8;
+    let after = return_to_campaign(
+        T, &mut counties, &mut realms, &mut units, &mut names, &mut crate::mercenary::MercenaryBands::none(),
+        Verdict::b_won(g, b), 2, false, true, 1,
+        &crate::map::CampaignMap::empty(),
+        &mut crate::explore::Explored::new(),
+        crate::conquest::Restore::NEUTRAL,
+    );
+    assert!(!after.loser_destroyed);
+    let u = units.get(g).expect("half of it got away");
+    assert_eq!((u.men, u.besieged_by), (100, 0));
+    assert!(crate::station::garrison(&units, g).is_none() && counties[2].garrison_unit() == 0);
+}
+
 /// And without the flag, fifty men buys nothing — which is the half of
 /// C31 that stands.
 #[test]

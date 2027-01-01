@@ -157,6 +157,14 @@ impl Quirk {
             Quirk::ThirteenthUnitDeploysWithEnemy => {
                 "If you defend with more than twelve units, the thirteenth and later ones start among the enemy. Fixed: They start with your own men."
             }
+            // B76; l2-game command/battle.rs.
+            Quirk::AutocalcRevivesTheDead => {
+                "In single player, Autocalc during a battle also counts the soldiers who have died in it. Fixed: It counts only the soldiers still standing."
+            }
+            // B381; l2-game command/battle.rs.
+            Quirk::GivingUpIgnoresTheBattle => {
+                "Each one only compares the two armies and the castle, so Surrender can save a castle you are losing. Fixed: Autocalc fights on, half a retreating army escapes, and Surrender gives up the castle."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one already on its way, can join the garrison during a siege. Fixed: The army is turned away."

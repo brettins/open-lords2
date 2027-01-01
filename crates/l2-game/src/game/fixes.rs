@@ -137,13 +137,15 @@ mod tests {
         for (list, left, want) in [
             (ALL_TICKED, None, true),
             (ALL_TICKED, Some("B8,B14"), true),
-            (ALL_TICKED, Some("B8,B14,B349"), false),
+            (ALL_TICKED, Some("B8,B14,B349,B381"), false),
             ("B2,B3,B4,B10", None, true),
         ] {
             let mut p = ticked(list);
             join_newer(&mut p, left);
             assert_eq!(on(&p), want, "{list} {left:?}");
-            assert_eq!(p.fixes, ticked(list).fixes, "no other tick moves");
+            let mut with = ticked(list);
+            with.fixes.set_reproduced(Quirk::GivingUpIgnoresTheBattle, !want);
+            assert_eq!(p.fixes, with.fixes, "B381 is as new, and no other tick moves");
         }
     }
 
@@ -164,6 +166,6 @@ mod tests {
     /// C464. Ablation: `on` for `!on` in `left_off`.
     #[test]
     fn the_rule_changes_left_off_are_named() {
-        assert_eq!(left_off(&ticked("B2,B3,B4,B10,B17,B42,B109,B279,B309,B276,B280,B8,B14")), "B1,B349");
+        assert_eq!(left_off(&ticked("B2,B3,B4,B10,B17,B42,B109,B279,B309,B276,B280,B8,B14")), "B1,B381,B349");
     }
 }

@@ -185,6 +185,15 @@ impl Game {
         self.player = me;
     }
 
+    /// [`Game::issue`] with no reply, so a network game does not run the order on a copy first (C445).
+    pub fn send<O: Order>(&mut self, order: O) {
+        if self.net.lockstep {
+            self.net.outbox.push(order.into());
+        } else {
+            self.issue(order);
+        }
+    }
+
     /// Single player applies at once; the reply is what the screen reads.
     /// In a network game the order waits for its tick (`docs/netcode.md` §4)
     /// and the screen reads what it would do now, run on a copy.

@@ -6,7 +6,7 @@ use l2_net::Quirk;
 
 /// C315, the maintainer's list on #133: what Enhanced changes in how the original plays, on top of C444's plain fixes.
 /// Kept: B1, B8, B14, B17, B276, B280 and B309 (B280 is `even_game_speed`).
-const ENHANCED: [Quirk; 7] = [
+const ENHANCED: [Quirk; 8] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,
     Quirk::EventDeckParityLocksOutEvenCounties,
@@ -14,6 +14,7 @@ const ENHANCED: [Quirk; 7] = [
     Quirk::EmpireTaxHappinessWraps,
     Quirk::UpgradeForgivesUnpaidCastle,
     Quirk::MercenaryBandOvershoots,
+    Quirk::GivingUpIgnoresTheBattle,
 ];
 
 /// [D] C429: [`ENHANCED`] for the screen's half. B349.
@@ -299,19 +300,19 @@ mod tests {
 
     /// The maintainer's list on #133, and C444. Ablation: drop an entry of `ENHANCED` or `SCREEN_ENHANCED`, or add B1 to it; add B267 to `Quirk::changes_play`.
     #[test]
-    fn both_fix_the_plain_bugs_and_enhanced_eight_rules_more() {
+    fn both_fix_the_plain_bugs_and_enhanced_nine_rules_more() {
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B349,B354,B357,B359,B360,B387"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B76,B381,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B349,B354,B357,B359,B360,B387"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B15,B16,B51,B52,B53,B267,B274,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B354,B357,B359,B360,B387"
+            "B15,B16,B51,B52,B53,B267,B274,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B76,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B354,B357,B359,B360,B387"
         );
     }
 

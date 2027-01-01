@@ -288,6 +288,14 @@ pub enum Quirk {
 
     /// **B108** — `Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`. The player's own set, not the save's. C427.
     LoadKeepsLastMoveCosts = 41,
+
+    /// **B76** — in single player the Autocalc confirm `FUN_0043BDCD` (`0x0043BDCD`) skips
+    /// `Battle_WriteBackCasualties` (`0x0047F474`), so the armies that marched on are settled `[V]`.
+    AutocalcRevivesTheDead = 42,
+
+    /// **B381** — Autocalc, Retreat and Surrender end in `Battle_GiveUp` (`0x0043BE65`), which settles by `Battle_AutoResolve`'s sum
+    /// (`0x004AAD07`): troop weights and a castle bonus, never the field `[V]`. Always fixed online ([`Quirk::fixed_online`]).
+    GivingUpIgnoresTheBattle = 43,
 }
 
 /// **Which of the original's defects this game reproduces.**

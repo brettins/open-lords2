@@ -14,9 +14,9 @@ impl BattleRunner {
         }
     }
 
-    /// `humanControlled` of a side's units and `ownerIsHuman` of its men, as `BattleUnit_Create`
-    /// (`0x00480662`) copies both: `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
-    /// Changing them in mid-battle is ours, C388. `[D]`
+    /// `humanControlled` of a side's units, `BattleUnit_Alloc`'s (`0x0046E97A`) for `BattleUnit_Create` (`0x00480662`), and `ownerIsHuman`
+    /// of its men, `BattleMan_Create`'s (`0x0046E4C8`, `00460000.c:8609-8611`). `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
+    /// Changing them in mid-battle is ours, C388, C445. `[D]`
     pub fn set_commander(&mut self, side: Side, human: bool) {
         for u in 1..=MAX_UNITS {
             if self.units.get(u).is_live() && self.units.get(u).side == side {
@@ -35,6 +35,43 @@ impl BattleRunner {
         }
         for f in self.fighters.iter().filter(|f| f.side == side) {
             self.sim.figures[f.sim].owner_is_human = human;
+        }
+    }
+
+    /// [D] ours, C445: else `modern_sweep` gives a player's queued orders over Autocalc's.
+    pub fn drop_queued_orders(&mut self) {
+        self.modern.modes.iter_mut().for_each(|m| *m = Default::default());
+    }
+
+    /// [D] ours, C445: the computer leads both sides of a field battle, each with its own globals.
+    /// `Battle_UpdateStrengthAdvantage` (`0x0047FC01`) weighs its men against a human's, so one set
+    /// reads two computer sides as hopelessly weak and both hold back. `first` keeps the set it has.
+    /// `multiplayer` is cleared so the reading is jittered: unjittered, two equal armies both read 0 and wait.
+    /// The second set draws its own approach lane and rally group, which `Battle_Start` (`0x004778A0`) draws once a battle.
+    pub fn lead_both(&mut self, first: Side) {
+        let second = other_side(first);
+        let owner = |r: &Self, side| r.units.live().map(|u| r.units.get(u)).find(|u| u.side == side).map(|u| u.owner);
+        self.ai.owner = owner(self, first);
+        self.ai.multiplayer = false;
+        let mut ai = Ai::new(self.ai.rng.next_u32() as u64);
+        ai.owner = owner(self, second);
+        (ai.quirks, ai.season, ai.engagement_budget) = (self.ai.quirks, self.ai.season, self.ai.engagement_budget);
+        self.second_ai = Some(ai);
+        self.set_commander(SIDE_A, false);
+        self.set_commander(SIDE_B, false);
+    }
+
+    /// Back to the original's one set, so neither `second_ai` nor `Ai::owner` outlives the call that set them.
+    pub fn lead_as_one(&mut self) {
+        self.second_ai = None;
+        self.ai.owner = None;
+    }
+
+    /// `g_aiCommitCounter` of both sets, which makes a cautious army charge (`UnitOrder_FieldFoot`, `0x0048ACD2`). [D] ours, C445.
+    pub fn commit_both(&mut self, thoughts: i32) {
+        self.ai.commit_counter += thoughts;
+        if let Some(second) = &mut self.second_ai {
+            second.commit_counter += thoughts;
         }
     }
 
@@ -175,7 +212,7 @@ impl BattleRunner {
     }
 
     /// `g_battleWithdrawal = 0` — `Battle_Resume` (`0x00477C89`),
-    /// `00470000.c:3220`. Neither `0x0056D5C8` nor `0x005656F8` is in
+    /// `00470000.c:3266`. Neither `0x0056D5C8` nor `0x005656F8` is in
     /// `g_saveBlocks` (`0x004DE960`), so a load cannot carry a withdrawal.
     pub fn clear_withdrawal(&mut self) {
         self.withdrawn = None;

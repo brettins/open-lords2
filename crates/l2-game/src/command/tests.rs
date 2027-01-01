@@ -76,6 +76,7 @@ fn every_battle_order_round_trips() {
         Charge,
         Sally,
         Autocalc,
+        Retreat,
         SkipOutcome,
         Command { men: vec![3, 80], verb: Verb::AttackMove, at: (79, 0), target: Some(1000), queue: true },
         Command { men: vec![], verb: Verb::Stop, at: (0, 0), target: None, queue: false },

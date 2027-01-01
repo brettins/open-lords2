@@ -42,6 +42,8 @@ impl Quirk {
         Quirk::WaitingLetterLosesItsNumber,
         Quirk::EarlyTurnEndSpendsTheNext,
         Quirk::LoadKeepsLastMoveCosts,
+        Quirk::AutocalcRevivesTheDead,
+        Quirk::GivingUpIgnoresTheBattle,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -89,6 +91,8 @@ impl Quirk {
             Quirk::WaitingLetterLosesItsNumber => "B104",
             Quirk::EarlyTurnEndSpendsTheNext => "B99",
             Quirk::LoadKeepsLastMoveCosts => "B108",
+            Quirk::AutocalcRevivesTheDead => "B76",
+            Quirk::GivingUpIgnoresTheBattle => "B381",
         }
     }
 
@@ -137,6 +141,8 @@ impl Quirk {
             Quirk::WaitingLetterLosesItsNumber => "WaitingLetterLosesItsNumber",
             Quirk::EarlyTurnEndSpendsTheNext => "EarlyTurnEndSpendsTheNext",
             Quirk::LoadKeepsLastMoveCosts => "LoadKeepsLastMoveCosts",
+            Quirk::AutocalcRevivesTheDead => "AutocalcRevivesTheDead",
+            Quirk::GivingUpIgnoresTheBattle => "GivingUpIgnoresTheBattle",
         }
     }
 
@@ -182,6 +188,8 @@ impl Quirk {
             // Turn_Tick 0x0049A010.
             Quirk::EarlyTurnEndSpendsTheNext => "With a time limit, ending a turn early can end your next one at once",
             Quirk::LoadKeepsLastMoveCosts => "Merchants and computer lords' armies lose a turn after a load",
+            Quirk::AutocalcRevivesTheDead => "Autocalc during a battle brings dead soldiers back",
+            Quirk::GivingUpIgnoresTheBattle => "Autocalc, Retreat and Surrender ignore the battle so far",
         }
     }
 
@@ -216,7 +224,9 @@ impl Quirk {
             | Quirk::SeasonSortieIsNeverAsked
             | Quirk::EnginesCannotBeReached
             | Quirk::EngineMarksOutliveTheSiege
-            | Quirk::FireWithNoSlotNeverDies => Section::Battles,
+            | Quirk::FireWithNoSlotNeverDies
+            | Quirk::AutocalcRevivesTheDead
+            | Quirk::GivingUpIgnoresTheBattle => Section::Battles,
             Quirk::EarlyTurnEndSpendsTheNext | Quirk::LoadKeepsLastMoveCosts => Section::StuckOrLost,
             Quirk::EmptyGameIsWonBySlotZero
             | Quirk::DeadHumanCanStillWin
@@ -248,6 +258,7 @@ impl Quirk {
                 | Quirk::FullHealthBandsGood
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::AiRallyOutlivesBattle
+                | Quirk::GivingUpIgnoresTheBattle
         )
     }
 
@@ -269,6 +280,7 @@ impl Quirk {
                 | Quirk::BesiegedCastleTakesArmies
                 | Quirk::ShortWageBillIsFree
                 | Quirk::ThirteenthUnitDeploysWithEnemy
+                | Quirk::GivingUpIgnoresTheBattle
         )
     }
 }

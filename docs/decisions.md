@@ -13869,6 +13869,46 @@ shape, so the frame does not widen there until Full screen is No; on a desktop i
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
 
+**C445 — Autocalc in a running battle fights the battle on. Ours.**
+Reported from a single-player siege: 30 archers and 150 invaders left, and Autocalc counted over 250. Two faults, two switches.
+**The dead (B76), a plain bug.** An Autocalc writes the casualties back before the sum in single player too, the original's
+own network rule (C417), so only the men still standing count.
+**The field (B381), a rule change.** The sum knows troop weights and the castle's level, not that the gate is down. After the
+opening pause Autocalc runs the battle to its end at once (`engagement::fight_out`), and its banner, report and castle damage
+follow as for any battle. In the pause it is still the sum, the answer the question's thumb down gives. Enhanced takes it, and
+network games always have it. Taking the button away once the fighting starts was the other choice; this keeps the button.
+**Who leads a siege.** The computer lord's men go on as they were. A player's besiegers take the computer's siege orders; a
+player's garrison goes at the nearest enemy every 200 ticks, C186's stand-in, once its gate is down.
+**Who leads a field.** The computer's field orders, for both armies, each with its own set of the AI's globals
+(`BattleRunner::lead_both`). One set does not do: its strength reading (`0x0047FC01`) compares its men with a human's, so with
+no human both armies hold back, and 300 peasants against 300 stood still for 40,000 ticks. After 1,000 ticks without a wound
+both armies are told to charge; after 2,000 every unit goes at the nearest enemy until blood is drawn.
+**Measured** `[D]`. Equal armies (peasants, mixed, bows) on the 48 battlefields, the player attacking and defending: 139 of 288
+won, 76 attacking and 63 defending. C186's stand-in for the player's men alone won 38. Over 1,078 sieges and
+battles on a bare field from four starting moments and 720 on the 48 battlefields, 8 did not end within 40,000 ticks; those are settled by
+the sum with the men still standing. Six of the 8 were sieges.
+**What it costs.** The computer is a plain general: who fights well by hand does better by hand.
+**Left out.** A skirmish's Autocalc still ends it with the men as they stand. An original save counts as running, one made in the opening pause too.
+An Autocalc or a Retreat after the battle has ended is refused. A network battle that both players have left is settled by the sum, as one between two computer lords is (C388): nobody is there to press the button. `PROTOCOL_VERSION` 29. Retreat and Surrender: C453.
+**Cost in time** `[D]`. 256 battles in a release build on a 2.1 GHz cloud machine: medians 26 to 39 ms in the open and 72 to 90 ms in sieges, worst 247 ms. In a network game every seat waits for the slowest.
+Tests: `net_game/autocalc.rs`, `net_game/fight_on.rs`, `seam/fight_out.rs`, `seam/fight_out_pinned.rs` (no game files, so every CI platform runs it), each ablated.
+
+**C453 — Retreat gets half the army away, and Surrender gives up the castle. Ours.**
+Both ended in `Battle_AutoResolve`'s sum (B381), so Surrender could save a castle and Retreat could lose the army. With
+B381 fixed they end the battle where it stands and the other side wins (`LiveBattle::give_up`), in the opening pause too.
+**Retreat** is the original's own withdrawal, `g_battleWithdrawal` (`0x0056D5C8`), which only an all-knight computer besieger raised
+(C31): `Army_WithdrawCasualties` (`0x004AD8CC`) halves every troop type of 11 or more, loses the smaller ones and leaves the hired band whole; with
+under 50 left the army is gone and its lord gets group 288, *Retreating army lost.* `[V]`.
+**Departures** `[D]`. A besieger with under 50 left is gone too, as the Readme says; `Battle_ReturnToCampaign` lets him off. That holds for the
+all-knight computer besieger while the switch is fixed. A garrison in its castle has nowhere to go: Surrender loses all of it. A winner whose march led onto
+the army that got away stops, or the two would fight again at once. A garrison that came out and retreats is an army in the open, its castle empty and the siege standing until the next siege phase finds nobody in it (`Siege_ValidateLink`, `0x004A8426`). Peasants raised to defend a county
+go home when they retreat, half of them, to a county that is then the enemy's (`Defence_Disband`, `0x004ABA5A`). The castle's damage is kept and its repair owed, as after
+any battle with a banner; the original's early exits leave before `Siege_RecordCastleDamage` (`0x004784CA`).
+**Saves.** A load clears a withdrawal (`00470000.c:3266`) and pauses the battle. Ours does neither under the banner `[D]`: it would undo the retreat and stop the banner's clock.
+**A skirmish** counts a retreat as a withdrawal, which `FUN_0042C64F` scores 0.
+**One switch for three buttons.** B381's line on the bugs page was widened: the page is full, and the three share one cause.
+Tests: `net_game/give_up.rs`, `engagement/tests/tests/give_up.rs`, `save/skirmish.rs`, `battle/tests/retreat.rs`, each ablated.
+
 **C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**
 The maintainer, 2026-12-31: leaving a functional fix out of Classic is wrong, and players get "the option to have the
 full buggy experience". C315's "Classic keeps every bug" was our own addition.
@@ -13897,7 +13937,7 @@ at an even window scale; at an odd one half a pixel is not a whole number of scr
 boxes have theirs, the middle of the map area (`Frame::OnMap`); a 640-wide window has no room for that, and there the page covers the side panel.
 **Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
 first start (C414's screen).
-**Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
+**Not here.** Retreat (B76's other half) changes what retreating is worth, so it is a rule change: B381, C453.
 
 **C464 — A rule change newer than the player's settings joins the ticks they have. Ours.**
 The maintainer, 2027-01-01: a player who took Enhanced keeps what was selected after an update, and has "the new thing selected as well". C315 did that
@@ -14309,7 +14349,7 @@ The 18 sieges with no end, over all four rows, stop one way: the approach score 
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
 
 **C388 — A battle in hand goes to the computer with its realm.**
-When a player left a network game, or did not come back to a save of one, `ToComputer`, `net::resume::build` and `hand_to_ai` changed the realm and its map armies. The battle under way keeps its own copy of who commands: `humanControlled` on each unit and `ownerIsHuman` on each man, both written by `BattleUnit_Create` (`0x00480662`). So the departed player's men stood where they were for the rest of the battle: `Battle_UpdateAllUnits` (`0x00489401`) gives orders only to a unit without `humanControlled` `[V]`.
+When a player left a network game, or did not come back to a save of one, `ToComputer`, `net::resume::build` and `hand_to_ai` changed the realm and its map armies. The battle under way keeps its own copy of who commands: `humanControlled` on each unit (`BattleUnit_Alloc`, `0x0046E97A`) and `ownerIsHuman` on each man (`BattleMan_Create`, `0x0046E4C8`). So the departed player's men stood where they were for the rest of the battle: `Battle_UpdateAllUnits` (`0x00489401`) gives orders only to a unit without `humanControlled` `[V]`.
 A battle, or a battle question, with no player left on either side was never settled: `Question::choice_for` gives it to nobody, and the season waited for ever.
 `turn::settle_unseated` now runs after all three, and after `saves::alone`, a network save loaded by one player. It hands the men over, drops the orders a Modern player had queued for them, and gives a siege the keep cell of its new attacker (C383) `[D]`. A question with no player in it takes the autocalc, as `Battle_ChooseSettlement` (`0x004A6A30`) decides one between two computer lords `[V]`; so does a battle under way, with its dead written back first as the original's network Autocalc does (`FUN_0043BDCD`, `0x0043BDCD`) `[V]`. A battle already decided keeps its result. A season that ends this way still gets its fade (#493).
 *Continue alone* in mid-battle left the battle waiting for a network that was gone: `continue_alone` gives it back to its screen. The original hands no battle over: `Net_OnSessionEvent` (`0x0043E6A2`) eliminates the realm `[D]`.
@@ -14340,6 +14380,12 @@ Read against the decompilation: AI steps 0 to 14, the six army missions, the uni
 
 Measured over 88 games of 60 turns, all computer lords together, the first seven rules, after (before): finished castles 8.4 (7.8), castles building 0.4 (0.8), men 2,670 (2,528; standard error 83), counties 9.0 (9.1). The castle count alone, measured on top of the other seven, changed 26 of the 88 games and no average beyond the spread: finished castles 8.4 (8.4), men 2,650 (2,670; standard error 42).
 Tests: `l2-kingdom/tests/ai_lord_rules.rs`, `units_tick/tests/tests/occupied.rs`, `l2-game/tests/turn/military/warnings.rs`; for the castle count `ai/tests.rs`, `pipeline/castle_tests.rs` and `l2-game/tests/save/older_world.rs`; each ablated.
+
+**C417 — Autocalc in a network battle keeps the dead; Retreat does not.**
+Ours settled every early exit from the two armies as they marched on, which is the original's single-player rule (B76). In a network game the Autocalc confirm, `FUN_0043BDCD` (`0x0043BDCD`), calls `Battle_WriteBackCasualties` (`0x0047F474`), sends the counts (`0x33`) and then gives up the battle (`0x3F`); the Retreat confirms, `FUN_0043BAF9` (surrender) and `FUN_0043BB68` (retreat), send `0x3E`, which is `Battle_GiveUp` (`0x0043BE65`) alone `[V]`.
+Our Autocalc, Retreat and Surrender confirms sent one order, so the peers could not tell them apart. `BattleOp::Retreat` is a new order, hence a new protocol number, 29 (#600). The casualties are written on the tick the Autocalc order lands, as the original writes them at the confirm `[V]`.
+The report's bracketed counts stay the armies that marched on: screen 0x13 reads them from `DAT_00568420` and `DAT_0056843C`, which the battle's question wrote (`FUN_004224E7`, `0x004224E7`) and the write-back leaves alone `[V]`. Ours takes them from the question too.
+Tests: `net_game/autocalc.rs`, `screens/confirm.rs`, each ablated.
 
 **C331 — Raising or disbanding an army deals the county's jobs again at once (#451).**
 `Army_Create` (`0x004A9A9A`, `004a0000.c:4121-4149`) takes the men out of the county, hires the band and recounts the troops, then runs `Labour_Allocate` (`0x0044F6E7`), `Ration_Apply` (`0x0044DF5F`) and `County_RefreshEstimates` (`0x004485A5`) twice, and charges the happiness after them `[V]`.
