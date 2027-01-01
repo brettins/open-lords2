@@ -271,3 +271,20 @@ fn a_garrison_unit_round_a_corner_reforms_inside() {
         assert!(r.in_castle(y as usize * DIM + x as usize), "({x}, {y})");
     }
 }
+
+/// The yard's left wall at x 9, field beyond it: a click on it is a click on the castle. Ablate `inside_the_wall` in `command`
+/// and their place stays the wall's own cell.
+#[test]
+fn men_sent_at_their_own_wall_go_to_the_nearest_place_inside() {
+    for verb in [Verb::Move, Verb::AttackMove] {
+        let (mut r, mine, _) = yard(60);
+        for y in 30..=40 {
+            let wall = &mut r.field.cells[y * DIM + 9];
+            (wall.surface, wall.flags) = (SURFACE_BAILEY, 0x10);
+        }
+        put(&mut r, mine, 15, 35);
+        assert!(r.command(ME, &men(&r, &[mine]), verb, (9, 36), None, false).is_some());
+        assert_eq!(r.unit_dest(mine), (10, 36));
+        assert_eq!(most_outside(&mut r, mine, 400), 0);
+    }
+}

@@ -154,10 +154,12 @@ impl BattleRunner {
             return Some(made);
         }
         let ids = self.units_of_men(realm, &men);
+        let moves = matches!(verb, Verb::Move | Verb::AttackMove);
+        let at = if moves && target.is_none() { self.inside_the_wall(&ids, at) } else { at };
         let gone_at = target.filter(|&t| self.goes_at(verb, t));
         let mut dests = self.group_dests(&ids, at, gone_at);
         self.off_the_huts(at, &mut dests);
-        if gone_at.is_none() && matches!(verb, Verb::Move | Verb::AttackMove) {
+        if gone_at.is_none() && moves {
             let bridge = self.bridge_dests(&ids, at);
             dests.iter_mut().zip(bridge).for_each(|(d, b)| *d = b.unwrap_or(*d));
         }
@@ -166,7 +168,6 @@ impl BattleRunner {
         for ((&unit, &dest), place) in ids.iter().zip(&dests).zip(places) {
             let mode = &self.modern.modes[unit];
             let busy = !mode.queue.is_empty() || !self.arrived(unit);
-            let moves = matches!(verb, Verb::Move | Verb::AttackMove);
             if queue && moves && busy {
                 let q = &mut self.modern.modes[unit].queue;
                 if q.len() < QUEUE_MAX {
@@ -181,7 +182,7 @@ impl BattleRunner {
                 (u.target_x, u.target_y) = place;
             }
         }
-        if !matches!(verb, Verb::Move | Verb::AttackMove) {
+        if !moves {
             let dests: Vec<(i16, i16)> = ids.iter().map(|&u| self.unit_dest(u)).collect();
             for (&unit, &dest) in ids.iter().zip(&dests) {
                 let block: Vec<usize> = ids.iter().zip(&dests).filter(|(_, d)| **d == dest).map(|(&u, _)| u).collect();
