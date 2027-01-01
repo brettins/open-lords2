@@ -9,7 +9,7 @@ mod orders;
 mod run;
 mod turn;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod seat_tests;
 #[cfg(test)]
@@ -157,6 +157,11 @@ impl Game {
     /// More than one person plays this world: an End Turn is one seat's.
     pub fn seated(&self) -> bool {
         self.seats.len() > 1
+    }
+
+    /// No seat plays either side.
+    pub(crate) fn unseated(&self, a: u8, d: u8) -> bool {
+        !self.has_seat(a) && !self.has_seat(d)
     }
 
     /// A seat plays `realm`.

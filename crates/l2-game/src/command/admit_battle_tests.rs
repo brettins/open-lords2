@@ -124,3 +124,12 @@ fn only_the_choosing_seat_has_the_battles_choice() {
     assert_eq!(crate::command::battle_choice(&g, 2), 2, "the defender's seat");
     assert_eq!(crate::command::battle_choice(&g, 3), 0, "a bystander");
 }
+
+/// C431: the question stands while its battle is fought. Ablation: `game.battle.is_none()` in `AnswerBattle`.
+#[test]
+fn an_answer_that_arrives_during_the_battle_settles_nothing() {
+    let mut g = battle();
+    crate::turn::suspend_on(&mut g, crate::turn::pending_question(&question()).expect("asked"));
+    g.apply(PlayerSlot::new(0), &AnswerBattle { answer: Answer::Decline }.into());
+    assert!(crate::turn::pending_question(&g).is_some());
+}

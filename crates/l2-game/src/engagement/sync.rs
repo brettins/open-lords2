@@ -25,9 +25,10 @@ pub(crate) fn get_roster(input: &mut Reader<'_>) -> Result<Roster, CodecError> {
 
 impl SiegePhase {
     pub(crate) fn decode(input: &mut Reader<'_>) -> Result<SiegePhase, CodecError> {
-        let at = input.len32()?;
+        // [D] Written by `len32`; `Reader::len32` refuses a value past the bytes left, and a cursor is not a length.
+        let at = input.u32()? as usize;
         let count = input.u32()?;
-        let round = input.len32()?;
+        let round = input.u32()? as usize;
         Ok(SiegePhase { cursor: l2_kingdom::siege::SiegeCursor { at, count }, round })
     }
 }

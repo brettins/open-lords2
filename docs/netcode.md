@@ -663,7 +663,9 @@ agree to it. The host's `Prefs::battle_zoomed_out` goes out as
 `Roster::far_battles`; under lockstep `Game::battle_zoomed_out` reads it and the
 Z key and the Options row are held. A preference, not a quirk: it is given, not
 compared, so nothing refuses. Each player's own preference is untouched in
-`prefs.ini`.
+`prefs.ini`. At an odd window scale of 3 or more the zoomed-out
+picture is drawn at the even scale below, with black borders (C424). A seat at scale 1 is
+not zoomed out. The frame's width differs from seat to seat.
 
 ### Enforcing this
 
@@ -861,6 +863,16 @@ the gold moves only if the sender still holds it), an end of alliance
 (opcode `0x48`, `Net_DiploPost` → `Diplo_Post`), applied by every peer. The
 answers to a plea for help or attack are `SendLetter` kinds 7..=10 and change
 nothing but the asker's ring.
+
+### What a seat has open (C431)
+
+A menu or panel, a letter and a battle's report are their seat's own and stop no tick. A fight being played
+holds everyone. `advance`
+(`turn/engine/control.rs`) hands the report to `Link::reports` on every seat at the tick the battle is
+settled; closing it is no command. A battle's question does stop the world, on every seat at one tick,
+because the armies stand on one tile until it is answered. The seat with the choice sends the answer, and
+sends *no* itself after 20 seconds, as `Battle_PromptTimedOut` (`0x004BBEA7`) does `[V]`; the frame count behind
+that is presentation, and only the command it sends reaches the world.
 
 ### The phase machine is part of the contract
 
@@ -1479,7 +1491,8 @@ have enabled.
 every season: `net/sim.rs` encodes the world at the tick the season ends, and the app writes it
 between ticks (`saves::NET_AUTOSAVES`). One local write is a consistent snapshot because under
 lockstep every seat's world at a tick is the same world, which the digest checks every tick;
-the season's tick is a clean boundary, with no turn in flight. Joiners keep no copy. The
+the season's tick is a clean boundary, with no turn in flight. The host also saves after every battle
+with a person in it (`saves::NET_BATTLE_SAVE`, C447). Joiners keep no copy. The
 original had every seat write its own at one tick instead (net command `0x17`,
 `NetCmd_WriteSaveGame` `0x00442D00`) and resume by every seat reading its own copy (`0x1D`).
 The save records which install played each realm (`Game::owners`, an id each install keeps

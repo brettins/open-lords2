@@ -10,6 +10,15 @@ pub mod window {
         (window_w / CANVAS_W).min(window_h / CANVAS_H).max(1)
     }
 
+    /// #639, C424 `[D]` ours: the scale the picture is drawn at. A zoomed-out network battle
+    /// at an odd scale takes the even one below: at 2560x1440, 43 x 28 cells, not 32 x 21.
+    pub fn drawn_scale(window_w: u32, window_h: u32, shared_zoom: bool) -> u32 {
+        match scale(window_w, window_h) {
+            k if shared_zoom && k > 1 => k - k % l2_view::fine::FINE as u32,
+            k => k,
+        }
+    }
+
     /// C282: the frame's width. The scale is the 640 x 480 one, so widening never
     /// shrinks the picture; the width is what the window holds at that scale.
     pub fn frame_w(window_w: u32, window_h: u32, wide: bool) -> u32 {
@@ -20,7 +29,11 @@ pub mod window {
     }
 
     pub fn origin(window_w: u32, window_h: u32, frame_w: u32) -> (i32, i32) {
-        let s = scale(window_w, window_h) as i32;
+        origin_at(scale(window_w, window_h), window_w, window_h, frame_w)
+    }
+
+    pub fn origin_at(s: u32, window_w: u32, window_h: u32, frame_w: u32) -> (i32, i32) {
+        let s = s as i32;
         (
             (window_w as i32 - frame_w as i32 * s) / 2,
             (window_h as i32 - CANVAS_H as i32 * s) / 2,
@@ -28,8 +41,12 @@ pub mod window {
     }
 
     pub fn to_canvas(window_w: u32, window_h: u32, frame_w: u32, x: f64, y: f64) -> (i32, i32) {
-        let s = scale(window_w, window_h) as i32;
-        let (ox, oy) = origin(window_w, window_h, frame_w);
+        to_canvas_at(scale(window_w, window_h), window_w, window_h, frame_w, x, y)
+    }
+
+    pub fn to_canvas_at(s: u32, window_w: u32, window_h: u32, frame_w: u32, x: f64, y: f64) -> (i32, i32) {
+        let (ox, oy) = origin_at(s, window_w, window_h, frame_w);
+        let s = s as i32;
         let px = (x.floor() as i32 - ox).div_euclid(s);
         let py = (y.floor() as i32 - oy).div_euclid(s);
         (px.clamp(0, frame_w as i32 - 1), py.clamp(0, CANVAS_H as i32 - 1))
@@ -279,8 +296,14 @@ pub fn whole_notches(rest: &mut f64, by: f64) -> i32 {
     whole as i32
 }
 
+/// [D] C410, C444: the lines of a list one notch of the wheel moves; the original reads no wheel.
+pub const WHEEL_LINES: i32 = 3;
+
 /// [D] C410: `held` keeps a key first pressed where it counts `once`, so its repeats stay dropped on the next screen.
+/// [D] C443: Escape counts once everywhere, or a held Escape would open the exit box and then lock it (B300), or close it.
+/// [V] `App_WndProc` 0x004B29BE `case 0x1b` does not test for a repeat.
 pub fn delivers(held: &mut Option<Key>, key: Key, repeat: bool, once: bool) -> bool {
+    let once = once || key == Key::Escape;
     if !repeat {
         *held = once.then_some(key);
     }
@@ -295,10 +318,19 @@ mod tests {
     #[test]
     fn a_key_held_past_the_save_list_is_not_pressed_on_the_next_screen() {
         let mut held = None;
-        assert!(delivers(&mut held, Key::Escape, false, true));
-        assert!(!delivers(&mut held, Key::Escape, true, false));
+        assert!(delivers(&mut held, Key::Enter, false, true));
+        assert!(!delivers(&mut held, Key::Enter, true, false));
         assert!(delivers(&mut held, Key::Down, true, false));
-        assert!(delivers(&mut held, Key::Escape, false, false) && delivers(&mut held, Key::Escape, true, false));
+        assert!(delivers(&mut held, Key::Enter, false, false) && delivers(&mut held, Key::Enter, true, false));
+    }
+
+    /// C443, B300. Ablation: `|| key == Key::Escape` in `delivers`.
+    #[test]
+    fn a_held_escape_is_one_press() {
+        let mut held = None;
+        assert!(delivers(&mut held, Key::Escape, false, false));
+        assert!(!delivers(&mut held, Key::Escape, true, false));
+        assert!(delivers(&mut held, Key::Escape, false, false), "a second press counts");
     }
 
     /// C410. Ablation: `*rest += by` made `*rest = by`.
@@ -361,6 +393,17 @@ mod tests {
             assert_eq!(origin(sw, sh, 640), (0, 0), "a snapped window has no border");
             assert_eq!(snapped(sw, sh, 640), (sw, sh), "and snapping it again changes nothing");
         }
+    }
+
+    /// #639. Ablation, run: `drawn_scale` returning `scale` leaves 2560x1440 at 3.
+    #[test]
+    fn a_zoomed_out_network_battle_is_drawn_at_an_even_scale() {
+        use window::*;
+        for (w, h, want) in [(1920, 1080, 2), (2560, 1440, 2), (3840, 2160, 4), (3840, 2400, 4), (1280, 720, 1)] {
+            assert_eq!(drawn_scale(w, h, true), want, "{w}x{h}");
+            assert_eq!(drawn_scale(w, h, false), scale(w, h), "{w}x{h}");
+        }
+        assert_eq!(to_canvas_at(2, 2560, 1440, 853, 427.0, 240.0), (0, 0), "the frame's corner, centred");
     }
 
     #[test]

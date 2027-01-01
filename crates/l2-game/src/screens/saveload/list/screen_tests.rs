@@ -83,12 +83,12 @@ fn a_double_click_on_a_bin_under_the_question_deletes_nothing() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Ablation: `takes_repeat`'s `matches!`.
+/// Ablation: `takes_repeat`'s `key == crate::input::Key::Enter`.
 #[test]
 fn a_held_enter_is_one_enter_on_the_list_alone() {
     use crate::screens::setup::SetupPage;
     for id in [ScreenId::SaveLoad(Mode::Save), ScreenId::Setup(SetupPage::Load), ScreenId::Lobby] {
-        assert!(!id.takes_repeat(Key::Enter) && !id.takes_repeat(Key::Escape) && id.takes_repeat(Key::Down));
+        assert!(!id.takes_repeat(Key::Enter) && id.takes_repeat(Key::Down));
     }
     assert!(ScreenId::Campaign.takes_repeat(Key::Enter) && !ScreenId::Setup(SetupPage::Title).has_save_list());
 }

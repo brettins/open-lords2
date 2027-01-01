@@ -61,6 +61,7 @@ fn the_turn_clock_running_out_over_the_defeat_letter_ends_the_game() {
         g.net.lockstep = lockstep;
         g.multiplayer = true;
         g.kingdom.options.time_limit = 1;
+        l2_game::turn::end_turn_opening(&mut g).expect("phase 4, the clock's");
         for _ in 0..3_000 {
             if lockstep {
                 let frame = l2_game::turn_clock::Frame::of(&g);

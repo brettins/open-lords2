@@ -84,7 +84,7 @@ fn open_fight(
     let d = Muster { troops: &d_troops, owner: d_owner, human: d_human, mercenaries: d_band };
     let session = l2_sim::Session { multiplayer, resumed, ..crate::setup::battle_session(kingdom) };
     let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
-    let ruins = ruins_of(kingdom, besieged);
+    let ruins = &*ruins_of(kingdom, besieged);
     let mut runner = match castle_level {
         // **`Battlefield_BuildCastle` (`0x0047C4BA`), from the layout file the
         // player's own install ships.** `crate::castle` holds the two 6,400-byte

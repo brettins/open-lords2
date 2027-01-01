@@ -61,6 +61,10 @@ impl BattleRunner {
                 continue;
             }
             if !self.side_step_cell_is_free(i, nx as usize, ny as usize) {
+                // `FUN_004904EC` (`0x004904EC`) asks `Cell_TryEnter` for each cell, and its first statement lights a hut (`00490000.c:274`) [V]
+                if self.step_lights(i, ny as usize * DIM + nx as usize) {
+                    self.bridge_fire_at(nx, ny);
+                }
                 continue;
             }
             self.fighters[i].facing = d;
@@ -82,7 +86,8 @@ impl BattleRunner {
     fn side_step_cell_is_free(&self, i: usize, nx: usize, ny: usize) -> bool {
         let dst = ny * DIM + nx;
         // Cell_TryEnter 0x00490A44 00490000.c:286 `flags & 0x90`
-        if self.no_entry_for(i, dst) || self.occupant[dst].is_some() {
+        // [I] ours, C442: a Modern man does not side-step into fire
+        if self.no_entry_for(i, dst) || self.occupant[dst].is_some() || self.shuns_fire(i, dst) {
             return false;
         }
         let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
@@ -144,10 +149,16 @@ impl BattleRunner {
                 grid.blocked[c] = true;
             }
         }
+        // `Path_BuildTerrainTemplate` (`0x00471C1F`) does not run for a fire [V]; every fire for a Modern man `[I]` ours, C442
+        let fires = self.fires_on_route(i);
+        for &c in &fires {
+            grid.blocked[c] = true;
+        }
         // Path_BuildBlockedMap 0x00471F45 00470000.c:899-907 marks same-owner men, not same-side, and tests same unit [V]; ours [D] C328
         for (c, occ) in self.occupant.iter().enumerate() {
             if let Some(o) = occ {
-                if self.fighters[*o as usize].side == side && *o as usize != i {
+                // [I] ours, C437: a man finds his way through comrades he can trade places with
+                if self.fighters[*o as usize].side == side && *o as usize != i && !self.can_trade(i, *o as usize) {
                     grid.occupied[c] = true;
                 }
             }
@@ -206,7 +217,10 @@ impl BattleRunner {
             // `00480000.c:6544-6557`: `barred + 1`, then `Path_NearestReachedNear` (`0x0047265D`)
             // and `Path_Extract` to the cell it found; a route under 150 steps is taken (`:6558`).
             Outcome::Unreachable => {
-                f.barred = f.barred.saturating_add(1);
+                // [I] ours, C442: while anything burns a Modern man goes on asking, for fire may be what shuts him in; at 4 he would ask no more.
+                if !plays_modern || fires.is_empty() {
+                    f.barred = f.barred.saturating_add(1);
+                }
                 // `Path_Extract` (`0x00472392`) answers 150 for a cell beside the man
                 // (`00470000.c:1052-1054`), no route.
                 // Ablation: `a_man_whose_nearest_reachable_cell_is_beside_him_gets_no_route`.
@@ -252,11 +266,18 @@ impl BattleRunner {
     /// his own unit refuses stands a frame or two in formation and asks for no
     /// route.
     pub(crate) fn friendly_step(&mut self, i: usize, other: usize, dst: usize) {
-        if self.is_alive(other) && self.unit_of(i) == self.unit_of(other) {
+        if self.trade_places(i, other) {
+            return;
+        }
+        // [I] ours, C437: two men of one Modern block and one troop swap too; other troops are stepped around.
+        let paired = self.fighters[i].troop == self.fighters[other].troop && self.block_mates(i, other);
+        if self.is_alive(other) && (self.unit_of(i) == self.unit_of(other) || paired) {
             // `cur.onRoute = 0`, `00480000.c:6444`, ahead of the call.
             self.fighters[i].drop_route();
+            let own = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
             match self.swap_verdict(i, other) {
-                2 => return self.swap_places(i, other),
+                // [I] ours, C442: no swap that puts a Modern man in fire
+                2 if !self.shuns_fire(i, dst) && !self.shuns_fire(other, own) => return self.swap_places(i, other),
                 0 => {
                     // `cur.state = 1` (`00480000.c:6458`) is [`Fighter::delay`]
                     // here, and `BattleMan_StateDelay` (`0x00482F91`) opens on

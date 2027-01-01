@@ -7,6 +7,7 @@
 //! different games, which is the exact defect this engine exists to replace.
 
 mod armies;
+mod bookkeeping;
 mod economy;
 mod counties;
 mod victory;

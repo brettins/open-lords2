@@ -56,9 +56,11 @@ impl Game {
             leaving: None,
             map_import: Default::default(),
             season_save: None,
+            after_battle: Default::default(),
             shift_held: false,
             ctrl_held: false,
             net: Default::default(),
+            updates: Default::default(),
             turn_clock: crate::turn_clock::TurnClock::default(),
             films: crate::movie::Reel::default(),
             pace: Default::default(),
@@ -104,16 +106,26 @@ impl Game {
             return false;
         }
         self.levy.county = county;
-        self.set_levy_percent(self.levy.percent);
+        self.set_levy_percent(self.levy.asked);
         self.seed_levy_basket();
         self.levy.hire = false;
         true
     }
 
+    /// A network game: `g_multiplayer`, or our lockstep, which has no byte in the original.
+    pub fn networked(&self) -> bool {
+        self.multiplayer || self.net.lockstep
+    }
+
     pub fn set_levy_percent(&mut self, percent: i32) {
         self.levy.percent = percent.clamp(0, 100);
+        self.levy.asked = self.levy.percent;
         let Some(county) = self.kingdom.counties.get(self.levy.county as usize) else { return };
         let levy = l2_kingdom::levy::set_percent(&self.kingdom.tables, county, self.levy.percent);
+        // B13 fixed: Levy_SetPercent 0x00435EBC never writes g_levyPercent back. At happiness 0 it gives nobody.
+        if self.presentation_quirks.levy_slider_shows_the_levy {
+            self.levy.percent = if county.happiness < 1 { 0 } else { levy.settled };
+        }
         self.levy.men = levy.men;
         self.levy.happiness_cost = levy.happiness_cost;
     }

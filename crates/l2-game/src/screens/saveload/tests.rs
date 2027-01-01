@@ -134,7 +134,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// B108, #392: the first load after launch finds `g_moveCost` zero, not a map built for the title page.
+    /// B108 kept, #392: the first load after launch finds `g_moveCost` zero, not a map built for the title page.
     /// Ablation: delete the `move_cost` line in `scenario::title_world` and the load carries slot 0's map.
     #[test]
     fn the_first_load_after_launch_finds_no_move_cost_map() {
@@ -148,6 +148,7 @@ mod tests {
         let other = crate::scenario::new_game(&assets, 1, &settings, 1, 1, crate::scenario::SEED, tables).expect("a map");
         saves::write("other", &other).expect("write a save");
         let mut game = crate::scenario::title_world(&assets, l2_kingdom::Quirks::default(), tables).expect("the title world");
+        game.prefs.fixes = l2_kingdom::Quirks::FAITHFUL;
         let mut s = SaveLoadScreen::front_end();
         s.confirm(&mut Ctx { game: &mut game, assets: &assets });
         assert_eq!(game.map_slot, 1, "the save was not loaded");

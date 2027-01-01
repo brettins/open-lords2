@@ -340,6 +340,19 @@ pub fn write_season(game: &mut Game) -> Option<Result<PathBuf, Error>> {
     Some(rotate_and_write_as(NET_AUTOSAVES, &bytes))
 }
 
+/// C447 `[D]` ours: the last battle alone, written over each time.
+pub const BATTLE_SAVE: &str = "lastbattle";
+
+/// C447: a network host's, apart as [`NET_AUTOSAVES`] are.
+pub const NET_BATTLE_SAVE: &str = "net-lastbattle";
+
+/// C447: the world `turn::engine::after_battle` encoded, written between ticks (D-5).
+pub fn write_battle(game: &mut Game) -> Option<Result<PathBuf, Error>> {
+    let bytes = game.after_battle.save.take()?;
+    let name = if game.net.lockstep { NET_BATTLE_SAVE } else { BATTLE_SAVE };
+    Some(write_bytes(name, &bytes))
+}
+
 /// **`FUN_0049A3E6`'s last statement, pumped** — the machine's standing autosave
 /// request, carried out.
 pub fn run_pending(

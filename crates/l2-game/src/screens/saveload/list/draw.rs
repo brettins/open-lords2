@@ -92,16 +92,7 @@ impl SaveList {
             pen.body(canvas, x, y, &fit(pen, Face::Body, &whole, NAME_ROOM), font::DISABLED);
             return;
         }
-        let text: Vec<char> = whole.chars().collect();
-        let (from, to) = self.name.selection().unwrap_or((0, 0));
-        let part = |r: core::ops::Range<usize>| text[r].iter().collect::<String>();
-        let (a, z) = (x + self.name.x_of(from, &m), x + self.name.x_of(to, &m));
-        pen.body(canvas, x, y, &part(0..from), font::TEXT);
-        if to > from {
-            canvas.fill_rect(a - 1, b.y + 3, z - a + 2, b.h - 6, font::TEXT);
-            pen.body(canvas, a, y, &part(from..to), font::DISABLED);
-        }
-        pen.body(canvas, z, y, &part(to..text.len()), font::TEXT);
+        self.name.draw_selected(pen, canvas, x, y, &m);
         self.name.draw_caret(canvas, x + 1, y, font::TEXT, &m);
     }
 

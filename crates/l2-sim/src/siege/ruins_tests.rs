@@ -37,7 +37,7 @@ fn a_collapsed_wall_and_a_filled_ditch_come_back() {
 fn a_smashed_wall_comes_back_open_on_the_walls_own_surface() {
     let mut first = our_castle(1);
     let wall = find(&first, SURFACE_WALL);
-    first.cells[wall].flags |= 4;
+    first.cells[wall].flags |= crate::terrain::flag::OVER_FIGURES;
     smash_walls(&mut first, (wall % DIM) as i32, (wall / DIM) as i32, 0);
     assert_eq!(first.cells[wall].surface, SURFACE_BAILEY);
     let (second, _) = again(1, &first);
@@ -87,6 +87,18 @@ fn an_engine_left_standing_leaves_its_marks() {
     first.mark_engine(10, 70, true);
     let (second, _) = again(0, &first);
     assert_eq!(second.cells[70 * DIM + 10].flags & flag::BLOCKED, flag::BLOCKED);
+}
+
+/// B358, fixed. The marks are all that goes: no castle's own cells carry `0x80`.
+#[test]
+fn a_castle_without_the_engines_marks_is_the_castle_left() {
+    for level in 0..5 {
+        let whole = read_ruins(&our_castle(level));
+        assert_eq!(without_engine_marks(&whole), whole, "castle {level}");
+    }
+    let mut first = our_castle(0);
+    first.mark_engine(10, 70, true);
+    assert_eq!(without_engine_marks(&read_ruins(&first)), read_ruins(&our_castle(0)));
 }
 
 #[test]

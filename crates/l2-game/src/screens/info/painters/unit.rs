@@ -133,8 +133,16 @@ pub(crate) fn draw_unit(ctx: &Ctx, pen: &Pen, canvas: &mut Canvas, l: Layout, id
             } else {
                 SUPPLY0 + 1
             };
-            let s = a.text(UNIT_GROUP, supply).to_string();
-            pen.body_wrapped(canvas, BODY_X, l.y(0x72), BODY_WRAP, &s, font::TEXT);
+            // B349 fixed, [D] ours, C429: no `L2.eng` string says it, and `UnitPanel_Draw` (`0x0041B19D`) never reads the county's food [V].
+            let short = ctx.game.presentation_quirks.army_panel_says_when_food_is_short
+                && u.owner == ctx.game.player
+                && !l2_kingdom::unit::county_feeds(&k.tables, &k.counties, u);
+            let (s, colour) = if short {
+                (FOOD_SHORT.to_string(), STARVING)
+            } else {
+                (a.text(UNIT_GROUP, supply).to_string(), font::TEXT)
+            };
+            pen.body_wrapped(canvas, BODY_X, l.y(0x72), BODY_WRAP, &s, colour);
             let band = (u.starvation.clamp(0, 4)) as usize;
             let colour = if band == 0 { font::TEXT } else { STARVING };
             let s = a.text(UNIT_GROUP, HEALTH0 + band).to_string();

@@ -1,0 +1,90 @@
+{
+  "reviewed": "e4551bd77c84dc6fa6e1a45db7609afc98204ae8",
+  "date": "2026-12-31",
+  "behaviours": [
+    {
+      "file": "crates/l2-game/src/screens/battle/prompt.rs",
+      "line": 16,
+      "address": "0x004BBEA7",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/battle/prompt.rs",
+      "line": 18,
+      "address": "0x004BBEA7",
+      "verdict": "departure",
+      "note": "C431: the 30 seconds run only when neither side has a seat, and on the first seat alone"
+    },
+    {
+      "file": "crates/l2-game/src/screens/battle/prompt.rs",
+      "line": 34,
+      "address": "0x004BBEA7",
+      "verdict": "departure",
+      "note": "C431: the count stands still while a seat is waited for; the original compares wall time"
+    },
+    {
+      "file": "crates/l2-game/src/screens/battle/prompt.rs",
+      "line": 49,
+      "address": "0x004BBEA7",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/battle/prompt.rs",
+      "line": 51,
+      "address": "0x004BBEA7",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/battle/result.rs",
+      "line": 15,
+      "address": "0x004BBF15",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/battle/result.rs",
+      "line": 66,
+      "address": "0x004BBF15",
+      "verdict": "departure",
+      "note": "C431: a seat that fought has no timeout; the two-sieges arm is not reproduced"
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/camera.rs",
+      "line": 117,
+      "address": "0x00465D28",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/camera.rs",
+      "line": 124,
+      "address": "0x00472E46",
+      "verdict": "departure",
+      "note": "C431: the report waits for the letter; the original dismisses the letter under 0x13"
+    },
+    {
+      "file": "crates/l2-game/src/turn/engine/control.rs",
+      "line": 241,
+      "address": "0x004BBF15",
+      "verdict": "departure",
+      "note": "C431: in a network game the report does not stop the world"
+    },
+    {
+      "file": "crates/l2-game/src/turn/engine/wind.rs",
+      "line": 46,
+      "address": "0x004B99C0",
+      "verdict": "departure",
+      "note": "C431: a network game never waits on a report"
+    },
+    {
+      "file": "crates/l2-game/src/command/turn.rs",
+      "line": 87,
+      "address": "0x0049A010",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[package]
+name = "l2-update"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Finds a newer release, downloads and checks it, and swaps it in (C420)"
+
+# The one crate that speaks HTTPS, and `l2-game` is the one crate that uses it: nothing that must
+# stay deterministic is downstream (docs/netcode.md D-3).
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+# Certificates are checked by the system's own store, so a virus scanner that reads HTTPS does
+# not break updates; `ring` needs no CMake or NASM, where the default `aws-lc-rs` can.
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Registry", "Win32_UI_Shell"] }

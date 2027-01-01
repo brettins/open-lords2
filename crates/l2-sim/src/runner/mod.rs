@@ -37,11 +37,17 @@ mod deploy_slot_tests;
 #[cfg(test)]
 mod box_wrap_tests;
 mod fighter;
+mod huts;
+#[cfg(test)]
+mod huts_tests;
 mod save;
 pub use save::{end_of, end_tag};
 mod modern;
 mod modern_engines;
+mod modern_block;
+mod modern_notice;
 mod modern_flag;
+mod modern_group;
 mod modern_save;
 pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
 #[cfg(test)]
@@ -54,6 +60,12 @@ mod modern_engine_tests;
 mod modern_castle_tests;
 #[cfg(test)]
 mod modern_split_tests;
+#[cfg(test)]
+mod modern_block_tests;
+#[cfg(test)]
+mod modern_group_tests;
+#[cfg(test)]
+mod modern_notice_tests;
 mod import;
 pub use import::{FIELD_LEN, MAN_STRIDE, MEN_LEN};
 mod muster;

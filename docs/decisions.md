@@ -13258,7 +13258,7 @@ window in their middle, so `cam`, `look_at`, group recall and the overview click
 goes into the plane through the unchanged renderer; `Canvas::fine_claim` marks the field's frame
 pixels to present from it, and anything drawn over them later (the drag band) turns them off, as
 C259's sharp text. The presenter fills the buffer at the window's whole scale while the plane shows
-(exact at 2x and 4x, area-averaged at 1x and 3x). Hit tests multiply the frame pixel by the scale and
+(exact at 2x and 4x, area-averaged at 1x and 3x until C424). Hit tests multiply the frame pixel by the scale and
 divide by 32, which is the original's `(px − origin) / 16` and its quarter-tile box rounding at 16
 `[V]` by test. Past a 1440 frame the zoomed-out view is wider than the 80 cells, and the clamp
 centres them. **The switch**: `Prefs::battle_zoomed_out` (`BattleZoomedOut=`, off), Z on the
@@ -13270,6 +13270,17 @@ Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a
 battle screen itself.
 *Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page. C414 took *Video scanlines*
 out, which leaves three. A fourth puts the box at y 480 and OK at y 432 (UX review of the main merge); never a fifth.
+
+**C424 — Zoomed out, an art pixel is a whole number of screen pixels at every window size (#639).**
+Amends C291, which area-averaged the field where 2 does not divide the window's scale. The maintainer, 2026-12-31: *"integer scaling at all times, non negotiable"*. `[D]` ours; the original's two callers pass tile size 32 only `[V]` (C291).
+At `window::scale` k a zoomed-out art pixel is k / 2 screen pixels, rounded up: 1 at 2, 2 at 3 and 4, 3 at 5 and 6. `fine::Ratio::zoomed` is the plane's size against the frame: 2 at an even k, and 3/2 at 3, 5/3 at 5. `Fine::phase` keeps the plane's 0 on the frame's when the frame's left edge falls inside a plane pixel, as at 853. Both presenters then copy the plane, `card::check` holds them to each other.
+What a player sees changes at an odd k: at 2560 x 1440, 32 x 21 cells where C291 showed 43 x 28.
+At k 1 (narrower than 1280 or shorter than 960) no smaller whole size exists: Z does nothing and a zoom chosen earlier shows at full size.
+In a zoomed-out network battle at an odd k of 3 or more, `window::drawn_scale` draws the whole picture at k - 1, with black borders: 1706 x 960 in a 2560 x 1440 window. That seat keeps 43 x 28 cells; a 1920 x 1080 seat sees 50 x 28. At k 1 a seat fights at full size whatever the host's zoom. One view for every seat is open.
+The plane at an odd k is `Canvas::field`, beside `Canvas::fine`, so a page drawn fine over a battle leaves the field sharp.
+The other two things drawn at half size follow the rule: at an odd k the bugs page's list (#276) is the plain one, 22 lines and not 31, and the pictures of the Classic or Enhanced box (C414) are made for the window's own k.
+Left alone: sharp text (C259) is still averaged where k is not a multiple of 3.
+Tests: `scene/wide.rs`, `rgba_tests.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`, `input.rs`, `card_check.rs`, `options/experience_cards.rs`, `options/page_quirks/scroll_tests.rs`.
 
 **C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
 `Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).
@@ -13298,6 +13309,20 @@ The switches for the original's faults are not in its saves; a loaded game takes
 **Not read:** what C368 lists for a loaded battle, `*.sva` and `*.svb` (the original's network saves), and the DOS version's.
 The battle panel counted an engine's crew and an oil pot's men; `Battle_CountMenByType` (`00480000.c:713-720`) counts troop types 0 to 6 `[V]`.
 Tests: `tests/save/original_campaign.rs`, `tests/save/original_battle.rs`, `saveload/list/original_tests.rs`, each with its ablation. `tests/long_game/scenarios.rs` plays every original save on for ten turns.
+
+**C420 — A box under the main menu offers a newer version, and one click swaps it in. Ours (#632).**
+The original has no updater. The maintainer asked for one without a trip to a download page. All `[D]`; `crates/l2-update` does the work, `l2-game/src/update/` draws the box.
+**When.** Once per start, on a thread, against GitHub's `releases/latest`; a finished version is never offered a release candidate (C419, release candidates on a version's own branch). A candidate's build reads the whole list: it is offered the next candidate, and the finished version before any later candidate. The box shows, and a restart happens, only on the title page with no network game. A download goes on while the player is elsewhere.
+**Which builds.** `build.rs` writes the version only when release.yml sets `L2_UPDATES` and the commit has a version's tag. A nightly never asks: `main` moves on while a version is finished on its branch, so the newer release can be the older game. Nor does a build of one's own. `LookForUpdates=0` in `prefs.ini` or `updates=0` in `network.ini` (the setup's tick box) turns it off.
+**Genuine and whole.** HTTPS only, an address under this repository's releases, and the size and SHA-256 GitHub's API gives for the file. That proves it is the file the repository released; it does not protect against someone who can publish there. A signature of our own would need a key kept outside GitHub.
+**The swap.** The game replaces its own files and does not run the setup: `l2-game.exe` from the portable zip, the AppImage, or the Mac's `.app`. All work is in `.open-lords2-update-<pid>` beside the game, so a swap is a rename. Linux replaces the file in one rename; Windows and the Mac need two, with an instant between them when neither version is in place.
+**The way back.** The old process waits until the new one has shown its first picture. If that one ends with an error first, however late, the old file goes back and starts again. The restart skips the intro films (`App_WinMain` calls `Film_PlayOrSkip`, `0x004B3571`, on every start `[V]`) and comes back to the title page. If the old file cannot go back, a box names where it is. `OPEN_LORDS2_UPDATE_STARTED`, `OPEN_LORDS2_UPDATE_FAILED` and the file name `started` are read by the next version, so they keep their names.
+**Where the folder can't be written** (another user's install, or the game opened from the Mac's disk image), and after the system refused the swap once, the checked download goes to the Downloads folder and *Show me* opens it.
+**Beside the original game.** A player may keep our exe or AppImage in the original's folder. An update there touches only that one file and its own working folder; the notes and the licence are copied only where `PRIVACY.txt` is and `Lords2.exe` is not, since Windows takes our `README.txt` for the original's `Readme.txt`.
+**For tests.** `LORDS2_UPDATE_SERVER=http://127.0.0.1:<port>` puts a server on this machine in GitHub's place, in released builds too: whoever can set it can already run any program.
+**Dependencies.** `ureq`, `rustls` with `ring`, `sha2`, `serde_json` and `zip`, in `l2-update` alone: HTTPS is not something to write ourselves, unlike C252 and C254. Certificates are checked against the system's own list.
+Versions before this one have no updater; their players download once more by hand.
+Tests: `crates/l2-update/tests/`, `l2-game/src/update/desk_tests.rs`.
 
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
@@ -13774,13 +13799,12 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Battle controls (C272) | Classic | Modern |
-| The original's bugs (`bugs.md` §6) | all kept | fixed, bar the entries named below |
+| The original's bugs (`bugs.md` §6) | plain ones fixed (C444) | fixed, bar the entries named below |
 
 **The fixes are the maintainer's list** (#133, 2026-12-13): Enhanced fixes every entry of the
-bugs page but B1, B17 and B280 (B280 is `even_game_speed`), which it keeps; `game::experience::FIXED`
-and `SCREEN_FIXED` are the list, and an entry added to the page later is kept by both choices
-until it is put there. Classic keeps every bug and Classic controls `[D]`: the maintainer named
-only Enhanced's side.
+bugs page but B1, B17, B276, B280 (`even_game_speed`) and B309, which it keeps; `game::experience::ENHANCED`
+lists the rule changes it takes. Classic keeps every bug and Classic controls `[D]`: the maintainer named
+only Enhanced's side. C444 reversed this for the plain bugs.
 **The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
 as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
 closed, so a choice asked once could not have held it. A new game and a hosted game take the
@@ -13799,7 +13823,7 @@ in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a vi
 `[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
 switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
 was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
-A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
+
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
@@ -13817,13 +13841,43 @@ drop-down opens: `Sim_StepsThisFrame` (`0x004BB978`, `004b0000.c:7646`) `[V]`;
 `turn_clock::screen_byte` gives it Display's 0x43 `[D]`.
 **First start is a key, not the file.** `launch::install_dir` writes `prefs.ini` before the
 question can be answered, so `ExperienceAsked=` records the answer; a file without the key is
-an install from before the question and is not asked (`prefs::decode`). `tools/run/agent.sh start`
+an install from before the question and is asked once too (`prefs::decode`, C444). `tools/run/agent.sh start`
 sets `LORDS2_FIRST_START=skip` unless given `--first-start`, so a scripted run in a new sandbox
 still opens on the intro.
 **Left alone.** Under Xvfb a full-screen window keeps its opening
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
+
+**C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**
+The maintainer, 2026-12-31: leaving a functional fix out of Classic is wrong, and players get "the option to have the
+full buggy experience". C315's "Classic keeps every bug" was our own addition.
+**Two kinds of switch.** A plain bug (a stuck screen, a lost letter, an ignored click, a wrong number or picture) is
+fixed in Classic, in Enhanced and with no choice made. One that changes how the original plays or its balance
+(`Quirk::changes_play`, `Quirks::changes_play`) stays off until a player ticks it or takes Enhanced. A new switch is a
+plain bug unless it is listed there.
+**Keeping them.** `prefs.ini` writes `KeptBugs=`, the plain bugs the player switched back on by id, or `all`. Without
+the key none is kept, so a fix added later reaches every player who did not choose `all`. *Keep every original bug* on
+the bugs page is `all`, and *Fix the bugs* undoes it.
+**Saves.** The switches' word in a save now holds plain bugs as kept, with bit 63 set to say so and bit 62 for `all`. A
+word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
+its other bits stand. The world version does not move.
+**Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
+them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The presentation
+rows (`game::Quirks`) are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
+**The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. The groups
+and the rows in them run from what hurts a player most to what hurts least (`WORST_FIRST`), replacing #108's display and
+sound first. A note is one sentence for the original and one for the fix; a rule change also says which choice takes it. The page does not explain its ticks or buttons (the maintainer's word), and no room is set aside for
+notes: a note is up only while its bug is pointed at or reached with the arrow keys, in a box like the original's tool tip (`ToolTip_Draw` `0x00476E95`), as big as
+its words and never over its own row. At half size the list is two columns and all of it is in view.
+A group's heading has a box of its own: a press ticks the whole group, or clears it when all it can move are ticked, and a bar in the box
+marks a group ticked in part (the maintainer's word: each group is switched as one). In a network game a press on a held row, on a group wholly held, or on a group with a held row it would
+move, says why (`QUIRK_HELD`); the page itself no longer does. The list is at half size only
+at an even window scale; at an odd one half a pixel is not a whole number of screen pixels (#639). The page moves left
+where centring would put it over the side panel (`Frame::ClearOfPanel`).
+**Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
+first start (C414's screen).
+**Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
 
 **C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
@@ -13904,6 +13958,11 @@ a box already open `[V]` read, not watched. B300, N14 in `bugs.md`. Default: `Co
 makes the box the exit box and locks it. Switch `escape_closes_what_is_open` (Enhanced sets it):
 Escape closes an open menu, answers an open box No and opens no exit box (C313's behaviour).
 In a network game the box becomes ours, `ScreenId::Leave` (C257). Tests: `confirm_box.rs`, ablated.
+
+**C443 — A held Escape is one press. Ours.**
+`App_WndProc` (`0x004B29BE`) `case 0x1b` has no repeat test `[V]`, so in the original one long press can lock the exit box by itself (B300) `[I]`, and ours did the same.
+With B300 fixed, a held key would open and close the box in turn. `input::delivers` now drops every repeat of Escape, on every screen, whichever way B300's switch is set `[D]`.
+Tests: `input.rs` `a_held_escape_is_one_press`, ablated.
 
 **C336 — The AI's rams drive back to where they were raised once the gate is open (#458).**
 Closes the `[D]` in C329, which says ours stores no such point.
@@ -13989,6 +14048,35 @@ Measured before and after, #527 alone. Computer sieges, 60 army sizes a row (lev
 The enemy's recovery interval when a man meets him is C380.
 Tests: `runner/orders/tests_beside.rs`, `engagement/session_tests.rs`, `tests/save/original_skirmish.rs`, each ablated.
 
+**C439 — A gate's arch covers whoever goes under it (#659).**
+Ours drew every man and engine over the whole castle. The original draws the cells with flag `0x04` only after them: `FUN_004BD07F` (`0x004BD07F`), called by `FUN_004BC142` (`0x004BC142`) after `Battle_DrawFiguresAndOverlay` (`0x004BD355`) `[V]`.
+Our port of `Battlefield_BuildCastle` (`0x0047C4BA`) set the flag in all five castles, and nothing read it. C202 is right that the overlap pass tests byte `+2` bit `0x80`; byte `+1` bit `0x04` belongs to the arch pass.
+As in the original, the arch is also drawn over the head of a man standing just outside it, and over missiles.
+Test: `arches::a_gates_arch_covers_whoever_is_under_it`, ablated.
+
+**C441 — A Modern archer who is struck fights hand to hand, and shoots again when the fight ends (#661).**
+In the original an archer or crossbowman may shoot with an enemy beside him `[V]`: neither `BattleMan_FireMissile` (`0x00483337`, a man at rest) nor `BattleMan_StateCloseToAttack` (`0x00484BF9`, a man sent to shoot, with his target in range; C377) looks beside him. The arrow hits the first enemy in its line (`Missile_Step` `0x00492C8B`) `[V]`. Once struck he is in state 4, and `BattleMan_StateMelee` (`0x004831D8`) does not shoot `[V]`. Classic does the same.
+Modern's `engage` gives a bow unit `Order_ShootAtUnit` (`0x0048C974`) when none of its men is shooting. That sets state 17 on each man it finds a target for `[V]`, so with every man left in the unit struck, each left his fight on every other tick, shot, and was struck again. The men in a fight stay in it; the rest shoot.
+`BattleMan_StateMelee` sends a man whose enemy is dead on a chase (state 8) `[V]`. While a comrade was shooting, a Modern archer stayed in that chase or stood idle. `[I]` ours: he shoots again as soon as an enemy is in range, except while his unit is shooting at the ground (`targetCell`).
+`[I]` ours: a Modern archer with no order shoots at one enemy until he is dead or out of range. In the original an archer at rest with no ordered target picks the nearest before each shot (`00480000.c:1457`), an engine counting as 35 cells farther `[V]`, so he turns on an enemy who comes up beside him.
+Tests: `runner/modern_split_tests.rs`, each ablated.
+
+**C437 — Modern: units moved together form one block; C272's offsets go (#653).**
+C272 sent each unit to the click plus its offset from the group's centre, StarCraft II's rule. Units deployed
+rows apart stayed rows apart for the whole battle, and a click inside the group piled their rectangles
+on one cell. The original makes the selection one unit, so `Formation_ComputeRect` (`0x0048A1C9`) draws one
+rectangle [V]; Classic does the same. Modern keeps its units and works the rectangle out over every unit with
+that destination (`runner/modern_block.rs`), so nothing new is saved or sent. It is about twice as wide as
+deep [I] ours; the original's is `ROW_MAX` men wide in line and 2 in column, however many are in it [V]. Where ground or other men cut
+it, the men left over take the nearest cells; the original gives up the whole rectangle [V] and searches.
+Line, Column, Stop and Hold keep the block too: `Battle_FormationKey` (`0x0043C77A`) turns its one unit round
+its own middle [V], ours turns the units round the mean of their men [I] ours.
+A man who meets a comrade standing where he was sent trades destinations with him, and the pathfinder routes
+through such comrades [I] ours, also inside a single Modern unit. In the original `BattleMan_Step` (`0x0048F1DD`)
+asks for one unit and `BattleMen_SwapPlaces` (`0x0049005F`) for one troop, then moves both men, and the comrade
+pushes back [V]; with several troops in one block that leaves holes. An enemy pointed at, the moat, and for the
+besieger the castle and a hut he is to burn (C442) keep their own rule: every unit goes to that cell.
+
 **C404 — Soldiers who have lost men hit less hard, and an army's size sets what "full" means (#609).**
 `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) sets a soldier's melee attack from his strength band, and `Melee_Tick` (`0x00494908`, `00490000.c:1798`) adds that `[V]`. Ours always struck at band 0: a swordsman down to his last men hit for 15 where the original hits for 6. The original sets the band on the striker's own tick; ours reads it at the blow, so a man he lost since then already counts `[D]`.
 `Battle_LoadStrengthBands` (`0x0047F42D`) takes the thresholds from the battle's size class `[V]`; ours took them from the side's own men per figure, so a small army raised at half the class's started at full strength. The table at `0x004D9800` equals our three fractions at all nine classes.
@@ -14062,6 +14150,14 @@ Seen in the running game from one prepared siege of a level 3 castle: before, th
 `BattleMan_StateEngineFire` (`0x004843BC`, `00480000.c:1880`) passes `noInterrupt` 1 while the engine is between cells, so `BattleMan_Step` returns on the landing frame (`:6404`) `[V]`. Ours aimed on that frame.
 `[D]` ours: a soldier's unit number, or a unit's last attacker, past the table in a save or a host's snapshot is read as no unit. `engine_fire_tick`, `engage` and others index the unit table with them. A damaged file is already refused by its checksum.
 240 field battles under each of three plans (computer against computer, one Classic order at the enemy, one Modern attack-move), and 640 Modern orders at a palisade's flag, end the same with C383, C384 and C385 as without (same base). Tests: `movement/tests_step_order.rs`, `orders/tests_engine_fire.rs`, `runner/save.rs`, each ablated.
+
+**C430 — Modern controls: a melee unit notices any one enemy man it can walk to (#645).**
+`[I]` ours. Attack-move, Stop and idle used the computer's own test, `Enemy_NearestUnit(unit, 8|9, 3)` (`0x0048EF45`): between the units' centres, never a unit of fewer than 3 figures, through walls and water `[V]`. Four swordsmen on an attack-move walked past two peasants two cells from their path. Now one man is enough, within the same 8 or 9 cells of one of the unit's men, if a walk of at most twice as many steps, round any fire (C442), reaches him, on top of a wall too. The unit's repeated charge (C352) uses the same test.
+Without the walk, one swordsman behind the wall of a level 0, 1 or 2 castle drew an army outside into knocking the wall down, as three or more already did. At levels 3 and 4, half the army ran up and down the moat after him. An army sent at the castle itself still attacks it (#442).
+A Modern garrison's first three units of archers or crossbowmen, categories 9 and 10 (`BattleUnit_Create` `0x00480662`), took the melee side of this test and charged down at a besieger near them or touching one of them. They now shoot like any other bows. At levels 1 to 4 such a garrison holds out longer or as long, and with more men left; at level 0 the castle falls sooner, at a median frame of 4700, 5200 before.
+Limit: the walk decides whether a unit charges, not at whom. `Melee_ChooseChaseTarget` (`0x004954DD`) has no such test `[V]`, so with one enemy in reach a man may still go for a nearer one behind a wall.
+Every figure in C430, before and now, includes archers fighting hand to hand when struck (C441) and huts and fire in a siege (C442). 240 field battles under a Modern attack-move, as won/lost by the side given it (the rest unfinished): 71/124 before, 74/134 now. With armies four times the size: 40/165 before, 51/162 now. 48 sieges at each castle level, once under a Modern attack-move at the keep's flag and once against a Modern garrison: as many castles fall as before, but for level 3 against a Modern garrison, 43 before and 42 now. All of it was measured before C437's blocks.
+Tests: `runner/modern_notice_tests.rs`, each ablated.
 
 **C325 — The minimap press under each screen, and where the edge ends a frame's input (#124, #125, #132, #394).**
 `Screen_FrameInput` (`0x0042FF10`) reaches its epilogue's `Minimap_Click` (`0x0043253A`) only from an arm that falls through; every other arm ends `goto LAB_00431f25` (`00420000.c:6830-7700`) `[V]`.
@@ -14208,11 +14304,64 @@ Changed `[D]`:
 Escape still opens the quit box over a line being typed, as in the original `[V]`.
 Tests: `l2-net/tests/lobby/chat.rs`, `l2-game/tests/net_game/chat.rs`, `chat_room.rs`, `chat_plate.rs`, `screen/machine/chat_tests.rs`.
 
+**C447 — The game saves after every battle as well as every season. Ours.**
+The original autosaves only when a game starts and when a season ends, `Save_RotateAndWrite` (`0x0049A453`) from `Game_NewGame` (`0x00497CED`) and `Season_FinishFade` (`0x0049A3E6`) `[V]`. Ours did the same, so a crash lost every siege fought in the turn.
+Each battle that asks or reports to a person, fought or autocalculated, now leaves a save of the world as the battle ended, before its report is closed. It is `lastbattle`, written over each time, apart from the seasons' three, which still hold the last three turns. In a network game the host alone writes one, `net-lastbattle`. A skirmish writes none.
+**When it waits.** A save holds no battle question, so a battle with another queued behind it is saved once the queue is empty. One that ends the season is not saved apart: the season's autosave follows.
+**Between two sieges.** Phase 2 sweeps the besieging armies from a cursor, `g_siegeCursor` (`0x0057CAD4`), which the original saves `[V]` and ours did not, so a load would have started the sweep again and taken a second season off every siege still building that the sweep had already passed. Game save version 22 holds the sweep; 12 to 17 still load, and 18 to 21 are taken by work not merged yet.
+Not done: a save made by hand under a phase 2 battle or its question still loses the sweep.
+**A lord's attack after End Turn.** Loading the save of a battle fought while the other lords take their turns gives the player the turn back, and the lords' programs start again. A save made by hand does the same, and so does the original's load (`FUN_004976A1`, `0x004976A1`) `[V]`.
+Tests: `season_sortie/battle_saves.rs`, each with its ablation.
+
 **C419 — A version is finished on its own branch, with release candidates to play. Ours.**
 While v0.4.1 was being finished, every other merge had to wait or it would have slipped into the release. A version is now cut to `release/v<x.y.z>`, and `main` stays open for the next one. Each push there that has the version's notes publishes `v<x.y.z>-rc.<n>` as a pre-release (`release.yml`, `tools/run/candidate.sh`).
 Fixes go to the release branch alone and reach `main` in one merge commit after the release, so each needs one approval; fixing `main` first and copying each fix over would need two. That merge is not squashed, because the nightly's notes and the save-format rule find the last release with `git describe`, which needs its tag in `main`'s history; both skip the `-rc.` tags.
 The release is made by the same workflow, run on the branch once the maintainer says so. It is built again from the last candidate's commit, not renamed from it, because the file names and the title screen's build line carry the tag.
 Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
+
+**C429 — In Enhanced an army's panel says when the county cannot feed it.** (#647)
+`bugs.md` B349. The panel asks `county_feeds`, the test `starve` uses. `[D]` The words and the red are the maintainer's choice; `L2.eng` has no such line. It is an addition, not a plain bug's fix, so Classic stays without it (`Quirks::changes_play`, C444).
+It shows for the player's own armies in any county. In another lord's county it tells the player that the food there is no more than the army's men can eat, which no other screen shows `[I]`.
+What happens before the season turns can still change the answer: a purchase from a merchant, a computer lord's trade, a march, a split, a supply cart sent out of the county, a trampled pasture. A cart sent into the county does not move until phase 3 of the next turn, after `Army_Starve` `[V]` (`Turn_AdvancePhase`, `0x0049CE51`, wraps phase 7 to 1).
+Grain kept for sowing does not count, and which season's sowing is kept back depends on the last recount: an army or mob crossing a border anywhere makes `Army_RecountCountyTroops` (`0x004AD6C0`, `004a0000.c:5650`) re-run `Ration_Apply` for every county with `g_seasonNext` `[V]`. So in winter a red line can go away, and in autumn one can appear, with the store unchanged. `Army_Starve` reads the same figure, so ours keeps it.
+Tests: `crates/l2-game/tests/screens_info/army_food.rs`, ablated.
+
+**C426 — The edge of the screen leaves the information panel open; the seam across its top stays.** (#640)
+`bugs.md` B348, a plain bug (C444): fixed unless the player keeps it. The original's 0x04 arm closes the panel on any edge, unless a letter is open or the map is at the far zoom `[V]` (C323). Fixed, `InfoScreen::update` ignores
+`Game::scroll_dir`; the map does not move, since only the top screen steps it `[D]`.
+`[D]` `Machine::handle` drops a wheel turn unless a save list (C410) or the bugs page (C444) is on top; `App_WndProc` (`0x004B29BE`) has no wheel arm `[V]`.
+The seam across the panel's paper, 16 pixels below its top, is the original's and stays. `Ui_DrawBox` (`0x00409397`) puts the
+top border, `Panels.pl8` frames 4 to 15, directly above the texture's first row, frames 52 to 63 `[V]`, and the two do not
+join: neighbouring pixels across the seam differ by a mean 39 (red, green and blue summed), against 21 to 34 between neighbouring rows of the texture `[V]`.
+Tests: `screens/info/edge_tests.rs`, each ablated.
+
+**C431 — A box one player has open holds no other player. Ours.**
+In a network game the original stops the world under some screens: `FUN_004BB978` (`0x004BB978`) returns no
+ticks while `DAT_004E31B0[g_screenId]` is set, `0x12` and `0x13` among them `[V]`. It bounds both by time: `Battle_PromptTimedOut` (`0x004BBEA7`) declines the battle after 20 seconds, 30
+for a seat without the choice, and `Battle_ReportTimedOut` (`0x004BBF15`) closes the report after 5 `[V]`.
+Our letters held nobody already (`tick_gate::withheld`). The report did: every seat stood still until one that fought closed
+it, and that emptied the other's. The question had no limit.
+`[D]` A report now belongs to its seat (`Link::reports`, outside the digest and the save), and the world runs on
+under it. A seat that fought keeps it until it closes it; any other seat's closes after the original's 5
+seconds. It waits for an open letter and for any screen its reader has open. The question still stops the
+world, since the armies stand on one tile until it is answered, but declines after the original's 20 seconds. Each question
+has its own 20, counted under any box over it (`time_the_answer`), and takes one answer from its seat. The count stands
+still while the game waits for a dropped or silent player. `[D]` The 30 seconds run only for a battle whose sides
+have both left, and the first seat alone sends that answer. A report is its seat's own in any network game, with one player left too. Not reproduced: the report that closes at once with two sieges to come.
+Also here: the map was redrawn when a unit entered a tile, so a network game drew about one step in seven
+of a walk, 11 pictures in 80 ticks in a run of two copies. It is redrawn now for each part-tile step.
+Single player is unchanged.
+A fight being played still holds everyone.
+Protocol 24: an older copy would wait for the report. Tests: `net_game/open_boxes.rs`, `open_question.rs`, `screens/battle/answer_tests.rs`, each with its ablation.
+
+**C427 — Everyone moves on the first turn after a load. Ours.**
+`Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`, so the first game loaded after launch has no
+routes until the season turns (`bugs.md` B108). `Quirk::LoadKeepsLastMoveCosts` switches it, a plain bug (C444): fixed unless the player keeps it.
+A save holds the fixes it was played with, and one made before this switch reads as unfixed. The load box therefore reads the
+player's own setting, so the fix reaches every older save `[D]`; its row on the bugs page shows and changes that setting,
+in a game with other fixes too. Network games already
+rebuild the map on a resume (C263).
+Tests: `screens/saveload/first_turn_tests.rs`, ablated.
 
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
 `Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
@@ -14251,6 +14400,27 @@ Tests: `saveload/list/tests.rs`, `list/screen_tests.rs`, `list/facts_tests.rs`, 
 are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the box. The name box
 and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
 96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
+
+**C428 — A letter waits for the season's fade.**
+`Msg_Pump` (`0x00472E46`, `00470000.c:1469`) pulls only on `g_screenId` `0`, `0x27`, `0x29` and `0x0F` with job 8 `[V]`. The season's fade is `0x23` and `0x24` `[V]`, so a letter raised then stays in the message ring.
+Ours asked only whether the campaign map was on top. The first letter of every season opened on the frame the fade began, covered it, and took a right click meant for the map before the new season had been shown.
+`[D]` ours: a letter already open when a network game's season turns stays open over the fade. `Msg_Pump` dismisses it `[V]`, and it would be lost unread.
+`[D]` ours opens the letter in the frame the fade ends; `FUN_004B0E03` (`0x004B0E03`) hands the screen back after that frame's `Msg_Pump`, so the original's opens a frame later `[V]`.
+`[D]` ours opens letters during a move order, `0x10`, where `Msg_Pump` pulls nothing `[V]`. End Turn ends the original's move order (`FUN_0043AD25`, `00430000.c:6185`) `[V]`; ours outlasts it and would hold letters for the whole turn.
+Test: `season_letters/fade.rs`, ablated.
+
+**C442 — Huts and fire in a siege (#665).**
+Two differences from the original, fixed under both schemes. `FUN_004904EC` (`0x004904EC`), the side-step, asks `Cell_TryEnter` (`0x00490A44`) about each cell it tries, until one is free, and `Cell_TryEnter`'s first statement lights a hut (`00490000.c:274`) `[V]`; ours lit one only on a walking step. `FUN_00485675` (`0x00485675`) rebuilds no path map, so `Path_Search` (`0x0047095E`) goes round a burning hut `[V]`; ours routed through it. `[D]` Ours opens the cell to routes once the fire is out, the original when both maps are next rebuilt, even while it burns: a tower docks (`00490000.c:692`), a wall collapses (`00470000.c:5980`) or a drawbridge falls (`00490000.c:2734`).
+Under Modern controls, `[I]` ours: a besieger does not light the huts he walks past; an order at a hut sends the unit to the ground round it, and the first man beside it lights it, and every unit sent there stops, the ones near that man's unit as one block, and the rest in the same way (C437). Nobody in a block is given a place in a fire. Only a siege engine has a place apart from the click (C437); when that falls on a hut nobody was sent to, the engine goes to the click. A siege engine lights none, as in the original (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. A charge or a merge ends the order. Nobody off the fire steps into it, and routes go round every fire. The original has no order at a hut: `Formation_SlotIsUsable` (`0x0048A672`) refuses ground more than one level below the cell clicked `[V]`. Arrows still light huts, engines still cross fire.
+The order lives in the unit's `attack_move`, so the save is unchanged; an attack-move point on a hut in an older save, and a click on the minimap that lands on one, are orders to burn it.
+Measured, Modern: one army ordered past the huts of a motte and bailey lost 88 of 283 men to fire without the change, 0 with it. In 8 stormings of that castle no man stood in fire and all 8 took it.
+Tests: `runner/huts_tests.rs`, each with its ablation.
+
+**C440 — A castle the store can pay for says when it is paid.** (#660)
+`bugs.md` B354, a plain bug (C444): fixed unless the player keeps it. `[D]` The words are ours; `L2.eng` has none for a bill the store covers. *Season end* is its own phrase (*"unlikely to reach the season end"*), and *taken* in place of *due* runs over the tile panel's frame at 1,000 tonnes. They show only when the store covers the whole bill after the smithies' forecast and the castles in lower-numbered counties, which `Castle_BuildTick` (`0x004508DE`) pays first `[V]`.
+What the season's quarries and woodcutters make is left out, so a castle can still say *needed* for wood or stone that arrives in time. Two things can still leave a castle short after its panel says *due*: termites, which take 300 wood before `Castle_BuildTick` (`FUN_004497AD`) `[V]`, and with Advanced Farming a smithy that makes more than its panel forecasts (`Industry_LabourEstimate`, `0x0044F318`) `[I]`. The side panel keeps the original's *"Needed"* (71/18).
+Builders now go to a castle as soon as its bill is paid: our `castle_build_tick` had left out `Castle_BuildEstimate` (`0x00450E46`), which the original runs before `Labour_AllocateAll` (`0x0044F699`) `[V]`, and a castle nobody touched stood a season without them.
+Tests: `the_season_that_pays_a_siege_repair_puts_builders_on_it`, `crates/l2-game/tests/job_bodies/castle_paid.rs`, ablated.
 
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.

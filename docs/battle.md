@@ -1723,7 +1723,7 @@ are identical with and without painting.
 
 **[V]** Per frame: terrain pass, then figures, then a per-cell pass over the
 viewport plus a one-cell ring that draws what overlaps the men and then that
-cell's missiles.
+cell's missiles, then the arches.
 
 **Corrected: the overlap test is byte `+2` bit `0x80`, not byte `+1` bit
 `0x04`** `FUN_004BD355`
@@ -1732,6 +1732,12 @@ cell's missiles.
 graphic byte `+3`: zero to `FUN_004BD574` (an eight-frame banner out of
 `A2_miss.pl8`), anything else to `FUN_004BD759`, which answers exactly four
 codes and draws a **docked siege tower's stair** out of `Engine.pl8`. §13.11.
+
+**Then the arches.** **[V]** `FUN_004BC142` (`0x004BC142`) calls `FUN_004BD07F` (`0x004BD07F`)
+after that pass: every cell in view with byte `+1` bit `0x04` is drawn from slot 0, so a
+gate's arch and the roof over its passage cover men, engines and missiles. The terrain pass
+(`0x004BCBDC`) skips those cells. The bit is set by structure codes 5, 8, 10, 11 and 12 (§3.0.1).
+`l2_view::scene::draw_arches`, C439.
 
 Figures are collected if they lie within one cell of the viewport
 (`0x004BD938`), **bubble-sorted by map y ascending** (`0x004BDA92`) and drawn in
@@ -3006,6 +3012,10 @@ It plays `dest_ind.wav`, sets the cell burning with `0x78` (520 frames), and the
 `c += 7`, capped at `0x78` — and is scorched, its frame masked to the low nibble and moved to the
 ground sheet by `FUN_00485B47`, if it is surface 5. So **a bridge fire walks five cells along the
 bridge**, each later cell burning seven frames longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
+
+**The path maps keep the hut.** `FUN_00485675` rebuilds neither `g_pathBlockedTemplate` nor `g_pathElevation` `[V]`,
+so a route goes round a burning hut while a man walking straight at his target goes in. `FUN_004904EC`, the
+side-step, asks `Cell_TryEnter` for each cell it considers, so it lights a hut too `[V]`. `runner/huts.rs`, C442.
 
 ### 17.4 A man burns — `BattleMan_BurnTick`
 

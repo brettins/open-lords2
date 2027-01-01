@@ -37,6 +37,7 @@ pub(crate) fn record(game: &mut Game, report: Option<BattleReport>) {
         // Battle_ChooseSettlement 0x004A6A30: no ownerIsHuman side returns 0, autocalc, no 0x13 [V].
         if report.settlement != l2_kingdom::battle::Settlement::Silently {
             p.unseen = Some(report.clone());
+            game.after_battle.due = true;
         }
         p.reports.push(report);
     }

@@ -1,5 +1,7 @@
 use super::*;
-use l2_game::screens::options::{self, quirk_line, OptionsScreen, QUIRK_LIST_X, QUIRK_LOCK, QUIRK_SCROLL, QUIRK_TEXT_RIGHT};
+use l2_game::screens::options::{self, quirk_line, OptionsScreen, Page, QUIRK_LIST_X, QUIRK_LOCK, QUIRK_SCROLL, QUIRK_TEXT_RIGHT};
+use l2_game::input::Event;
+use l2_game::screen::{Ctx, Screen};
 use l2_game::shell::Face;
 
 fn pen(assets: &l2_game::game::Assets) -> l2_game::shell::Pen<'_> {
@@ -7,16 +9,18 @@ fn pen(assets: &l2_game::game::Assets) -> l2_game::shell::Pen<'_> {
 }
 
 /// Issues #110, #111, #276: every unlocked row fits whole in `Fntl2_9.pl8`.
-/// Ablation: `QUIRK_LIST_X` 0x80 further right; B294's summary back to naming the raids at length.
+/// Ablation: `FINE`'s `w` 0x40 less; B294's summary naming the raids at length.
 #[test]
 fn every_quirk_row_fits_left_of_the_arrows_and_ok() {
     let (_, assets) = world!();
     let small = assets.shell.small.as_ref().expect("Fntl2_9.pl8");
     assert!(QUIRK_TEXT_RIGHT < QUIRK_SCROLL[0].0, "the text column reaches the arrows");
+    // C444: drawn fine a column is narrower on the frame and twice as many pixels wide.
+    let fine = OptionsScreen::quirk_hit(true, 0, 1).w * l2_view::fine::FINE as i32;
+    let room = fine.min(OptionsScreen::quirk_hit(false, 0, 1).w) - (QUIRK_LIST_X - OptionsScreen::quirk_list_area(false).x);
     for row in options::quirk_rows() {
         let summary = options::quirk_summary(row);
-        let line = quirk_line(summary, "", QUIRK_TEXT_RIGHT - QUIRK_LIST_X, |s| small.width(s));
-        assert_eq!(line, summary, "{} is cut: {} px", row.entry, QUIRK_LIST_X + small.width(summary));
+        assert_eq!(quirk_line(summary, "", room, |s| small.width(s)), summary, "{}: {} px of {room}", row.entry, small.width(summary));
     }
 }
 
@@ -42,45 +46,79 @@ fn every_group_heading_leaves_room_for_its_rule() {
     let small = assets.shell.small.as_ref().expect("Fntl2_9.pl8");
     for s in l2_kingdom::Section::ALL {
         let w = small.width(s.heading());
-        assert!(w + 4 + 16 <= OptionsScreen::quirk_list_area(false).w, "{} is {w} px", s.heading());
+        assert!(QUIRK_LIST_X - OptionsScreen::quirk_list_area(false).x + w + 4 + 16 <= OptionsScreen::quirk_list_area(false).w, "{} is {w} px", s.heading());
     }
 }
 
-/// #303: the note fits its lines at either size, and every bug's box stays on the list and the
-/// note, clear of its own row, wherever the list is scrolled.
-/// Ablation: `strip_lines` one fewer in either `QuirkLay`; `quirk_tip_at` with `under` alone; `longest` as the row's own width.
+/// C444: every bug's tip, at any place in view, is inside the window's frame and never over its own row, the arrows or OK; the choices' words
+/// fit their buttons. Ablation: `foot - h`, `top - 2 - h` or `indent` in `quirk_tip`; `CHOICE`'s widths 0x20 less.
 #[test]
-fn the_note_fits_and_every_explanation_box_stays_on_the_page() {
+fn every_tip_is_inside_the_window_and_off_its_row() {
     let (_, assets) = world!();
     let pen = pen(&assets);
-    let rows = options::quirk_rows();
-    for (fine, k) in [(false, 1), (true, l2_view::fine::FINE as i32)] {
-        let (list, strip, lay) = (OptionsScreen::quirk_list_area(fine), OptionsScreen::quirk_strip_area(fine), options::quirk_lay(fine));
-        // #300. Ablation: a third sentence on `QUIRK_NOTE_ONLINE` or `QUIRK_NOTE_ALONE`.
-        for words in [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE] {
-            let note = pen.wrap_in(Face::Small, words, strip.w * k);
-            assert!(note.len() <= lay.strip_lines, "fine {fine}: the note takes {} lines", note.len());
-        }
-        let items = options::quirk_items();
-        let line = |i: usize| quirk_line(options::quirk_summary(rows[i]), "", (QUIRK_TEXT_RIGHT - QUIRK_LIST_X) * k, |s| pen.width_in(Face::Small, s));
-        for top in 0..=items.len().saturating_sub(lay.lines) {
-            let view = || items.iter().skip(top).take(lay.lines).enumerate().filter_map(|(slot, it)| match it {
-                options::QuirkItem::Bug(i) => Some((slot, *i)),
-                options::QuirkItem::Heading(_) => None,
-            });
-            let longest = view().map(|(_, i)| pen.width_in(Face::Small, &line(i))).max().unwrap();
-            for ((slot, i), over) in view().flat_map(|v| [(v, false), (v, true)]) {
-                let (at, words) = OptionsScreen::quirk_tip(fine, top, slot, longest, over, &options::quirk_strip(rows[i]), &pen);
-                let r = OptionsScreen::quirk_hit(fine, top, slot);
-                let what = format!("fine {fine}, top {top}, over {over}: {} at {at:?}", rows[i].entry);
-                assert!(at.x >= list.x * k && at.x + at.w <= (list.x + list.w) * k, "{what}");
-                assert!(at.y >= list.y * k && at.y + at.h <= (strip.y + strip.h) * k, "{what}");
-                let beside = at.x >= r.x * k + QUIRK_LIST_X - list.x + longest;
-                assert!(beside || at.y >= (r.y + r.h) * k || at.y + at.h <= r.y * k, "{what} covers its row");
-                // #303: drawn fine the box is beside every row in view, and covers none.
-                assert!(beside || !fine, "{what} is not beside the rows");
-                assert!(words.iter().all(|w| pen.width_in(Face::Small, w) <= options::TIP_W), "{what}");
+    let (wx, wy, cols, rows, _) = Page::Quirks.window();
+    let items = options::quirk_items();
+    for fine in [false, true] {
+        let (k, view) = (if fine { 2 } else { 1 }, options::quirk_lay(fine).view().min(items.len()));
+        for (at, row) in options::quirk_rows().into_iter().enumerate() {
+            let at = items.iter().position(|it| *it == options::QuirkItem::Bug(at)).unwrap();
+            for top in at.saturating_sub(view - 1)..=at.min(items.len() - view) {
+                let r = OptionsScreen::quirk_hit(fine, top, at - top);
+                let (t, lines) = OptionsScreen::quirk_tip(fine, top, at - top, &options::quirk_words(row), &pen);
+                let says = format!("fine {fine}, top {top}, {}: {t:?}", row.entry);
+                assert!(t.x >= (wx + 8) * k && t.x + t.w <= (wx + cols * 16 - 8) * k, "{says}");
+                assert!(t.y >= (wy + 16) * k && t.y + t.h <= (wy + rows * 16 - 16) * k, "{says}");
+                assert!(t.y >= (r.y + r.h) * k || t.y + t.h <= r.y * k || t.x >= (r.x + r.w) * k || t.x + t.w <= r.x * k, "{says} covers its row");
+                let shut = Page::Quirks.close_hit();
+                assert!(t.x + t.w <= QUIRK_SCROLL[0].0.min(shut.x) * k, "{says} is under an arrow or OK");
+                assert!(lines.iter().all(|(y, s)| y + 14 <= t.h && pen.width_in(Face::Small, s) < t.w), "{says}");
             }
         }
+    }
+    for (i, words) in options::CHOICE_WORDS.into_iter().enumerate() {
+        let (w, r) = (pen.width_in(Face::Small, words), OptionsScreen::choice_hit(i));
+        assert!(w + 12 <= r.w, "{words} is {w} px of {}", r.w);
+    }
+    let title = Page::Quirks.heading_at().0 + pen.width_in(Face::Heading, options::TITLE);
+    assert!(title + 8 <= OptionsScreen::choice_hit(0).x, "the title ends at {title}");
+}
+
+/// C444: the tip is up only while a bug is highlighted. Ablation: the `plate` in `draw_list`; `self.hover` kept by `point_again`.
+#[test]
+fn a_bug_is_explained_only_while_it_is_pointed_at() {
+    let (mut game, mut assets) = world!();
+    for scale in [1, 2] {
+        assets.window_scale = scale;
+        let mut screen = OptionsScreen::new(Page::Quirks);
+        let plates = |screen: &mut OptionsScreen, game: &mut l2_game::Game| {
+            let mut canvas = l2_view::Canvas::new(640, 480);
+            screen.draw(&Ctx { game, assets: &assets }, &mut canvas);
+            canvas.pixels.iter().filter(|p| **p == l2_game::tooltip::FILL).count()
+        };
+        let none = plates(&mut screen, &mut game);
+        let r = OptionsScreen::quirk_hit(scale == 2, 0, 3);
+        for (x, more) in [(r.x + 40, true), (4, false)] {
+            screen.handle(Event::Pointer { x, y: r.y + 1 }, &mut Ctx { game: &mut game, assets: &assets });
+            assert_eq!(plates(&mut screen, &mut game) > none + 100, more, "scale {scale}, x {x}");
+        }
+    }
+}
+
+/// C444: a group's box is full, a bar or empty. Ablation: the heading's `check_box`; the `None` arm there.
+#[test]
+fn a_groups_box_shows_all_part_or_none_of_it() {
+    let (mut game, assets) = world!();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let r = OptionsScreen::quirk_hit(false, 0, 0);
+    let rows = options::quirk_rows();
+    let group: Vec<_> = rows.iter().copied().filter(|q| q.section == rows[0].section).collect();
+    for (kept, want) in [(0, [true, true]), (1, [false, true]), (group.len(), [false, false])] {
+        for (i, row) in group.iter().enumerate() {
+            options::set_quirk(*row, i < kept, &mut game);
+        }
+        let mut canvas = l2_view::Canvas::new(640, 480);
+        screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+        let ink = [3, 6].map(|dy| canvas.at(r.x as usize + 6, r.y as usize + dy) == l2_game::shell::font::TEXT);
+        assert_eq!(ink, want, "{kept} of {} kept", group.len());
     }
 }

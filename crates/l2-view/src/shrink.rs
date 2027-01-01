@@ -9,29 +9,31 @@ fn span(at: usize, from: usize, to: usize) -> impl Iterator<Item = (usize, u32)>
     (a / to..b.div_ceil(to)).map(move |i| (i, (b.min((i + 1) * to) - a.max(i * to)) as u32))
 }
 
+/// For each pixel of `to`, row by row, the weighted sum of `rgb` over the part of `from` under it, and the total weight.
+pub fn sums(from: (usize, usize), to: (usize, usize), rgb: impl Fn(usize, usize) -> [u8; 3]) -> impl Iterator<Item = ([u32; 3], u32)> {
+    (0..to.0 * to.1).map(move |i| {
+        let (mut sum, mut n) = ([0u32; 3], 0);
+        for (sy, wy) in span(i / to.0, from.1, to.1) {
+            for (sx, wx) in span(i % to.0, from.0, to.0) {
+                let rgb = rgb(sx, sy);
+                (0..3).for_each(|c| sum[c] += rgb[c] as u32 * wx * wy);
+                n += wx * wy;
+            }
+        }
+        (sum, n)
+    })
+}
+
 /// The `(x, y, w, h)` part of `src` at size `to`, row by row.
 pub fn area(src: &DecodedFrame, part: (usize, usize, usize, usize), palette: &Palette, to: (usize, usize)) -> Vec<u8> {
     let (px, py, pw, ph) = part;
     let at = |x: usize, y: usize| src.indices[(py + y) * src.width as usize + px + x];
-    let mut out = Vec::with_capacity(to.0 * to.1);
-    for y in 0..to.1 {
-        for x in 0..to.0 {
-            if (pw, ph) == to {
-                out.push(at(x, y));
-                continue;
-            }
-            let (mut sum, mut n) = ([0u32; 3], 0);
-            for (sy, wy) in span(y, ph, to.1) {
-                for (sx, wx) in span(x, pw, to.0) {
-                    let rgb = palette.rgb(at(sx, sy));
-                    (0..3).for_each(|c| sum[c] += rgb[c] as u32 * wx * wy);
-                    n += wx * wy;
-                }
-            }
-            out.push(crate::ink::nearest(palette, sum.map(|s| ((s + n / 2) / n) as u8)));
-        }
+    if (pw, ph) == to {
+        return (0..pw * ph).map(|i| at(i % pw, i / pw)).collect();
     }
-    out
+    sums((pw, ph), to, |x, y| palette.rgb(at(x, y)))
+        .map(|(sum, n)| crate::ink::nearest(palette, sum.map(|s| ((s + n / 2) / n) as u8)))
+        .collect()
 }
 
 #[cfg(test)]
