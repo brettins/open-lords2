@@ -629,10 +629,9 @@ is the shape this section gives the seed and the setup options.
 
 A joiner's own set never reaches the session. `Link::own_fixes` keeps it while
 the session runs and `net::restore_own` writes it back to the world when the
-player leaves. A game carried on alone (`continue_alone`) keeps the set it was
-played with, and the player's own waits in `own_fixes` for their next game. A
-save carries the set its game played and a load adopts it, a network autosave
-included. A network game's set does not change while it runs: `SetQuirk` is
+player leaves. A game carried on alone (`continue_alone`) takes the
+player's own set back (C464). A save still carries the set its game played, but
+a save one player loads takes the player's own instead. A network game's set does not change while it runs: `SetQuirk` is
 refused under lockstep, on every seat, so no player changes the rules under the
 others.
 

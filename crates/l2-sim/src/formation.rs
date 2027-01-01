@@ -85,6 +85,11 @@ impl Rect {
             (i / self.cols) * self.footprint + self.origin_y,
         )
     }
+
+    /// Rows that `figures` fill.
+    pub fn rows(&self, figures: usize) -> i32 {
+        (figures.max(1) as i32 - 1) / self.cols + 1
+    }
 }
 
 /// `Formation_ComputeRect` (`0x0048A1C9`): centre the rectangle on `target` and

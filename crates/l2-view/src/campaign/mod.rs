@@ -171,6 +171,26 @@ mod tests {
         assert_eq!(NEAR.widened(213).max_row(), NEAR.max_row(), "Map_ClampScroll's limit: row 127 whole");
     }
 
+    /// C422, #638. Ablations, run: `rows` one fewer; `max_row` without its `reduced` arm; `cols` past 64.
+    #[test]
+    fn a_reduced_view_fills_the_map_area_and_reaches_the_last_row() {
+        use crate::fine::Ratio;
+        assert_eq!(NEAR.reduced(213, Ratio::ONE), NEAR.widened(213));
+        for (extra, k) in [(0, 2), (213, 2), (213, 3), (506, 3), (128, 5), (1066, 2), (1600, 2), (1920, 3), (213, 7)] {
+            let r = Ratio::zoomed(k);
+            let z = NEAR.reduced(extra, r);
+            let (clip, left) = (z.clip(), -r.to_plane_up(extra));
+            assert_eq!((clip.y0, clip.x1), (r.to_plane(TOP_BAR_H), r.to_plane_up(PANEL_X)), "{extra} at {k}");
+            assert_eq!(clip.y1, r.to_plane_up(480), "{extra} at {k}");
+            let foot = z.view_y + (z.rows + 1) * z.row_step;
+            assert!((clip.y1..clip.y1 + z.row_step).contains(&foot), "{extra} at {k}: rows to the foot, none over");
+            assert!(z.cols == 64 || (z.view_x <= left && z.right() >= clip.x1), "{extra} at {k}: columns to both sides");
+            assert!(z.cols <= 64 && (z.cols < 64 || z.view_x - left - (clip.x1 - z.right()) <= 8), "{extra} at {k}: the whole map in the middle");
+            let last = |row: i32| cell_to_screen(Viewport::new(row, 0), &z, 127, 0).1 + z.tile_h;
+            assert!(last(z.max_row()) <= clip.y1 && last(z.max_row() - 2) > clip.y1, "{extra} at {k}: row 127 whole");
+        }
+    }
+
     #[test]
     fn the_clip_rectangle_swallows_exactly_the_columns_the_half_blitters_drop() {
         for z in ZOOMS {

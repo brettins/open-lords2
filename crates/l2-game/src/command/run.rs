@@ -172,10 +172,6 @@ impl Order for SetQuirk {
         if let Some(b) = game.battle.as_mut() {
             b.runner.ai.quirks = game.kingdom.options.quirks;
         }
-        // #300: after `net::continue_alone` the player's own set is kept aside; a box ticked here reaches it too.
-        if let Some(own) = &mut game.net.own_fixes {
-            own.set_reproduced(self.quirk, self.reproduced);
-        }
         // [D] ours, #109.
         if self.quirk == l2_net::Quirk::UnsownFieldLooksSown {
             game.kingdom.repaint_grain_fields();

@@ -16,8 +16,8 @@ fn fixing(bugs: &[Quirk]) -> Quirks {
 
 /// Ablations: `with_fixes` in `host_lobby` (the room's line counts none of the host's);
 /// `fixes(&start.roster)` in `net::new_game` given the joiner's own set (the worlds'
-/// sets and hashes part); `own_fixes` in `link::started` or in `continue_alone`'s `Link`
-/// (the next game is the host's set); `restore_own` in `end_session`;
+/// sets and hashes part); `own_fixes` in `link::started`, or `quirks_follow_prefs` in
+/// `continue_alone` (the game goes on with the host's set); `restore_own` in `end_session`;
 /// `with_far_battles` in `link::lobby`, or `Game::battle_zoomed_out`'s lockstep arm.
 #[test]
 fn two_players_with_different_fixes_join_and_play_the_same_game() {
@@ -60,7 +60,7 @@ fn two_players_with_different_fixes_join_and_play_the_same_game() {
 
     let game = &mut seats[1].game;
     net::continue_alone(game);
-    assert_eq!(game.kingdom.options.quirks, hosts.online(), "alone, the game keeps the fixes it was played with");
+    assert_eq!(game.kingdom.options.quirks, joiners, "alone, the game plays by the joiner's own fixes (C464)");
     assert_eq!(game.own_quirks(), joiners, "and the joiner's next game is their own set");
     assert!(!game.battle_zoomed_out(), "and so is the zoom");
 

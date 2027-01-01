@@ -91,7 +91,8 @@ impl Screen for ExperienceScreen {
     fn frame(&self) -> crate::screen::Frame {
         match self.first {
             true => crate::screen::Frame::Page,
-            false => crate::screen::Frame::Centred,
+            // C464: its middle where the options boxes have theirs.
+            false => crate::screen::Frame::OnMap(BOX.0 + BOX.2 * 8),
         }
     }
 

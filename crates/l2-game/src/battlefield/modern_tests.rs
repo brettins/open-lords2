@@ -165,7 +165,8 @@ fn only_a_modern_seat_tells_the_sim_so_and_the_scheme_is_read_once() {
     assert!(!classic.runner.modern.plays(ME) && !classic.is_modern());
 }
 
-/// Ablate `picked_count()` in `cursor`: an enemy under a Modern selection shows no sword.
+/// Ablate `picked_count()` in `cursor`: an enemy under a Modern selection shows no sword. Ablate `target` in `m_press`:
+/// `A` and a click on him name nobody (C459).
 #[test]
 fn a_selected_modern_unit_shows_the_attack_cursor_over_an_enemy_and_a_right_click_attacks_it() {
     let mut b = seat();
@@ -192,6 +193,9 @@ fn a_selected_modern_unit_shows_the_attack_cursor_over_an_enemy_and_a_right_clic
     b.deferred = true;
     b.m_right_click(px.0, px.1, false);
     assert!(matches!(b.outbox.last(), Some(BattleOp::Command { target: Some(_), verb: Verb::Move, .. })));
+    b.m_key(Key::Char('A'), false);
+    b.m_press(px.0, px.1, false);
+    assert!(matches!(b.outbox.last(), Some(BattleOp::Command { target: Some(_), verb: Verb::AttackMove, .. })));
 }
 
 /// Ablate the `deferred` refusal in `change_speed` (a shared world would run at one peer's speed), or

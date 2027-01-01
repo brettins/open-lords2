@@ -113,14 +113,18 @@ pub struct Prefs {
     pub castle_opens: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
+    /// C422, `[D]` ours: the county map zoomed out. Off by default, and no row of a Classic or Enhanced card.
+    pub map_zoomed_out: bool,
     /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
     pub minimap_view: Option<bool>,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// C315, `[D]` ours: the bugs page's choices, kept between runs; `Fixes=` in `prefs.ini`.
-    /// A new game takes `fixes`; a save keeps its own in `Options::quirks`.
+    /// A new game and a loaded one take `fixes` (C464); a network game's are its host's, in `Options::quirks`.
     pub fixes: l2_net::Quirks,
     pub screen_fixes: crate::game::Quirks,
+    /// C464, `[D]` ours: the rule changes *Keep every original bug* took off and *Fix the bugs* ticks again; `SetAside=` in `prefs.ini`.
+    pub set_aside: (l2_net::Quirks, crate::game::Quirks),
     /// C301, `[D]` ours: each tip screen once, ever. On by default, the maintainer's choice against
     /// the original. Off is the original: `App_WinMain` calls `FUN_00476A5D` (`00400000.c:8251`)
     /// and `g_tipShown` is outside `g_options`.
@@ -185,10 +189,12 @@ impl Default for Prefs {
             save_list: false,
             castle_opens: false,
             battle_zoomed_out: false,
+            map_zoomed_out: false,
             minimap_view: None,
             battle_controls: BattleControls::Classic,
             fixes: l2_net::Quirks::PLAIN,
             screen_fixes: crate::game::Quirks::plain(),
+            set_aside: (l2_net::Quirks::FAITHFUL, crate::game::Quirks::default()),
             tips_once: true,
             tips_read: 0,
             wasd_pan: true,

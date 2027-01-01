@@ -89,7 +89,6 @@ pub fn to_room(ctx: &mut Ctx, why: Leaving) -> Transition {
 /// `FUN_0043441C`'s `g_screenId = 0x1F` writes over a tip's `0x27`, so no tip host
 /// follows the player to the title (`Tips::unhost`); it seated over it and took every click.
 pub fn to_front_end(ctx: &mut Ctx) -> Transition {
-    // #300: a game carried on alone is left here; the player's own fixes are the page's again.
     // C388: under a session `net::end_session` does it; a tick run after it here is a desync on the host.
     if ctx.game.leaving.is_none() {
         crate::net::restore_own(ctx.game);
