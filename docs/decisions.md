@@ -14283,6 +14283,15 @@ Changed `[D]`:
 Escape still opens the quit box over a line being typed, as in the original `[V]`.
 Tests: `l2-net/tests/lobby/chat.rs`, `l2-game/tests/net_game/chat.rs`, `chat_room.rs`, `chat_plate.rs`, `screen/machine/chat_tests.rs`.
 
+**C447 — The game saves after every battle as well as every season. Ours.**
+The original autosaves only when a game starts and when a season ends, `Save_RotateAndWrite` (`0x0049A453`) from `Game_NewGame` (`0x00497CED`) and `Season_FinishFade` (`0x0049A3E6`) `[V]`. Ours did the same, so a crash lost every siege fought in the turn.
+Each battle that asks or reports to a person, fought or autocalculated, now leaves a save of the world as the battle ended, before its report is closed. It is `lastbattle`, written over each time, apart from the seasons' three, which still hold the last three turns. In a network game the host alone writes one, `net-lastbattle`. A skirmish writes none.
+**When it waits.** A save holds no battle question, so a battle with another queued behind it is saved once the queue is empty. One that ends the season is not saved apart: the season's autosave follows.
+**Between two sieges.** Phase 2 sweeps the besieging armies from a cursor, `g_siegeCursor` (`0x0057CAD4`), which the original saves `[V]` and ours did not, so a load would have started the sweep again and taken a second season off every siege still building that the sweep had already passed. Game save version 22 holds the sweep; 12 to 17 still load, and 18 to 21 are taken by work not merged yet.
+Not done: a save made by hand under a phase 2 battle or its question still loses the sweep.
+**A lord's attack after End Turn.** Loading the save of a battle fought while the other lords take their turns gives the player the turn back, and the lords' programs start again. A save made by hand does the same, and so does the original's load (`FUN_004976A1`, `0x004976A1`) `[V]`.
+Tests: `season_sortie/battle_saves.rs`, each with its ablation.
+
 **C419 — A version is finished on its own branch, with release candidates to play. Ours.**
 While v0.4.1 was being finished, every other merge had to wait or it would have slipped into the release. A version is now cut to `release/v<x.y.z>`, and `main` stays open for the next one. Each push there that has the version's notes publishes `v<x.y.z>-rc.<n>` as a pre-release (`release.yml`, `tools/run/candidate.sh`).
 Fixes go to the release branch alone and reach `main` in one merge commit after the release, so each needs one approval; fixing `main` first and copying each fix over would need two. That merge is not squashed, because the nightly's notes and the save-format rule find the last release with `git describe`, which needs its tag in `main`'s history; both skip the `-rc.` tags.
