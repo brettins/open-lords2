@@ -867,7 +867,7 @@
       "gesture": "key",
       "addr": "0x0042FF10",
       "what": "The 0x22 arm's fourth if: `if (DAT_004EABB4 != 0) Smk_Skip();`. DAT_004EABB4 is set by App_WndProc's WM_KEYDOWN case BEFORE it switches on the key, and cleared as Screen_FrameInput's last statement, so it is 'a key went down this frame' -- ANY key.",
-      "note": "Escape is also a key, and in the window procedure it does a second thing -- see 0x004B29BE/escape-quits-outside-the-game. Only the skip half is built.",
+      "note": "Escape is also a key, and in the window procedure it does a second thing -- see 0x004B29BE/escape-quits-outside-the-game. In a game Menu_Quit sets g_screenId to 0x1E before Screen_FrameInput runs: the 0x22 arm never reads the key, the function clears DAT_004EABB4, and Escape asks without skipping. Smk_PlayLoop has no screen guard, so the original's film plays on under the box, and its end closes the box; [D] ours holds the picture until the box is answered (#689).",
       "evidence": "V",
       "ours": "crates/l2-game/src/screens/movie.rs"
     },
