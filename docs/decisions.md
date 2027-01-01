@@ -14477,8 +14477,9 @@ Tests: `tests/setup/quit_question_tests.rs`, each with its ablation.
 **C470 — A menu word answers across its whole block (#709).**
 `bugs.md` B395, the original's. `[D]` Ours: the bar's whole height is live, and the space between two words is split evenly, from the screen's left edge. In an open menu the rows meet and run the plate's width.
 `Machine::edge_ends_input` lets a press on a word through on the screen's top row and left column. On the campaign map the original tests `Map_EdgeScroll` before `Menu_OpenDropdown` (`00420000.c:6791`) `[V]`, and the original's words never reach an edge. While a move order is being given it opens no menu (`:7325`) `[V]`; ours does, as before. The pointer there still scrolls the map.
+The open menu's word stands on its black plate: `Ui_DrawMenuTitles` (`0x0040C5B0`) draws it flat in 0x18 on 0x3F `[V]`. `draw_titles` had the arm and no caller named the open menu.
 `[D]` No switch, Classic included: the in-game bug list has no room for a line.
-Tests: `screens/menubar/click_tests.rs`, each ablated.
+Tests: `screens/menubar/click_tests.rs`, `tests/chrome_text/panels/drop_down_plate.rs`, each ablated.
 
 **C460 — The route marks count every field at 6, as the march does.**
 `bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so what a march costs is unchanged.

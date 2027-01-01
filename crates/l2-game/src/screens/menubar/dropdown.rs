@@ -164,6 +164,9 @@ impl Screen for DropdownScreen {
         // Eng_DrawString(…, 0x18); DAT_005aea40 = 0;` — flat. [V]
         let flat = crate::shell::Pen { shadow: None, ..pen };
 
+        // `Ui_DrawMenuTitles` (`0x0040C5B0`)'s `local_1c == DAT_00522cb4` arm: the open menu's word, 0x18 on a 0x3F plate. [V]
+        draw_titles(ctx, canvas, Some(self.menu));
+
         // `FUN_00409429(x, y + 0x12, 0x0C, (count * 0x15) / 16 + 2)` — the
         // original's own plate. It used to be a `widget::panel` of ours, on the
         // belief that the original drew the captions onto the bare map.
