@@ -56,11 +56,12 @@ impl MapScreen {
     /// the view's middle does.
     fn zoom_about_pointer(&mut self, ctx: &mut Ctx, out: bool) {
         let (x, y) = self.pointer;
-        let area = self.map_in_frame();
-        let at = if self.on_map(x, y) {
+        // C422: one area for both sizes; a 640 frame's near view stops at 474, `Clip_Vertical` (C305).
+        let area = Clip::new(self.left(), TOP_BAR, PANEL_X, CANVAS_H);
+        let at = if area.contains(x, y) {
             (x, y)
         } else {
-            ((area.x0.max(self.left()) + PANEL_X) / 2, (area.y0 + area.y1) / 2)
+            ((area.x0 + area.x1) / 2, (area.y0 + area.y1) / 2)
         };
         let from_corner = |s: &MapScreen| {
             let (x, y) = s.in_plane(at.0, at.1);
@@ -72,7 +73,8 @@ impl MapScreen {
         ctx.game.prefs.map_zoomed_out = out;
         self.refit(ctx.game, ctx.assets);
         let now = from_corner(self);
-        let nearest = |v: i32, step: i32| (v + step / 2).div_euclid(step);
+        // C422: a tie goes one way out and the other way in, so out and in again is where it was.
+        let nearest = |v: i32, step: i32| (v + (step - i32::from(!out)) / 2).div_euclid(step);
         let view = Viewport::new(2 * nearest(place.1 - now.1, pair), nearest(place.0 - now.0, pitch));
         self.view = view.clamped(&self.zoom);
         let middle = Viewport::new(self.view.row + self.zoom.rows_above(), self.view.col + self.zoom.half_added());
