@@ -114,6 +114,8 @@ pub struct Link {
     pub seat_peers: Vec<(l2_net::PeerId, PlayerSlot)>,
     /// C260: dropped players the game waits for, by name.
     pub waiting: Vec<String>,
+    /// `[D]` C403: the game stands while players move to a new host; no box says so.
+    pub moving: bool,
     /// C262: seats silent past `QUIET` on an open connection, by name.
     pub quiet: Vec<String>,
     /// `[D]` #359: only *Leave the game* is offered: the host is the one awaited, or the others are
@@ -141,9 +143,14 @@ impl Link {
         format!("127.0.0.1:{DEFAULT_PORT}")
     }
 
-    /// C260, C262: the game waits for a dropped or a silent player.
-    pub fn awaits(&self) -> bool {
+    /// C260, C262: the game waits for a dropped or a silent player, and the box names them.
+    pub fn names_missing(&self) -> bool {
         !self.waiting.is_empty() || !self.quiet.is_empty()
+    }
+
+    /// No tick runs: somebody is missing, or on the way to a new host.
+    pub fn awaits(&self) -> bool {
+        self.moving || self.names_missing()
     }
 }
 

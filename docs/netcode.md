@@ -1480,7 +1480,7 @@ have enabled.
   or waited for (*A seat that goes*, below); a host that leaves or is lost is followed by the next
   player (*The next host*, below, C403). With no next host known or none found the joiner's game stops. Each joiner's frozen world gives
   every other seat's realm to the AI (`is_human = false`, which `ai::steps` skips), and the
-  stopped box offers *Continue against the computer* and *Leave game*; when the host ended the game, *To the lobby*
+  stopped box offers *Play on against the computer* and *Leave game*; when the host ended the game, *To the lobby*
   takes *Leave game*'s place (C342). C240's halt on any seat's drop is gone.
 - **No loading in a network game** (C245). Replacing the world is one
   peer's act, so the save box's Load refuses under `net.lockstep`, and the File menu no
@@ -1611,7 +1611,7 @@ or twice that once a host has answered that the game runs: it may not have misse
 host's may never come, and a seat is taken back only once its own have run. The world is not
 advanced, so nobody has to agree on what was in flight: each seat comes back by C260's `Rejoin` into the new host's world.
 The host answers `Held` at once and every `BEAT`, so a seat waiting its turn does not try elsewhere; `TIMEOUT` without one and it does. `Claim::Host` follows `Link::host`. The Advanced options are that seat's to change too (#719).
-For 15 s, while anyone but the old host is awaited, no box has *Let the computer play*, and the new host refuses it for them (`SETTLE`).
+A change of host is not shown: for the first 5 s no box names the players who are moving to the new one (`is_moving`). For 15 s, while anyone but the old host is awaited, no box has *Let the computer play*, and the new host refuses it for them (`SETTLE`).
 
 **Two hosts.** A host with no player connected asks at the other's: the next host's after 15 s, or, for one that took
 over, the old host's after 5 s. Whoever is answered plays there. So a player cut off alone returns to the game, and

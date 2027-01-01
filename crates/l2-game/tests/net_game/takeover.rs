@@ -56,7 +56,8 @@ pub fn with_seats(tag: &'static str, n: u8, go: impl FnOnce(Vec<Seat>, &Assets) 
 
 /// Ablations: `take_over` on a goodbye in `lose_host` (the others wait for a host that left); the
 /// `Ways` in `name_heir` (they stop); `net.host` in `take_over` (the leaver's realm stays unplayed);
-/// `goodbye` in `move_to` (nobody reads who left); `may_give` in `welcome`; `asked` in `move_to`.
+/// `goodbye` in `move_to` (nobody reads who left); `may_give` in `welcome`; `asked` in `move_to`;
+/// either half of `is_moving` (a box names them); `moving` in `awaits`.
 #[test]
 fn the_host_leaves_and_the_others_play_on() {
     with_seats("takeover-leaves", 4, |mut seats, assets| {
@@ -66,12 +67,17 @@ fn the_host_leaves_and_the_others_play_on() {
         assert!(seats[0].live.is_none());
         let mut rest = seats.split_off(1);
         rest.iter_mut().for_each(|s| s.game.net.asked = Some((QUESTION, 0, true)));
+        kit::until(&mut rest, assets, "the game stands", |s| s.iter().any(|s| hosts(s) && s.game.net.awaits()));
         let said = "Richard left. The computer now plays their realm.";
         for i in 0..3 {
-            kit::until(&mut rest, assets, "told who left", |s| s[i].game.net.notice.as_ref().is_some_and(|n| n.0 == said));
+            kit::until(&mut rest, assets, "told who left", |s| {
+                assert!(s.iter().all(|s| !s.game.net.names_missing()), "a box names a player who left");
+                s[i].game.net.notice.as_ref().is_some_and(|n| n.0 == said)
+            });
         }
         kit::until(&mut rest, assets, "all back", |s| {
             assert!(s.iter().all(|s| s.game.net.notice.as_ref().is_none_or(|n| !n.0.contains("is back"))));
+            assert!(s.iter().all(|s| !s.game.net.names_missing()), "a box names players who never left");
             s.iter().all(|s| s.game.net.waiting.is_empty() && !s.game.net.host_silent)
         });
         assert!(rest.iter().filter(|s| !hosts(s)).all(|s| s.game.net.asked.is_none()), "an answer the old host never passed on locks the box");
@@ -83,7 +89,7 @@ fn the_host_leaves_and_the_others_play_on() {
 }
 
 /// Two answers would let one click hand the realms of players on their way back to the computer.
-/// Ablation: `self.settles()` in `Live::pump`.
+/// Ablations: `self.settles()` in `Live::pump`; `is_moving` true for the old host.
 #[test]
 fn a_new_host_cannot_give_away_players_still_on_their_way() {
     with_seats("takeover-settles", 3, |mut seats, assets| {
@@ -91,7 +97,9 @@ fn a_new_host_cannot_give_away_players_still_on_their_way() {
         let mut heir = vec![seats.remove(next)];
         seats.remove(0);
         kit::until(&mut heir, assets, "a new host", |s| hosts(&s[0]));
-        assert_eq!(heir[0].game.net.waiting.len(), 2);
+        assert_eq!(heir[0].game.net.waiting, ["Richard"], "who never left is not missed yet");
+        assert!(heir[0].game.net.awaits());
+        kit::until(&mut heir, assets, "both missed", |s| s[0].game.net.waiting.len() == 2);
         assert!(heir[0].game.net.host_silent, "both may be given away");
         kit::until(&mut heir, assets, "it waited long enough", |s| !s[0].game.net.host_silent);
     });
@@ -99,7 +107,7 @@ fn a_new_host_cannot_give_away_players_still_on_their_way() {
 
 /// The old host is awaited like anyone, and any seat may stop waiting. Twice, so the second new
 /// host was a player taken back. Ablations: `retell` in `admit` (the second host loss stops the game);
-/// `Session::take_over` (the seats keep the dead host's authority).
+/// `Session::take_over` (the seats keep the dead host's authority); `old == r.authority` in `move_to`.
 #[test]
 fn hosts_are_lost_one_after_another() {
     with_seats("takeover-lost", 4, |mut seats, assets| {
@@ -107,6 +115,7 @@ fn hosts_are_lost_one_after_another() {
             let host = host_at(&seats);
             drop(seats.remove(host));
             kit::until(&mut seats, assets, "the lost host awaited alone", |s| {
+                assert!(s.iter().all(|s| s.game.net.notice.as_ref().is_none_or(|n| n.0 != "Connected again.")), "a new host is announced");
                 s.iter().all(|s| s.game.net.waiting.len() == 1 && !s.game.net.host_silent)
             });
             assert_eq!(seats.iter().filter(|s| hosts(s)).count(), 1);

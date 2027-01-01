@@ -5,7 +5,7 @@ use l2_game::game::Game;
 use l2_game::input::{Event, Key, Rect};
 use l2_game::screen::{Ctx, Screen, Transition};
 use l2_game::screens::choice_box::ChoiceBox;
-use l2_game::screens::{leave::LeaveScreen, net_halt::NetHaltScreen, net_wait::NetWaitScreen};
+use l2_game::screens::{leave::LeaveScreen, net_halt::{self, NetHaltScreen}, net_wait::{self, NetWaitScreen}};
 use l2_game::shell::{font, Pen, BOX_SET};
 use l2_view::Canvas;
 
@@ -64,16 +64,18 @@ fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
 
 /// Ablation: `LABEL_DX` 0x90 in `choice_box.rs` (a label meets its arrow).
 #[test]
-fn every_leave_label_stops_short_of_its_arrow() {
+fn every_label_stops_short_of_its_arrow() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
     for hosting in [false, true] {
         let mut game = Game::new(1);
         (game.net.lockstep, game.net.hosting) = (true, hosting);
         let ctx = Ctx { game: &mut game, assets: &assets };
         let pen = Pen::for_screen(&ctx);
-        for (c, r) in LeaveScreen::CHOICES.iter().zip(LeaveScreen::rects(&ctx)) {
-            let w = pen.width_in(l2_game::shell::Face::Body, c.label());
-            assert!(w + 8 <= r.w - 40, "{}: {w} px, arrow at {}", c.label(), r.w - 40);
+        let arrow = LeaveScreen::rects(&ctx)[0].w - 40;
+        let stopped = [net_halt::CONTINUE, net_halt::LEAVE, net_halt::ROOM, net_wait::COMPUTER];
+        for label in LeaveScreen::CHOICES.iter().map(|c| c.label()).chain(stopped) {
+            let w = pen.width_in(l2_game::shell::Face::Body, label);
+            assert!(w + 8 <= arrow, "{label}: {w} px, arrow at {arrow}");
         }
     }
 }

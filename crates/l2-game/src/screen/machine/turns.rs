@@ -26,7 +26,7 @@ impl Machine {
             || (net.lockstep && l2_kingdom::victory::opponents_in_play(&game.kingdom.realms, game.player) == 0);
         let stopped = net.halted.is_some() && net.after_halt.is_none();
         let halt = stopped && !over;
-        let awaited = net.awaits();
+        let awaited = net.names_missing();
         let wait = !stopped && !over && net.lockstep && awaited && game.leaving.is_none();
         self.keep_on_top(ScreenId::NetWait, wait);
         self.keep_on_top(ScreenId::NetHalt, halt);

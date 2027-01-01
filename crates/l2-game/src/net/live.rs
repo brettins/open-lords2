@@ -208,7 +208,8 @@ impl Live {
             self.diverged(game);
             self.admit(game);
         }
-        game.net.waiting = self.waiting.iter().map(|&s| name_of(game, s)).collect();
+        let (moving, away): (Vec<_>, Vec<_>) = self.waiting.iter().partition(|&&s| self.is_moving(s));
+        (game.net.moving, game.net.waiting) = (!moving.is_empty(), away.iter().map(|&s| name_of(game, s)).collect());
         game.net.quiet = self.quiet.iter().map(|&s| name_of(game, s)).collect();
         game.net.host_silent = self.seeks() || self.settles() || self.quiet.contains(&self.session.authority());
         if let Some((_, left)) = &mut game.net.notice {

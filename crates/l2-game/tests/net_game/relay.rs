@@ -2,23 +2,16 @@
 //! *Join codes and the relay*, C254).
 
 use crate::seats::setup;
+use crate::takeover::service;
 use l2_game::net::{self, relay, Driver, Identity, Link, Phase, PortMap, Request};
 use l2_game::screens::lobby::LobbyScreen;
 use l2_game::Game;
 use l2_kingdom::tables::Tables;
 use l2_kingdom::Quirks;
 use l2_net::PlayerSlot;
-use l2_relay::{Config, Relay};
 use std::time::{Duration, Instant};
 
 const PATIENCE: Duration = Duration::from_secs(15);
-
-fn relay_at() -> String {
-    let relay = Relay::bind("127.0.0.1:0").expect("a loopback port");
-    let at = relay.local_addr().unwrap().to_string();
-    relay.with_config(Config { log: false, ..Config::default() }).spawn();
-    at
-}
 
 fn seat(name: &str, shield: u8, auto: Option<u8>) -> (Game, Identity) {
     let mut game = Game::new(1);
@@ -64,7 +57,7 @@ fn pump_until(
 /// `relay::join`'s arm in `join_via`, or of `link.code = d.code()` in `net::lobby`.
 #[test]
 fn a_host_gets_a_code_and_a_joiner_by_code_reaches_start_with_it() {
-    host_and_join_through(relay_at());
+    host_and_join_through(service());
 }
 
 /// The same path against the deployed relay (`DEFAULT_RELAY`), when asked:
@@ -131,7 +124,7 @@ fn a_code_with_no_relay_configured_says_to_type_an_address() {
 /// Red on ablation of the `"unknown code"` arm of `relay::join`.
 #[test]
 fn a_wrong_code_names_the_code_and_the_host() {
-    let at = relay_at();
+    let at = service();
     let (mut game, id) = seat("Matilda", 4, None);
     let mut jd = Some(joiner_driver(&id, "ZZZZZZ", Some(&at)).expect("a join by code"));
     let t0 = Instant::now();

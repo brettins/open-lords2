@@ -35,8 +35,8 @@ pub(super) struct Takeover {
     /// The port it opened for that.
     pub(super) spare: Option<TcpTransport>,
     pub(super) search: Option<Search>,
-    /// The host said goodbye: what a player reads of it.
-    pub(super) goodbye: Option<String>,
+    /// The host said goodbye.
+    pub(super) goodbye: bool,
     /// Why this seat stops if the search finds nobody.
     pub(super) lost: Option<HaltReason>,
     /// Pumps this host has had no player connected.
@@ -98,7 +98,15 @@ impl Live {
         self.takeover.settling.is_none_or(|(old, _)| old == slot)
     }
 
-    /// C260's line for a player taken back. `[D]` C403: none for the others after a change of host: they never left.
+    /// `[D]` C403: a change of host is not shown. For [`QUIET`], the waiting box does not name the players
+    /// who are moving to the new one, nor the host that said goodbye.
+    pub(super) fn is_moving(&self, slot: PlayerSlot) -> bool {
+        let quick = self.takeover.settling.is_some_and(|(_, left)| left > SETTLE - QUIET);
+        let leaver = self.takeover.goodbye && self.takeover.search.as_ref().is_some_and(|s| s.pumps < QUIET);
+        quick && !self.may_give(slot) || leaver && slot == self.session.authority()
+    }
+
+    /// C260's line for a player taken back. `[D]` C403: while a new host settles, only the old host's return is told.
     pub(super) fn welcome(&self, game: &mut Game, slot: PlayerSlot) {
         if self.may_give(slot) {
             game.net.notice = Some((format!("{} is back.", name_of(game, slot)), NOTICE));
@@ -133,8 +141,7 @@ impl Live {
         self.quiet.clear();
         self.waiting = vec![self.session.authority()];
         self.stalled = 0;
-        let old = self.session.authority();
-        self.takeover.goodbye = left.then(|| words::left(&name_of(game, old), words::fallen(game, old)));
+        self.takeover.goodbye = left;
         self.takeover.lost = Some(why);
         self.takeover.search = Some(Search::new(ways));
     }
@@ -251,7 +258,7 @@ impl Live {
         next.dump_dir = self.dump_dir.take();
         // By the new host's world, which decided it: this seat's own may be some ticks off.
         let given = r.retired.iter().any(|&(s, _)| s == old) && !words::fallen(game, old);
-        let goodbye = self.takeover.goodbye.take().map(|_| words::left(&name_of(game, old), !given));
+        let goodbye = self.takeover.goodbye.then(|| words::left(&name_of(game, old), !given));
         next.takeover.settling = (old != r.authority).then_some((old, SETTLE));
         *self = next;
         game.net.hosting = false;
