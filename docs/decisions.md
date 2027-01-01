@@ -13815,11 +13815,11 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 bugs page but B1, B17, B276, B280 (`even_game_speed`) and B309, which it keeps; `game::experience::ENHANCED`
 lists the rule changes it takes. Classic keeps every bug and Classic controls `[D]`: the maintainer named
 only Enhanced's side. C444 reversed this for the plain bugs.
-**The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
+**The bugs page (Options ▸ Original bugs, C471) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
 as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
 closed, so a choice asked once could not have held it. A new game and a hosted game take the
 prefs' rules, and so does a loaded save (C464; it kept its own until 2027-01-01). The screen fixes go with the prefs into every new
-`Game` (`Game::keep_prefs`). The bugs page writes the prefs (`options::set_quirk`), and "In use" is read off them.
+`Game` (`Game::keep_prefs`). The bugs page writes the prefs (`options::set_quirk`), and *Mode* is read off them.
 **A fix joining Enhanced does not strand the player who chose it** (#404, #437). `prefs.ini` also writes
 `Experience=` (the card the rows read as when saved, or `Custom`) and `FixesFrom=` (`Enhanced` when the fix list
 alone was Enhanced's when saved, or `Custom`). `game::carry_forward` runs at load: a list saved as Enhanced's and
@@ -13842,10 +13842,7 @@ word (#155, C301). Keep mouse in game: it is about the desktop, not the game. Fu
 by neither.
 **Where.** A new install is asked once, ahead of the intro, on a page of its own with Enhanced
 lit; Enter, Escape or a right click takes the lit card, a click takes either. In a game it
-is the sixth item of the Options drop-down, after the original's five, and a pick there leaves
-the box open with "In use" moved. The ticks wait under the box as under every panel the
-drop-down opens: `Sim_StepsThisFrame` (`0x004BB978`, `004b0000.c:7646`) `[V]`;
-`turn_clock::screen_byte` gives it Display's 0x43 `[D]`.
+is *Mode* in Enhanced options (C471).
 **First start is a key, not the file.** `launch::install_dir` writes `prefs.ini` before the
 question can be answered, so `ExperienceAsked=` records the answer; a file without the key is
 an install from before the question and is asked once too (`prefs::decode`, C444). `tools/run/agent.sh start`
@@ -13906,17 +13903,16 @@ tick outside a network game is now always the player's own, so a set of rules fo
 after 300 moves in half a second was acted on 1.08 s late (15 ms now, measured at 1920x1080). The second of two quick presses in one place counts.
 Tests: `game/fixes.rs`, `prefs_tests.rs`, `saveload/first_turn_tests.rs`, `page_quirks/detail_tests.rs`, `machine/drawing.rs`, each ablated.
 
-**C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
+**C414 — The Classic or Enhanced cards show a battle each way, and the lit one is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
 line up with its first letter. All `[D]`:
 * **The pictures are the battle screen itself.** `screens/experience_preview.rs` stages one small battle, both sides charging, in a `Game` of its own, draws
   `BattlefieldScreen` over it with each choice's settings, at 640 x 480 for Classic and 852 x 480 for Enhanced, and shows it at a
   quarter of its size. The art is the player's install's, matched to the closest colours of the palette on the screen. No battle art, no picture.
   Its overview is stepped first, so Classic shows the original's chequered view outline (#516) and Enhanced our white box.
-* **The outline** is 3 pixels of `font::TEXT` round the whole card in use, or round the lit one ahead of the intro. The card under the
-  pointer gets 1 pixel. Neither outline is red (`font::HIGHLIGHT`). "In use" stays, so the mark is not an outline alone.
+* **The outline** is 3 pixels of `font::TEXT` round the whole lit card, not red (`font::HIGHLIGHT`). C471 took the cards out of a game, with "In use" and the 1-pixel outline.
 * **The words are embossed**, in the heading's shadow pair (`pens_over`); flat text was hard to read on the stone.
-* **Only the title and the names are blackletter.** The lines, "In use" and the foot are in `Fntl2_9.pl8`, the county panel's face: `Fnt_8.pl8` is plainer
+* **Only the title and the names are blackletter.** The lines and the foot are in `Fntl2_9.pl8`, the county panel's face: `Fnt_8.pl8` is plainer
   but too thin at 8 pixels, and doubled it is wider than a card.
 * **One baseline.** `lobby::draw::storybook` put the rest of a word on the bottom of its first letter's frame, and `Fntl2_22`'s
   capitals are not equally deep: "nhanced" stood lower than "lassic". It now uses the two faces' baseline rows, 18 and 12 (C259).
@@ -14508,6 +14504,20 @@ Under Modern controls, `[I]` ours: a besieger does not light the huts he walks p
 The order lives in the unit's `attack_move`, so the save is unchanged; an attack-move point on a hut in an older save, and a click on the minimap that lands on one, are orders to burn it.
 Measured, Modern: one army ordered past the huts of a motte and bailey lost 88 of 283 men to fire without the change, 0 with it. In 8 stormings of that castle no man stood in fire and all 8 took it.
 Tests: `runner/huts_tests.rs`, each with its ablation.
+
+**C471 — *Enhanced* and *Original bugs* are two items of the Options menu, and Advanced options is the original's four rows again. Ours.**
+The maintainer found *Classic or Enhanced* far too big for the menu, and the *Original bugs* row misleading: it looked like a value to swap and opened a page. All `[D]`:
+* **Enhanced** opens *"Enhanced options."*, named as *"Advanced options."* (50/0) is. Its first row, *Mode*, is C315's choice: a press switches between Enhanced and Classic. It reads *Custom* when the settings are neither, and a press then picks Enhanced, which replaces the player's own view, controls and kept bugs, as a card did. The other rows are the ones of ours that stood in Advanced. It replaces C315's box in a game; the question before the intro stays (C414).
+* **Original bugs** opens the bugs page. An item of a menu opens something, and an arrow in a box changes the value beside it (`docs/design-guide.md`).
+* **The player's own rule changes stay in Enhanced**, which still reads *Enhanced* with them. Classic takes them off into `Prefs::put_away` (`PutAway=`) and Enhanced puts them back. They are not in `set_aside` (C464), or *Fix the bugs* would change rules in Classic.
+* **The game waits under the bugs page.** It had no byte in `turn_clock::screen_byte`, so opened straight from the map it let the ticks run; it now has Advanced's `0x39`, whose entry in `DAT_004E31B0` holds them (`Sim_StepsThisFrame`, `0x004BB978`) `[V]`. As with Advanced, a turn that ends closes the page.
+* **Spacing.** `Screen_AdvancedOptions` (`0x00414F68`) has 4 pixels over its heading and 18 under its last row `[V]`. *Enhanced options* has 19 and 19. The update box (C420) and the save list's question before it deletes or replaces (C410) keep clear of the stone's rim.
+Tests: `ours_rows_tests.rs`, `enhanced_words.rs`, `update_box.rs`, `experience_tests.rs`, `game/experience.rs`, each ablated.
+
+**C450 — New screens and words start from the original's own design choices.**
+`docs/design-guide.md`, approved by the maintainer.
+Its first use is the last line of C440's panel: *"Repairs start next season."* for a damaged castle, *"Building starts next season."* for a new one or an upgrade, in place of *"No builders until next season."* `[D]` It shows only when `Labour_Allocate` would send builders with the bill paid: none come with building switched off, and a siege can leave a castle a share of 0. Otherwise the original's 71/8 line stands. The check uses this season's people and split. An unfinished castle damaged in a siege says *repairs*: the original's state byte becomes 2 `[V]`.
+Tests: `crates/l2-game/tests/job_bodies/castle_paid.rs`, ablated.
 
 **C440 — A castle the store can pay for says when it is paid.** (#660)
 `bugs.md` B354, a plain bug (C444): fixed unless the player keeps it. `[D]` The words are ours; `L2.eng` has none for a bill the store covers. *Season end* is its own phrase (*"unlikely to reach the season end"*), and *taken* in place of *due* runs over the tile panel's frame at 1,000 tonnes. They show only when the store covers the whole bill after the smithies' forecast and the castles in lower-numbered counties, which `Castle_BuildTick` (`0x004508DE`) pays first `[V]`.
