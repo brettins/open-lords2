@@ -187,7 +187,25 @@ pub struct QuirkRow {
     pub section: l2_kingdom::Section,
 }
 
-/// [D] #153: by group, in `Section::ALL`'s order, so the display and sound rows still come first (#108); by number within one.
+/// [D] C444: within a group the bugs that hurt a player most come first; one not named here follows, by number.
+const WORST_FIRST: &[&str] = &[
+    // Battles.
+    "B278", "B340", "B277", "B325", "B358", "B102", "B267", "B295", "B322",
+    // Stuck or lost.
+    "B300", "B357", "B99", "B343", "B81", "B360", "B94", "B63", "B329", "B299", "B101",
+    // Winning.
+    "B53", "B302", "B347", "B359", "B52", "B51",
+    // Counties.
+    "B275", "B84", "B274", "B339",
+    // Words.
+    "B13", "B342", "B341", "B97", "B104", "B89", "B79", "B105", "B15", "B16",
+    // Drawing and sound.
+    "B298", "B294", "B324", "B62", "B293", "B344", "B107", "B64",
+    // Rule changes.
+    "B309", "B276", "B279", "B109", "B1", "B2", "B280", "B4", "B17", "B42", "B3", "B10",
+];
+
+/// [D] #153: by group, in `Section::ALL`'s order, then by [`WORST_FIRST`].
 pub fn quirk_rows() -> Vec<QuirkRow> {
     let mut rows: Vec<QuirkRow> = PRESENTATION
         .iter()
@@ -198,7 +216,8 @@ pub fn quirk_rows() -> Vec<QuirkRow> {
             .iter()
             .map(|q| QuirkRow { entry: q.entry(), home: Home::Behavioural(*q), section: q.section() }),
     );
-    rows.sort_by_key(|r| (r.section, entry_number(r.entry), r.entry));
+    let rank = |r: &QuirkRow| WORST_FIRST.iter().position(|e| *e == r.entry).unwrap_or(WORST_FIRST.len());
+    rows.sort_by_key(|r| (r.section, rank(r), entry_number(r.entry), r.entry));
     rows
 }
 

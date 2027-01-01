@@ -13799,27 +13799,6 @@ switched back on. A `Custom` file whose other rows are all Enhanced's is taken a
 was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
 A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
 
-**C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**
-The maintainer, 2026-12-31: leaving a functional fix out of Classic is wrong, and players get "the option to have the
-full buggy experience". C315's "Classic keeps every bug" was our own addition.
-**Two kinds of switch.** A plain bug (a stuck screen, a lost letter, an ignored click, a wrong number or picture) is
-fixed in Classic, in Enhanced and with no choice made. One that changes how the original plays or its balance
-(`Quirk::changes_play`, `Quirks::changes_play`) stays off until a player ticks it or takes Enhanced. A new switch is a
-plain bug unless it is listed there.
-**Keeping them.** `prefs.ini` writes `KeptBugs=`, the plain bugs the player switched back on by id, or `all`. Without
-the key none is kept, so a fix added later reaches every player who did not choose `all`. *Keep every original bug* on
-the bugs page is `all`, and *Fix the bugs* undoes it.
-**Saves.** The switches' word in a save now holds plain bugs as kept, with bit 63 set to say so and bit 62 for `all`. A
-word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
-its other bits stand. The world version does not move.
-**Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
-them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The Screen and
-sound rows are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
-**The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. Each row says
-what the player notices, and its note what the fix does and why it is on or off.
-**Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
-first start (C414's screen).
-**Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
@@ -13837,13 +13816,38 @@ drop-down opens: `Sim_StepsThisFrame` (`0x004BB978`, `004b0000.c:7646`) `[V]`;
 `turn_clock::screen_byte` gives it Display's 0x43 `[D]`.
 **First start is a key, not the file.** `launch::install_dir` writes `prefs.ini` before the
 question can be answered, so `ExperienceAsked=` records the answer; a file without the key is
-an install from before the question and is not asked (`prefs::decode`). `tools/run/agent.sh start`
+an install from before the question and is asked once too (`prefs::decode`, C444). `tools/run/agent.sh start`
 sets `LORDS2_FIRST_START=skip` unless given `--first-start`, so a scripted run in a new sandbox
 still opens on the intro.
 **Left alone.** Under Xvfb a full-screen window keeps its opening
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
+
+**C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**
+The maintainer, 2026-12-31: leaving a functional fix out of Classic is wrong, and players get "the option to have the
+full buggy experience". C315's "Classic keeps every bug" was our own addition.
+**Two kinds of switch.** A plain bug (a stuck screen, a lost letter, an ignored click, a wrong number or picture) is
+fixed in Classic, in Enhanced and with no choice made. One that changes how the original plays or its balance
+(`Quirk::changes_play`, `Quirks::changes_play`) stays off until a player ticks it or takes Enhanced. A new switch is a
+plain bug unless it is listed there.
+**Keeping them.** `prefs.ini` writes `KeptBugs=`, the plain bugs the player switched back on by id, or `all`. Without
+the key none is kept, so a fix added later reaches every player who did not choose `all`. *Keep every original bug* on
+the bugs page is `all`, and *Fix the bugs* undoes it.
+**Saves.** The switches' word in a save now holds plain bugs as kept, with bit 63 set to say so and bit 62 for `all`. A
+word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
+its other bits stand. The world version does not move.
+**Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
+them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The presentation
+rows (`game::Quirks`) are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
+**The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. The groups
+and the rows in them run from what hurts a player most to what hurts least (`WORST_FIRST`), replacing #108's display and
+sound first. A note is one sentence for the original, one for the fix, and why it is on or off. The list is at half size only
+at an even window scale; at an odd one half a pixel is not a whole number of screen pixels (#639). The page moves left
+where centring would put it over the side panel (`Frame::ClearOfPanel`).
+**Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
+first start (C414's screen).
+**Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
 
 **C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not

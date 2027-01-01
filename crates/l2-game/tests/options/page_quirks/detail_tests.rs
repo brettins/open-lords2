@@ -113,6 +113,9 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
     for row in options::quirk_rows() {
         let (line, detail) = (options::quirk_summary(row), options::quirk_detail(row));
         assert!(detail.len() > line.len() && detail != line, "{}: {detail}", row.entry);
+        // C444: one sentence for the original and one for the fix. Ablation: a second sentence in either.
+        let (was, fixed) = detail.split_once(" Fixed: ").unwrap();
+        assert!([was, fixed].iter().all(|s| s.ends_with('.') && !s.contains(". ")) && was.len() <= 110, "{}: {detail}", row.entry);
         assert!(detail.is_ascii() && !detail.contains('_') && detail.contains("Fixed: "), "{}: {detail}", row.entry);
         // #303: a row is a sentence; the code is the pane's last word. Ablation: `quirk_words` without its code.
         assert!(!line.contains(row.entry) && options::quirk_words(row)[4].ends_with(row.entry), "{}", row.entry);

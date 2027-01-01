@@ -260,6 +260,17 @@ impl Machine {
 
 #[cfg(test)]
 mod tests {
+    use crate::screen::{Frame, Placement};
+
+    /// C444: 2560x1440 shows 853 columns, the panel its last 162. Ablation: `.min(..)` out of `Placement::of`'s arm.
+    #[test]
+    fn a_wide_page_keeps_off_the_side_panel_where_there_is_room() {
+        let origin = |fw: i32| Placement::of([Frame::Wide, Frame::ClearOfPanel(624)].into_iter(), fw).top();
+        assert_eq!(origin(960), Frame::page_origin(960), "room enough: centred");
+        assert_eq!(origin(853), 853 - 162 - 624);
+        assert_eq!(origin(640), 0, "no room: the page covers the panel");
+    }
+
     /// #218: `Palette_ToFullScreenEntries` (`0x0042F306`) sets entry 0 black on every upload, so an
     /// unpainted pixel shows black under a palette whose file holds cyan there, as `T32_stn1.256` does.
     /// Ablation, run: drop the `entries[0]` line from `Machine::present` and the pixel is cyan.

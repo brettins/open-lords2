@@ -147,6 +147,8 @@ pub enum Frame {
     /// `[D]` A box re-centred on the frame, the screen beneath still showing.
     /// lords2-hd: every `Ui_OpenConfirm` (`0x0040E6F2`) caller opens at (160, 160).
     Centred,
+    /// `[D]` C444: as `Centred`, but moved left where that keeps its right edge, this x, off the side panel.
+    ClearOfPanel(i32),
     /// `[D]` Draws the whole frame; its own 640 columns at the right edge, the extra
     /// ones at negative x. lords2-hd: the county map's extra columns go left.
     Wide,
@@ -155,7 +157,7 @@ pub enum Frame {
 impl Frame {
     /// C286: drawn over the screen beneath, whose palette it keeps.
     pub const fn is_overlay(self) -> bool {
-        matches!(self, Frame::Inherit | Frame::Centred)
+        matches!(self, Frame::Inherit | Frame::Centred | Frame::ClearOfPanel(_))
     }
 
     /// C282: where a `Wide` screen's x 0 lands in a frame `fw` wide; its extra columns are left of it.
@@ -190,6 +192,7 @@ impl Placement {
                 Frame::Wide => (origin, shown) = (side, (0, fw)),
                 Frame::Page => (origin, shown) = (page.0, page),
                 Frame::Centred => origin = page.0,
+                Frame::ClearOfPanel(right) => origin = page.0.min((side + l2_view::campaign::PANEL_X - right).max(0)),
                 Frame::Inherit => {}
             }
             origins.push(origin);

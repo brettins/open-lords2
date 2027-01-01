@@ -66,7 +66,7 @@ fn a_heading_is_a_line_and_not_a_box() {
     let mut screen = OptionsScreen::new(Page::Quirks);
     let items = options::quirk_items();
     let rows = options::quirk_rows();
-    assert_eq!(items[0], options::QuirkItem::Heading(l2_kingdom::Section::ScreenAndSound));
+    assert_eq!(items[0], options::QuirkItem::Heading(l2_kingdom::Section::Battles));
     let mut under = None;
     for it in &items {
         match *it {

@@ -96,7 +96,11 @@ impl Screen for OptionsScreen {
     /// #81, C296 `[D]`: x 48..432, centred on the original's map area, so on the
     /// widened one. At 640 `Centred` and `Inherit` are the same origin.
     fn frame(&self) -> crate::screen::Frame {
-        crate::screen::Frame::Centred
+        let (x, _, cols, ..) = self.page.window();
+        match self.page.is_quirks() {
+            true => crate::screen::Frame::ClearOfPanel(x + cols * 16),
+            false => crate::screen::Frame::Centred,
+        }
     }
 
     fn take_clicks(&mut self) -> u8 {

@@ -117,30 +117,30 @@ pub struct Quirks {
 /// does not have.
 /// #153: the third column is the bugs page's group; a row does not build without one.
 pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
-    ("levy_slider_shows_the_levy", "B13", l2_net::Section::ScreenAndSound),
-    ("won_battle_has_its_fanfare", "B62", l2_net::Section::ScreenAndSound),
-    ("village_stays_open", "B63", l2_net::Section::ScreenAndSound),
-    ("grey_county_name", "B64", l2_net::Section::ScreenAndSound),
-    ("typing_replaces_the_name", "B79", l2_net::Section::ScreenAndSound),
-    ("lost_shipment_is_told", "B81", l2_net::Section::ScreenAndSound),
-    ("own_county_has_its_own_refusal", "B89", l2_net::Section::ScreenAndSound),
-    ("thumbs_down_closes_split_prompt", "B94", l2_net::Section::ScreenAndSound),
-    ("invasion_tip_waits", "B101", l2_net::Section::ScreenAndSound),
-    ("no_castle_no_barracks", "B105", l2_net::Section::ScreenAndSound),
-    ("tool_tip_rests_again", "B107", l2_net::Section::ScreenAndSound),
-    ("even_game_speed", "B280", l2_net::Section::ScreenAndSound),
-    ("music_hears_new_county", "B293", l2_net::Section::ScreenAndSound),
-    ("units_in_depth_order", "B298", l2_net::Section::ScreenAndSound),
-    ("film_waits_for_speech", "B299", l2_net::Section::ScreenAndSound),
-    ("escape_closes_what_is_open", "B300", l2_net::Section::ScreenAndSound),
-    ("final_county_has_its_letter", "B302", l2_net::Section::ScreenAndSound),
-    ("bow_faces_its_arrow", "B324", l2_net::Section::ScreenAndSound),
-    ("far_click_closes_letter", "B329", l2_net::Section::ScreenAndSound),
-    ("end_screen_waits_for_its_click", "B343", l2_net::Section::ScreenAndSound),
-    ("overview_order_forgets_the_moat", "B344", l2_net::Section::ScreenAndSound),
-    ("letters_wait_to_be_read", "B357", l2_net::Section::ScreenAndSound),
-    ("leaving_a_skirmish_is_a_withdrawal", "B359", l2_net::Section::ScreenAndSound),
-    ("stopped_game_says_so", "B360", l2_net::Section::ScreenAndSound),
+    ("levy_slider_shows_the_levy", "B13", l2_net::Section::Words),
+    ("won_battle_has_its_fanfare", "B62", l2_net::Section::DrawingAndSound),
+    ("village_stays_open", "B63", l2_net::Section::StuckOrLost),
+    ("grey_county_name", "B64", l2_net::Section::DrawingAndSound),
+    ("typing_replaces_the_name", "B79", l2_net::Section::Words),
+    ("lost_shipment_is_told", "B81", l2_net::Section::StuckOrLost),
+    ("own_county_has_its_own_refusal", "B89", l2_net::Section::Words),
+    ("thumbs_down_closes_split_prompt", "B94", l2_net::Section::StuckOrLost),
+    ("invasion_tip_waits", "B101", l2_net::Section::StuckOrLost),
+    ("no_castle_no_barracks", "B105", l2_net::Section::Words),
+    ("tool_tip_rests_again", "B107", l2_net::Section::DrawingAndSound),
+    ("even_game_speed", "B280", l2_net::Section::StuckOrLost),
+    ("music_hears_new_county", "B293", l2_net::Section::DrawingAndSound),
+    ("units_in_depth_order", "B298", l2_net::Section::DrawingAndSound),
+    ("film_waits_for_speech", "B299", l2_net::Section::StuckOrLost),
+    ("escape_closes_what_is_open", "B300", l2_net::Section::StuckOrLost),
+    ("final_county_has_its_letter", "B302", l2_net::Section::Winning),
+    ("bow_faces_its_arrow", "B324", l2_net::Section::DrawingAndSound),
+    ("far_click_closes_letter", "B329", l2_net::Section::StuckOrLost),
+    ("end_screen_waits_for_its_click", "B343", l2_net::Section::StuckOrLost),
+    ("overview_order_forgets_the_moat", "B344", l2_net::Section::DrawingAndSound),
+    ("letters_wait_to_be_read", "B357", l2_net::Section::StuckOrLost),
+    ("leaving_a_skirmish_is_a_withdrawal", "B359", l2_net::Section::Winning),
+    ("stopped_game_says_so", "B360", l2_net::Section::StuckOrLost),
 ];
 
 impl Quirks {
@@ -309,53 +309,53 @@ impl Quirks {
     pub fn detail(field: &str) -> &str {
         match field {
             // B64; screens/county/strip/draw/main.rs.
-            "grey_county_name" => "On a county you do not own, the name keeps the pale yellow edge made for the parchment of your own counties. Fixed: it gets the black and grey edge of the line beneath it.",
+            "grey_county_name" => "The name has a pale yellow edge that does not match the grey panel. Fixed: It has the same black and grey edge as the words under it.",
             // B280; screen/pace.rs.
-            "even_game_speed" => "Each notch adds little until the last, which jumps from 83 to 500 steps a second, and 0 freezes the turn and the battle. Fixed: every notch is an even step, and 0 still moves.",
+            "even_game_speed" => "Most of the Game Speed slider does almost nothing, the last step is far too fast, and 0 stops the game. Fixed: Every step is the same size, and 0 is slow.",
             // B293; audio/director/mod.rs.
-            "music_hears_new_county" => "The music changes as your share of the map grows, but the county that takes you past a mark is not counted until a later screen. Fixed: it is counted at once.",
+            "music_hears_new_county" => "When you take enough counties for new music, it does not start until you open another screen. Fixed: It starts at once.",
             // B298; screens/map/events/methods/screen_impl.rs.
-            "units_in_depth_order" => "Armies and merchants are drawn after every herd and flag, so a merchant behind a pasture stands on its cows. Fixed: units, herds and flags are drawn back to front together.",
+            "units_in_depth_order" => "A merchant or army behind a herd or a flag is drawn on top of it. Fixed: It is drawn behind.",
             // B299; screen/machine/frame.rs, screens/movie.rs.
-            "film_waits_for_speech" => "A fallen lord's last words, or the narrator's on a capture, can outlast the film, and the next message cuts them off. Fixed: the next message waits for the speech to end; a click on the film skips the wait.",
+            "film_waits_for_speech" => "When the film ends before the speech does, the next message cuts the speech off. Fixed: The next message waits until the speech is over.",
             // B300; screen/machine/state.rs, screens/confirm.rs.
-            "escape_closes_what_is_open" => "Escape opens the exit box over an open menu. Over a box already up it turns that box into the exit box, which No leaves up: only Yes, which quits or leaves the game, gets out. Fixed: Escape closes an open menu, yes/no box or panel, and the exit box opens only where Escape has nothing to close.",
+            "escape_closes_what_is_open" => "After a second Escape, No does not close the exit box, and the only way out is to leave the game. Fixed: Escape closes the box, and so does No.",
             // B94; screens/message/mod.rs.
-            "thumbs_down_closes_split_prompt" => "When an army is too big for a castle you are asked whether to split it. The thumbs-down leaves the box up; its corner button or the right mouse button closes it. Fixed: the thumbs-down closes it.",
+            "thumbs_down_closes_split_prompt" => "When you are asked whether to split an army that is too big for a castle, thumbs-down does nothing. Fixed: Thumbs-down closes the box.",
             // B324; l2-view scene/render.rs.
-            "bow_faces_its_arrow" => "An archer shooting at a slant can hold his bow on the diagonal while his arrow flies straight along one of the field's lines. Fixed: the bow is drawn facing the way the arrow flies.",
+            "bow_faces_its_arrow" => "An archer can be drawn aiming to one side of where his arrow goes. Fixed: He faces the way he shoots.",
             // B343 (#524); screens/conquest.rs.
-            "end_screen_waits_for_its_click" => "With Animations off, clicking OK on the \"Defeat!\" letter opens the end screen, and letting go of the button closes it. Fixed: it stays up until you click it.",
+            "end_screen_waits_for_its_click" => "With Animations off, the click that closes the defeat letter also closes the screen after it. Fixed: That screen stays until you click it.",
             // B344 (#519); battlefield/logic/methods/view.rs.
-            "overview_order_forgets_the_moat" => "With Classic battle controls, take the pointer from a moat straight off the field, then give an order on the overview: the soldiers answer as if sent into the moat. Fixed: they give the plain order cry.",
+            "overview_order_forgets_the_moat" => "With Classic battle controls, soldiers sent across dry ground can answer as if you sent them into the moat. Fixed: They give the ordinary answer.",
             // B63; screen/machine/drawing.rs.
-            "village_stays_open" => "Open the village, then click a button on the side panel. Closing that screen takes you to the map. Fixed: it takes you back to the village.",
+            "village_stays_open" => "If you open another screen from the village, closing it takes you back to the map. Fixed: It takes you back to the village.",
             // B81; screens/supplies/screen.rs.
-            "lost_shipment_is_told" => "If there is no free ground near the town for a cart, the supplies stay in the county and nothing says so. Fixed: a message tells you they were not sent.",
+            "lost_shipment_is_told" => "If there is no room by the town for a cart, the supplies stay where they are and you are not told. Fixed: A message tells you.",
             // B329; screens/map/map_click.rs.
-            "far_click_closes_letter" => "On the normal map a click closes an open message. Zoomed out, the same click zooms in and the message stays. Fixed: it closes the message, unless the message asks a question.",
+            "far_click_closes_letter" => "A click that should close the message zooms the map in, and the message stays. Fixed: It closes the message.",
             // B105; screens/job/castle.rs.
-            "no_castle_no_barracks" => "The castle page of a county that has no castle says \"Barracks for 2500 troops\". Fixed: it says 0.",
+            "no_castle_no_barracks" => "The castle page of a county with no castle says \"Barracks for 2500 troops\". Fixed: It says 0.",
             // B13; game/game_methods/game_methods/game_methods.rs.
-            "levy_slider_shows_the_levy" => "When you raise an army, the slider can stand at 80% while the county gives only 59%. Fixed: it moves back to what you get.",
+            "levy_slider_shows_the_levy" => "The slider can stand at 80% while you get only 59%. Fixed: The slider shows what you get.",
             // B89; screens/diplomacy/compose/helper.rs.
-            "own_county_has_its_own_refusal" => "The refusal says the county is part of your alliance, which is meant for your ally's counties. Fixed: it says the county is yours.",
+            "own_county_has_its_own_refusal" => "Your ally refuses because the county belongs to your alliance, when it is your own. Fixed: Your ally says that the county is yours.",
             // B101; tip/update_part.rs.
-            "invasion_tip_waits" => "With tip screens on, the first army you send into another county brings up a tip. If a different tip is open at that moment, it never appears. Fixed: it waits its turn.",
+            "invasion_tip_waits" => "If another tip is open when you first invade a county, the tip about invading never appears. Fixed: It appears when the other tip closes.",
             // B79; text/select.rs.
-            "typing_replaces_the_name" => "At the start of a game, type Ed over Player1 and you are called Edayer1. Fixed: the old name is selected, and typing replaces all of it.",
+            "typing_replaces_the_name" => "At the start of a game, typing Ed over Player1 gives you the name Edayer1. Fixed: What you type replaces the old name.",
             // B107; tooltip/mod.rs.
-            "tool_tip_rests_again" => "A tool tip appears after the pointer rests for a second. Once one has been up, a small move hides it and it returns at once. Fixed: the pointer has to rest again.",
+            "tool_tip_rests_again" => "After one tool tip has been up, moving the pointer a little brings it back at once. Fixed: It comes back only when the pointer rests.",
             // B62; audio/events.rs.
-            "won_battle_has_its_fanfare" => "Losing a battle plays a fanfare. The game has one for winning too, and never plays it. Fixed: it plays when you win.",
+            "won_battle_has_its_fanfare" => "The game has a fanfare for winning a battle, but never plays it. Fixed: It plays when you win.",
             // B302; arrival.rs.
-            "final_county_has_its_letter" => "The game has a letter for your final victory, and never sends it: the last county gets the letter for any other county. Fixed: it gets the final victory letter.",
+            "final_county_has_its_letter" => "The letter written for your final victory is never sent. Fixed: You get it when you take the last county.",
             // B357; screen/machine/frame.rs.
-            "letters_wait_to_be_read" => "A message that is open when a battle starts, or when you open another screen, is gone for good, and so is every message that arrives in the battle. Fixed: they come back afterwards.",
+            "letters_wait_to_be_read" => "If a message is up when a battle starts or another screen opens, you never see it again. Fixed: It comes back afterwards.",
             // B359; screens/battlefield/mod.rs.
-            "leaving_a_skirmish_is_a_withdrawal" => "Choose New Game in the middle of a skirmish and the ratings give you points for a victory. Fixed: it counts as a withdrawal, and you get none.",
+            "leaving_a_skirmish_is_a_withdrawal" => "If you start a new game in the middle of a skirmish, you get points for a victory. Fixed: It counts as a withdrawal, with no points.",
             // B360; screen/pace.rs.
-            "stopped_game_says_so" => "Game Speed 0 stops the turn and the battle, which looks as if the game has locked up. Fixed: the screen says it is paused.",
+            "stopped_game_says_so" => "Game Speed 0 stops everything, and the game looks frozen. Fixed: The screen says that the game is paused.",
             other => Self::summary(other),
         }
     }

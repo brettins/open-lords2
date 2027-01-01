@@ -119,15 +119,10 @@ fn the_quirk_list_is_both_halves_in_a_stable_order() {
         let again: Vec<&str> = options::quirk_rows().iter().map(|r| r.entry).collect();
         assert_eq!(entries, again, "the quirk list is not in a stable order");
     }
-    // Issue #108: display and sound first. Ablation: Quirk::ALL extended after PRESENTATION again.
-    let shown: Vec<&str> = PRESENTATION.iter().filter(|(f, _, _)| !l2_game::game::Quirks::changes_play(f)).map(|(_, entry, _)| *entry).collect();
-    assert_eq!(entries[..shown.len()], shown[..]);
-    // #153: grouped, the groups in `Section::ALL`'s order, by number within one. Ablation: the `sort_by_key` in `quirk_rows` keyed on the section alone.
+    // #153, C444: grouped, the worst first. Ablation: the `sort_by_key` in `quirk_rows` without its section, or without `rank`.
     assert!(rows.windows(2).all(|w| w[0].section <= w[1].section), "a group is split");
-    let n = |e: &str| e[1..].trim_end_matches(char::is_alphabetic).parse::<u32>().unwrap();
-    for w in rows.windows(2).filter(|w| w[0].section == w[1].section) {
-        assert!(n(w[0].entry) <= n(w[1].entry), "{} before {}", w[0].entry, w[1].entry);
-    }
+    let at = |e: &str| entries.iter().position(|x| *x == e).unwrap();
+    assert!(at("B278") == 0 && at("B300") < at("B101") && at("B357") < at("B298") && at("B298") < at("B309"));
     for q in Quirk::ALL {
         assert_eq!(rows.iter().filter(|r| r.entry == q.entry()).count(), 1, "{}", q.entry());
     }

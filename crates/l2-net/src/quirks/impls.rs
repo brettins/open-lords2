@@ -138,10 +138,10 @@ impl Quirk {
             Quirk::FoundWeaponFollowsCountyId => "Found weapons do not match the county's blacksmith",
             Quirk::EmpireTaxHappinessWraps => "Very high taxes in many counties can make people happier",
             Quirk::AnyAleFillsATinyVillage => "Any ale at all fully cheers a village of under ten people",
-            Quirk::InflowListHasNoBreak => "A county notes only the first place its newcomers came from",
+            Quirk::InflowListHasNoBreak => "A county lists only one of the places its newcomers came from",
             Quirk::ExtinctCountyRecordsNegativeDeaths => "A county that dies out shows a minus number of deaths",
-            Quirk::AiUnrestDeadBand => "A computer lord's unrest stays still at happiness 1 to 10",
-            Quirk::MercenaryBandOvershoots => "Mercenaries lose a season after visiting the last county",
+            Quirk::AiUnrestDeadBand => "A computer lord's county at happiness 1 to 10 will not revolt",
+            Quirk::MercenaryBandOvershoots => "Mercenaries go missing for a season after the last county",
             Quirk::EmptyGameIsWonBySlotZero => "With no lords left, a lord who does not exist is crowned",
             Quirk::DeadHumanCanStillWin => "You can be told \"Victory!\" after a computer lord has won",
             Quirk::MutualDestructionIsAWin => "Falling together with your last opponent counts as a win",
@@ -181,20 +181,16 @@ impl Quirk {
         match self {
             Quirk::HarvestIgnoresLabourCap
             | Quirk::LostFieldCutsCropAgain
-            | Quirk::UnsownFieldLooksSown
             | Quirk::SplitShortfallGoesUneaten
-            | Quirk::AnyAleFillsATinyVillage => Section::FarmingAndFood,
-            Quirk::EventDeckParityLocksOutEvenCounties
+            | Quirk::AnyAleFillsATinyVillage
+            | Quirk::EventDeckParityLocksOutEvenCounties
             | Quirk::FoundWeaponFollowsCountyId
             | Quirk::EmpireTaxHappinessWraps
-            | Quirk::InflowListHasNoBreak
-            | Quirk::ExtinctCountyRecordsNegativeDeaths
             | Quirk::AiUnrestDeadBand
             | Quirk::MobCountsWhereItWas
-            | Quirk::WaitingLetterLosesItsNumber
-            | Quirk::EarlyTurnEndSpendsTheNext
+            | Quirk::RepairIsBilledAgain
+            | Quirk::UpgradeForgivesUnpaidCastle
             | Quirk::FullHealthBandsGood => Section::Counties,
-            Quirk::ForecastAtFullStaffing | Quirk::RepairIsBilledAgain | Quirk::UpgradeForgivesUnpaidCastle => Section::TradeAndBuilding,
             Quirk::MercenaryBandOvershoots
             | Quirk::DeadArcherKeepsShooting
             | Quirk::MergeFreesMercenaryBand
@@ -205,18 +201,20 @@ impl Quirk {
             | Quirk::BesiegedCastleTakesArmies
             | Quirk::SeasonSortieIsNeverAsked
             | Quirk::EnginesCannotBeReached
-            | Quirk::SplitGarrisonIsNotCounted
             | Quirk::EngineMarksOutliveTheSiege
-            | Quirk::FireWithNoSlotNeverDies
-            | Quirk::WagesWaitToBeCounted => {
-                Section::ArmiesAndBattles
-            }
+            | Quirk::FireWithNoSlotNeverDies => Section::Battles,
+            Quirk::EarlyTurnEndSpendsTheNext => Section::StuckOrLost,
             Quirk::EmptyGameIsWonBySlotZero
             | Quirk::DeadHumanCanStillWin
             | Quirk::MutualDestructionIsAWin
-            | Quirk::RealmHealthOverflows => {
-                Section::Winning
-            }
+            | Quirk::RealmHealthOverflows => Section::Winning,
+            Quirk::InflowListHasNoBreak
+            | Quirk::ExtinctCountyRecordsNegativeDeaths
+            | Quirk::ForecastAtFullStaffing
+            | Quirk::SplitGarrisonIsNotCounted
+            | Quirk::WagesWaitToBeCounted
+            | Quirk::WaitingLetterLosesItsNumber => Section::Words,
+            Quirk::UnsownFieldLooksSown => Section::DrawingAndSound,
         }
     }
 
@@ -368,38 +366,38 @@ impl Quirks {
 }
 
 
-/// [D] #153: the bugs page's groups, in the order it lists them; display and sound first (#108).
+/// [D] #153, C444: the bugs page's groups in its order, the ones that hurt a player most first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Section {
-    ScreenAndSound,
-    FarmingAndFood,
-    Counties,
-    TradeAndBuilding,
-    ArmiesAndBattles,
+    Battles,
+    StuckOrLost,
     Winning,
+    Counties,
+    Words,
+    DrawingAndSound,
     /// C444: [`Quirk::changes_play`]'s, whatever they touch.
     RuleChanges,
 }
 
 impl Section {
     pub const ALL: [Section; 7] = [
-        Section::ScreenAndSound,
-        Section::FarmingAndFood,
-        Section::Counties,
-        Section::TradeAndBuilding,
-        Section::ArmiesAndBattles,
+        Section::Battles,
+        Section::StuckOrLost,
         Section::Winning,
+        Section::Counties,
+        Section::Words,
+        Section::DrawingAndSound,
         Section::RuleChanges,
     ];
 
     pub const fn heading(self) -> &'static str {
         match self {
-            Section::ScreenAndSound => "Screen and sound",
-            Section::FarmingAndFood => "Farming and food",
-            Section::Counties => "Counties and people",
-            Section::TradeAndBuilding => "Trade and building",
-            Section::ArmiesAndBattles => "Armies and battles",
+            Section::Battles => "Battles and sieges",
+            Section::StuckOrLost => "Getting stuck, or losing a message or a turn",
             Section::Winning => "Winning and losing",
+            Section::Counties => "Counties and castles",
+            Section::Words => "Wrong words and numbers",
+            Section::DrawingAndSound => "Drawing and sound",
             Section::RuleChanges => "Rule changes (your choice)",
         }
     }
