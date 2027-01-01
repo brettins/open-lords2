@@ -1,0 +1,22 @@
+{ "reviewed": "df07016e14b781ca4645d3a7be8c1285a9c7aa1e",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/battlefield/view/overview.rs", "line": 66,
+      "address": "0x004BCBDC", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/battlefield/view/overview.rs", "line": 86,
+      "address": "0x004BC51A", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screens/battlefield/view/overview.rs", "line": 88,
+      "address": "0x004BC78E", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/pan.rs", "line": 10,
+      "address": "0x004BC51A", "verdict": "departure",
+      "note": "C192, C467 [D]: a wide or zoomed-out view is outlined where it is; the original's is always 15 x 14 cells" },
+    { "file": "crates/l2-game/src/battlefield/logic/methods/pan.rs", "line": 21,
+      "address": "0x00432443", "verdict": "departure",
+      "note": "C307, C467 [D]: Modern holds a looking press and the view follows; the original has no drag, and Classic has none either" },
+    { "file": "crates/l2-game/src/turn_clock/screens.rs", "line": 106,
+      "address": "0x004BB978", "verdict": "departure",
+      "note": "[D] C315: the experience page is ours and holds the ticks as Display's 0x43 does" }
+  ] }

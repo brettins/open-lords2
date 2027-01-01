@@ -68,7 +68,8 @@ fn input_to_a_film_that_could_not_open_reaches_the_screen_beneath() {
     send(&mut m, &mut g, &a, Event::Release { x: 300, y: 300 });
     assert_eq!(m.top_id(), Some(ScreenId::Movie(Film::Intro)), "nothing beneath wants a release");
     send(&mut m, &mut g, &a, Event::KeyDown(Key::Escape));
-    assert!(m.should_quit(), "the title page's Escape got the key: {:?}", m.ids());
+    let asked = ScreenId::Confirm(l2_game::screens::confirm::Ask::QuitSetup);
+    assert_eq!(m.ids(), [ScreenId::Setup(setup::SetupPage::Title), asked], "the title page's Escape got the key");
 }
 
 #[test]

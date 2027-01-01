@@ -57,7 +57,7 @@ pub fn screen_byte(id: ScreenId, game: &Game) -> Option<u8> {
         S::Battlefield => Some(game.battle.as_ref().map_or(0x29, |b| b.screen_id())),
         S::Menu
         | S::Index
-        | S::Experience(_)
+        | S::Experience
         | S::BattleKeys
         | S::Message
         | S::County(..)

@@ -88,7 +88,7 @@ fn start_answers_over_the_original_rectangle() {
 /// #96: no Screen_HandleInput setup arm tests a key. Ablate: restoring ours/setup-key-activate,
 /// whose Enter opens a page from the title.
 #[test]
-fn the_menus_take_no_keys_and_escape_quits() {
+fn the_menus_take_no_keys_but_escape() {
     let (mut game, assets) = fresh!();
     let mut screen = SetupScreen::new(SetupPage::Title);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
@@ -97,7 +97,7 @@ fn the_menus_take_no_keys_and_escape_quits() {
         assert_eq!(screen.handle(Event::KeyDown(k), &mut ctx), Transition::Stay, "{k:?}");
         assert_eq!(screen.page(), SetupPage::Title, "{k:?} moved the page");
     }
-    assert_eq!(screen.handle(Event::KeyDown(Key::Escape), &mut ctx), Transition::Quit);
+    assert_eq!(screen.handle(Event::KeyDown(Key::Escape), &mut ctx), Transition::Push(ScreenId::Confirm(l2_game::screens::confirm::Ask::QuitSetup)));
 }
 
 /// 004b0000.c:7438-7445 and 00420000.c:7456: an open list closes unchanged on a left press off it

@@ -12,12 +12,16 @@ pub fn ids(p: &Prefs) -> String {
 /// An entry this build does not know is dropped, as `Quirks::from_bits` drops a bit.
 pub fn read(p: &mut Prefs, list: &str) {
     for id in list.split(',').map(str::trim) {
-        if let Some(q) = Quirk::ALL.iter().find(|q| q.entry() == id) {
-            p.fixes.set_reproduced(*q, false);
-        }
-        if let Some((field, _, _)) = PRESENTATION.iter().find(|(_, e, _)| *e == id) {
-            p.screen_fixes.set_fixed(field, true);
-        }
+        fix(&mut p.fixes, &mut p.screen_fixes, id);
+    }
+}
+
+pub(super) fn fix(fixes: &mut l2_net::Quirks, screen: &mut Quirks, id: &str) {
+    if let Some(q) = Quirk::ALL.iter().find(|q| q.entry() == id) {
+        fixes.set_reproduced(*q, false);
+    }
+    if let Some((field, _, _)) = PRESENTATION.iter().find(|(_, e, _)| *e == id) {
+        screen.set_fixed(field, true);
     }
 }
 
@@ -48,23 +52,23 @@ pub fn fix_plain(p: &mut Prefs, kept: Option<&str>) {
 }
 
 /// [D] C464: the rule changes, each with whether it is ticked and whether Enhanced takes it.
-fn rule_changes(p: &Prefs) -> Vec<(&'static str, bool, bool)> {
-    let rules = Quirk::ALL.iter().filter(|q| q.changes_play()).map(|q| (q.entry(), p.fixes.is_fixed(*q), enhanced_changes(*q)));
-    let screen = PRESENTATION
+pub(super) fn rule_changes(fixes: &l2_net::Quirks, screen: &Quirks) -> Vec<(&'static str, bool, bool)> {
+    let rules = Quirk::ALL.iter().filter(|q| q.changes_play()).map(|q| (q.entry(), fixes.is_fixed(*q), enhanced_changes(*q)));
+    let shown = PRESENTATION
         .iter()
         .filter(|(f, _, _)| Quirks::changes_play(f))
-        .map(|(f, id, _)| (*id, p.screen_fixes.is_fixed(f), enhanced_changes_screen(f)));
-    rules.chain(screen).collect()
+        .map(|(f, id, _)| (*id, screen.is_fixed(f), enhanced_changes_screen(f)));
+    rules.chain(shown).collect()
 }
 
 /// [D] C464: the rule changes ticked, as `SetAside=` holds them.
 pub fn changes_taken(p: &Prefs) -> String {
-    rule_changes(p).iter().filter(|(_, on, _)| *on).map(|(id, _, _)| *id).collect::<Vec<_>>().join(",")
+    rule_changes(&p.fixes, &p.screen_fixes).iter().filter(|(_, on, _)| *on).map(|(id, _, _)| *id).collect::<Vec<_>>().join(",")
 }
 
 /// [D] C464: the rule changes left unticked, as `LeftOff=` holds them: one in neither list is newer than the file.
 pub fn left_off(p: &Prefs) -> String {
-    rule_changes(p).iter().filter(|(_, on, _)| !on).map(|(id, _, _)| *id).collect::<Vec<_>>().join(",")
+    rule_changes(&p.fixes, &p.screen_fixes).iter().filter(|(_, on, _)| !on).map(|(id, _, _)| *id).collect::<Vec<_>>().join(",")
 }
 
 /// [D] C464: Enhanced's rule changes in the nightly and numbered versions from before `LeftOff=`. Never add to it.
@@ -73,7 +77,7 @@ const BEFORE_LEFT_OFF: [&str; 7] = ["B2", "B3", "B4", "B10", "B42", "B109", "B27
 /// [D] C464: a rule change newer than the file takes the value of the choice its ticks are closer to. Classic ticks
 /// none, so a tick outside Enhanced's list is as far from both, and most of Enhanced's own decide it.
 pub fn join_newer(p: &mut Prefs, left_off: Option<&str>) {
-    let rows = rule_changes(p);
+    let rows = rule_changes(&p.fixes, &p.screen_fixes);
     let seen: Vec<&str> = left_off.map_or(BEFORE_LEFT_OFF.to_vec(), |l| l.split(',').map(str::trim).collect());
     let is_newer = |id: &str| !seen.contains(&id);
     let of_enhanced = rows.iter().filter(|(_, _, enhanced)| *enhanced);

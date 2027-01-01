@@ -68,6 +68,11 @@ impl App {
         use l2_game::screen::ScreenId;
         use l2_game::screens::setup::SetupPage;
         let alone = self.net.is_none() && self.live.is_none() && !self.game.net.lockstep;
+        // [D] C466: the update box waits while the question is up, so No goes back to the title as it was.
+        let asked = ScreenId::Confirm(l2_game::screens::confirm::Ask::QuitSetup);
+        if alone && self.machine.ids() == [ScreenId::Setup(SetupPage::Title), asked] {
+            return false;
+        }
         let title = alone && self.machine.ids() == [ScreenId::Setup(SetupPage::Title)];
         let before = self.game.updates.clone();
         let restart = self.updates.tick(&mut self.game.updates, title);

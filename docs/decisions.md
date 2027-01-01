@@ -10331,8 +10331,7 @@ one that clears it: a press on the overview writes `g_mapRedraw` 2 (`00420000.c:
 writes 1 (`Map_ScrollStep`, `00430000.c:102`) and 1 again after the painter (`DAT_0057CAC4`,
 `004b0000.c:6759`) `[V]`. Not carried: on a frame that repaints a cell the painter leaves its edge flag
 unset when flag 4 of `+1` is set, or `+0` is set and `+4` is outside 1 to 3 `[V]`, so the original can
-miss a cell of the outline for a while `[I]`; ours draws every cell `[D]`. The outline shows while our own *Minimap box* is off
-(C307), the default with Classic controls. A wide or zoomed-out view is outlined where it is `[D]`.
+miss a cell of the outline for a while `[I]`; ours draws every cell `[D]`. The outline always shows (C467). A wide or zoomed-out view is outlined where it is `[D]`.
 Tests: `tests/battle_picture/outline.rs`, `panel.rs`, each ablated.
 
 **The schedule is the part that cannot be read off one function.** `Overview_Step`
@@ -13268,8 +13267,8 @@ Presentation only: out of the digest and the save, as C300's `wide`. At 32 pixel
 Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
 Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
 battle screen itself.
-*Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page. C414 took *Video scanlines*
-out, which leaves three. A fourth puts the box at y 480 and OK at y 432 (UX review of the main merge); never a fifth.
+*Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page; C467 moved it back. C414 took *Video scanlines*
+out. C422's *Map zoom-out (Z)* makes four again, with the box ending at y 480 and OK at y 432: the page is full, never a fifth.
 
 **C424 — Zoomed out, an art pixel is a whole number of screen pixels at every window size (#639).**
 Amends C291, which area-averaged the field where 2 does not divide the window's scale. The maintainer, 2026-12-31: *"integer scaling at all times, non negotiable"*. `[D]` ours; the original's two callers pass tile size 32 only `[V]` (C291).
@@ -13516,11 +13515,11 @@ page down, `Canvas::origin_y` draws it there, and `Event::map_y` maps the pointe
 place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `ours_rows_tests.rs`
 `a_page_with_rows_of_ours_sits_centred_on_the_map_area_and_its_rows_answer_there`, ablated.
 
-**C307 — The battle overview shows the view as an outline, and a held press on it moves the view. Ours, behind one switch.**
+**C307 — The battle overview shows the view as an outline, and a held press on it moves the view. Ours, behind one switch.** The outline, the switch and Classic's drag are superseded by C467.
 Issue #169; the maintainer, in a battle with Modern controls on a wide screen: *"I cannot 'click and
 drag' the battle minimap as I would expect in an rts, I want the 'white window' that shows me what I
 am currently seeing"*. **The original has no drag, and its outline is a
-chequer on the view's edge cells** `[V]` (C192). Ours draws that chequer while this switch is off `[D]`. `BattleMap_Click` (`0x00432443`) runs from
+chequer on the view's edge cells** `[V]` (C192). `BattleMap_Click` (`0x00432443`) runs from
 `Screen_FrameInput`'s epilogue on `g_mouseLeftPressed || g_mouseRightPressed` (`00420000.c:7702`):
 a left press with men held (`DAT_00553078`), no oil-only selection (`DAT_0053E8BC`) and the battle
 running (`DAT_0053F238 == 0`) is `Battle_OrderSelection(x, y)`; any other press is
@@ -13561,6 +13560,14 @@ plane was found that places a view on it `[I]`: the original needs none, since `
 through the county's town tile. A drag there would also fight that press, which selects a county
 and centres on its town, not on the pointer. Both are in #229.
 Tests: `screens/battlefield/pan_tests.rs`, `tests/options/widget_tests/battlefield_page_tests.rs`.
+
+**C467 — The white box on the battle overview is gone; the original's chequered outline always shows.**
+The maintainer had missed the original's outline of the view and asked for a "white window" (#169). C307 drew one pixel of white; C192 later found the original's own outline, and ours drew it only while the white box was off. Both marked the same cells, so the white one goes, in both control schemes, and the chequer takes its place.
+Watched in `Lords2.exe` under wine, a paused field battle and a skirmish siege, paused and running: the chequered outline follows the view to the field's left, middle, right and corners, after a press on the overview and after a scroll. In every picture column 0 is chequered from top to bottom and no other side is `[V]`. So C192 no longer rests on the decompilation alone. Column 0 is a branch of its own (`0x004BC78E`), not a part of the outline `[V]`. Its purpose is inferred: it parts the overview's ground from the field's, where no frame does; the setup page's picture has a frame and no strip `[I]`.
+Ours outlines the cells the frame draws, `view_cells`, in a wide window and zoomed out too `[D]`.
+**The drag stays**, with Modern controls, where it was on by default. Classic has none, as the original `[V]`: a Classic seat that had switched the white box on loses it `[D]`.
+**The switch is gone**: `Prefs::minimap_view`, its row, and its line on the Classic and Enhanced cards. `MinimapView=` in an older `prefs.ini` is skipped and not written back. The *Battlefield view* page held one row after that, so the page went too and the zoom's row is on Display again (C291).
+Tests: `tests/battle_picture/outline.rs`, `screens/battlefield/pan_tests.rs`, `tests/options/widget_tests/battlefield_page_tests.rs`, each ablated.
 
 **C337 — A skirmish siege is fought at the castle its list row names (#460).**
 `Battlefield_BuildCastle` (`0x0047C4BA`, `00470000.c:5130-5137`) reads row `DAT_0056D590` of `stnfiel2.pl8` under `DAT_0057A0F0`, and `Battlefield_ReadStructureLayer` (`0x0047CEC1`, `:5371-5389`) its markers from the same file `[V]`. Ours read rows 0 to 4 from the campaign's `stnfield.pl8` and raised our stand-in castle for rows 5 to 14.
@@ -13814,8 +13821,9 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Wide screen (C282) | No | Yes |
 | Save screen as a list (C410) | No | Yes |
 | A click on your castle opens the information panel (C454) | No | Yes |
-| Battlefield view, Zoom out (C291) | No | Yes |
-| Battlefield view, Minimap box, drag (C307) | Off | On |
+| A season's letters about your counties on one scroll (C451) | No | Yes |
+| An open box holds the screen (C465) | No | Yes |
+| Battle zoom-out (Z) (C291) | No | Yes |
 | Battle controls (C272) | Classic | Modern |
 | The original's bugs (`bugs.md` §6) | plain ones fixed (C444) | fixed, bar the entries named below |
 
@@ -13823,11 +13831,11 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 bugs page but B1, B17, B276, B280 (`even_game_speed`) and B309, which it keeps; `game::experience::ENHANCED`
 lists the rule changes it takes. Classic keeps every bug and Classic controls `[D]`: the maintainer named
 only Enhanced's side. C444 reversed this for the plain bugs.
-**The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
+**The bugs page (Options ▸ Original bugs, C471) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
 as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
 closed, so a choice asked once could not have held it. A new game and a hosted game take the
 prefs' rules, and so does a loaded save (C464; it kept its own until 2027-01-01). The screen fixes go with the prefs into every new
-`Game` (`Game::keep_prefs`). The bugs page writes the prefs (`options::set_quirk`), and "In use" is read off them.
+`Game` (`Game::keep_prefs`). The bugs page writes the prefs (`options::set_quirk`), and *Mode* is read off them.
 **A fix joining Enhanced does not strand the player who chose it** (#404, #437). `prefs.ini` also writes
 `Experience=` (the card the rows read as when saved, or `Custom`) and `FixesFrom=` (`Enhanced` when the fix list
 alone was Enhanced's when saved, or `Custom`). `game::carry_forward` runs at load: a list saved as Enhanced's and
@@ -13850,10 +13858,7 @@ word (#155, C301). Keep mouse in game: it is about the desktop, not the game. Fu
 by neither.
 **Where.** A new install is asked once, ahead of the intro, on a page of its own with Enhanced
 lit; Enter, Escape or a right click takes the lit card, a click takes either. In a game it
-is the sixth item of the Options drop-down, after the original's five, and a pick there leaves
-the box open with "In use" moved. The ticks wait under the box as under every panel the
-drop-down opens: `Sim_StepsThisFrame` (`0x004BB978`, `004b0000.c:7646`) `[V]`;
-`turn_clock::screen_byte` gives it Display's 0x43 `[D]`.
+is *Mode* in Enhanced options (C471).
 **First start is a key, not the file.** `launch::install_dir` writes `prefs.ini` before the
 question can be answered, so `ExperienceAsked=` records the answer; a file without the key is
 an install from before the question and is asked once too (`prefs::decode`, C444). `tools/run/agent.sh start`
@@ -13954,17 +13959,16 @@ tick outside a network game is now always the player's own, so a set of rules fo
 after 300 moves in half a second was acted on 1.08 s late (15 ms now, measured at 1920x1080). The second of two quick presses in one place counts.
 Tests: `game/fixes.rs`, `prefs_tests.rs`, `saveload/first_turn_tests.rs`, `page_quirks/detail_tests.rs`, `machine/drawing.rs`, each ablated.
 
-**C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
+**C414 — The Classic or Enhanced cards show a battle each way, and the lit one is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
 line up with its first letter. All `[D]`:
 * **The pictures are the battle screen itself.** `screens/experience_preview.rs` stages one small battle, both sides charging, in a `Game` of its own, draws
   `BattlefieldScreen` over it with each choice's settings, at 640 x 480 for Classic and 852 x 480 for Enhanced, and shows it at a
   quarter of its size. The art is the player's install's, matched to the closest colours of the palette on the screen. No battle art, no picture.
-  Its overview is stepped first, so Classic shows the original's chequered view outline (#516) and Enhanced our white box.
-* **The outline** is 3 pixels of `font::TEXT` round the whole card in use, or round the lit one ahead of the intro. The card under the
-  pointer gets 1 pixel. Neither outline is red (`font::HIGHLIGHT`). "In use" stays, so the mark is not an outline alone.
+  Its overview is stepped first, so both show the original's chequered view outline (#516, C467).
+* **The outline** is 3 pixels of `font::TEXT` round the whole lit card, not red (`font::HIGHLIGHT`). C471 took the cards out of a game, with "In use" and the 1-pixel outline.
 * **The words are embossed**, in the heading's shadow pair (`pens_over`); flat text was hard to read on the stone.
-* **Only the title and the names are blackletter.** The lines, "In use" and the foot are in `Fntl2_9.pl8`, the county panel's face: `Fnt_8.pl8` is plainer
+* **Only the title and the names are blackletter.** The lines and the foot are in `Fntl2_9.pl8`, the county panel's face: `Fnt_8.pl8` is plainer
   but too thin at 8 pixels, and doubled it is wider than a card.
 * **One baseline.** `lobby::draw::storybook` put the rest of a word on the bottom of its first letter's frame, and `Fntl2_22`'s
   capitals are not equally deep: "nhanced" stood lower than "lassic". It now uses the two faces' baseline rows, 18 and 12 (C259).
@@ -14522,6 +14526,28 @@ The Readme says a castle switched off is given no wood or stone. `Castle_Deliver
 A `prefs.ini` from before `CastleOpens=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
 Tests: `screens/map/tests/castle_click.rs`, `prefs_tests.rs`, each with its ablation.
 
+**C465 — In Enhanced, an open box holds the screen. Ours.**
+In the original twelve screens let a small-map press through (C325): on the campaign map it closes the box, a yes/no box unanswered, and in a battle it can order the picked men `[V]`. A letter lets every press through but those on its own buttons `[V]`. With `Prefs::boxes_hold` (Enhanced on, Classic off) a box keeps the press and stays open `[D]`: the maintainer expects a box to be closed before anything else answers.
+The village and the four county panels (population, tax, happiness, ration) keep the side panel, small map included; the original leaves the county panels' small map dead (#394). A click on the map closes a plain letter, but no diplomatic one (`Msg_DismissUnlessQuestion`, `0x00476710`) `[V]`. The small label of an industry switched on the map has no button, so it holds nothing.
+A lord's request (alliance, pay for help, help, attack) over the map keeps the side panel too, so the court can be read before the answer: the letter is set aside and comes back unanswered (B357). Where the player keeps B357 the letter would be lost, so it holds the side panel. End turn is held under every letter: `Turn_End` (`0x0043AC23`) dismisses an open one `[V]`.
+In a network game a held box is this seat's screen and no command: nothing waits for it, letters time out, and a turn limit ends the turn under it.
+A `prefs.ini` from before `BoxesHold=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
+Over an open box a tool tip shows only where a press would get past it (`Machine::tips_reach`). The original goes by its table `DAT_004D6FB8` alone. That holds `0x1E`, so *Retreat?* and *Autocalc battle?* show the campaign's tips over a battle; and while it is open no letter but a tip screen's (`Tip_Show`, `0x00476DA9`) changes the screen byte, so the side panel's tips show beside it `[V]`.
+Tests: `tests/right_column/boxes_hold.rs`, `under_battle_boxes.rs`, `tests/tooltips/boxes_hold.rs`, `prefs_tests.rs`, each with its ablation.
+
+**C451 — In Enhanced, a season's letters about your counties come as one scroll. Ours.**
+The original opens them one after another and keeps none: `Msg_Pump` (`0x00472E46`) empties each ring slot as it opens it, and no screen lists them `[V]`. Drought and flood pass county 0 (`Weather_UpdateAll`, `0x00449889`), and a random event's letter draws no county either `[V]`.
+With `Prefs::season_scroll` (Enhanced on, Classic off; no row in the options, no line on the preset card), `[D]` ours:
+- Two or more become one scroll with a row for each county, in `L2.eng`'s own titles. One alone opens as before. Letters about no county, the letter for a county that broke away (`0x7F`) and the lords' letters keep their own scroll.
+- A row's arrow goes to the county and opens its letters. The list is drawn as the diplomacy screen's, in name order: rows at least 50 apart, `System.pl8` frame 64, and two arrows below when it is too long for the screen.
+- A random event still waits until its county is visited (`Event_Post`, `0x00448D7E`). Its row reads `L2.eng` 108/0, *"A message has arrived."*, until then.
+- A small arrow before the year opens the scroll again until the season ends. The lords' shields stand 16 pixels further left to make room for it.
+- Drought, flood and event letters name their county above the title.
+- In a single player game the map keeps moving behind a letter. `FUN_004BB978` (`0x004BB978`) stops every tick under one `[V]`; here only a yes or no question and the letter that ends the game do. The turn's time limit does not run while a letter is open.
+A save keeps the season's report and not its letters, so after a load the list is made again: it goes by who owns each county then, leaves out one lost to revolt, and shows a repaired castle's letter as a new castle's. A scroll still open or waiting when the next season comes is dropped. One saved unread in Enhanced still opens when the save is loaded in Classic.
+A `prefs.ini` from before `SeasonScroll=` takes it unless it says `Experience=Classic`, as with `CastleOpens=` (C454).
+Tests: `season_letters/scroll.rs`, `prefs_tests.rs`, each with its ablation.
+
 **C455 — The original campaign plays without the Siege Pack's events. Ours.**
 The maintainer's rule: off by default there, in Classic and Enhanced. The Siege Pack's campaign, custom games and network games keep all twenty-four.
 Lords2.exe 2.03 has no such rule `[V]`: `Event_RollAll` (`0x00448819`) tests the owner's `isHuman` and the year, and `g_eventTable` (`0x004D6108`) has no other reference in the image.
@@ -14533,7 +14559,7 @@ Tests: `event::tests` `without_the_siege_pack_only_the_first_eight_come_and_as_o
 **C428 — A letter waits for the season's fade.**
 `Msg_Pump` (`0x00472E46`, `00470000.c:1469`) pulls only on `g_screenId` `0`, `0x27`, `0x29` and `0x0F` with job 8 `[V]`. The season's fade is `0x23` and `0x24` `[V]`, so a letter raised then stays in the message ring.
 Ours asked only whether the campaign map was on top. The first letter of every season opened on the frame the fade began, covered it, and took a right click meant for the map before the new season had been shown.
-`[D]` ours: a letter already open when a network game's season turns stays open over the fade. `Msg_Pump` dismisses it `[V]`, and it would be lost unread.
+`[D]` ours: a letter already open when the season turns stays open over the fade, in a network game and, with C451, in a single player's. `Msg_Pump` dismisses it `[V]`, and it would be lost unread.
 `[D]` ours opens the letter in the frame the fade ends; `FUN_004B0E03` (`0x004B0E03`) hands the screen back after that frame's `Msg_Pump`, so the original's opens a frame later `[V]`.
 `[D]` ours opens letters during a move order, `0x10`, where `Msg_Pump` pulls nothing `[V]`. End Turn ends the original's move order (`FUN_0043AD25`, `00430000.c:6185`) `[V]`; ours outlasts it and would hold letters for the whole turn.
 Test: `season_letters/fade.rs`, ablated.
@@ -14547,6 +14573,21 @@ Left alone: an order to ground outside, men without bows who attack an enemy out
 Measured on one motte and bailey siege, ten archers ordered at each of 42 enemies in turn: of 420 archer-orders, 312 took the archer out of the castle without the change, 0 with it. On all five castles, 9 targets each for archers and crossbowmen: 0.
 The surface line was checked by a flood from the field over `castle::build` of all five `stnfield.pl8` castles, gates shut: it reached surface 1 only `[V]`.
 Tests: `runner/inside_tests.rs`, each with its ablation; `tests/castle_layout/garrison_tests.rs`, all five castles.
+
+**C466 — Escape on a setup page asks before the game closes. Ours.**
+Outside a game `App_WndProc` (`0x004B29BE`, `004b0000.c:1914`) sets `g_quitRequest = 1` on Escape and the program ends with no question `[V]`; ours did the same on every setup page (#96).
+`[D]` One press lost a skirmish being set up, so every setup page asks *"Exit the game?"* (`L2.eng` 10/0), in Classic too, with no switch: the in-game bug list has no room for a line. Escape again, or the thumb down, goes back to the page as it was.
+`[D]` The box has the load page's stone (`FUN_004148E4`, `Panels2.pl8`) and hands (`Widget_Draw` `0x0040CFD2`, `004b0000.c:7067`, `System2.pl8`), and the question is spoken, as in a game. The page's music plays on under it, the side panel's tips stay off, a button held on the page is let go, and the title's update box waits.
+`[D]` The page under the box is drawn at 40 percent of its brightness, so the stone box stands out from the stone page (`l2_view::dim`). `[I]` The original darkens nothing behind a box. `FUN_004B1310` greys the page behind a battle's outcome and two message windows (`00420000.c:994`, `00470000.c:1923`, `:1971`) `[V]`; greying grey stone changes little.
+Left alone: the title's *Exit* button and the window's close button, both of which end the program unasked as in the original (`FUN_00432B05`; `App_WndProc` on `WM_CLOSE`, `g_quitRequest = 3`) `[V]`; Escape during the start-up films, which skips the film; and Escape in the network lobby, which is *Back* or *Leave*.
+Tests: `tests/setup/quit_question_tests.rs`, each with its ablation.
+
+**C470 — A menu word answers across its whole block (#709).**
+`bugs.md` B395, the original's. `[D]` Ours: the bar's whole height is live, and the space between two words is split evenly, from the screen's left edge. In an open menu the rows meet and run the plate's width.
+`Machine::edge_ends_input` lets a press on a word through on the screen's top row and left column. On the campaign map the original tests `Map_EdgeScroll` before `Menu_OpenDropdown` (`00420000.c:6791`) `[V]`, and the original's words never reach an edge. While a move order is being given it opens no menu (`:7325`) `[V]`; ours does, as before. The pointer there still scrolls the map.
+The open menu's word stands on its black plate: `Ui_DrawMenuTitles` (`0x0040C5B0`) draws it flat in 0x18 on 0x3F `[V]`. `draw_titles` had the arm and no caller named the open menu.
+`[D]` No switch, Classic included: the in-game bug list has no room for a line.
+Tests: `screens/menubar/click_tests.rs`, `tests/chrome_text/panels/drop_down_plate.rs`, each ablated.
 
 **C473 — The drawing and route loops in plain Rust; no assembly, no C.**
 Measured at 3840x2160 on one 2.1 GHz core, a frame's drawing before and after: zoomed-out battle 2.7 and 0.70 ms, battle 0.38 and 0.14 ms, campaign map while it scrolls 0.77 and 0.38 ms. Sieges run in two thirds of the time. Battle digests equal main's every 250 ticks over 150 field battles and 120 sieges under Classic controls, and 30 battles under attack-move and move orders; the hashes of the drawn battles and maps equal main's.
@@ -14571,6 +14612,21 @@ Under Modern controls, `[I]` ours: a besieger does not light the huts he walks p
 The order lives in the unit's `attack_move`, so the save is unchanged; an attack-move point on a hut in an older save, and a click on the minimap that lands on one, are orders to burn it.
 Measured, Modern: one army ordered past the huts of a motte and bailey lost 88 of 283 men to fire without the change, 0 with it. In 8 stormings of that castle no man stood in fire and all 8 took it.
 Tests: `runner/huts_tests.rs`, each with its ablation.
+
+**C471 — *Enhanced* and *Original bugs* are two items of the Options menu, and Advanced options is the original's four rows again. Ours.**
+The maintainer found *Classic or Enhanced* far too big for the menu, and the *Original bugs* row misleading: it looked like a value to swap and opened a page. All `[D]`:
+* **Enhanced** opens *"Enhanced options."*, named as *"Advanced options."* (50/0) is. Its first row, *Mode*, is C315's choice: a press switches between Enhanced and Classic. It reads *Custom* when the settings are neither, and a press then picks Enhanced, which replaces the player's own view, controls and kept bugs, as a card did. The other rows are the ones of ours that stood in Advanced. It replaces C315's box in a game; the question before the intro stays (C414).
+* **Advanced options is the host's in a network game** (#687). A player who joined gets *"No access"* (227), as `Menu_AdvancedOptions` (`0x004344F2`) gives anyone but the master `[V]`; *Enhanced* opens for everyone, with *Siege Pack events* still the host's (C455).
+* **Original bugs** opens the bugs page. An item of a menu opens something, and an arrow in a box changes the value beside it (`docs/design-guide.md`).
+* **The player's own rule changes stay in Enhanced**, which still reads *Enhanced* with them. Classic takes them off into `Prefs::put_away` (`PutAway=`) and Enhanced puts them back. They are not in `set_aside` (C464), or *Fix the bugs* would change rules in Classic.
+* **The game waits under the bugs page.** It had no byte in `turn_clock::screen_byte`, so opened straight from the map it let the ticks run; it now has Advanced's `0x39`, whose entry in `DAT_004E31B0` holds them (`Sim_StepsThisFrame`, `0x004BB978`) `[V]`. As with Advanced, a turn that ends closes the page.
+* **Spacing.** `Screen_AdvancedOptions` (`0x00414F68`) has 4 pixels over its heading and 18 under its last row `[V]`. *Enhanced options* has 19 and 19. The update box (C420) and the save list's question before it deletes or replaces (C410) keep clear of the stone's rim.
+Tests: `ours_rows_tests.rs`, `enhanced_words.rs`, `update_box.rs`, `experience_tests.rs`, `game/experience.rs`, each ablated.
+
+**C450 — New screens and words start from the original's own design choices.**
+`docs/design-guide.md`, approved by the maintainer.
+Its first use is the last line of C440's panel: *"Repairs start next season."* for a damaged castle, *"Building starts next season."* for a new one or an upgrade, in place of *"No builders until next season."* `[D]` It shows only when `Labour_Allocate` would send builders with the bill paid: none come with building switched off, and a siege can leave a castle a share of 0. Otherwise the original's 71/8 line stands. The check uses this season's people and split. An unfinished castle damaged in a siege says *repairs*: the original's state byte becomes 2 `[V]`.
+Tests: `crates/l2-game/tests/job_bodies/castle_paid.rs`, ablated.
 
 **C440 — A castle the store can pay for says when it is paid.** (#660)
 `bugs.md` B354, a plain bug (C444): fixed unless the player keeps it. `[D]` The words are ours; `L2.eng` has none for a bill the store covers. *Season end* is its own phrase (*"unlikely to reach the season end"*), and *taken* in place of *due* runs over the tile panel's frame at 1,000 tonnes. They show only when the store covers the whole bill after the smithies' forecast and the castles in lower-numbered counties, which `Castle_BuildTick` (`0x004508DE`) pays first `[V]`.

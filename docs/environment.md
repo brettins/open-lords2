@@ -492,7 +492,7 @@ the whole game (Linux only). `DRAWING` paints the 8-bit picture, `COLOURS` turns
 **F5** snaps the window to a whole multiple of 640 × 480; that key is the original's.
 
 **Z** on the battlefield zooms out to 16-pixel cells and back (C291); Options ▸ Display
-*Battlefield view* ▸ *Zoom out (Z)* is the same switch, kept in `prefs.ini` as `BattleZoomedOut=`.
+▸ *Battle zoom-out (Z)* is the same switch, kept in `prefs.ini` as `BattleZoomedOut=`.
 On the county map Z and the mouse wheel zoom out and back (C422); Options ▸ Display *Map zoom-out (Z)*
 is the same switch, `MapZoomedOut=`. In a window under 1280 wide or 960 high the map does not zoom out.
 

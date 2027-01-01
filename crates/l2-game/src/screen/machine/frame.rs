@@ -49,8 +49,16 @@ impl Machine {
             crate::tooltip::screen_byte(s.id(), ctx.game, s.mode_screen_id())
         });
         let minimap = self.stack.iter().find_map(|s| s.minimap_mode()).unwrap_or(0);
+        let reach = self.tips_reach(ctx);
+        // [D] C465: a letter opens under a still pointer; the original hides a tip on a mouse change (FUN_004770B8) or a repaint.
+        if !reach && self.tooltips.drop_tip() {
+            self.dirty = true;
+        }
         let game: &Game = ctx.game;
-        let resolve = |x: i32, y: i32| match crate::tooltip::ladder_of(byte) {
+        let resolve = |x: i32, y: i32| match crate::tooltip::ladder_of(byte.filter(|_| reach)) {
+            crate::tooltip::ladder::CAMPAIGN if crate::screens::map::season_arrow(game).is_some_and(|r| r.contains(x, y)) => {
+                crate::tooltip::SEASON
+            }
             crate::tooltip::ladder::CAMPAIGN => {
                 crate::tooltip::campaign_tip(&crate::tooltip::Sidebar::of(game, minimap), x, y)
             }
@@ -80,7 +88,7 @@ impl Machine {
         } else if waits {
             return;
         }
-        // [D] C428: a letter open when a network game's season turns stays open over the fade; Msg_Pump would drop it unread.
+        // [D] C428: a letter open when the season turns stays open over the fade; Msg_Pump would drop it unread.
         if self.top_id() == Some(ScreenId::Message) {
             if ctx.game.messages.advance(ctx.game.multiplayer) == crate::message::Tick::TimedOut {
                 // `Msg_Pump`'s two timeouts call `Msg_Dismiss`, and so reach

@@ -169,8 +169,7 @@ pub enum Page {
     Display,
     Help,
     Quirks,
-    /// [D] ours, C307: Display's fold (C291), the battlefield's rows of ours.
-    Battlefield,
+    Enhanced,
 }
 
 
@@ -283,7 +282,9 @@ pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
         game.net.notice = Some((QUIRK_HELD.into(), crate::net::NOTICE));
         return;
     }
-    put_aside(row, false, game);
+    // C464, C471: a rule change set by hand is no longer one to put back.
+    mark(row, false, &mut game.prefs.set_aside);
+    mark(row, false, &mut game.prefs.put_away);
     match row.home {
         Home::Behavioural(q) => {
             game.issue(crate::command::SetQuirk { quirk: q, reproduced });
@@ -345,17 +346,16 @@ pub fn set_quirk_choice(i: usize, game: &mut crate::Game) {
             set_quirk(row, i == 1, game);
         }
         if i == 1 && moves && (was || aside) {
-            put_aside(row, true, game);
+            mark(row, true, &mut game.prefs.set_aside);
         }
     }
+    game.prefs.put_away = before.put_away;
 }
 
-/// [D] C464: a rule change set by hand is no longer one to put back.
-fn put_aside(row: QuirkRow, aside: bool, game: &mut crate::Game) {
-    let (rules, screen) = &mut game.prefs.set_aside;
+fn mark(row: QuirkRow, on: bool, (rules, screen): &mut (l2_net::Quirks, crate::game::Quirks)) {
     match row.home {
-        Home::Behavioural(q) => rules.set_reproduced(q, !aside),
-        Home::Presentation(field) => screen.set_fixed(field, aside),
+        Home::Behavioural(q) => rules.set_reproduced(q, !on),
+        Home::Presentation(field) => screen.set_fixed(field, on),
     }
 }
 
@@ -386,26 +386,6 @@ pub fn toggle_group(section: l2_kingdom::Section, game: &mut crate::Game) {
 pub fn quirk_tally(game: &crate::Game, changes_play: bool) -> (usize, usize) {
     let rows: Vec<QuirkRow> = quirk_rows().into_iter().filter(|r| quirk_changes_play(*r) == changes_play).collect();
     (rows.iter().filter(|r| quirk_ticked(**r, game)).count(), rows.len())
-}
-
-/// [D] #153, C444: Advanced's word for the row.
-pub fn quirk_fixes_word(game: &crate::Game) -> String {
-    match (quirk_choice(game), quirk_tally(game, false)) {
-        (Some(0), _) => "Fixed".into(),
-        (Some(_), _) => "All kept".into(),
-        (None, (fixed, all)) => format!("{} kept", all - fixed),
-    }
-}
-
-/// [D] #267: no such row in the original; the words are not in `L2.eng`.
-pub fn battle_view_word(ctx: &crate::screen::Ctx) -> String {
-    let rows = Page::Battlefield.rows();
-    let on = rows.iter().filter(|r| value(r.setting, ctx)).count();
-    match on {
-        0 => "None on".to_string(),
-        n if n == rows.len() => "Both on".to_string(),
-        n => format!("{n} of {} on", rows.len()),
-    }
 }
 
 /// #153: a tick is a fix.

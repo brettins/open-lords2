@@ -44,9 +44,16 @@ pub const TEXT: [&str; COUNT] = [
     "The health of the county",
 ];
 
+/// [D] C451, ours: past `L2.eng` group 220's last, for the top bar's arrow.
+pub const SEASON: u8 = COUNT as u8;
+const SEASON_TEXT: &str = "Messages this season";
+
 /// `FUN_0040328E(0xDC, id, …)`'s string: the player's `L2.eng`, and ours only
 /// where the file gave nothing.
 pub fn words(shell: &crate::shell::ShellAssets, id: u8) -> String {
+    if id == SEASON {
+        return SEASON_TEXT.into();
+    }
     shell.text_or(GROUP, id as usize, TEXT.get(id as usize).copied().unwrap_or(""))
 }
 

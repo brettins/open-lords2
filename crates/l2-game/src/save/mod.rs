@@ -185,6 +185,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
     skirmish::decode(&mut reader, &mut game, header.version)?;
     music::decode(&mut reader, &mut game, header.version)?;
     sweep::decode(&mut reader, &mut game, header.version)?;
+    crate::message::from_the_save(&mut game);
     reader.finish()?;
     let before = |n| world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < n);
     if before(38) {
@@ -324,6 +325,7 @@ mod tests {
         report.message(Message::Event { county: 3, kind: EventKind::Plague });
         report.message(Message::CastleBuilt { county: 4, castle_type: 2 });
         report.message(Message::ArmyStarving { realm: 2, unit: 40, county: 1, stage: 5 });
+        game.season = crate::message::SeasonLetters::loaded(&report, game.player, &game.kingdom.counties);
         game.last_report = Some(report);
 
         let back = decode(&encode(&game), Tables::DEFAULT).expect("our own bytes");

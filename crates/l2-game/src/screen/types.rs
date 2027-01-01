@@ -58,8 +58,8 @@ pub enum ScreenId {
     MenuBar(usize),
     /// Ours, C257: leaving or ending a network game. [`crate::screens::leave`].
     Leave,
-    /// Ours, C315: Classic or Enhanced; `true` when asked before the intro. [`crate::screens::experience`].
-    Experience(bool),
+    /// Ours, C315: Classic or Enhanced, asked before the intro. [`crate::screens::experience`].
+    Experience,
     About,
     Court,
     /// The category being looked at is **not** part of the identity, for
@@ -252,9 +252,7 @@ impl ScreenId {
             ScreenId::MenuBar(title) => {
                 Box::new(crate::screens::menubar::DropdownScreen::new(title))
             }
-            ScreenId::Experience(first) => {
-                Box::new(crate::screens::experience::ExperienceScreen::new(first))
-            }
+            ScreenId::Experience => Box::new(crate::screens::experience::ExperienceScreen::new()),
             ScreenId::About => Box::new(crate::screens::about::AboutScreen::new()),
             ScreenId::Court => Box::new(crate::screens::court::CourtScreen::new()),
             ScreenId::Nobles => Box::new(crate::screens::nobles::NoblesScreen::new()),

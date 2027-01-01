@@ -164,6 +164,8 @@ pub mod system {
     /// (`0x004DDBE0`). **[V]**
     pub const SCROLL_UP: usize = 35;
     pub const SCROLL_DOWN: usize = 37;
+    /// 10 by 17: `Screen_RaiseArmy` (`0x00418653`) draws it on the levy's slider, `00410000.c:3256`. `[V]`
+    pub const SMALL_ARROW: usize = 79;
     pub const OK: usize = 0x33;
     pub const OK_ALT: usize = 0x10;
     pub const OK_DIM: i32 = 24;

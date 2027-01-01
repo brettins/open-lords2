@@ -159,8 +159,8 @@ impl Chrome {
         drawn
     }
 
-    pub fn draw_banner(&self, canvas: &mut Canvas, slot: i32, colour: u8) -> bool {
-        self.draw_misc(canvas, misc_cty::BANNER + colour as usize, 270 + slot * 16, 4)
+    pub fn draw_banner(&self, canvas: &mut Canvas, slot: i32, colour: u8, dx: i32) -> bool {
+        self.draw_misc(canvas, misc_cty::BANNER + colour as usize, 270 + slot * 16 + dx, 4)
     }
 
     pub fn draw_minimap_side(&self, canvas: &mut Canvas, mode: MinimapMode) -> bool {

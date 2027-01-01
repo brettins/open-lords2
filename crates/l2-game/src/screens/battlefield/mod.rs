@@ -199,10 +199,8 @@ impl BattlefieldScreen {
         let Some(frame_w) = frame_w else {
             return self.overview.enter(live, &occupants, sheets);
         };
-        // [D] C307: our own *Minimap box* stands in the outline's place.
-        let outlined = !ctx.game.prefs.minimap_view_on();
         let cam = live.camera_at(frame_w, self.zoom_of(ctx));
-        self.overview.frame(live, &occupants, sheets, cam, outlined);
+        self.overview.frame(live, &occupants, sheets, cam);
         true
     }
 
@@ -373,7 +371,7 @@ fn outcome_banner(game: &crate::Game, live: &LiveBattle) -> usize {
 
 
 #[cfg(test)]
-mod modern_screen_tests;
+pub(crate) mod modern_screen_tests;
 #[cfg(test)]
 mod frame_tests;
 #[cfg(test)]

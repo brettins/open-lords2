@@ -84,3 +84,4 @@ fn press_start(screen: &mut SetupScreen, game: &mut Game, assets: &Assets) -> Tr
 }
 
 mod skirmish_quirks_tests;
+mod quit_question_tests;
