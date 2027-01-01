@@ -180,14 +180,14 @@ impl Kingdom {
     /// county `owner` holds.
     pub fn refresh_blacksmiths(&mut self, owner: u8) {
         let share = industry::weapon_shares(&self.tables, &self.counties, self.county_count, owner);
-        let advanced = self.options.advanced_farming;
+        let (advanced, quirks) = (self.options.advanced_farming, self.options.quirks);
         let count = self.county_count;
         let neutral = Realm::new();
         let (counties, realms, tables) = (&mut self.counties, &self.realms, &self.tables);
         let realm = realms.get(owner as usize).unwrap_or(&neutral);
         for id in 1..=count {
             if counties[id].owner == owner {
-                industry::refresh(tables, &mut counties[id], Commodity::Weapons, realm, share, advanced);
+                industry::refresh(tables, &mut counties[id], Commodity::Weapons, realm, share, advanced, quirks);
             }
         }
     }
@@ -234,6 +234,7 @@ impl Kingdom {
                 realm,
                 share,
                 advanced,
+                self.options.quirks,
             );
         }
         crate::labour::allocate(&mut self.counties[county]);

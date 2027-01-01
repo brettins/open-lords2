@@ -7,6 +7,7 @@ use super::*;
 #[test]
 fn a_skirmish_battle_plays_by_the_bugs_page() {
     let (mut game, assets) = world!();
+    game.prefs.fixes = l2_net::Quirks::FAITHFUL;
     game.prefs.fixes.set_reproduced(l2_net::Quirk::MopUpSoldierStopsAfterKill, false);
     let mut s = page12(&mut game, &assets);
     click(&mut s, &mut game, &assets, 600, 440);
@@ -19,6 +20,7 @@ fn a_skirmish_battle_plays_by_the_bugs_page() {
 #[test]
 fn a_skirmish_starts_with_the_rally_request_the_last_battle_left() {
     let (mut game, assets) = world!();
+    game.prefs.fixes = l2_net::Quirks::FAITHFUL;
     game.kingdom.campaign.ai_rally = (true, 33, 41);
     let mut s = page12(&mut game, &assets);
     click(&mut s, &mut game, &assets, 600, 440);

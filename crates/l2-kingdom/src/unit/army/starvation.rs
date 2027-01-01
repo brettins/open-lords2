@@ -12,6 +12,13 @@ pub enum Starvation {
     Perished,
 }
 
+/// `Army_Starve` (`0x004ACE5E`)'s test with *Army foraging* on: `menTotal < Food_Available(county)`, or a garrison
+/// (`004a0000.c:5381-5400`) [V]. The army panel asks it before the season turns (B349).
+pub fn county_feeds(t: &Tables, counties: &[County; MAX_COUNTIES], unit: &Unit) -> bool {
+    let food = counties.get(unit.county as usize).map_or(0, |c| crate::ration::food_available(t, c));
+    unit.men < food || unit.is_garrisoned()
+}
+
 /// `Army_Starve` (`0x004ACE5E`), once a season, from inside `Wages_PayAll` and
 /// **before** anyone is paid — so an army can desert from hunger and be billed
 /// the reduced wage in the same season.
@@ -45,12 +52,8 @@ pub fn starve(
 
     for id in ids {
         let Some(u) = units.get(id) else { continue };
-        let (county_id, men, garrisoned, realm) = (u.county, u.men, u.is_garrisoned(), u.owner);
-        let food = counties
-            .get(county_id as usize)
-            .map_or(0, |c| crate::ration::food_available(t, c));
-
-        let fed = !restore.armies_eat || men < food || garrisoned;
+        let (county_id, realm) = (u.county, u.owner);
+        let fed = !restore.armies_eat || county_feeds(t, counties, u);
         let u = units.get_mut(id).expect("still there");
         if fed {
             u.starvation = 0;

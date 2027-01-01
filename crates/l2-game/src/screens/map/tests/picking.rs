@@ -119,6 +119,26 @@ fn the_far_view_zoom_click_leaves_an_open_message_alone() {
     assert!(ctx.game.messages.is_open(), "and did not dismiss the letter");
 }
 
+/// B329 fixed. Ablation: `!letters` in `map_click`.
+#[test]
+fn with_b329_fixed_the_far_view_click_closes_the_letter() {
+    let assets = crate::game::Assets::placeholder();
+    let mut game = crate::Game::new(1);
+    game.presentation_quirks.far_click_closes_letter = true;
+    game.messages.enqueue(crate::message::Record { to: 0, group: 0x92, ..Default::default() }, 1);
+    game.messages.pull();
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let mut s = MapScreen::new();
+    s.zoom = FAR;
+    s.view = Viewport::new(0, 14).clamped(&FAR);
+    let c = s.map_clip();
+    let click = Event::Click { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 };
+    s.handle(click, &mut ctx);
+    assert_eq!((s.zoom().id, ctx.game.messages.is_open()), (FAR.id, false));
+    s.handle(click, &mut ctx);
+    assert_eq!(s.zoom().id, NEAR.id, "with no letter the click zooms in");
+}
+
 /// Ablation: make `mode_screen_id` answer `None`
 /// goes red.
 #[test]
@@ -194,7 +214,7 @@ fn a_zoom_in_released_on_a_tile_leaves_the_next_right_click_alone() {
     assert!(matches!(s.handle(Event::RightClick { x, y }, &mut ctx), Transition::Push(_)));
 }
 
-fn castle_world() -> crate::Game {
+pub(super) fn castle_world() -> crate::Game {
     use l2_kingdom::map::{flags, index};
     let mut game = crate::Game::new(1);
     game.kingdom.set_county_count(2);
@@ -220,44 +240,6 @@ fn every_quadrant_of_a_castle_resolves_to_its_corner() {
     for (x, y) in [(10, 10), (11, 10), (10, 11), (11, 11)] {
         assert_eq!(super::super::Pick::resolve(&game, index(x, y)).tile, index(10, 10), "({x}, {y})");
     }
-}
-
-/// C454: opening changes nothing in the county. Ablation: the `castle_opens` arm of `click_pick`.
-#[test]
-fn a_click_on_your_castle_opens_its_panel_or_in_classic_flips_the_switch() {
-    let assets = crate::game::Assets::placeholder();
-    let click = |opens: bool, work: u8, on: bool| {
-        let mut game = castle_world();
-        game.select(1);
-        game.prefs.castle_opens = opens;
-        (game.kingdom.counties[1].castle_degraded, game.kingdom.counties[1].castle_switch) = (work, on);
-        let p = super::super::Pick::resolve(&game, l2_kingdom::map::index(11, 11));
-        let panel = ScreenId::Info(crate::screens::info::Target::Tile(l2_kingdom::map::index(10, 10)));
-        let t = MapScreen::new().click_pick(&mut Ctx { game: &mut game, assets: &assets }, p, (0, 0));
-        (matches!(t, Transition::Push(id) if id == panel), game.kingdom.counties[1].castle_switch)
-    };
-    for work in [0, 1, 2] {
-        for on in [false, true] {
-            assert_eq!(click(true, work, on), (true, on), "opens: work {work}, switch {on}");
-            assert_eq!(click(false, work, on), (false, !on), "the original: work {work}, switch {on}");
-        }
-    }
-}
-
-/// C454: the other sites keep `Industry_ToggleFromMap` (`0x0043D309`). Ablation: `Some(what)` in the arm's pattern.
-#[test]
-fn a_click_on_a_forest_still_switches_forestry() {
-    let assets = crate::game::Assets::placeholder();
-    let mut game = castle_world();
-    game.select(1);
-    game.prefs.castle_opens = true;
-    let t = l2_kingdom::map::index(20, 20);
-    (game.kingdom.campaign.map.flags[t], game.kingdom.campaign.map.terrain[t]) = (l2_kingdom::map::flags::SETTLEMENT, 10);
-    let before = game.kingdom.counties[1].industry[0].enabled;
-    let p = super::super::Pick::resolve(&game, t);
-    let went = MapScreen::new().click_pick(&mut Ctx { game: &mut game, assets: &assets }, p, (0, 0));
-    assert!(matches!(went, Transition::Stay));
-    assert_eq!(game.kingdom.counties[1].industry[0].enabled, !before);
 }
 
 /// `Map_Click` (`0x0043CE1A`) acts on kind 1 and kind 3 only; a transport falls through to the

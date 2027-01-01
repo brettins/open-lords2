@@ -1,5 +1,6 @@
 //! A castle's wooden huts (surface 7) and the fire they make: `docs/battle.md` §17.1, §17.3.
 
+use super::modern_group::GATHER;
 use super::*;
 use crate::fire::{burns_men, SURFACE_BRIDGE};
 
@@ -21,7 +22,7 @@ impl BattleRunner {
         }
     }
 
-    /// A group offset that falls on a hut goes to the clicked cell: only the click names a hut. `[I]` ours, C442.
+    /// An engine's place in a group (C437) that falls on a hut goes to the clicked cell: only the click names a hut. `[I]` ours, C442.
     pub(super) fn off_the_huts(&self, at: (u8, u8), dests: &mut [(u8, u8)]) {
         for d in dests {
             if self.is_hut(d.1 as usize * DIM + d.0 as usize) {
@@ -90,13 +91,33 @@ impl BattleRunner {
             let sent: Vec<usize> = (1..=MAX_UNITS)
                 .filter(|&u| self.units.get(u).is_live() && self.ordered_hut(u).is_some_and(|c| hut.contains(&c)))
                 .collect();
+            let places = self.stopping_places(unit, &sent);
             self.bridge_fire_at((lit % DIM) as i32, (lit / DIM) as i32);
-            for u in sent {
+            for (u, place) in sent.into_iter().zip(places) {
                 self.modern.modes[u].attack_move = None;
-                let (x, y) = (self.units.get(u).x as u8, self.units.get(u).y as u8);
-                self.order_unit(u, x, y);
+                let (x, y) = place.unwrap_or((self.units.get(u).x, self.units.get(u).y));
+                self.order_unit(u, x as u8, y as u8);
             }
         }
+    }
+
+    /// Each of `units`' place to stop: the units within `GATHER` of `first` as one block, then those near the first one left, and so on.
+    /// `[I]` ours, C437.
+    fn stopping_places(&self, first: usize, units: &[usize]) -> Vec<Option<(i16, i16)>> {
+        let mut places = vec![None; units.len()];
+        let mut left: Vec<usize> = units.iter().copied().filter(|&u| self.is_foot(u)).collect();
+        let mut seed = Some(first).filter(|f| left.contains(f)).or(left.first().copied());
+        while let Some(s) = seed {
+            let at = self.units.get(s);
+            let near = |u: &usize| chebyshev(self.units.get(*u).x, self.units.get(*u).y, at.x, at.y) as i32 <= GATHER;
+            let (group, rest): (Vec<usize>, Vec<usize>) = left.into_iter().partition(near);
+            for (k, &u) in units.iter().enumerate().filter(|(_, u)| group.contains(u)) {
+                places[k] = self.gather(u, &group, None);
+            }
+            left = rest;
+            seed = left.first().copied();
+        }
+        places
     }
 
     fn hut_cells(&self, from: usize) -> Vec<usize> {

@@ -171,6 +171,15 @@ impl Machine {
         }
     }
 
+    /// B63 fixed (`Screen_FrameInput`, `0x0042FF10`): a screen the map opens under a click passed through the village goes over the village.
+    pub(super) fn over_the_village(&self, ctx: &Ctx, depth: usize, t: &Transition) -> usize {
+        let opens = matches!(t, Transition::Push(id) if !matches!(id, ScreenId::Village(_)));
+        let ids = self.ids();
+        let village = matches!(ids.get(depth + 1..), Some([ScreenId::Village(_)] | [ScreenId::Village(_), ScreenId::Message]));
+        let map = self.stack.get(depth).is_some_and(|s| s.id() == ScreenId::Campaign);
+        depth + usize::from(ctx.game.presentation_quirks.village_stays_open && opens && village && map)
+    }
+
     pub(crate) fn apply_at(&mut self, depth: usize, t: Transition) -> bool {
         match t {
             Transition::Stay | Transition::Pass => false,
@@ -252,6 +261,17 @@ impl Machine {
 
 #[cfg(test)]
 mod tests {
+    use crate::screen::{Frame, Placement};
+
+    /// C444: 2560x1440 shows 853 columns, the panel its last 162. Ablation: `.min(..)` out of `Placement::of`'s arm.
+    #[test]
+    fn a_wide_page_keeps_off_the_side_panel_where_there_is_room() {
+        let origin = |fw: i32| Placement::of([Frame::Wide, Frame::ClearOfPanel(624)].into_iter(), fw).top();
+        assert_eq!(origin(960), Frame::page_origin(960), "room enough: centred");
+        assert_eq!(origin(853), 853 - 162 - 624);
+        assert_eq!(origin(640), 0, "no room: the page covers the panel");
+    }
+
     /// #218: `Palette_ToFullScreenEntries` (`0x0042F306`) sets entry 0 black on every upload, so an
     /// unpainted pixel shows black under a palette whose file holds cyan there, as `T32_stn1.256` does.
     /// Ablation, run: drop the `entries[0]` line from `Machine::present` and the pixel is cyan.

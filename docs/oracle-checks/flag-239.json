@@ -45,8 +45,8 @@
       "note": ""
     },
     {
-      "file": "crates/l2-sim/src/runner/modern.rs",
-      "line": 167,
+      "file": "crates/l2-sim/src/runner/modern_group.rs",
+      "line": 18,
       "address": "0x00490A44",
       "verdict": "departure",
       "note": "[I] ours, #239: group move converges on the keep cell"

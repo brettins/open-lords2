@@ -79,7 +79,7 @@ mod tests {
 
     /// `CastleBuild_Confirm` 0x00436B59 `:3802` / `:3809`: the refusals are
     /// scrolls 0x93 / 0x122 (`L2.eng` 147, 290), not our text. Ablate the
-    /// `enqueue` in `confirm` and both fail.
+    /// `tell_player` in `confirm` and both fail.
     #[test]
     fn refusals_are_the_original_s_scrolls() {
         for (level, want) in [(2, 0x93), (0, 0x122)] {
@@ -91,6 +91,7 @@ mod tests {
             screen.select(level);
             let mut ctx = Ctx { game: &mut game, assets: &assets };
             let _ = screen.confirm(&mut ctx);
+            assert_eq!(game.messages.answer(), Some(want), "B63 fixed reads it over the village");
             assert!(game.messages.pull(), "level {level}: nothing queued");
             assert_eq!(game.messages.open().map(|r| r.group), Some(want));
         }

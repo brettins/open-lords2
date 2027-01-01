@@ -205,6 +205,7 @@ pub fn preview(
     realm: &Realm,
     weapon_share: WeaponShare,
     advanced_farming: bool,
+    quirks: l2_net::Quirks,
 ) {
     let index = c.index();
     // `*(undefined4 *)(county * 0x300 + 0x53fc58 + industry * 0x18) = 0;` is
@@ -240,7 +241,13 @@ pub fn preview(
         row.base_efficiency,
         advanced_farming,
     );
-    county.industry[index].next_season = pct(workers / row.divisor, loop_efficiency).min(limit);
+    // B97: fixed, the forecast takes the ramp at the real staffing (`iVar3`), not the search loop's last (`local_28`).
+    let efficiency = if quirks.reproduces(l2_net::Quirk::ForecastAtFullStaffing) {
+        loop_efficiency
+    } else {
+        county.industry[index].efficiency
+    };
+    county.industry[index].next_season = pct(workers / row.divisor, efficiency).min(limit);
 }
 
 /// **`Industry_LabourEstimate` (`0x0044F318`), whole** — the search loop's two
@@ -259,12 +266,13 @@ pub fn refresh(
     realm: &Realm,
     weapon_share: WeaponShare,
     advanced_farming: bool,
+    quirks: l2_net::Quirks,
 ) {
     let job = t.commodity[c.index()].job;
     let (wanted, useful) = labour_estimate(t, county, c, realm, weapon_share, advanced_farming);
     county.labour_wanted[job] = wanted;
     county.labour_useful[job] = useful;
-    preview(t, county, c, realm, weapon_share, advanced_farming);
+    preview(t, county, c, realm, weapon_share, advanced_farming, quirks);
 }
 
 /// `Industry_ProduceAll` (`0x0044E852`): `industry[c].capacity = (short)labour[job].workers`, last in each county's pass.

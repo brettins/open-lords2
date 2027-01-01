@@ -97,7 +97,7 @@ impl SaveList {
             Event::Release { .. } => self.selecting = false,
             _ if self.ask.is_some() => return Answer::Stay,
             // arm: ours/saves-wheel wheel
-            Event::Wheel(by) => self.scroll(-3 * by),
+            Event::Wheel(by) => self.scroll(-crate::input::WHEEL_LINES * by),
             // arm: ours/saves-up-down key
             Event::KeyDown(k @ (Key::Up | Key::Down)) => self.step(if k == Key::Up { -1 } else { 1 }),
             // arm: ours/saves-delete-key key

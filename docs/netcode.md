@@ -663,7 +663,9 @@ agree to it. The host's `Prefs::battle_zoomed_out` goes out as
 `Roster::far_battles`; under lockstep `Game::battle_zoomed_out` reads it and the
 Z key and the Options row are held. A preference, not a quirk: it is given, not
 compared, so nothing refuses. Each player's own preference is untouched in
-`prefs.ini`.
+`prefs.ini`. At an odd window scale of 3 or more the zoomed-out
+picture is drawn at the even scale below, with black borders (C424). A seat at scale 1 is
+not zoomed out. The frame's width differs from seat to seat.
 
 ### Enforcing this
 
@@ -1489,7 +1491,8 @@ have enabled.
 every season: `net/sim.rs` encodes the world at the tick the season ends, and the app writes it
 between ticks (`saves::NET_AUTOSAVES`). One local write is a consistent snapshot because under
 lockstep every seat's world at a tick is the same world, which the digest checks every tick;
-the season's tick is a clean boundary, with no turn in flight. Joiners keep no copy. The
+the season's tick is a clean boundary, with no turn in flight. The host also saves after every battle
+with a person in it (`saves::NET_BATTLE_SAVE`, C447). Joiners keep no copy. The
 original had every seat write its own at one tick instead (net command `0x17`,
 `NetCmd_WriteSaveGame` `0x00442D00`) and resume by every seat reading its own copy (`0x1D`).
 The save records which install played each realm (`Game::owners`, an id each install keeps

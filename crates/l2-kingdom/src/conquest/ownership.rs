@@ -122,7 +122,7 @@ pub fn change_owner(
     // an army's owner. [I]
     let (armies, total_men) = units.realm_totals(new_owner);
     if let Some(r) = realms.get_mut(new_owner as usize).filter(|_| new_owner != 0) {
-        crate::ai::update_realm_totals(r, &counties[..], restore.county_count, new_owner, armies, total_men);
+        crate::ai::update_realm_totals(r, &counties[..], restore.county_count, new_owner, armies, total_men, restore.quirks);
     }
     let is_human = realms.get(new_owner as usize).is_some_and(|r| r.is_human);
     let held_before = counties
