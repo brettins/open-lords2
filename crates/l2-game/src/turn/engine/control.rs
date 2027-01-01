@@ -236,6 +236,14 @@ fn advance(game: &mut Game, resume: Resume, interactive: bool) -> TurnStep {
     let mut input = resume;
 
     loop {
+        // [D] C431: in a network game the report is each seat's own to close. In the original it stops the
+        // world, `DAT_004E31B0[0x13]` is 1, for five seconds at most, `Battle_ReportTimedOut` (`0x004BBF15`) [V].
+        if interactive && game.multiplayer {
+            if let Some(r) = game.turn.as_mut().and_then(|p| p.unseen.take()) {
+                game.net.reports.push(r);
+                continue;
+            }
+        }
         if game.turn.as_ref().is_some_and(|p| p.unseen.is_some()) {
             if !interactive || input == Resume::Dismiss {
                 game.turn.as_mut().expect("checked").unseen = None;

@@ -249,3 +249,20 @@ fn a_computer_catapult_stays_while_its_shots_count() {
         assert_eq!(!withdrew, stays, "{height} high; {:?}", r.sim.cues);
     }
 }
+
+/// `BattleMan_StateIdle` (`0x004832EA`, `00480000.c:1417`) and `BattleMan_StateDelay` (`0x00482F91`, `:1305`): no bow pose at `weaponClass` 0 [V].
+/// A peasant's sheet ends at 97; the north-west (facing 7) bow pose is 101. Ablation: `WEAPON_CLASS[..] == 0` in `fire_tick`.
+#[test]
+fn a_man_without_a_bow_never_stands_in_the_bow_pose() {
+    for troop in crate::troop::ALL_TROOPS.into_iter().filter(|t| !t.is_siege()) {
+        for delay in [0, 100] {
+            let (mut r, man, foe) = idle(troop, Troop::Pikemen, (30, 20));
+            let (sim, held) = (r.fighters[man].sim, r.fighters[foe].sim);
+            r.sim.figures[sim].target = Some(held);
+            r.fighters[man].delay = delay;
+            r.step_one(man);
+            let bow = WeaponClass::for_troop(troop).is_some();
+            assert_eq!(r.fighters[man].anim == Motion::Shooting, bow, "{troop:?} delay {delay}");
+        }
+    }
+}

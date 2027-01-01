@@ -46,6 +46,9 @@ impl SetupScreen {
                 }
                 missing_fonts_banner(ctx, canvas);
                 crate::build_id::draw(canvas, pen);
+                if let Some(n) = &ctx.game.updates.notice {
+                    crate::update::plate::draw(canvas, head, n, ctx.game.updates.hover);
+                }
                 // **Ours too, and a deliberate divergence: `FUN_0041EA14`
                 // draws no clock.** A player asked for the time in MST on this
                 // screen. Bottom-right, opposite the build stamp, below

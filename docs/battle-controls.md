@@ -217,7 +217,7 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 
 | key | verb |
 |---|---|
-| right | move, or attack the enemy under the cursor |
+| right | move, or attack the enemy or burn the castle hut under the cursor (C442) |
 | A, then left | attack-move, on the field or the minimap; the attack cursor shows while A is armed (#168) |
 | right or Escape, while A is armed | cancel attack-move; nothing is sent, and the next Escape opens the quit box |
 | left on the minimap, held | the view follows the pointer, shown as an outline on the minimap; nothing is sent. Either scheme, with *Minimap box, drag* on (#169, C307) |
@@ -282,7 +282,8 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   *Recommended (`sc2`)*: the stance is the last order. Move: the original's player
   behaviour. Idle, Stop, attack-move: engage when touched, when hit, or when an enemy unit is
   within the AI's own acquire radius (`Enemy_NearestUnit`: 8 cells foot, 9 melee); melee
-  charges (`Order_ChargeNearest`), bows and crossbows shoot in weapon range and do not walk;
+  charges (`Order_ChargeNearest`), bows and crossbows shoot in weapon range and do not walk,
+  and a struck archer or crossbowman fights hand to hand, then shoots again (C441);
   the unit stops and reforms when no enemy is left within that radius ([I] ours: a charged AI
   unit's chase has no range limit, `Melee_ChooseChaseTarget`). With no attack-move point, its
   siege engines stay at their work through that reform (`[I]` ours, C384). Hold: the original's player

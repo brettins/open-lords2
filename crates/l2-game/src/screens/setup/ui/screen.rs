@@ -112,6 +112,11 @@ impl SetupScreen {
     }
 
     fn handle_page(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
+        // [D] ours, C420.
+        // arm: ours/setup-update left-press
+        if self.page == SetupPage::Title && ctx.game.updates.event(event) {
+            return Transition::Stay;
+        }
         // `Screen_HandleInput`'s page-4 arm is the one that sets `g_editActive`
         // (`0x005AEB78`), and that flag is what decides whether a keystroke
         // reaches the buffer at all — so on every other page of the front end

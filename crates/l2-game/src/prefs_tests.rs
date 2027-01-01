@@ -15,6 +15,7 @@ fn flipped() -> Prefs {
         battle_controls: crate::game::BattleControls::Modern,
         wasd_pan: false,
         keep_pointer: false,
+        look_for_updates: false,
         kept: Kept {
             player_name: PlayerName::new("Ed; the Bold"),
             setup: {

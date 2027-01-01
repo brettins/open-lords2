@@ -367,6 +367,8 @@ pub struct Game {
     pub ctrl_held: bool,
     /// not-encoded: the lobby screen's mailbox, presentation. [`crate::net::Link`].
     pub net: crate::net::Link,
+    /// not-encoded: C420, the update box on the title page; the app fills it.
+    pub updates: crate::update::Shown,
     /// not-encoded: #100, the custom-game page's Import; the app answers it.
     pub map_import: map_import::Mailbox,
     /// **The turn timer** — `DAT_005440C8` and the three globals beside it. See

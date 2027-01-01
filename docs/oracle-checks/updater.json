@@ -1,0 +1,7 @@
+{ "reviewed": "8d076559a2b05048b3dd3c7fb27f28d658f3f655",
+  "date": "2026-12-31",
+  "behaviours": [
+    {"file": "crates/l2-game/src/update/plate.rs", "line": 9, "address": "0x0041EA14", "verdict": "departure", "note": "[D] C420: the original has no updater; page 1's window is FUN_00409346(.., 0xA0, 10, 0x14, 0xF), x 160..480, y 10..250, and the box starts at y 256"},
+    {"file": "crates/l2-game/src/screens/setup/ui/screen.rs", "line": 116, "address": "0x004BA9C8", "verdict": "departure", "note": "[D] C420, ours/setup-update: only a press on the box's own button is kept from page 1's Hotspot_Test, clear of its four records"},
+    {"file": "crates/l2-game/src/main.rs", "line": 172, "address": "0x004B3571", "verdict": "departure", "note": "[D] C420: App_WinMain plays the intro on every start; ours skips it on the restart after an update or a version put back"}
+  ] }

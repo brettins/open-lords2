@@ -52,7 +52,24 @@ impl App {
         }
         self.frame_log.end(Span::Render, t);
         self.frame_log.presented();
+        if shown.is_ok() {
+            self.updates.presented();
+        }
         self.repaint.presented();
+    }
+
+    /// C420: true when the player asked for the new version and it waits to be started.
+    pub(super) fn serve_updates(&mut self) -> bool {
+        use l2_game::screen::ScreenId;
+        use l2_game::screens::setup::SetupPage;
+        let alone = self.net.is_none() && self.live.is_none() && !self.game.net.lockstep;
+        let title = alone && self.machine.ids() == [ScreenId::Setup(SetupPage::Title)];
+        let before = self.game.updates.clone();
+        let restart = self.updates.tick(&mut self.game.updates, title);
+        if title && before != self.game.updates {
+            self.machine.mark_dirty();
+        }
+        restart
     }
 
     pub(super) fn report_perf(&mut self) {
@@ -87,6 +104,10 @@ impl App {
         }
         self.assets.frame_w = fw as i32;
         self.assets.window_scale = window::scale(ww, wh);
+        // #650: a press before the next mouse move is sent at `last_cursor`, which was in the old width.
+        if let Some((x, y)) = self.window_cursor {
+            self.last_cursor = self.to_canvas(x, y);
+        }
         self.fit_buffer();
         self.machine.mark_dirty();
     }

@@ -69,9 +69,7 @@ impl Screen for BattlefieldScreen {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 // arm: ours/overview-pan hover
                 live.pan_to(x, y);
-                live.pointer = (x, y);
-                live.pointer_in = true;
-                live.update_hover();
+                live.point_at(x, y);
                 if mode == Mode::Drag {
                     let held = if live.is_modern() {
                         live.m_drag_to(x, y);
@@ -121,8 +119,7 @@ impl Screen for BattlefieldScreen {
                         return self.press_button(ctx, b);
                     }
                     let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                    live.pointer = (x, y);
-                    live.update_hover();
+                    live.point_at(x, y);
                     // [D] ours, C307: only a press that looks is held; one that orders is not.
                     live.pan = view_box && live.overview_looks(x, y);
                     // C272: Modern's left button selects, the overview looks, an icon holds its man.
@@ -144,8 +141,7 @@ impl Screen for BattlefieldScreen {
             }
             Event::Release { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                live.pointer = (x, y);
-                live.update_hover();
+                live.point_at(x, y);
                 // [D] ours, C307: the release that ends a pan is no order (`Battle_OrderClicked` below).
                 if std::mem::take(&mut live.pan) {
                     return Transition::Stay;
@@ -170,8 +166,7 @@ impl Screen for BattlefieldScreen {
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 if live.is_modern() {
-                    live.pointer = (x, y);
-                    live.update_hover();
+                    live.point_at(x, y);
                     // [I] ours, issue 205: `FUN_0043C2A9` loses a quick second press on an icon.
                     let _ = mode == Mode::Field && live.m_click_banner(x, y, shift, ctrl) || live.m_double_click(shift);
                 } else {
@@ -182,8 +177,7 @@ impl Screen for BattlefieldScreen {
             }
             Event::RightClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                live.pointer = (x, y);
-                live.update_hover();
+                live.point_at(x, y);
                 // [D] ours, C307: the right button does nothing while the left holds the view.
                 if live.pan {
                     return Transition::Stay;

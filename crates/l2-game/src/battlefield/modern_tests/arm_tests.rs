@@ -41,3 +41,27 @@ fn an_armed_a_shows_the_attack_cursor_and_escape_disarms_before_quitting() {
     m.handle(Event::KeyDown(Key::Escape), &mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(m.ids().len(), 2, "the second asks to quit");
 }
+
+/// C442. Ablate the `aims_at_hut` arm in `cursor`: a hut shows the move cursor. Ablate `side == SIDE_B` in `may_burn`:
+/// the garrison's shows the attack one.
+#[test]
+fn a_hut_under_a_besiegers_pointer_shows_the_attack_cursor() {
+    for (side, want) in [(l2_sim::SIDE_B, Cursor::Attack), (l2_sim::SIDE_A, Cursor::Move)] {
+        let mut b = seat();
+        b.runner.siege.is_siege = true;
+        let unit = units_of(&b, ME)[0];
+        hold(&mut b, unit);
+        for m in b.sel.clone() {
+            b.runner.fighters[m as usize].side = side;
+        }
+        let free = (0..VIEW_ROWS * VIEW_COLS)
+            .map(|i| ((b.cam.0 + i % VIEW_COLS) as u8, (b.cam.1 + i / VIEW_COLS) as u8))
+            .find(|&(x, y)| b.runner.occupant_of(x, y).is_none())
+            .expect("an empty cell in view");
+        b.pointer = cell_px(&b, free);
+        b.update_hover();
+        assert_eq!(b.cursor(), Cursor::Move, "open ground");
+        b.runner.field.cells[free.1 as usize * 80 + free.0 as usize].surface = l2_sim::fire::SURFACE_BRIDGE;
+        assert_eq!(b.cursor(), want, "{side:?}");
+    }
+}

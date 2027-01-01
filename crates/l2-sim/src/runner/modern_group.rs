@@ -12,11 +12,11 @@ impl BattleRunner {
     /// One order's place for each of `ids`. Men are sent to `at` itself, where they form one block; siege engines, three
     /// cells wide (`FOOTPRINT`), line up on the side they come from, or the other side where the map has no room. All go to `at` when an enemy is pointed at (B340, C354:
     /// a man may walk up to an engine), when it is the castle for the besieger (`Cell_TryEnter` `0x00490A44`: one man's
-    /// step at the keep's cell wins `[V]`, #239, #442) or the moat. `[I]` ours, C437.
+    /// step at the keep's cell wins `[V]`, #239, #442), a hut he is to burn (`is_hut`, C442) or the moat. `[I]` ours, C437.
     pub(super) fn group_dests(&self, ids: &[usize], at: (u8, u8), target: Option<usize>) -> Vec<(u8, u8)> {
         let mut dests = vec![at; ids.len()];
         let castle = ids.first().is_some_and(|&u| self.units.get(u).side == SIDE_B)
-            && self.is_castle(at.0 as usize, at.1 as usize);
+            && (self.is_castle(at.0 as usize, at.1 as usize) || self.is_hut(at.1 as usize * DIM + at.0 as usize));
         let water = self.field.at(at.0 as usize, at.1 as usize).surface == SURFACE_WATER;
         if ids.len() < 2 || target.is_some() || castle || water {
             return dests;

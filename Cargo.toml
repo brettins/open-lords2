@@ -11,6 +11,7 @@ members = [
     "crates/l2-sim",
     "crates/l2-smk",
     "crates/l2-testkit",
+    "crates/l2-update",
     "crates/l2-view",
 ]
 

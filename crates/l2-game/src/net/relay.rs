@@ -41,9 +41,13 @@ pub fn configured() -> Option<String> {
 pub const INI: &str = "network.ini";
 
 fn ini_relay(text: &str) -> Option<String> {
+    ini_value(text, "relay")
+}
+
+pub fn ini_value(text: &str, key: &str) -> Option<String> {
     text.lines()
         .filter_map(|l| l.split_once('='))
-        .find(|(k, _)| k.trim() == "relay")
+        .find(|(k, _)| k.trim() == key)
         .map(|(_, v)| v.trim().to_string())
 }
 

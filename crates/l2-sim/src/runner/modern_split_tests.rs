@@ -166,3 +166,66 @@ fn a_unit_standing_among_bodies_does_not_cross_the_map() {
     r.engage(mine);
     assert!(r.members(mine).iter().all(|&m| r.sim.figures[r.fighters[m].sim].state == State::Standing));
 }
+
+/// C441: struck, a bowman fights hand to hand though no man of his unit is shooting; a comrade free of the fight shoots.
+/// Ablation: `men_at_engines` for `men_fighting` in `engage`.
+#[test]
+fn a_struck_archer_stays_in_the_fight() {
+    for archers in [1, 4] {
+        let mut r = duel(&[(Troop::Archers, archers)], &[(Troop::Swordsmen, archers)]);
+        let (mine, foe) = (unit_of_troop(&r, Troop::Archers), unit_of_troop(&r, Troop::Swordsmen));
+        put(&mut r, mine, 20, 40);
+        put(&mut r, foe, 20, 41);
+        r.units.get_mut(foe).halted = true;
+        announce(&mut r);
+        let free = (archers > 1).then(|| r.members(mine)[3]);
+        for (a, b) in r.members(mine).into_iter().zip(r.members(foe)).filter(|&(a, _)| Some(a) != free) {
+            let (a, b) = (r.fighters[a].sim, r.fighters[b].sim);
+            r.sim.figures[a].men = 99;
+            r.sim.figures[b].men = 99;
+            r.sim.engage(b, a);
+        }
+        for tick in 0..100 {
+            r.step();
+            for m in r.members(mine).into_iter().filter(|&m| Some(m) != free) {
+                assert_eq!(r.sim.figures[r.fighters[m].sim].state, State::Melee, "{archers} archers, tick {tick}");
+            }
+            if let (0, Some(m)) = (tick, free) {
+                assert_eq!(r.sim.figures[r.fighters[m].sim].state, State::Shooting);
+            }
+        }
+    }
+}
+
+/// C441: each archer whose fight is over shoots again from where he stands, though a comrade is already shooting.
+/// Ablation: `back ||` out of `aim_within`.
+#[test]
+fn archers_who_win_their_fights_all_shoot_again() {
+    let mut r = duel(&[(Troop::Archers, 4)], &[(Troop::Swordsmen, 4), (Troop::Pikemen, 4)]);
+    let (mine, foe) = (unit_of_troop(&r, Troop::Archers), unit_of_troop(&r, Troop::Swordsmen));
+    let far = unit_of_troop(&r, Troop::Pikemen);
+    put(&mut r, mine, 20, 40);
+    put(&mut r, foe, 20, 41);
+    put(&mut r, far, 20, 50);
+    r.command(FOE, &men(&r, &[far]), Verb::Hold, (0, 0), None, false);
+    announce(&mut r);
+    let pairs: Vec<(usize, usize)> = r.members(mine).into_iter().zip(r.members(foe)).collect();
+    for i in 0..r.fighters.len() {
+        let sim = r.fighters[i].sim;
+        r.sim.figures[sim].men = 99;
+    }
+    for &(a, b) in &pairs {
+        let (a, b) = (r.fighters[a].sim, r.fighters[b].sim);
+        r.sim.engage(b, a);
+    }
+    for &(a, b) in &pairs {
+        r.run(20);
+        let (a, b) = (r.fighters[a].sim, r.fighters[b].sim);
+        assert_eq!(r.sim.figures[a].state, State::Melee);
+        (r.sim.figures[b].state, r.sim.figures[b].men) = (State::Dead, 0);
+    }
+    r.run(100);
+    assert_eq!(states(&r, mine), [State::Shooting; 4]);
+    let at: Vec<(u8, u8)> = r.members(mine).into_iter().map(|m| (r.fighters[m].x, r.fighters[m].y)).collect();
+    assert_eq!(at, [(20, 40), (21, 40), (22, 40), (23, 40)]);
+}

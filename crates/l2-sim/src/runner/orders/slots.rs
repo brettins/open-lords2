@@ -190,6 +190,8 @@ impl BattleRunner {
         if dest.surface == crate::siege::SURFACE_RAMPART_WALK && self.units.get(unit).category == 5 {
             return Some((target.0 as i32, target.1 as i32));
         }
+        // [I] ours, C442: a unit sent to burn a hut stands on the ground round it.
+        let level = if self.ordered_hut(unit).is_some() { 0 } else { dest.elevation };
         for radius in 0..20i32 {
             let x0 = (target.0 as i32 - radius).max(0);
             let y0 = (target.1 as i32 - radius).max(0);
@@ -207,7 +209,7 @@ impl BattleRunner {
                     if claimed.contains(&(x, y)) {
                         continue;
                     }
-                    if self.slot_is_usable(unit, x, y, dest.surface, dest.elevation) {
+                    if self.slot_is_usable(unit, x, y, dest.surface, level) {
                         return Some((x, y));
                     }
                 }

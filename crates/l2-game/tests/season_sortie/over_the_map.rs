@@ -2,7 +2,7 @@
 //! (`Turn_Tick` `0x0049A010` phase 7, `Season_FinishFade` `0x0049A3E6`).
 
 use super::*;
-use l2_game::command::{AnswerBattle, DismissReport, EndTurn, GameCommand};
+use l2_game::command::{AnswerBattle, EndTurn, GameCommand};
 use l2_game::game::Assets;
 use l2_game::input::{Event, Rect};
 use l2_game::net::NetGame;
@@ -115,11 +115,11 @@ fn a_season_ended_after_a_battle_taken_to_the_field_fades_and_autosaves() {
     assert_eq!(seen, Seen { prompts: 2, fields: 2, reports: 2, autosaves: 1 });
 }
 
-/// C257: the host's season save, when the order that ends the season is `DismissReport`. It holds the
+/// C257: the host's season save, when `AnswerBattle` ends the season: seated, no report waits (C431). It holds the
 /// new turn's opening with the host as `player`, though the other seat ended the season. Ablations: `keep_season_save` in
 /// `step_game`; the same call moved into `hand_to_map` (the save names the other seat's realm).
 #[test]
-fn the_host_keeps_a_season_save_when_a_report_ends_the_season() {
+fn the_host_keeps_a_season_save_when_an_answer_ends_the_season() {
     let mut g = ready();
     let (host, other) = (PlayerSlot::new(0), PlayerSlot::new(1));
     (g.seats, g.player) = (vec![(host, HOST), (other, HUMAN)], HOST);
@@ -128,14 +128,10 @@ fn the_host_keeps_a_season_save_when_a_report_ends_the_season() {
     (g.net.lockstep, g.net.hosting, g.multiplayer) = (true, true, true);
     let start = g.turns_played;
     let mut sim = NetGame::new(g);
-    let mut dismissed = 0;
     for t in 0..FRAMES {
         let g = &sim.game;
         let order: Option<GameCommand> = if turn::pending_question(g).is_some() {
             Some(AnswerBattle { answer: Answer::Decline }.into())
-        } else if turn::pending_report(g).is_some() {
-            dismissed += 1;
-            Some(DismissReport {}.into())
         } else if turn::turn_in_flight(g) || t > 0 {
             None
         } else {
@@ -150,7 +146,7 @@ fn the_host_keeps_a_season_save_when_a_report_ends_the_season() {
             break;
         }
     }
-    assert_eq!((sim.game.turns_played, dismissed), (start + 1, 2), "the second report's order ended it");
+    assert_eq!((sim.game.turns_played, sim.game.net.reports.len()), (start + 1, 2), "two reports to read, neither waited for");
     assert!(sim.game.net.done.is_some(), "the seat's map has the season to show");
     let bytes = sim.game.season_save.take().expect("the host keeps the season");
     let saved = l2_game::save::decode(&bytes, l2_kingdom::tables::Tables::DEFAULT).expect("it loads");
