@@ -189,10 +189,11 @@ fn an_enemy_pointed_at_is_everyones_place() {
     assert!(r.group_dests(&mine, (40, 20), None).iter().any(|&d| d != (40, 20)));
 }
 
-/// Ablate `charge_is_over` in `holds_its_place`'s first test, or `if self.charge_is_over(m)`; `State::Chasing` in `place_kept`: the block walks back to the place it charged from.
+/// Ablate `charge_is_over` in `holds_its_place`, either place: the block walks back to where it charged from. Ablate `State::Chasing` or
+/// `State::Melee` in `place_kept`: the unit still fighting stops apart.
 #[test]
 fn stop_after_a_charge_keeps_the_units_where_they_fought() {
-    for (verb, chasing) in [(Verb::Stop, false), (Verb::Hold, false), (Verb::Stop, true)] {
+    for (verb, first) in [(Verb::Stop, State::Standing), (Verb::Hold, State::Standing), (Verb::Stop, State::Chasing), (Verb::Stop, State::Melee)] {
         let mut r = duel(&[(Troop::Swordsmen, 24)], &[(Troop::Peasants, 1)]);
         let (mine, foe) = (units_of(&r, ME), units_of(&r, FOE)[0]);
         put(&mut r, foe, 5, 5);
@@ -202,7 +203,7 @@ fn stop_after_a_charge_keeps_the_units_where_they_fought() {
         for (k, &u) in mine.iter().enumerate() {
             let old: Vec<(u8, u8)> = r.members(u).into_iter().map(|m| r.fighters[m].target).collect();
             put(&mut r, u, 62, 58 + 3 * k as u8);
-            let state = if k == 0 && chasing { State::Chasing } else { State::Standing };
+            let state = if k == 0 { first } else { State::Standing };
             for (m, target) in r.members(u).into_iter().zip(old) {
                 r.fighters[m].target = target;
                 r.sim.figures[r.fighters[m].sim].state = state;
