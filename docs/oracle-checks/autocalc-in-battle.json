@@ -1,4 +1,4 @@
-{ "reviewed": "d280bc2acf813957e604e17e9157181428f293fc",
+{ "reviewed": "e4f6c9cade3025fdfd7710c05496a0734e0575d9",
   "date": "2027-01-01",
   "behaviours": [
     { "file": "crates/l2-game/src/command/battle.rs", "line": 163,
@@ -68,8 +68,8 @@
       "address": "0x004AD8CC", "verdict": "departure",
       "note": "[D] C453: a retreated garrison's besiegedBy and a winner's path are cleared; the original touches neither, as only an all-knight besieger withdraws in it" },
     { "file": "crates/l2-game/src/engagement/fight/battle_runner.rs", "line": 69,
-      "address": "0x004AB383", "verdict": "mismatch",
-      "note": "the 50-man rule for a besieger is [D] C453, but clearing besieging_county before the destroy skips the link's release: Army_Destroy (0x004AA039) frees the garrison's besiegedBy through +0x199. A besieger lost to a relieving army in the open leaves the garrison besieged by a freed slot until the next Siege_StartPhase" },
+      "address": "0x004AB383", "verdict": "departure",
+      "note": "[D] C453: a besieger with under 50 left is lost too, where the original lets him off while +0x199 is set. break_siege clears both halves of the link first, as Army_Destroy (0x004AA039) does" },
     { "file": "crates/l2-kingdom/src/battle/campaign.rs", "line": 183,
       "address": "0x004AD8CC", "verdict": "match",
       "note": "" }

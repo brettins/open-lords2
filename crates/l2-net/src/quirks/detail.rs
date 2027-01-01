@@ -151,7 +151,7 @@ impl Quirk {
             }
             // B381; l2-game command/battle.rs.
             Quirk::GivingUpIgnoresTheBattle => {
-                "Each one compares both armies as if nobody had moved, so Surrender can save a castle. Fixed: Autocalc fights on, half a retreating army escapes, and Surrender gives up the castle."
+                "Each one only compares the two armies and the castle, so Surrender can save a castle you are losing. Fixed: Autocalc fights on, half a retreating army escapes, and Surrender gives up the castle."
             }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {

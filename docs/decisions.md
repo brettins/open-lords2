@@ -13854,7 +13854,7 @@ B381 fixed they end the battle where it stands and the other side wins (`LiveBat
 under 50 left the army is gone and its lord gets group 288, *Retreating army lost.* `[V]`, not posted before.
 **Departures** `[D]`. A besieger with under 50 left is gone too, as the Readme says; `Battle_ReturnToCampaign` lets him off. That holds for the
 all-knight computer besieger while the switch is fixed. A garrison in its castle has nowhere to go: Surrender loses all of it. A winner whose march led onto
-the army that got away stops, or the two would fight again at once. A garrison that came out and retreats is an army in the open, its castle empty and the siege standing. Peasants raised to defend a county
+the army that got away stops, or the two would fight again at once. A garrison that came out and retreats is an army in the open, its castle empty and the siege standing until the next siege phase finds nobody in it (`Siege_ValidateLink`, `0x004A8426`). Peasants raised to defend a county
 go home when they retreat, half of them, to a county that is then the enemy's (`Defence_Disband`, `0x004ABA5A`). The castle's damage is kept and its repair owed, as after
 any battle with a banner; the original's early exits leave before `Siege_RecordCastleDamage` (`0x004784CA`).
 **Saves.** A load clears a withdrawal (`00470000.c:3266`) and pauses the battle, but neither under the banner: it would undo the retreat and stop the banner's clock.
