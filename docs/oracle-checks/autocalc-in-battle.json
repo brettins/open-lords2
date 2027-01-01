@@ -1,4 +1,4 @@
-{ "reviewed": "0ce450b2cbab298c558255872dbaa335335352cb",
+{ "reviewed": "c62ae8ae8c9a83796078f1fd1f4a122a82cea26a",
   "date": "2027-01-01",
   "behaviours": [
     { "file": "crates/l2-game/src/command/battle.rs", "line": 163,
@@ -9,7 +9,7 @@
       "note": "[D] C445, B381: with the fix on, Autocalc after the opening pause fights the battle on; the original goes to Battle_GiveUp at once" },
     { "file": "crates/l2-game/src/command/battle.rs", "line": 181,
       "address": "0x0043BDCD", "verdict": "departure",
-      "note": "C445, B76: single player writes back too when fixed; the network arm is the original's (00430000.c:6899-6907)" },
+      "note": "C445: single player writes back too, with B76 or B381 fixed; the network arm is the original's (00430000.c:6899-6907)" },
     { "file": "crates/l2-game/src/command/admit.rs", "line": 174,
       "address": "0x0043BD67", "verdict": "departure",
       "note": "the code states it: both buttons also refuse a network skirmish's defender (DAT_0057A0F0, DAT_0053EF5C), and ours has no network skirmish" },
