@@ -130,6 +130,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
         Unswitchable("the campaign flood fill: see B36, and its cursors are shared between both distance fields"),
     ),
     ("B39", Unwired("crates/l2-kingdom/src/movement/mod.rs")),
+    ("B390", Unswitchable("always fixed: a route mark that lies, and no line on the bug list describes it; C460")),
     ("B40", Unwired("crates/l2-kingdom/src/movement/mod.rs")),
     ("B41", Unwired("crates/l2-kingdom/src/units_tick/mod.rs")),
     ("B42", Switchable(Behavioural)),

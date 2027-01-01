@@ -1,9 +1,8 @@
 use super::super::*;
 use l2_kingdom::map::{flags, index};
 
-/// C460, B390: the mark on the last square before a castle (`Map_DrawPathMarker`, `0x004081A6`)
-/// shows what the march there costs. Three bare fields and two road squares: 20, past the 15 an
-/// army has. Its ablation: `army_cost_map` in `begin_move_selection`.
+/// C460, B390: the cost each square's mark shows (`Map_DrawPathMarker`, `0x004081A6`) over three
+/// bare fields and two road squares. Its ablation: `army_cost_map` in `begin_move_selection`.
 #[test]
 fn the_marks_over_bare_fields_show_what_the_march_costs() {
     let assets = crate::game::Assets::placeholder();

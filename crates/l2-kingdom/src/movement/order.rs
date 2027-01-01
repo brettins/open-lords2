@@ -17,7 +17,7 @@ impl Kingdom {
     ///
     /// [D] C311: `+0x156`..`+0x158` are written and nothing reads them; not carried.
     /// [D] C460: the route is priced by [`crate::map::CampaignMap::army_cost_map`], not `g_moveCost`,
-    /// which is still rebuilt for the computer's units (B108).
+    /// which is still rebuilt for every walk not ordered here.
     pub fn march(&mut self, army: FieldArmy, dest: (u8, u8), merge: usize) -> Option<usize> {
         self.campaign.rebuild_move_cost();
         let id = army.unit();

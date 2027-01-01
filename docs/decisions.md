@@ -14389,10 +14389,11 @@ Ours asked only whether the campaign map was on top. The first letter of every s
 Test: `season_letters/fade.rs`, ablated.
 
 **C460 — The route marks count every field at 6, as the march does.**
-`bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so no army marches further or less far in a season than it did.
-`Kingdom::march` and `MapScreen::begin_move_selection` price the route with `CampaignMap::army_cost_map`. A player's route now goes round bare fields where that is cheaper.
+`bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so what a march costs is unchanged.
+`Kingdom::march` and `MapScreen::begin_move_selection` price the route with `CampaignMap::army_cost_map`. A player's route now goes round bare fields where that is cheaper, and a castle, village or army past the true range gets a plain march order with no question, as `Map_HoverUnitTarget` (`0x004A8E0B`) does out of range `[V]`.
+A field square with a merchant on it costs 3 (`Unit_EnterOccupiedTile`, `0x004658C1`) `[V]` and is marked 6; left, since merchants move.
 `Campaign::move_cost` (`g_moveCost`) is unchanged: merchants and carts pay 3 on a field (`Unit_CrossField` `0x0046673C` skips kinds 3 and 4 `[V]`), and computer lords' armies keep the original's routes.
-Always fixed, in Classic too: no line on the bug list fits it. Network protocol 27, since each player's game works out the route from the order.
+`[D]` No switch, in Classic too: the in-game bug list has no room for a line, and none of its lines describes routes or march costs, so *Keep every original bug* leaves this one fixed. Network protocol 27, since each player's game works out the route from the order.
 Tests: `units_tick/tests/tests/field_costs.rs`, `screens/map/tests/marks.rs`, each ablated.
 
 **C442 — Huts and fire in a siege (#665).**

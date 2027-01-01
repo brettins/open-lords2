@@ -79,12 +79,23 @@ impl CampaignMap {
     /// `Move_BuildCostMap` (`0x0046FF43`) — the whole 64×64 `i16` cost map,
     /// rebuilt from the three planes.
     ///
-    /// `[V]` — road 1, open 3 and field 6 agree exactly with the *stepper*,
+    /// `[V]` — road 1, open 3 and a standing field's 6 (a bare one's 3 does not: B390) agree exactly with the *stepper*,
     /// which classifies the same bits independently (`docs/armies.md` §2.2),
     /// and the field's 6 is assembled there from two separate `+3`s. `[D]` on
     /// the four 100s and the two 0s
 /// about because those tiles are never entered.
     pub fn cost_map(&self) -> CostMap {
+        self.costs(crate::tables::STEP_COST_OPEN)
+    }
+
+    /// C460, B390: [`Self::cost_map`] for a player's army, bare fields at the 6 `Unit_CrossField`
+    /// (`0x0046673C`) charges whatever grows there [V]. Not where a merchant stands: 3, `pass_through`.
+    pub fn army_cost_map(&self) -> CostMap {
+        self.costs(crate::tables::STEP_COST_OPEN + crate::tables::STEP_COST_FIELD_EXTRA)
+    }
+
+    /// `Move_BuildCostMap` (`0x0046FF43`) writes 3 for `bare_field`: terrain below 2 or from 0x17 up [V].
+    fn costs(&self, bare_field: i32) -> CostMap {
         let mut cost = vec![0i16; MAP_TILES];
         for i in 0..MAP_TILES {
             let f = self.flags[i];
@@ -97,7 +108,7 @@ impl CampaignMap {
                 crate::tables::STEP_COST_ROAD as i16
             } else if f & flags::FARMLAND != 0 {
                 if t < terrain::FIELD_STANDING_FROM || t >= terrain::FIELD_STANDING_TO {
-                    crate::tables::STEP_COST_OPEN as i16
+                    bare_field as i16
                 } else {
                     (crate::tables::STEP_COST_OPEN + crate::tables::STEP_COST_FIELD_EXTRA) as i16
                 }
@@ -122,20 +133,6 @@ impl CampaignMap {
             };
         }
         CostMap { cost }
-    }
-
-    /// C460, B390: [`Self::cost_map`] for a player's army, every field square at the 6
-    /// `Unit_CrossField` (`0x0046673C`) charges whatever grows there [V]; `Move_BuildCostMap`
-    /// (`0x0046FF43`) writes 3 for terrain below 2 or from 0x17 up [V].
-    pub fn army_cost_map(&self) -> CostMap {
-        let mut map = self.cost_map();
-        for (i, c) in map.cost.iter_mut().enumerate() {
-            let field = self.flags[i] & (flags::FARMLAND | flags::ROAD) == flags::FARMLAND;
-            if field && *c != MOVE_COST_IMPASSABLE as i16 {
-                *c = (crate::tables::STEP_COST_OPEN + crate::tables::STEP_COST_FIELD_EXTRA) as i16;
-            }
-        }
-        map
     }
 
     /// Is this tile a standing crop — the test `Unit_CrossField` makes before

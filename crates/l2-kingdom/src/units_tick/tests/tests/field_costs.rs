@@ -21,7 +21,7 @@ fn walk(k: &mut Kingdom, id: usize, to: (u8, u8)) -> (u8, u8) {
 }
 
 /// C460, B390: every field square costs a marching army 6, whatever grows there. Its ablation:
-/// the `FARMLAND` arm of `CampaignMap::army_cost_map`.
+/// `CampaignMap::army_cost_map` returning `cost_map`.
 #[test]
 fn an_army_is_charged_what_its_cost_map_says_on_every_kind_of_field() {
     for terrain in [0, 1, FIELD_STANDING_FROM, 0x16, 0x17, 0x18, 0x19] {
@@ -45,8 +45,8 @@ fn a_players_march_goes_round_bare_fields_when_that_is_cheaper() {
     assert_eq!(k.campaign.units.get(a).map(|u| u.moves_used), Some(9));
 }
 
-/// C460: `g_moveCost` keeps the original's 3, which the computer's units and carts read (B108).
-/// Its ablation: `cost_map` returning `army_cost_map`.
+/// C460: `g_moveCost` keeps the original's 3, which the computer's units and carts read.
+/// Its ablation: `army_cost_map` in `Campaign::rebuild_move_cost`.
 #[test]
 fn the_stored_cost_map_is_still_the_originals() {
     let mut k = kingdom();
