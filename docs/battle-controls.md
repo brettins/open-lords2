@@ -80,7 +80,7 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   every unit's destination is `at` (siege engines excepted), and the reform gives each man a place in
   one rectangle over all the units sent there (`runner/modern_block.rs`). Water, walls and other units cut the
   rectangle, and the men left over take the nearest cells they can walk to; a click on a rock takes the nearest open
-  cell. Siege engines line up behind the block, or in front of it at the map's edge. A man stopped by a comrade already
+  cell. Siege engines line up behind the block, or in front of it at the map's edge; sent at a hut they all go to it (C442). A man stopped by a comrade already
   in place trades places with him. Line and Column turn the units within 8 cells of the selection's middle as one block.
   Stop and Hold leave a block that stands as it is, and gather a moving one round the middle of its men, within the same 8 cells. A stopped block
   that leaves to fight comes back to its place. No unit is created or merged. The original has one
