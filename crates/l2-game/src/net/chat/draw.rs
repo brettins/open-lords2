@@ -27,7 +27,7 @@ pub const ROW: i32 = 12;
 pub const ROWS: usize = 8;
 /// `[D]` C472: while this seat types.
 pub const OPEN_ROWS: usize = 12;
-/// `[D]` C472: under the totals of the battle boxes, `battle::TOTAL_Y`; over a paused battle as much higher as `PAUSED_FOOT` is.
+/// `[D]` C472: under the totals of the battle boxes, `battle::TOTAL_Y`; over a paused battle it rises by `FOOT - PAUSED_FOOT`.
 pub const OVER_BOX: i32 = crate::screens::battle::TOTAL_Y + 18;
 const SWATCH: i32 = 7;
 const GAP: i32 = 4;
@@ -105,10 +105,14 @@ pub fn last(rows: &[Row], most: usize) -> &[Row] {
 }
 
 /// `[D]` C472: where a box leaves no room for the whole newest line, its start with the sender, and dots.
-pub fn newest_from_its_start(said: &[Row], most: usize) -> Option<Vec<Row>> {
+pub fn newest_from_its_start(m: &dyn Metrics, said: &[Row], most: usize, width: i32) -> Option<Vec<Row>> {
     let newest = &said[said.iter().rposition(|r| r.shield.is_some())?..];
     let mut shown = newest.get(..most).filter(|s| s.len() < newest.len())?.to_vec();
-    shown.last_mut()?.text.push_str("...");
+    let end = &mut shown.last_mut()?.text;
+    while m.width(&format!("{end}...").chars().collect::<Vec<_>>()) > width {
+        end.pop()?;
+    }
+    end.push_str("...");
     Some(shown)
 }
 
@@ -147,7 +151,7 @@ pub fn draw_lines(canvas: &mut Canvas, pen: &Pen, talk: &Talk, ink: u8, place: P
         (false, Some(_)) => OPEN_ROWS,
         (false, None) => ROWS,
     };
-    let cut = if place.over_box { newest_from_its_start(&said, most) } else { None };
+    let cut = if place.over_box { newest_from_its_start(&plain, &said, most, WIDTH - SWATCH - GAP) } else { None };
     let shown = cut.as_deref().unwrap_or_else(|| last(&said, most));
     let top = typed_y - APART - ROW * shown.len() as i32;
     for (i, row) in shown.iter().enumerate() {

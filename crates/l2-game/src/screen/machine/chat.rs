@@ -9,7 +9,7 @@ use l2_view::Canvas;
 
 impl Machine {
     /// `[D]` once open the original's line keeps the keyboard under a box with no text field; ours gives it
-    /// to a box the player opened. C472: under one that opened by itself it opens and keeps the keyboard, where it shows.
+    /// to a box the player opened. C472: under one that opened by itself it opens and keeps the keyboard, unless a box the player opened is under that one.
     fn chat_has_keys(&self, game: &Game) -> bool {
         let net = &game.net;
         let Some(top) = self.top_screen_id() else { return false };
@@ -85,7 +85,7 @@ impl Machine {
     }
 }
 
-/// `[D]` C472: any key would skip a film (`0x0042FF10`) [V].
+/// `[D]` C472: a film is here so that a typed letter does not skip it; in the original any key does (`0x0042FF10`). [V]
 fn opens_by_itself(id: ScreenId) -> bool {
     use ScreenId as S;
     matches!(id, S::BattlePrompt | S::BattleResult | S::NetWait | S::NetHalt | S::Tip | S::Movie(_))

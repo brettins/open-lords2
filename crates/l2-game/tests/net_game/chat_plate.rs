@@ -99,7 +99,7 @@ fn the_longest_lines_stack_up_from_the_foot_and_stay_inside() {
     }
 }
 
-/// Ablations: `cut` in `draw_lines` as `None`; the dots; `s.len() < newest.len()`; `FOOT - place.foot`.
+/// Ablations: `cut` in `draw_lines` as `None`; the dots; `s.len() < newest.len()`; `end.pop()`; `FOOT - place.foot`.
 #[test]
 fn a_long_message_over_a_box_shows_who_sent_it() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
@@ -115,10 +115,12 @@ fn a_long_message_over_a_box_shows_who_sent_it() {
         let pixels = drawn(&["Yes", &long], foot);
         assert!(pixels.contains(&shield), "foot {foot}");
     }
-    let said: Vec<_> = heard(&["Yes", &long]).heard.iter().flat_map(|h| chat::rows(&Plain(&assets.shell), &h.line, WIDTH)).collect();
-    let cut = chat::newest_from_its_start(&said, 2).expect("cut");
+    let (m, long) = (Plain(&assets.shell), "m".repeat(190));
+    let said: Vec<_> = heard(&["Yes", &long]).heard.iter().flat_map(|h| chat::rows(&m, &h.line, 200)).collect();
+    let cut = chat::newest_from_its_start(&m, &said, 2, 200).expect("cut");
     assert!(cut[0].shield.is_some() && cut[1].text.ends_with("..."), "{cut:?}");
-    assert_eq!(chat::newest_from_its_start(&said[..1], 1), None, "a short one is whole");
+    assert!(m.width(&cut[1].text.chars().collect::<Vec<_>>()) <= 200, "the dots fit: {cut:?}");
+    assert_eq!(chat::newest_from_its_start(&m, &said[..1], 1, 200), None, "a short one is whole");
 }
 
 /// Ablations: `word` in `typed_rows`; `c == ' '`'s branch (a space starts a row); `width` in it; the `caret` row; `i > starts`.
