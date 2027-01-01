@@ -17,7 +17,7 @@
 //! 14-pixel body font, with a 32-pixel gap after it, and `Menu_HitTitle`
 //! (`0x0040E00A`) tests `x … measuredX` against a **fixed 12-pixel height** from
 //! `y = 6`. A player who clicks the gap between *File* and *Options* hits
-//! nothing. That is why [`titles`] takes the loaded font: the geometry is
+//! nothing; `[D]` ours splits the gap between them (C470, B395). That is why [`titles`] takes the loaded font: the geometry is
 //! `L2.eng`'s words through the game's own font, not a table of rectangles.
 //!
 //! The battlefield's half is `docs/arms.json`'s `0x0040DECA/battle-menu-bar` and
@@ -117,7 +117,7 @@
 //! pixels wide whatever the caption says** — and row `i` occupies
 //! `y + item.y + 0x1F … + 0x0F`, so the first row starts 31 pixels below the
 //! title's baseline and each is 15 tall in a 20-pixel pitch. The five-pixel gap
-//! between rows is dead.
+//! between rows is dead. `[D]` Ours has no gap: [`row_rect`] (C470, B395).
 //!
 //! * **Nothing about the plate any more.** It was ours; it is the original's
 //!   `FUN_00409429(x, y + 0x12, 0x0C, h)` now, border set 2 and all —
@@ -146,6 +146,8 @@ mod tests_part;
 mod net_tests;
 #[cfg(test)]
 mod wide_tests;
+#[cfg(test)]
+mod click_tests;
 
 
 
@@ -154,11 +156,6 @@ const BAR_Y: i32 = 6;
 const TITLE_H: i32 = 12;
 const TITLE_GAP: i32 = 32;
 
-/// `FUN_0040E099`: the item row's width, its height, and the offset from the
-/// title's `y` to the first row.
-const ITEM_W: i32 = 0x90;
-const ITEM_H: i32 = 0x0F;
-const ITEM_TOP: i32 = 0x1F;
 pub const ITEM_PITCH: i32 = 20;
 
 /// `FUN_00409429(x, y + 0x12, 0x0C, h)` — the drop-down's plate. Twelve cells

@@ -373,7 +373,7 @@ fn outcome_banner(game: &crate::Game, live: &LiveBattle) -> usize {
 
 
 #[cfg(test)]
-mod modern_screen_tests;
+pub(crate) mod modern_screen_tests;
 #[cfg(test)]
 mod frame_tests;
 #[cfg(test)]

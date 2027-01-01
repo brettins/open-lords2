@@ -89,7 +89,7 @@ fn the_picked_drop_down_caption_is_flat() {
     let canvas = draw(&mut screen, &mut game, &assets);
 
     // `FUN_004b414a(x + 8, item.y + y + 0x1e, 0x3f)`, 0xB cells by 0x10.
-    let (x0, y0) = (hit.x + 8, hit.y - 1);
+    let (x0, y0) = (hit.x + 8, hit.y + 2);
     let (mut caption, mut emboss) = (0, 0);
     for y in y0..y0 + 0x10 {
         for x in x0..x0 + 0xB * 16 {

@@ -395,7 +395,7 @@
       "screen": "0x32",
       "gesture": "hover",
       "addr": "0x0040DD92",
-      "what": "FUN_0040E099 recomputes DAT_00522CB0, the highlighted row, every frame the button is up. The row is x .. x + 0x90 -- 144 pixels wide WHATEVER THE CAPTION SAYS -- and 15 tall in a 20-pixel pitch, so the five pixels between two rows highlight nothing.",
+      "what": "FUN_0040E099 recomputes DAT_00522CB0, the highlighted row, every frame the button is up. The row is x .. x + 0x90 -- 144 pixels wide WHATEVER THE CAPTION SAYS -- and 15 tall in a 20-pixel pitch, so the five pixels between two rows highlight nothing. [D] Ours: 192 x 20 rows that meet (C470, B395).",
       "note": "The only hover arm in the whole management interface. Every other screen in this group acts on a press or a release.",
       "ours": "crates/l2-game/src/screens/menubar/mod.rs",
       "evidence": "V"
@@ -510,7 +510,7 @@
       "screen": "0x00",
       "gesture": "left-press",
       "addr": "0x0040DECA",
-      "what": "Menu_OpenDropdown(&g_menuBarItems, 3). Menu_HitTitle (0x0040E00A) picks the title under the pointer; on a hit it saves g_screenId into g_menuPrevScreen, writes 0x32 and calls Menu_SaveBackdrop. The titles are MEASURED, not placed: Ui_DrawMenuTitles writes each caption's pen-after into the record and the next title starts 32 pixels further on, so a title's hit box is exactly the width of its own word in the 14-pixel body font and the gap between two titles is dead.",
+      "what": "Menu_OpenDropdown(&g_menuBarItems, 3). Menu_HitTitle (0x0040E00A) picks the title under the pointer; on a hit it saves g_screenId into g_menuPrevScreen, writes 0x32 and calls Menu_SaveBackdrop. The titles are MEASURED, not placed: Ui_DrawMenuTitles writes each caption's pen-after into the record and the next title starts 32 pixels further on, so a title's hit box is exactly the width of its own word in the 14-pixel body font and the gap between two titles is dead. [D] Ours splits that gap between them and answers over the bar's whole height (C470, B395).",
       "note": "This is the arm docs/screens.md and crates/l2-game/src/screens/map/mod.rs both carried as 'not reproduced' in a table row -- one row for nineteen arms. It sits INSIDE the turn-ended gate while Sidebar_ButtonClicked, two guards above it, sits outside: the sidebar keeps working after End Turn and the menu bar does not.",
       "ours": "crates/l2-game/src/screens/map/events/mod.rs",
       "evidence": "V"

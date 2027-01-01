@@ -190,9 +190,22 @@ pub fn title_boxes(captions: &[String; 3], measure: impl Fn(&str) -> i32) -> [Re
     out
 }
 
-/// `Menu_HitTitle` (`0x0040E00A`) — the 1-based index, or `None`.
+/// C470, B395 `[D]` ours: a word's click block. `Menu_HitTitle` (`0x0040E00A`) answers on [`titles`]' boxes alone.
+/// The bar's whole height; half the space between two words each; *File* from the frame's left edge.
+pub fn title_blocks(titles: &[Rect; 3], left: i32) -> [Rect; 3] {
+    // Ui_DrawText 0x00402637 `g_penAdvance += 4`: the word ends 4 px inside its box.
+    let side = (TITLE_GAP + font::SPACE_ADVANCE) / 2;
+    std::array::from_fn(|i| {
+        let t = titles[i];
+        let x0 = if i == 0 { left } else { t.x - side };
+        let x1 = titles.get(i + 1).map_or(t.x + t.w - font::SPACE_ADVANCE + side, |next| next.x - side);
+        Rect::new(x0, 0, x1 - x0, l2_view::campaign::TOP_BAR_H)
+    })
+}
+
+/// `Menu_HitTitle` (`0x0040E00A`), zero-based, on [`title_blocks`].
 pub fn title_at(ctx: &Ctx, x: i32, y: i32) -> Option<usize> {
-    titles(ctx).iter().position(|r| r.contains(x, y))
+    title_blocks(&titles(ctx), bar_left(ctx)).iter().position(|r| r.contains(x, y))
 }
 
 /// The rectangle one item of an open drop-down occupies — `FUN_0040E099`.
@@ -200,8 +213,11 @@ pub fn item_rect(titles: &[Rect; 3], menu: usize, item: usize) -> Rect {
     row_rect(titles, menu, MENUS[menu].items[item].0)
 }
 
+/// C470, B395 `[D]` ours: the plate's width by the 20 px pitch, centred on the 16 px highlight.
+/// `FUN_0040E099`'s is 144 x 15 from `y + 0x1F`, with 5 dead rows between items [V].
 pub fn row_rect(titles: &[Rect; 3], menu: usize, y: i32) -> Rect {
-    Rect::new(titles[menu].x, BAR_Y + y + ITEM_TOP, ITEM_W, ITEM_H)
+    let above = (ITEM_PITCH - HIGHLIGHT_H) / 2;
+    Rect::new(titles[menu].x, BAR_Y + y + HIGHLIGHT_DY - above, PLATE_COLS * l2_view::chrome::panels::CELL, ITEM_PITCH)
 }
 
 /// **The plate `FUN_00409429(x, y + 0x12, 0x0C, h)` draws**, in pixels:
