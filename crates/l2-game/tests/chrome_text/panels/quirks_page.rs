@@ -49,17 +49,17 @@ fn every_group_heading_leaves_room_for_its_rule() {
 }
 
 /// #303, C444: every bug's explanation and each note fit the pane at either size, and the choices' words their buttons.
-/// Ablation: either `pane` two lines shorter; `CHOICE`'s widths 0x20 less.
+/// Ablation: `FINE`'s `pane` eight lines shorter, or `PLAIN`'s four; `CHOICE`'s widths 0x20 less.
 #[test]
 fn every_explanation_fits_the_pane_and_the_choices_their_buttons() {
     let (_, assets) = world!();
     let pen = pen(&assets);
-    let counts = "Now: 88 of 88 bugs fixed, 88 of 88 rules changed.";
+    let counts = ["88 of 88 bugs fixed", "88 of 88 rules changed"];
     for fine in [false, true] {
         let pane = OptionsScreen::quirk_pane(fine);
-        let notes = [options::QUIRK_NOTE, options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE];
-        let mut pages: Vec<Vec<String>> = notes.iter().map(|n| n.iter().copied().chain([counts]).map(String::from).collect()).collect();
-        pages.extend(options::quirk_rows().into_iter().map(|r| options::quirk_words(r).to_vec()));
+        let notes = [options::QUIRK_NOTE_ONLINE, options::QUIRK_NOTE_ALONE];
+        let mut pages: Vec<Vec<String>> = notes.iter().map(|n| [*n, counts[0], counts[1]].map(String::from).to_vec()).collect();
+        pages.extend(options::quirk_rows().into_iter().map(options::quirk_words));
         for words in pages {
             let lines = OptionsScreen::quirk_pane_lines(fine, &words, &pen);
             let room = (pane.h - 8) / 13;

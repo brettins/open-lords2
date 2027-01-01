@@ -118,7 +118,7 @@ fn every_bug_has_an_explanation_longer_than_its_row() {
         assert!([was, fixed].iter().all(|s| s.ends_with('.') && !s.contains(". ")) && was.len() <= 110, "{}: {detail}", row.entry);
         assert!(detail.is_ascii() && !detail.contains('_') && detail.contains("Fixed: "), "{}: {detail}", row.entry);
         // #303: a row is a sentence; the code is the pane's last word. Ablation: `quirk_words` without its code.
-        assert!(!line.contains(row.entry) && options::quirk_words(row)[4].ends_with(row.entry), "{}", row.entry);
+        assert!(!line.contains(row.entry) && options::quirk_words(row).last().unwrap().ends_with(row.entry), "{}", row.entry);
     }
 }
 

@@ -19,26 +19,10 @@ const CHOICE_H: i32 = 20;
 pub const CHOICE_WORDS: [&str; 2] = ["Fix the bugs", "Keep every original bug"];
 /// [D] issue #110: a row's text stops 8 px short of the arrows' and OK's column.
 pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
-/// [D] C444.
-const TICK_MEANS: &str = "A tick means the original's bug is fixed. Point at a line to read what it does.";
-/// [D] #153, C444: the pane with no row pointed at.
-pub const QUIRK_NOTE: [&str; 3] = [
-    TICK_MEANS,
-    "Bugs are fixed unless you keep them. Untick a line to have that bug back.",
-    "Rule changes also alter how the game plays, so Classic leaves them off and Enhanced turns some on.",
-];
 /// [D] #300: a network game's rule rows are the host's and do not answer a click.
-pub const QUIRK_NOTE_ONLINE: [&str; 3] = [
-    TICK_MEANS,
-    "Everyone in a network game plays with the host's choices.",
-    "You can still change the lines that affect only your own screen and sound.",
-];
+pub const QUIRK_NOTE_ONLINE: &str = "Everyone in a network game plays with the host's choices.";
 /// [D] #300: a network game carried on alone.
-pub const QUIRK_NOTE_ALONE: [&str; 3] = [
-    TICK_MEANS,
-    "This game keeps the choices it was played with on the network.",
-    "A new game uses your own.",
-];
+pub const QUIRK_NOTE_ALONE: &str = "This game keeps the choices it was played with on the network.";
 /// [D] issue #110: in a network game a locked row keeps this and gives up the end of its summary.
 pub const QUIRK_LOCK: &str = "  (fixed online)";
 pub const TITLE: &str = "Original bugs";
@@ -65,16 +49,17 @@ pub fn quirk_line(summary: &str, lock: &str, room: i32, width: impl Fn(&str) -> 
     lock.trim_start().to_string()
 }
 
-/// [D] #303, C444: the pane's words for one bug: its line, the original's behaviour, the fix, why it is on or off, its code in `docs/bugs.md`.
-pub fn quirk_words(row: QuirkRow) -> [String; 5] {
+/// [D] #303, C444: the pane's words for one bug: its line, the original's behaviour, the fix, a rule change's [`quirk_why`], its code in `docs/bugs.md`.
+pub fn quirk_words(row: QuirkRow) -> Vec<String> {
     let (was, fixed) = quirk_detail(row).split_once(" Fixed: ").unwrap_or((quirk_detail(row), ""));
-    [
+    let mut words = vec![
         quirk_summary(row).into(),
         format!("In the original: {was}"),
         format!("With the fix: {fixed}"),
-        quirk_why(row),
-        format!("Bug number {}", row.entry),
-    ]
+    ];
+    words.extend(quirk_why(row));
+    words.push(format!("Bug number {}", row.entry));
+    words
 }
 
 /// [D] #276: a press or Space on a row.
@@ -314,12 +299,8 @@ impl OptionsScreen {
         let r = quirk_lay(self.fine).pane;
         shell::inset_rect(canvas, r.x, r.y, r.w, r.h);
         let words = match self.hover {
-            Some(i) => quirk_words(quirk_rows()[i]).to_vec(),
-            None => {
-                let mut words = quirk_note(ctx.game).map(String::from).to_vec();
-                words.push(quirk_counts(ctx.game));
-                words
-            }
+            Some(i) => quirk_words(quirk_rows()[i]),
+            None => quirk_note(ctx.game).map(String::from).into_iter().chain(quirk_counts(ctx.game)).collect(),
         };
         for (n, line) in OptionsScreen::quirk_pane_lines(self.fine, &words, plain).iter().enumerate() {
             plain.text_in(Face::Small, canvas, r.x + PANE_PAD, r.y + PANE_PAD + n as i32 * QUIRK_ROW_H, line, font::TEXT);

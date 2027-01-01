@@ -33,19 +33,20 @@ fn rule_changes_are_apart_from_the_plain_bugs() {
     let first = rows.iter().position(|r| options::quirk_changes_play(*r)).unwrap();
     assert!(rows[first..].iter().all(|r| options::quirk_changes_play(*r)));
     let why = |entry: &str| options::quirk_why(*rows.iter().find(|r| r.entry == entry).unwrap());
-    assert!(why("B267").starts_with("Fixed by default"));
-    assert!(why("B2").ends_with("Enhanced turns it on."));
-    assert!(why("B1").ends_with("Classic and Enhanced leave it off.") && why("B280") == why("B1"));
+    assert_eq!(why("B267"), None);
+    assert_eq!(why("B2").as_deref(), Some("Fixed in Enhanced only."));
+    assert_eq!(why("B1").as_deref(), Some("Not fixed in Classic or Enhanced."));
+    assert_eq!(why("B280"), why("B1"));
 }
 
 /// #153: the page and its window title carry no developer wording.
-/// Ablation: "Reproducing all of them" back in `draw_quirks`'s note, or " — ours" in `title`.
+/// Ablation: "Reproducing all of them" in `quirk_counts`, or " — ours" in `title`.
 #[test]
 fn the_page_speaks_a_players_words() {
     let (mut game, assets) = world();
     let screen = OptionsScreen::new(Page::Quirks);
     let ctx = Ctx { game: &mut game, assets: &assets };
-    for s in options::QUIRK_NOTE.map(String::from).into_iter().chain([screen.title(&ctx)]) {
+    for s in options::quirk_counts(ctx.game).into_iter().chain([screen.title(&ctx)]) {
         let low = s.to_lowercase();
         assert!(!low.contains("reproduc") && !low.contains("ours") && !low.contains("quirk"), "{s}");
     }

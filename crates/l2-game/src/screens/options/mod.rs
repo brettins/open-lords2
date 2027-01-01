@@ -264,12 +264,12 @@ pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
 }
 
 /// [D] #300: the page's note, by whether a network game holds the rule rows.
-pub fn quirk_note(game: &crate::Game) -> [&'static str; 3] {
+pub fn quirk_note(game: &crate::Game) -> Option<&'static str> {
     match (game.net.lockstep, game.net.own_fixes) {
-        (true, _) => quirks_page::QUIRK_NOTE_ONLINE,
+        (true, _) => Some(quirks_page::QUIRK_NOTE_ONLINE),
         // After `net::continue_alone` the rows are this game's, not the next one's.
-        (false, Some(_)) => quirks_page::QUIRK_NOTE_ALONE,
-        (false, None) => quirks_page::QUIRK_NOTE,
+        (false, Some(_)) => Some(quirks_page::QUIRK_NOTE_ALONE),
+        (false, None) => None,
     }
 }
 
@@ -346,9 +346,9 @@ pub fn quirk_tally(game: &crate::Game, changes_play: bool) -> (usize, usize) {
     (rows.iter().filter(|r| quirk_ticked(**r, game)).count(), rows.len())
 }
 
-pub fn quirk_counts(game: &crate::Game) -> String {
+pub fn quirk_counts(game: &crate::Game) -> [String; 2] {
     let ((bugs, all), (rules, of)) = (quirk_tally(game, false), quirk_tally(game, true));
-    format!("Now: {bugs} of {all} bugs fixed, {rules} of {of} rules changed.")
+    [format!("{bugs} of {all} bugs fixed"), format!("{rules} of {of} rules changed")]
 }
 
 /// [D] #153, C444: Advanced's word for the row.
@@ -391,13 +391,15 @@ pub fn quirk_detail(row: QuirkRow) -> &'static str {
     }
 }
 
-/// [D] C444: why a row is on or off when nobody has touched it.
-pub fn quirk_why(row: QuirkRow) -> String {
-    let said = match (quirk_changes_play(row), row.home) {
-        (false, _) => "Fixed by default: this is a plain bug, so Classic and Enhanced both fix it.",
-        (true, Home::Behavioural(q)) if crate::game::enhanced_changes(q) => "Your choice: the fix changes how the original plays. Classic leaves it off, Enhanced turns it on.",
-        (true, _) => "Your choice: the fix changes how the original plays. Classic and Enhanced leave it off.",
+/// [D] C444: which choice turns a rule change on; a plain bug says nothing, both fix it.
+pub fn quirk_why(row: QuirkRow) -> Option<String> {
+    if !quirk_changes_play(row) {
+        return None;
+    }
+    let (enhanced, online) = match row.home {
+        Home::Behavioural(q) => (crate::game::enhanced_changes(q), q.fixed_online()),
+        Home::Presentation(_) => (false, false),
     };
-    let online = matches!(row.home, Home::Behavioural(q) if q.fixed_online() && q.changes_play());
-    format!("{said}{}", if online { " Network games always have it." } else { "" })
+    let on = if enhanced { "Fixed in Enhanced only." } else { "Not fixed in Classic or Enhanced." };
+    Some(format!("{on}{}", if online { " Always fixed in network games." } else { "" }))
 }
