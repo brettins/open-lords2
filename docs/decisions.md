@@ -14308,7 +14308,7 @@ Tests: `crates/l2-game/tests/screens_info/army_food.rs`, ablated.
 **C426 — The edge of the screen leaves the information panel open; the seam across its top stays.** (#640)
 `bugs.md` B348, a plain bug (C444): fixed unless the player keeps it. The original's 0x04 arm closes the panel on any edge, unless a letter is open or the map is at the far zoom `[V]` (C323). Fixed, `InfoScreen::update` ignores
 `Game::scroll_dir`; the map does not move, since only the top screen steps it `[D]`.
-`[D]` `Machine::handle` drops a wheel turn unless a save list (C410) is on top; `App_WndProc` (`0x004B29BE`) has no wheel arm `[V]`.
+`[D]` `Machine::handle` drops a wheel turn unless a save list (C410) or the bugs page (C444) is on top; `App_WndProc` (`0x004B29BE`) has no wheel arm `[V]`.
 The seam across the panel's paper, 16 pixels below its top, is the original's and stays. `Ui_DrawBox` (`0x00409397`) puts the
 top border, `Panels.pl8` frames 4 to 15, directly above the texture's first row, frames 52 to 63 `[V]`, and the two do not
 join: neighbouring pixels across the seam differ by a mean 39 (red, green and blue summed), against 21 to 34 between neighbouring rows of the texture `[V]`.

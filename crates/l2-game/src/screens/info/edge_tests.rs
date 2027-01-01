@@ -72,7 +72,7 @@ fn fixed_the_edge_leaves_the_panel_and_the_map_alone() {
     }
 }
 
-/// C426: a wheel turn reaches no screen but a save list. Ablation, run: drop the `Event::Wheel` return in
+/// C426: a wheel turn reaches no screen but a save list and the bugs page. Ablation, run: drop the `Event::Wheel` return in
 /// `Machine::handle` and the Info row fails (it redraws).
 #[test]
 fn the_wheel_closes_no_box_and_moves_no_map() {
@@ -96,4 +96,14 @@ fn the_wheel_closes_no_box_and_moves_no_map() {
         assert_eq!((m.top_id(), m.campaign_view()), (Some(id), before), "{id:?}");
         assert!(!m.take_dirty(), "{id:?}: nothing to draw");
     }
+}
+
+/// C444: the wheel gets through the machine to the bugs page. Ablation: `Options` out of `ScreenId::takes_wheel`.
+#[test]
+fn the_wheel_reaches_the_bugs_page() {
+    let (mut game, assets, mut m) = open_over_the_map(960, 60);
+    m.push(ScreenId::Options(crate::screens::options::Page::Quirks));
+    m.take_dirty();
+    m.handle(Event::Wheel(-1), &mut Ctx { game: &mut game, assets: &assets });
+    assert!(m.take_dirty());
 }

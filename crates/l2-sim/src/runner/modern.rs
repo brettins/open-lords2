@@ -418,8 +418,10 @@ impl BattleRunner {
         }
         let clear = (engines_only || !near && !hit) && !in_melee;
         if engaged && clear && !(missile && self.units.get(unit).firing != 0) {
-            // [I] ours, C437: men who stood in a block go back to it.
-            let own = if self.block_units(unit).is_some() { self.unit_dest(unit) } else { (u.x, u.y) };
+            // [I] ours, C437: men who stood in a block go back to it; not to a hut whose order a charge ended (C442).
+            let back = self.unit_dest(unit);
+            let hut = self.is_hut(back.1 as usize * DIM + back.0 as usize);
+            let own = if !hut && self.block_units(unit).is_some() { back } else { (u.x, u.y) };
             let dest = self.modern.modes[unit].attack_move.unwrap_or((own.0 as u8, own.1 as u8));
             self.modern.modes[unit].engaged = false;
             self.units.get_mut(unit).halted = false;

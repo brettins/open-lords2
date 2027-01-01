@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::formation::SLOTS;
+use crate::pathfind::levels_allow;
 use crate::siege::{SURFACE_RAMPART_WALK, SURFACE_WATER};
 
 /// `Formation_FindNearbySlot` (`0x0048A38E`, `00480000.c:4087`) searches 20 rings `[V]`; the block spreads as far.
@@ -166,7 +167,7 @@ impl BattleRunner {
                 }
                 let cell = self.field.at(nx as usize, ny as usize);
                 let seen = &mut seen[ny as usize * DIM + nx as usize];
-                if !*seen && !cell.path_blocked() && cell.elevation.abs_diff(level) <= 1 {
+                if !*seen && !cell.path_blocked() && levels_allow(level, cell.elevation) {
                     *seen = true;
                     cells.push((nx, ny));
                 }

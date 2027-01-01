@@ -240,3 +240,20 @@ fn a_modern_man_shut_in_by_fire_waits_and_then_goes_on() {
     }
     assert_eq!(far, 60);
 }
+
+/// C442 with C437: two units sent at a hut, then charged, do not walk back to it when the fight ends. Ablate `!hut` in `engage`.
+#[test]
+fn units_charged_off_a_hut_do_not_go_back_to_it() {
+    let (mut r, mine) = two_units();
+    hut_at(&mut r, HUT.0, HUT.1);
+    r.command(ME, &men(&r, &mine), Verb::AttackMove, (HUT.0 + 1, HUT.1 + 1), None, false).unwrap();
+    r.charge_all(ME);
+    for &u in &mine {
+        r.modern.modes[u].engaged = true;
+    }
+    r.step();
+    for &u in &mine {
+        let (x, y) = r.unit_dest(u);
+        assert!(!r.is_hut(cell(x as u8, y as u8)), "unit {u} is sent back to ({x}, {y})");
+    }
+}
