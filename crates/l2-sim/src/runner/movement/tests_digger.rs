@@ -183,3 +183,47 @@ fn a_siege_tower_is_sent_at_the_wall_cell_once_the_approach_scores_seven() {
         assert_eq!(got == (20, 12), direct, "score {score}: {before:?} to {got:?}");
     }
 }
+
+/// `Formation_SendFigure` (`0x00489B8D`, `00480000.c:3921-3923`) zeroes `+0x18F`, `+0x18E` and `+0x190`: a man sent back to the moat
+/// walks to it. Ablation: `f.moat_cell = None` in `send_figure`; he shovels at (21, 20) from ten cells off.
+#[test]
+fn a_digger_ordered_again_forgets_the_ditch_cell_he_left() {
+    for water in [true, false] {
+        let (mut r, man) = digger();
+        wet(&mut r, 21, 20);
+        (r.fighters[man].moat_cell, r.fighters[man].moat_load) = (Some(cell(21, 20) as _), 40);
+        let sim = r.fighters[man].sim;
+        r.sim.figures[sim].state = State::Idle;
+        place(&mut r, man, 20, 30);
+        let unit = r.unit_of(man);
+        r.send_figure(unit, man, 21, 20, water);
+        assert_eq!((r.fighters[man].moat_cell, r.fighters[man].moat_load), (None, 0), "water {water}");
+        r.step_one(man);
+        assert_ne!(r.fighters[man].anim, Motion::Shovelling, "water {water}");
+    }
+}
+
+/// [D] C462. A man in another state keeps his cell, or a resync (`l2-game` `net/resync.rs`) would change a battle the host plays on.
+/// Ablation: the `FillingMoat` loop in `BattleRunner::decode`; its state test.
+#[test]
+fn a_loaded_digger_keeps_his_moat_cell_only_beside_it() {
+    use l2_net::{Canonical, Decode, Reader};
+    for (y, state, kept) in
+        [(20, State::FillingMoat, true), (22, State::FillingMoat, false), (22, State::Chasing, true)]
+    {
+        for anim in [Motion::Shovelling, Motion::Idle] {
+            let (mut r, man) = digger();
+            place(&mut r, man, 20, y);
+            (r.fighters[man].moat_cell, r.fighters[man].moat_load) = (Some(cell(21, 20) as _), 40);
+            r.fighters[man].anim = anim;
+            let sim = r.fighters[man].sim;
+            r.sim.figures[sim].state = state;
+            let bytes = Canonical::bytes_of(&r);
+            let back = BattleRunner::decode(&mut Reader::new(&bytes)).unwrap();
+            let f = &back.fighters[man];
+            let want = if kept { (Some(cell(21, 20) as u32), 40) } else { (None, 0) };
+            assert_eq!((f.moat_cell, f.moat_load), want, "row {y}, {state:?}, {anim:?}");
+            assert_eq!(Canonical::bytes_of(&back) == bytes, kept, "row {y}, {state:?}, {anim:?}");
+        }
+    }
+}
