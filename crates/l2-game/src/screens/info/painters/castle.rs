@@ -85,7 +85,7 @@ pub(crate) fn draw_castle(
         let bonus = super::super::super::job::castle_word(t, super::super::super::job::CASTLE_TAX_BONUS_BASE + type_index);
         pen.number_in(Face::Body, canvas, at, l.y(0x88), bonus, ' ', " %", font::TEXT);
         let at = say(canvas, CASTLE_GROUP, CASTLE_BARRACKS, BODY_X, l.y(0x98));
-        let cap = super::super::super::job::castle_word(t, super::super::super::job::CASTLE_BARRACKS_BASE + type_index);
+        let cap = super::super::super::job::castle_barracks(ctx, c.castle_type);
         let at = pen.number_in(Face::Body, canvas, at, l.y(0x98), cap, ' ', " ", font::TEXT);
         say(canvas, CASTLE_GROUP, CASTLE_TROOPS, at, l.y(0x98));
         if let Some(u) = garrison {

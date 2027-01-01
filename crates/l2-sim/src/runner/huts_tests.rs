@@ -197,7 +197,7 @@ fn modern_men_do_not_trade_places_into_fire() {
         let comrade = r.members(mine)[1];
         place(&mut r, comrade, 51, 40);
         r.fighters[comrade].target = (51, 40);
-        fire::ignite(&mut r.field, &mut r.missiles, alight, 40, 0);
+        fire::ignite(&mut r.field, &mut r.missiles, alight, 40, 0, r.ai.quirks);
         r.enter(man, Pos::new(51, 40));
         assert_eq!((r.fighters[comrade].x, r.fighters[comrade].y), (51, 40), "fire at {alight}");
     }
@@ -215,7 +215,7 @@ fn a_modern_man_shut_in_by_fire_waits_and_then_goes_on() {
     }
     for (x, y) in (49..=50).flat_map(|x| (39..=41).map(move |y| (x, y))) {
         if (x, y) != (50, 40) {
-            fire::ignite(&mut r.field, &mut r.missiles, x, y, 0);
+            fire::ignite(&mut r.field, &mut r.missiles, x, y, 0, r.ai.quirks);
         }
     }
     let mut far = 0;

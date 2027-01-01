@@ -104,7 +104,7 @@ impl Kingdom {
         let shares: [industry::WeaponShare; MAX_REALMS] = core::array::from_fn(|realm| {
             industry::weapon_shares(&self.tables, &self.counties, self.county_count, realm as u8)
         });
-        let advanced = self.options.advanced_farming;
+        let (advanced, quirks) = (self.options.advanced_farming, self.options.quirks);
         let count = self.county_count;
         let neutral = Realm::new();
         let (counties, realms, tables) = (&mut self.counties, &mut self.realms, &self.tables);
@@ -128,7 +128,7 @@ impl Kingdom {
             }
             let realm = realms.get(owner).unwrap_or(&neutral);
             for &c in estimated {
-                industry::refresh(tables, &mut counties[id], c, realm, shares[owner], advanced);
+                industry::refresh(tables, &mut counties[id], c, realm, shares[owner], advanced, quirks);
             }
             for &c in made {
                 industry::store_capacity(tables, &mut counties[id], c);

@@ -56,17 +56,21 @@ fn an_army_eats_in_the_county_it_marches_into_at_once() {
     assert_eq!(eaten(&k), (0, 10));
 }
 
-/// `PeasantMob_Tick` (`00460000.c:4132-4134`) recounts, then writes the mob's county. Ablation: `counted_in = county`.
+/// `PeasantMob_Tick` (`00460000.c:4132-4134`) recounts, then writes the mob's county. B339. Ablation: the
+/// `MobCountsWhereItWas` test in `step_one`, either way.
 #[test]
-fn a_mob_is_fed_by_the_county_it_left_until_the_next_recount() {
-    let mut k = foraging();
-    let mut m = Unit::new(UnitKind::PeasantMob, OWNERLESS, 31, 10);
-    (m.men, m.county, m.moving, m.player_driven) = (100, 1, true, true);
-    let id = k.campaign.units.spawn(m).unwrap();
-    cross(&mut k, id);
-    assert_eq!(eaten(&k), (10, 0));
-    k.army_recount_troops();
-    assert_eq!(eaten(&k), (0, 10));
+fn a_mob_is_fed_by_the_county_it_left_until_the_next_recount_unless_fixed() {
+    for (reproduced, at_once) in [(true, (10, 0)), (false, (0, 10))] {
+        let mut k = foraging();
+        k.options.quirks.set_reproduced(l2_net::Quirk::MobCountsWhereItWas, reproduced);
+        let mut m = Unit::new(UnitKind::PeasantMob, OWNERLESS, 31, 10);
+        (m.men, m.county, m.moving, m.player_driven) = (100, 1, true, true);
+        let id = k.campaign.units.spawn(m).unwrap();
+        cross(&mut k, id);
+        assert_eq!(eaten(&k), at_once);
+        k.army_recount_troops();
+        assert_eq!(eaten(&k), (0, 10));
+    }
 }
 
 /// `PeasantMob_Tick` (`00460000.c:4122`) frees a mob under 30 men with `FUN_0046F0A9`.

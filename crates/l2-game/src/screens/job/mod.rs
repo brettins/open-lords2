@@ -373,6 +373,18 @@ mod tests {
         assert_eq!(CASTLE_TAX_BONUS_BASE, 15);
     }
 
+    /// B105. Ablation: `castle_type == 0` in `castle_barracks`.
+    #[test]
+    fn a_county_with_no_castle_has_no_barracks_once_b105_is_fixed() {
+        let assets = crate::game::Assets::placeholder();
+        let mut game = crate::Game::new(1);
+        for (fixed, none) in [(false, 2500), (true, 0)] {
+            game.presentation_quirks.no_castle_no_barracks = fixed;
+            let ctx = Ctx { game: &mut game, assets: &assets };
+            assert_eq!((castle_barracks(&ctx, 0), castle_barracks(&ctx, 1)), (none, 150));
+        }
+    }
+
     /// **`Ui_DrawCount(n, job * 2 + 0x1E)` on `L2.eng` group 8**, whose pairs
     /// are singular then plural. Checked against the shipped file's own words:
     #[test]

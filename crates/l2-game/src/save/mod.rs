@@ -216,7 +216,9 @@ fn offers_from_the_queue(game: &mut Game) {
 pub fn resume(game: &mut Game) {
     // `DAT_0055403C = 0; DAT_005440C8 += 10; _DAT_00568D9C = …` —
     // `00490000.c:3110-3112`, the load's ten-second grace on the turn clock.
-    game.turn_clock.resumed(game.kingdom.options.time_limit);
+    let options = &game.kingdom.options;
+    let restarts = options.quirks.is_fixed(l2_net::Quirk::EarlyTurnEndSpendsTheNext) && crate::turn::before_players_phase(game);
+    game.turn_clock.resumed(options.time_limit, restarts);
     game.kingdom.restart_ai_programs();
     // The load's `Music_StartBattle` calls are `Audio`'s to make. C381
     game.battle_music_loaded = true;

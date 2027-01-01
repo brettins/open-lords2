@@ -105,6 +105,8 @@ pub enum Refusal {
     NotOurs,
     NoEnemy,
     Allied,
+    /// B89 fixed: [`Refusal::Allied`] for the player's own county, in words of ours.
+    Ours,
     /// 219 — *"You cannot ally with this player, my Lord, until they end their
     /// current treaty."* Kind 3, and **only against a human target**: the guard
     /// is `g_realms[target].isHuman != 0 && ally != 0`, so an AI that already
@@ -122,6 +124,7 @@ impl Refusal {
             Refusal::NotOurs => group::COUNTY_NOT_OURS,
             Refusal::NoEnemy => group::COUNTY_UNTHREATENED,
             Refusal::Allied => group::COUNTY_IS_ALLIED,
+            Refusal::Ours => crate::arrival::group::OUR_OWN_COUNTY,
             Refusal::TargetAlreadyAllied => group::ALREADY_IN_ALLIANCE,
         }
     }

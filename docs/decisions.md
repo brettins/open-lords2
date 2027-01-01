@@ -13786,13 +13786,12 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Battle controls (C272) | Classic | Modern |
-| The original's bugs (`bugs.md` §6) | all kept | fixed, bar the entries named below |
+| The original's bugs (`bugs.md` §6) | plain ones fixed (C444) | fixed, bar the entries named below |
 
 **The fixes are the maintainer's list** (#133, 2026-12-13): Enhanced fixes every entry of the
-bugs page but B1, B17 and B280 (B280 is `even_game_speed`), which it keeps; `game::experience::FIXED`
-and `SCREEN_FIXED` are the list, and an entry added to the page later is kept by both choices
-until it is put there. Classic keeps every bug and Classic controls `[D]`: the maintainer named
-only Enhanced's side.
+bugs page but B1, B17, B276, B280 (`even_game_speed`) and B309, which it keeps; `game::experience::ENHANCED`
+lists the rule changes it takes. Classic keeps every bug and Classic controls `[D]`: the maintainer named
+only Enhanced's side. C444 reversed this for the plain bugs.
 **The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
 as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
 closed, so a choice asked once could not have held it. A new game and a hosted game take the
@@ -13811,7 +13810,7 @@ in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a vi
 `[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
 switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
 was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
-A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
+
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
@@ -13829,13 +13828,43 @@ drop-down opens: `Sim_StepsThisFrame` (`0x004BB978`, `004b0000.c:7646`) `[V]`;
 `turn_clock::screen_byte` gives it Display's 0x43 `[D]`.
 **First start is a key, not the file.** `launch::install_dir` writes `prefs.ini` before the
 question can be answered, so `ExperienceAsked=` records the answer; a file without the key is
-an install from before the question and is not asked (`prefs::decode`). `tools/run/agent.sh start`
+an install from before the question and is asked once too (`prefs::decode`, C444). `tools/run/agent.sh start`
 sets `LORDS2_FIRST_START=skip` unless given `--first-start`, so a scripted run in a new sandbox
 still opens on the intro.
 **Left alone.** Under Xvfb a full-screen window keeps its opening
 shape, so the frame does not widen there until Full screen is No; on a desktop it does `[I]`.
 Tests: `game/experience.rs`, `game/fixes.rs`, `screens/experience_tests.rs`, `prefs_tests.rs`
 `only_an_install_with_no_file_is_still_to_be_asked`, each with its ablation.
+
+**C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**
+The maintainer, 2026-12-31: leaving a functional fix out of Classic is wrong, and players get "the option to have the
+full buggy experience". C315's "Classic keeps every bug" was our own addition.
+**Two kinds of switch.** A plain bug (a stuck screen, a lost letter, an ignored click, a wrong number or picture) is
+fixed in Classic, in Enhanced and with no choice made. One that changes how the original plays or its balance
+(`Quirk::changes_play`, `Quirks::changes_play`) stays off until a player ticks it or takes Enhanced. A new switch is a
+plain bug unless it is listed there.
+**Keeping them.** `prefs.ini` writes `KeptBugs=`, the plain bugs the player switched back on by id, or `all`. Without
+the key none is kept, so a fix added later reaches every player who did not choose `all`. *Keep every original bug* on
+the bugs page is `all`, and *Fix the bugs* undoes it.
+**Saves.** The switches' word in a save now holds plain bugs as kept, with bit 63 set to say so and bit 62 for `all`. A
+word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
+its other bits stand. The world version does not move.
+**Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
+them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The presentation
+rows (`game::Quirks`) are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
+**The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. The groups
+and the rows in them run from what hurts a player most to what hurts least (`WORST_FIRST`), replacing #108's display and
+sound first. A note is one sentence for the original and one for the fix; a rule change also says which choice takes it. The page does not explain its ticks or buttons (the maintainer's word), and no room is set aside for
+notes: a note is up only while its bug is pointed at or reached with the arrow keys, in a box like the original's tool tip (`ToolTip_Draw` `0x00476E95`), as big as
+its words and never over its own row. At half size the list is two columns and all of it is in view.
+A group's heading has a box of its own: a press ticks the whole group, or clears it when all it can move are ticked, and a bar in the box
+marks a group ticked in part (the maintainer's word: each group is switched as one). In a network game a press on a held row, on a group wholly held, or on a group with a held row it would
+move, says why (`QUIRK_HELD`); the page itself no longer does. The list is at half size only
+at an even window scale; at an odd one half a pixel is not a whole number of screen pixels (#639). The page moves left
+where centring would put it over the side panel (`Frame::ClearOfPanel`).
+**Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
+first start (C414's screen).
+**Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
 
 **C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
@@ -13916,6 +13945,11 @@ a box already open `[V]` read, not watched. B300, N14 in `bugs.md`. Default: `Co
 makes the box the exit box and locks it. Switch `escape_closes_what_is_open` (Enhanced sets it):
 Escape closes an open menu, answers an open box No and opens no exit box (C313's behaviour).
 In a network game the box becomes ours, `ScreenId::Leave` (C257). Tests: `confirm_box.rs`, ablated.
+
+**C443 — A held Escape is one press. Ours.**
+`App_WndProc` (`0x004B29BE`) `case 0x1b` has no repeat test `[V]`, so in the original one long press can lock the exit box by itself (B300) `[I]`, and ours did the same.
+With B300 fixed, a held key would open and close the box in turn. `input::delivers` now drops every repeat of Escape, on every screen, whichever way B300's switch is set `[D]`.
+Tests: `input.rs` `a_held_escape_is_one_press`, ablated.
 
 **C336 — The AI's rams drive back to where they were raised once the gate is open (#458).**
 Closes the `[D]` in C329, which says ours stores no such point.

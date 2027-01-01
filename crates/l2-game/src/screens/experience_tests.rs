@@ -119,8 +119,8 @@ fn a_pick_sets_this_games_fixes_and_the_bugs_page_is_kept_in_prefs() {
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     let (x, y) = mid(Experience::Classic);
     screen.handle(Event::Click { x, y }, &mut ctx);
-    assert_eq!(game.kingdom.options.quirks, l2_net::Quirks::FAITHFUL);
-    assert_eq!(game.presentation_quirks, crate::game::Quirks::default());
+    assert_eq!(game.kingdom.options.quirks, l2_net::Quirks::PLAIN);
+    assert_eq!(game.presentation_quirks, crate::game::Quirks::plain());
 }
 
 /// Ablation: `if game.net.lockstep { return; }` in `quirks_follow_prefs`; `own` in `set_quirk`.

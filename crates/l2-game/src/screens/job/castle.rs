@@ -42,7 +42,7 @@ pub fn castle_status_block(
     pen.number_in(Face::Body, canvas, at, top + 0x68, bonus, ' ', " %", BODY_INK);
 
     let at = say(pen, ctx, canvas, CASTLE_GROUP, 0x0B, left, top + 0x78);
-    let barracks = castle_word(t, CASTLE_BARRACKS_BASE + usize::from(c.castle_type));
+    let barracks = castle_barracks(ctx, c.castle_type);
     let at = pen.number_in(Face::Body, canvas, at, top + 0x78, barracks, ' ', " ", BODY_INK);
     say(pen, ctx, canvas, CASTLE_GROUP, 0x0C, at, top + 0x78);
 
@@ -92,3 +92,11 @@ pub(crate) fn castle_word(t: &Tables, index: usize) -> i32 {
 pub(crate) const CASTLE_BARRACKS_BASE: usize = (0x004D_8A0C - 0x004D_89E8) / 4;
 /// `&DAT_004D8A24`, the same.
 pub(crate) const CASTLE_TAX_BONUS_BASE: usize = (0x004D_8A24 - 0x004D_89E8) / 4;
+
+/// Castle_DrawStatusBlock 0x0041DEDB's barracks word; B105 fixed, 0 for no castle.
+pub(in crate::screens) fn castle_barracks(ctx: &Ctx, castle_type: u8) -> i32 {
+    if castle_type == 0 && ctx.game.presentation_quirks.no_castle_no_barracks {
+        return 0;
+    }
+    castle_word(&ctx.game.kingdom.tables, CASTLE_BARRACKS_BASE + usize::from(castle_type))
+}

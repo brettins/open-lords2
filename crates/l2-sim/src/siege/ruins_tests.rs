@@ -89,6 +89,18 @@ fn an_engine_left_standing_leaves_its_marks() {
     assert_eq!(second.cells[70 * DIM + 10].flags & flag::BLOCKED, flag::BLOCKED);
 }
 
+/// B358, fixed. The marks are all that goes: no castle's own cells carry `0x80`.
+#[test]
+fn a_castle_without_the_engines_marks_is_the_castle_left() {
+    for level in 0..5 {
+        let whole = read_ruins(&our_castle(level));
+        assert_eq!(without_engine_marks(&whole), whole, "castle {level}");
+    }
+    let mut first = our_castle(0);
+    first.mark_engine(10, 70, true);
+    assert_eq!(without_engine_marks(&read_ruins(&first)), read_ruins(&our_castle(0)));
+}
+
 #[test]
 fn no_saved_cells_leave_the_castle_whole() {
     let mut f = our_castle(3);

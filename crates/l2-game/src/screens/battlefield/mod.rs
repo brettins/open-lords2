@@ -260,6 +260,9 @@ impl BattlefieldScreen {
             // FUN_0042C64F; Battle_CheckOutcome `00470000.c:3463` has. [I] so the sheet charges no losses.
             if !live.abandoned {
                 ctx.game.battle_master.finish(mine, theirs, ending);
+            } else if ctx.game.presentation_quirks.leaving_a_skirmish_is_a_withdrawal {
+                // B359 fixed.
+                ctx.game.battle_master.last.ending = crate::screens::ratings::Ending::Withdrew { local: true };
             }
             let (a, b) = crate::screens::ratings::score(&ctx.game.battle_master.last);
             let realms = ctx.game.battle_master.last.realms;

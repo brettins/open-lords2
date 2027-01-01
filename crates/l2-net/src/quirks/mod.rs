@@ -26,29 +26,15 @@
 //! are part of the agreed configuration, which is what this crate is for. See
 //! `docs/decisions.md` C62.
 //!
-//! # The sense is inverted, deliberately
+//! # The sense, in memory and in a save
 //!
-//! A set bit means the quirk is **fixed** — the bug is *not* reproduced. So
-//! [`Quirks::FAITHFUL`], which is what the original does and what this project
-//! ships, is the integer **zero**.
+//! A set bit means the quirk is **fixed**, so [`Quirks::FAITHFUL`], the original whole, is zero. A game starts from
+//! the player's own set: every plain bug fixed unless kept, rule changes off ([`Quirks::PLAIN`], C444).
 //!
-//! That looks backwards for about ten seconds and then pays for itself twice:
-//!
-//! * **The default is byte-stable forever.** `Quirks` goes into the save body
-//! and the per-tick digest as one `u64`. Adding a quirk next month does not
-//!   change the bytes a faithful game writes, so it costs no save-format
-//!   version bump — where a "1 means reproduce" bitset would need the mask
-//!   widened, and every old save reinterpreted, on every addition.
-//!
-//! * **An unknown bit reads as faithful.** A save written by an older build has
-//!   0 in the slot a newer build has just defined, and 0 is the original's
-//!   behaviour — which is the answer that cannot be wrong, because it is the
-//!   answer the original gives.
-//!
-//! `docs/bugs.md` §6.3 asked for *"a single `Quirks` value — a struct of named
-//! `bool`s, or a bitfield with a documented assignment and room to grow"*, and
-//! required the bump be paid once. This is the bitfield, and the inversion is
-//! how it is paid once per bug.
+//! The saved and hashed word is not that integer. `Quirks::to_wire` writes a plain bug the other way round, 1 for
+//! kept, and sets bit 63 to say so; bit 62 says that every plain bug is kept. So an old save, and a save from a build
+//! that had no fix for a bug this one fixes, gets the fix unless its word says every plain bug is kept. A rule change the
+//! saving build did not know reads as off. Adding a switch costs no save-format version (`docs/bugs.md` §6.3).
 //!
 //! # Determinism
 //!
@@ -258,6 +244,37 @@ pub enum Quirk {
     /// **B342** — `Army_Split` (`0x00437FD7`) and `Defence_Disband` (`0x004ABA5A`) never call `Wages_ForRealm`
     /// (`0x004AD495`) `[V]`.
     WagesWaitToBeCounted = 29,
+
+    // Bits 30 to 32 are taken by open branches: B108, B14 and B8.
+
+    /// **B358** — an engine left standing blocks its cells in the next assault. `Castle_SaveRuins` (`0x004AE968`) keeps
+    /// `FUN_0049207E`'s `0x80` marks and `Castle_LoadRuins` (`0x004AEA70`) puts them back with no engine there `[V]`.
+    EngineMarksOutliveTheSiege = 33,
+
+    /// **B102** — `FUN_00485675` (`0x00485675`) sets a cell burning without testing that `Missile_Spawn` found a
+    /// record to count the fire down `[V]`.
+    FireWithNoSlotNeverDies = 34,
+
+    /// **B97** — `Industry_LabourEstimate` (`0x0044F318`) forecasts with the search loop's last efficiency, a full
+    /// workforce's `[V]`.
+    ForecastAtFullStaffing = 35,
+
+    /// **B339** — `PeasantMob_Tick` (`0x00465486`) recounts before it writes the mob's new county `[V]`.
+    MobCountsWhereItWas = 36,
+
+    /// **B347** — `Realm_UpdateTotals` (`0x0049D1E0`) sums the counties' health in one byte `[V]`.
+    RealmHealthOverflows = 37,
+
+    /// **B84** — `Siege_RestoreCastleDamage` (`0x004787A4`) puts the last siege's counts back, and
+    /// `Siege_RecordCastleDamage` (`0x004784CA`) bills them again `[V]`.
+    RepairIsBilledAgain = 38,
+
+    /// **B104** — `Population_UpdateAll` (`0x00449EF3`) zeroes county `+0x2F8` while its letter still waits `[V]`.
+    WaitingLetterLosesItsNumber = 39,
+
+    /// **B99** — `Turn_Tick` (`0x0049A010`) counts the time limit down before it restarts it, and its phase-2 arm
+    /// clears the restart before a siege assault `[D]`.
+    EarlyTurnEndSpendsTheNext = 40,
 }
 
 /// **Which of the original's defects this game reproduces.**
@@ -271,7 +288,7 @@ pub struct Quirks {
     /// newer build loaded by an older one cannot smuggle in a flag this build
     /// would not otherwise honour.
     ///
-    /// codec-via: `Quirks::from_bits`, so the name does not appear in `decode`.
+    /// codec-via: `Quirks::from_wire`, so the name does not appear in `decode`.
     bits: u64,
 }
 
@@ -285,7 +302,7 @@ pub struct Quirks {
 /// state, are the two that a fixture testing one value never sees.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {
-    /// Every quirk reproduced — the original's behaviour, and the default.
+    /// Every quirk reproduced: the original's behaviour.
     AllReproduced,
     /// Every quirk fixed.
     AllFixed,
@@ -300,196 +317,19 @@ pub enum Group {
 /// *"one save-format version per bug"* from happening.
 impl Encode for Quirks {
     fn encode(&self, out: &mut Canonical) {
-        out.u64(self.bits);
+        out.u64(self.to_wire());
     }
 }
 
 impl Decode for Quirks {
     fn decode(input: &mut Reader<'_>) -> Result<Quirks, CodecError> {
-        Ok(Quirks::from_bits(input.u64()?))
+        Ok(Quirks::from_wire(input.u64()?))
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
+#[path = "wire_tests.rs"]
+mod wire_tests;
 
-    /// **The bit assignment is a wire format.** A variant that moved would
-    /// change what every existing save means, silently and in the direction of
-    /// a different game.
-    #[test]
-    fn the_bit_positions_are_pinned() {
-        assert_eq!(Quirk::HarvestIgnoresLabourCap.bit(), 0);
-        assert_eq!(Quirk::EventDeckParityLocksOutEvenCounties.bit(), 1);
-        assert_eq!(Quirk::FoundWeaponFollowsCountyId.bit(), 2);
-        assert_eq!(Quirk::EmpireTaxHappinessWraps.bit(), 3);
-        assert_eq!(Quirk::AnyAleFillsATinyVillage.bit(), 4);
-        assert!(Quirk::ALL.iter().all(|q| q.bit() != 5), "bit 5 is B11a's, retired");
-        assert!(Quirk::ALL.iter().all(|q| q.bit() != 6), "bit 6 is B12's, retired");
-        assert_eq!(Quirk::InflowListHasNoBreak.bit(), 7);
-        assert_eq!(Quirk::ExtinctCountyRecordsNegativeDeaths.bit(), 8);
-        assert_eq!(Quirk::AiUnrestDeadBand.bit(), 9);
-        assert_eq!(Quirk::MercenaryBandOvershoots.bit(), 10);
-        assert_eq!(Quirk::EmptyGameIsWonBySlotZero.bit(), 11);
-        assert_eq!(Quirk::DeadHumanCanStillWin.bit(), 12);
-        assert_eq!(Quirk::MutualDestructionIsAWin.bit(), 13);
-        assert_eq!(Quirk::DeadArcherKeepsShooting.bit(), 14);
-        assert_eq!(Quirk::SplitShortfallGoesUneaten.bit(), 15);
-        assert_eq!(Quirk::FullHealthBandsGood.bit(), 16);
-        assert_eq!(Quirk::UpgradeForgivesUnpaidCastle.bit(), 17);
-        assert_eq!(Quirk::UnsownFieldLooksSown.bit(), 18);
-        assert_eq!(Quirk::LostFieldCutsCropAgain.bit(), 19);
-        assert_eq!(Quirk::MergeFreesMercenaryBand.bit(), 20);
-        assert_eq!(Quirk::MopUpSoldierStopsAfterKill.bit(), 21);
-        assert_eq!(Quirk::MopUpIgnoresOrders.bit(), 22);
-        assert_eq!(Quirk::AiRallyOutlivesBattle.bit(), 23);
-        assert_eq!(Quirk::BoxWrapsPastLastColumn.bit(), 24);
-        assert_eq!(Quirk::BesiegedCastleTakesArmies.bit(), 25);
-        assert_eq!(Quirk::SeasonSortieIsNeverAsked.bit(), 26);
-        assert_eq!(Quirk::EnginesCannotBeReached.bit(), 27);
-        assert_eq!(Quirk::SplitGarrisonIsNotCounted.bit(), 28);
-        assert_eq!(Quirk::WagesWaitToBeCounted.bit(), 29);
-    }
-
-    /// Ablation: `online` returning `self` unchanged.
-    #[test]
-    fn online_fixes_the_enforced_quirks_and_leaves_the_rest() {
-        let online = Quirks::FAITHFUL.online();
-        for q in Quirk::ALL {
-            assert_eq!(online.is_fixed(*q), q.fixed_online(), "{}", q.name());
-        }
-        assert!(online.is_fixed(Quirk::SplitShortfallGoesUneaten));
-        assert_eq!(Quirks::FIXED.online(), Quirks::FIXED);
-        assert_eq!(online.online(), online);
-    }
-
-    /// `ALL` is the enum, not a hand-kept copy of it that drifts. Rust cannot
-    /// enumerate a plain enum, so this is the closest thing to a proof: every
-    /// entry appears once, at its own bit, in bit order.
-    #[test]
-    fn all_is_every_quirk_once_in_bit_order() {
-        for w in Quirk::ALL.windows(2) {
-            assert!(w[0].bit() < w[1].bit(), "{} is out of order", w[1].name());
-        }
-        let mut seen = 0u64;
-        for q in Quirk::ALL {
-            let bit = 1u64 << q.bit();
-            assert_eq!(seen & bit, 0, "{} appears twice", q.name());
-            seen |= bit;
-        }
-        assert_eq!(seen, Quirks::MASK);
-    }
-
-    /// **Faithful is zero**, which is the whole reason for the inverted sense.
-    #[test]
-    fn faithful_is_zero_and_reproduces_everything() {
-        assert_eq!(Quirks::FAITHFUL.bits(), 0);
-        assert_eq!(Quirks::default(), Quirks::FAITHFUL);
-        for q in Quirk::ALL {
-            assert!(Quirks::FAITHFUL.reproduces(*q), "{}", q.name());
-            assert!(!Quirks::FAITHFUL.is_fixed(*q), "{}", q.name());
-        }
-    }
-
-    /// A bit no quirk claims cannot be set —
-    /// read by an older one, cannot turn on a flag this build does not
-    /// understand. It reads as faithful instead, which is the answer that
-    /// cannot be wrong.
-    #[test]
-    fn an_unknown_bit_reads_as_faithful() {
-        let smuggled = Quirks::from_bits(u64::MAX);
-        assert_eq!(smuggled, Quirks::FIXED);
-        assert_eq!(smuggled.bits(), Quirks::MASK);
-        // And the top bit specifically,
-        // would not use for a very long time.
-        assert_eq!(Quirks::from_bits(1 << 63), Quirks::FAITHFUL);
-    }
-
-    /// **Every state of the tri-state parent, and every transition between
-    /// them.** `docs/decisions.md` C26: a rule can be wrong at 45 of its 51
-    /// inputs and stay invisible when the fixture exercises one value.
-    #[test]
-    fn the_parent_has_three_states_and_every_transition_is_walked() {
-        let mut q = Quirks::FAITHFUL;
-        assert_eq!(q.group(), Group::AllReproduced);
-        assert_eq!(q.tally(), (Quirk::ALL.len(), Quirk::ALL.len()));
-
-        // Parent off: all fixed.
-        q.set_all(false);
-        assert_eq!(q.group(), Group::AllFixed);
-        assert_eq!(q.tally(), (0, Quirk::ALL.len()));
-        for k in Quirk::ALL {
-            assert!(q.is_fixed(*k), "{}", k.name());
-        }
-
-        // Parent back on: all reproduced.
-        q.set_all(true);
-        assert_eq!(q.group(), Group::AllReproduced);
-
-        // A child changed while the parent is pure makes the parent mixed —
-        // for **every** child, not for one sampled one.
-        for k in Quirk::ALL {
-            let mut q = Quirks::FAITHFUL;
-            q.toggle(*k);
-            assert_eq!(q.group(), Group::Mixed, "{} alone", k.name());
-            assert_eq!(q.tally(), (Quirk::ALL.len() - 1, Quirk::ALL.len()));
-            // And back: a lone child restored returns the parent to pure.
-            q.toggle(*k);
-            assert_eq!(q.group(), Group::AllReproduced, "{} restored", k.name());
-        }
-
-        // The same from the other pure end.
-        for k in Quirk::ALL {
-            let mut q = Quirks::FIXED;
-            q.toggle(*k);
-            assert_eq!(q.group(), Group::Mixed, "{} alone", k.name());
-            q.toggle(*k);
-            assert_eq!(q.group(), Group::AllFixed, "{} restored", k.name());
-        }
-
-        // Every child changed one at a time from faithful walks the parent
-        // through Mixed exactly once and lands on AllFixed — the state a
-        // "toggle them one by one" player reaches, which a set_all test does
-        // not exercise at all.
-        let mut q = Quirks::FAITHFUL;
-        for (i, k) in Quirk::ALL.iter().enumerate() {
-            q.set_reproduced(*k, false);
-            let expected = if i + 1 == Quirk::ALL.len() { Group::AllFixed } else { Group::Mixed };
-            assert_eq!(q.group(), expected, "after {}", k.name());
-        }
-        // …and all the way back.
-        for (i, k) in Quirk::ALL.iter().enumerate() {
-            q.set_reproduced(*k, true);
-            let expected =
-                if i + 1 == Quirk::ALL.len() { Group::AllReproduced } else { Group::Mixed };
-            assert_eq!(q.group(), expected, "after restoring {}", k.name());
-        }
-    }
-
-    /// `set_reproduced` is idempotent and `toggle` is its own inverse. Both
-    /// are what a double click and a stuck key produce.
-    #[test]
-    fn setting_twice_is_setting_once() {
-        let mut q = Quirks::FAITHFUL;
-        for k in Quirk::ALL {
-            q.set_reproduced(*k, false);
-            let once = q;
-            q.set_reproduced(*k, false);
-            assert_eq!(q, once, "{}", k.name());
-        }
-        assert_eq!(q, Quirks::FIXED);
-    }
-
-    #[test]
-    fn every_quirk_names_a_catalogue_entry_and_they_are_distinct() {
-        let mut seen: Vec<&str> = Vec::new();
-        for q in Quirk::ALL {
-            let e = q.entry();
-            assert!(e.starts_with('B'), "{} names {e}", q.name());
-            assert!(!seen.contains(&e), "two quirks claim {e}");
-            seen.push(e);
-            assert!(!q.summary().is_empty(), "{} has no summary", q.name());
-        }
-    }
-}
-
+#[cfg(test)]
+mod tests;

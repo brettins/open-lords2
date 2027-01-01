@@ -271,7 +271,7 @@ impl Screen for BattlefieldScreen {
         let speed = ctx.game.prefs.scroll_speed;
         let edge = ctx.game.scroll_dir;
         let scheme = ctx.game.prefs.battle_controls;
-        let steps = if ctx.game.multiplayer || ctx.game.net.lockstep { 1 } else { ctx.game.pace.steps() };
+        let steps = if ctx.game.networked() { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         live.latch_controls(scheme);
         live.announce_modern();
@@ -442,7 +442,8 @@ impl Screen for BattlefieldScreen {
         // does, so the battle film (`MovieScreen`) lands in the window's recess.
         let own = canvas.origin;
         canvas.origin = crate::screen::Frame::page_origin(canvas.width as i32);
-        if live.paused && live.mode != Mode::Outcome {
+        let stopped = crate::screen::pace::says_paused(ctx.game);
+        if (live.paused || stopped) && live.mode != Mode::Outcome {
             // `FUN_00423B4F`: group 32 index 0 in the heading font at
             // (0x10E, `PAUSED_Y`), with system frame 0x4D beside it at (400, 0x1C4).
             let s = ctx.assets.shell.text(GROUP_PAUSED, 0).to_string();
