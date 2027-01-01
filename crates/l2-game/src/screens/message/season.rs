@@ -34,6 +34,7 @@ pub struct Layout {
     scrolls: bool,
 }
 
+/// At least one row of `g_diploWidgets` (`0x004DD940`). [D] C451: taller for three letters or more.
 fn row_h(row: &Row) -> i32 {
     (LINE * row.letters.len() as i32 + 18).clamp(menu_row_step(), BODY_MAX)
 }
