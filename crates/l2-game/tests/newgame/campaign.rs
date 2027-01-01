@@ -20,7 +20,7 @@ use l2_kingdom::realm::MAX_REALMS;
 pub(super) const QUAINTVILLE: usize = 17;
 const AUSTRALIA: usize = 52;
 
-fn walk_to_campaign(
+pub(super) fn walk_to_campaign(
     assets: &Assets,
     game: &mut Game,
     right_hand_campaign: bool,
