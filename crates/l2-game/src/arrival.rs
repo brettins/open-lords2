@@ -136,7 +136,7 @@ fn post_capture(game: &mut Game, capture: &Capture) {
         game.music_cues = game.music_cues.wrapping_add(1);
     }
     if let Some(mut record) = capture_record(capture, player, game.kingdom.county_count) {
-        // B302 fixed.
+        // B302 fixed: `County_ChangeOwner` (`0x004A72FE`).
         let last = record.category == category::CAPTURE && usize::from(capture.held_after()) == game.kingdom.county_count;
         if last && game.presentation_quirks.final_county_has_its_letter {
             record.group = group::FINAL_VICTORY;

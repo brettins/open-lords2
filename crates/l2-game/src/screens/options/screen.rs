@@ -186,10 +186,9 @@ impl Screen for OptionsScreen {
                 Transition::Stay
             }
 
-            // [D] C444: as the save list's (C410).
             // arm: ours/options-quirks-wheel wheel
             Event::Wheel(notches) if self.page.is_quirks() => {
-                for _ in 0..notches.unsigned_abs() * 3 {
+                for _ in 0..notches.abs() * crate::input::WHEEL_LINES {
                     self.scroll_quirks(notches < 0);
                 }
                 Transition::Stay

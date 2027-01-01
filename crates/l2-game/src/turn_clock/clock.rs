@@ -149,9 +149,12 @@ impl TurnClock {
             return Tick::Waiting;
         }
         self.was_ended = false;
-        // B99 fixed: the restart below, before the count.
+        // B99 fixed: the restart below, before the count; phases 1 to 3 (`Idle`) come off nobody's turn.
         if f.full_turns && self.restart_pending && !self.end_turn {
-            return self.restart(f.limit);
+            return match f.turn {
+                TurnState::Players => self.restart(f.limit),
+                _ => Tick::Waiting,
+            };
         }
 
         if self.remaining > EXPIRED && f.limit > 0 {

@@ -366,7 +366,7 @@ mod tests {
         assert_eq!(c.value(240, false, false), Some(138));
     }
 
-    /// B99 fixed. Ablation: `f.full_turns` in `TurnClock::tick`, or in `assault_launched`.
+    /// B99 fixed. Ablation: `f.full_turns` in `TurnClock::tick`, or in `assault_launched`; `_ => self.restart(..)` there.
     #[test]
     fn a_fixed_clock_gives_every_turn_its_whole_limit() {
         for assault in [false, true] {
@@ -375,10 +375,13 @@ mod tests {
             run(&mut c, mine, ticks_for(20_000));
             let ended = Frame { turn: TurnState::Ended, ..mine };
             run(&mut c, ended, ticks_for(8_000));
+            // Turn_Tick's phases 1 to 3, the assault in 2.
+            let opening = Frame { turn: TurnState::Idle, ..mine };
+            run(&mut c, opening, ticks_for(4_000));
             if assault {
                 c.assault_launched(true);
             }
-            run(&mut c, ended, ticks_for(8_000));
+            run(&mut c, opening, ticks_for(4_000));
             assert_eq!(c.tick(mine), Tick::Restarted, "assault {assault}");
             assert_eq!((c.remaining(), c.end_turn_pending()), (30, false));
         }

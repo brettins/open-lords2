@@ -1,6 +1,6 @@
 /// **Switches that turn one of the original's *presentation* defects off.**
 ///
-/// [D] C444: `Default` is all `false`, the original's behaviour; a game takes `prefs.fixes`, all `true` unless kept.
+/// [D] C444: `Default` is all `false`, the original's behaviour; a game takes `prefs.screen_fixes`: all `true` but `even_game_speed` and the ones kept.
 /// `docs/bugs.md` names the switch in the entry for the defect it undoes.
 ///
 /// # Why this is not `Options`
@@ -251,7 +251,7 @@ impl Quirks {
             // CountyStrip_Draw 0x0040F7D3, Ui_DrawText 0x00402637.
             "grey_county_name" => "The name of a county you do not own has the wrong edge",
             // FUN_004BB978 0x004BB978.
-            "even_game_speed" => "Game Speed hardly changes until the top, and stops at 0",
+            "even_game_speed" => "Game Speed's last step is far too fast, and 0 stops the game",
             // County_ChangeOwner 0x004A72FE.
             "music_hears_new_county" => "The music changes one county too late",
             // Map_DrawFrame 0x004050F6: Sprite_TopIt's pass, then Map_DrawArmies 0x00408438.
@@ -311,9 +311,9 @@ impl Quirks {
             // B64; screens/county/strip/draw/main.rs.
             "grey_county_name" => "The name has a pale yellow edge that does not match the grey panel. Fixed: It has the same black and grey edge as the words under it.",
             // B280; screen/pace.rs.
-            "even_game_speed" => "Most of the Game Speed slider does almost nothing, the last step is far too fast, and 0 stops the game. Fixed: Every step is the same size, and 0 is slow.",
+            "even_game_speed" => "The last step of Game Speed makes the game six times faster, and 0 stops it. Fixed: The steps are even, and 0 is slow.",
             // B293; audio/director/mod.rs.
-            "music_hears_new_county" => "When you take enough counties for new music, it does not start until you open another screen. Fixed: It starts at once.",
+            "music_hears_new_county" => "When you take enough counties for new music, the old music plays on for a while. Fixed: The new music starts at once.",
             // B298; screens/map/events/methods/screen_impl.rs.
             "units_in_depth_order" => "A merchant or army behind a herd or a flag is drawn on top of it. Fixed: It is drawn behind.",
             // B299; screen/machine/frame.rs, screens/movie.rs.
@@ -327,7 +327,7 @@ impl Quirks {
             // B343 (#524); screens/conquest.rs.
             "end_screen_waits_for_its_click" => "With Animations off, the click that closes the defeat letter also closes the screen after it. Fixed: That screen stays until you click it.",
             // B344 (#519); battlefield/logic/methods/view.rs.
-            "overview_order_forgets_the_moat" => "With Classic battle controls, soldiers sent across dry ground can answer as if you sent them into the moat. Fixed: They give the ordinary answer.",
+            "overview_order_forgets_the_moat" => "With Classic battle controls, soldiers sent from the overview can answer as if you sent them into the moat. Fixed: They give the ordinary answer.",
             // B63; screen/machine/drawing.rs.
             "village_stays_open" => "If you open another screen from the village, closing it takes you back to the map. Fixed: It takes you back to the village.",
             // B81; screens/supplies/screen.rs.
@@ -341,11 +341,11 @@ impl Quirks {
             // B89; screens/diplomacy/compose/helper.rs.
             "own_county_has_its_own_refusal" => "Your ally refuses because the county belongs to your alliance, when it is your own. Fixed: Your ally says that the county is yours.",
             // B101; tip/update_part.rs.
-            "invasion_tip_waits" => "If another tip is open when you first invade a county, the tip about invading never appears. Fixed: It appears when the other tip closes.",
+            "invasion_tip_waits" => "If another tip is open when you invade a county, the tip about invading waits for your next invasion. Fixed: It appears when the other tip closes.",
             // B79; text/select.rs.
             "typing_replaces_the_name" => "At the start of a game, typing Ed over Player1 gives you the name Edayer1. Fixed: What you type replaces the old name.",
             // B107; tooltip/mod.rs.
-            "tool_tip_rests_again" => "After one tool tip has been up, moving the pointer a little brings it back at once. Fixed: It comes back only when the pointer rests.",
+            "tool_tip_rests_again" => "After a tool tip has been up, a small move of the pointer hides it and it comes straight back. Fixed: It waits again before it comes back.",
             // B62; audio/events.rs.
             "won_battle_has_its_fanfare" => "The game has a fanfare for winning a battle, but never plays it. Fixed: It plays when you win.",
             // B302; arrival.rs.
@@ -355,7 +355,7 @@ impl Quirks {
             // B359; screens/battlefield/mod.rs.
             "leaving_a_skirmish_is_a_withdrawal" => "If you start a new game in the middle of a skirmish, you get points for a victory. Fixed: It counts as a withdrawal, with no points.",
             // B360; screen/pace.rs.
-            "stopped_game_says_so" => "Game Speed 0 stops everything, and the game looks frozen. Fixed: The screen says that the game is paused.",
+            "stopped_game_says_so" => "At Game Speed 0 turns and battles stand still, and the game looks frozen. Fixed: The screen says that the game is paused.",
             other => Self::summary(other),
         }
     }

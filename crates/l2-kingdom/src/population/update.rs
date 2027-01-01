@@ -56,7 +56,8 @@ pub fn update_one(t: &Tables, county: &mut County, season: Season, quirks: Quirk
     // if (pct < 0) deaths += county.+0x2F8; else if (pct > 0) births += county.+0x2F8;
     // ```
     let p = county.event_population_pct;
-    // B104: fixed, the figure stays until `Event_Post` (`0x00448D7E`) has shown the letter that prints it.
+    // B104: fixed, the figure stays for the letter `Event_Post` (`0x00448D7E`) has yet to show. `event_fired` stays up after
+    // it in ours (`Game::event_posted`), so the figure lasts until the county's next event; only that letter prints it.
     if p != 0 || !county.event_fired || quirks.reproduces(Quirk::WaitingLetterLosesItsNumber) {
         county.event_population_swing = 0;
     }

@@ -125,7 +125,7 @@ impl SetupScreen {
         self.open_name();
     }
 
-    /// `Edit_Begin(&g_options, 0x10, 0xC0, 0)`; B79 fixed, with the name selected.
+    /// `Edit_Begin` (`0x00402009`) `(&g_options, 0x10, 0xC0, 0)`; B79 fixed, with the name selected.
     pub(crate) fn open_name(&mut self) {
         self.name = begin_name(&self.saved_name);
         if self.typing_replaces {

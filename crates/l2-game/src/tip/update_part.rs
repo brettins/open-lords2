@@ -94,6 +94,9 @@ pub fn show(game: &mut Game, group: u16) -> bool {
         payload: 0,
     };
     game.messages.enqueue(record, player);
+    if game.presentation_quirks.letters_wait_to_be_read && (game.battle.is_some() || game.messages.set_aside()) {
+        game.messages.bring_forward(group);
+    }
     true
 }
 

@@ -26,29 +26,15 @@
 //! are part of the agreed configuration, which is what this crate is for. See
 //! `docs/decisions.md` C62.
 //!
-//! # The sense is inverted, deliberately
+//! # The sense, in memory and in a save
 //!
-//! A set bit means the quirk is **fixed** — the bug is *not* reproduced. So
-//! [`Quirks::FAITHFUL`], which is what the original does and what this project
-//! ships, is the integer **zero**.
+//! A set bit means the quirk is **fixed**, so [`Quirks::FAITHFUL`], the original whole, is zero. A game starts from
+//! the player's own set: every plain bug fixed unless kept, rule changes off ([`Quirks::PLAIN`], C444).
 //!
-//! That looks backwards for about ten seconds and then pays for itself twice:
-//!
-//! * **The default is byte-stable forever.** `Quirks` goes into the save body
-//! and the per-tick digest as one `u64`. Adding a quirk next month does not
-//!   change the bytes a faithful game writes, so it costs no save-format
-//!   version bump — where a "1 means reproduce" bitset would need the mask
-//!   widened, and every old save reinterpreted, on every addition.
-//!
-//! * **An unknown bit reads as faithful.** A save written by an older build has
-//!   0 in the slot a newer build has just defined, and 0 is the original's
-//!   behaviour — which is the answer that cannot be wrong, because it is the
-//!   answer the original gives.
-//!
-//! `docs/bugs.md` §6.3 asked for *"a single `Quirks` value — a struct of named
-//! `bool`s, or a bitfield with a documented assignment and room to grow"*, and
-//! required the bump be paid once. This is the bitfield, and the inversion is
-//! how it is paid once per bug.
+//! The saved and hashed word is not that integer. `Quirks::to_wire` writes a plain bug the other way round, 1 for
+//! kept, and sets bit 63 to say so; bit 62 says that every plain bug is kept. So an old save, and a save from a build
+//! that had no fix for a bug this one fixes, gets the fix unless the player keeps every bug. A rule change the
+//! saving build did not know reads as off. Adding a switch costs no save-format version (`docs/bugs.md` §6.3).
 //!
 //! # Determinism
 //!

@@ -92,3 +92,59 @@ fn the_last_county_brings_the_final_victory_letter() {
     assert_eq!(told(1), Some(124), "two of two");
     assert_eq!(told(0), Some(123), "one of two is still the last but one");
 }
+
+/// B357: a tip comes before the letter it put aside. Ablation: `bring_forward` in `tip::show`.
+#[test]
+fn a_tip_opens_before_the_letter_set_aside_for_it() {
+    for fixed in [true, false] {
+        let (mut g, a, mut m) = world(if fixed { &[FIX] } else { &[] });
+        post(&mut g, 130, category::NOTICE);
+        tick(&mut m, &mut g, &a, 4);
+        m.push(ScreenId::Court);
+        tick(&mut m, &mut g, &a, 2);
+        post(&mut g, 131, category::NOTICE);
+        while g.tips.delay() > 0 {
+            l2_game::tip::update(&mut g.tips, &l2_game::tip::View { enabled: true, in_play: true, screen: Some(0x04), ..Default::default() });
+        }
+        assert!(l2_game::tip::show(&mut g, 202));
+        assert!(g.messages.pull());
+        assert_eq!(open_group(&g), Some(if fixed { 202 } else { 131 }));
+    }
+}
+
+/// B357: a map tip left up does not open letters on the field. Ablation: `field_tip` as `ctx.game.tips.hosting()`.
+#[test]
+fn a_map_tip_up_when_a_battle_starts_gives_way_to_it() {
+    let (mut g, a, mut m) = world(&[FIX]);
+    while g.tips.delay() > 0 {
+        l2_game::tip::update(&mut g.tips, &l2_game::tip::View { enabled: true, in_play: true, screen: Some(0x04), ..Default::default() });
+    }
+    assert!(l2_game::tip::show(&mut g, 202));
+    tick(&mut m, &mut g, &a, 1);
+    assert_eq!((m.top_id(), open_group(&g), g.tips.hosting()), (Some(ScreenId::Message), Some(202), true));
+    post(&mut g, 131, category::NOTICE);
+    fight(&mut g);
+    m.push(ScreenId::Battlefield);
+    g.prefs.tip_screens = false;
+    for _ in 0..6 {
+        tick(&mut m, &mut g, &a, 1);
+        assert_eq!((m.top_id(), open_group(&g)), (Some(ScreenId::Battlefield), None));
+    }
+}
+
+/// B63: the refusal is read over the village, an older letter after it. Ablation: the `Village` arm of
+/// `pump_messages`; `bring_forward` in `answer_first`.
+#[test]
+fn a_refusal_over_the_village_is_read_there() {
+    let (mut g, a, mut m) = world(&["village_stays_open", FIX]);
+    m.push(ScreenId::Village(1));
+    post(&mut g, 131, category::NOTICE);
+    tick(&mut m, &mut g, &a, 3);
+    assert_eq!((m.top_id(), open_group(&g)), (Some(ScreenId::Village(1)), None), "other letters wait");
+    l2_game::message::tell_player(&mut g, 130);
+    tick(&mut m, &mut g, &a, 1);
+    assert_eq!((m.top_id(), open_group(&g)), (Some(ScreenId::Message), Some(130)));
+    send(&mut m, &mut g, &a, Event::RightClick { x: 320, y: 240 });
+    tick(&mut m, &mut g, &a, 4);
+    assert_eq!((m.top_id(), open_group(&g)), (Some(ScreenId::Village(1)), None), "131 waits for the map");
+}

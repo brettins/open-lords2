@@ -277,7 +277,7 @@ impl Screen for BattlefieldScreen {
         let speed = ctx.game.prefs.scroll_speed;
         let edge = ctx.game.scroll_dir;
         let scheme = ctx.game.prefs.battle_controls;
-        let steps = if ctx.game.multiplayer || ctx.game.net.lockstep { 1 } else { ctx.game.pace.steps() };
+        let steps = if ctx.game.networked() { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         live.latch_controls(scheme);
         live.announce_modern();

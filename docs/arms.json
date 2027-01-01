@@ -349,7 +349,7 @@
       "gesture": "key",
       "addr": "0x00401D26",
       "what": "Edit_Insert has TWO branches with DIFFERENT limits and the wrong-looking one is the default. g_editInsert (0x005C9280) starts at zero, zero is the OVERWRITE branch -- `buf[caret++] = ch`, bounded only by the caret reaching the character limit -- and the insert branch additionally needs the LENGTH to be under it. So arriving on the name page, whose field is seeded with the name you already have, and typing E, d gives Edayer1 and not Ed. docs/bugs.md B79.",
-      "note": "C444: fixed unless the player keeps B79 (typing_replaces_the_name): the name opens selected and typing replaces it. Reproduced as found, not corrected. The caret glyph follows it and is the opposite way round to the usual convention: underline for overwrite, I-beam for insert.",
+      "note": "C444: fixed unless the player keeps B79 (typing_replaces_the_name): the name opens selected and typing replaces it. The caret glyph follows it and is the opposite way round to the usual convention: underline for overwrite, I-beam for insert.",
       "ours": "crates/l2-game/src/text/mod.rs",
       "evidence": "V"
     },

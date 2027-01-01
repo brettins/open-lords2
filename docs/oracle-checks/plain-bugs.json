@@ -1,0 +1,160 @@
+{
+  "reviewed": "b3d7b5c6ef344c81b3ffeba399a4dec83693bfee",
+  "date": "2027-01-01",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/fire/ignite_part.rs",
+      "line": 21,
+      "address": "0x00485675",
+      "verdict": "departure",
+      "note": "B102, C444: no free slot, no fire; reproduced side writes the cell regardless"
+    },
+    {
+      "file": "crates/l2-sim/src/siege/ruins.rs",
+      "line": 13,
+      "address": "0x0049207E",
+      "verdict": "departure",
+      "note": "B358, C444: saved cells lose 0x80; reproduced side lays the bytes as saved"
+    },
+    {
+      "file": "crates/l2-kingdom/src/ai/economy/taxes.rs",
+      "line": 71,
+      "address": "0x0049D1E0",
+      "verdict": "departure",
+      "note": "B347, C444: wide health sum; reproduced side keeps one byte"
+    },
+    {
+      "file": "crates/l2-kingdom/src/industry/production.rs",
+      "line": 244,
+      "address": "0x0044F318",
+      "verdict": "departure",
+      "note": "B97, C444: forecast at real staffing; reproduced side uses the loop's last ramp"
+    },
+    {
+      "file": "crates/l2-kingdom/src/population/update.rs",
+      "line": 59,
+      "address": "0x00448D7E",
+      "verdict": "departure",
+      "note": "B104, C444: +0x2F8 kept while eventFired stands; reproduced side zeroes it every season"
+    },
+    {
+      "file": "crates/l2-kingdom/src/siege/assault.rs",
+      "line": 39,
+      "address": "0x004787A4",
+      "verdict": "departure",
+      "note": "B84, C444: only new damage billed; reproduced side assigns the whole bill at castleDegraded 2"
+    },
+    {
+      "file": "crates/l2-kingdom/src/units_tick/tick/tick/tick.rs",
+      "line": 130,
+      "address": "0x00465486",
+      "verdict": "departure",
+      "note": "B339, C444: mob counted in the county entered; reproduced side counts before the county write"
+    },
+    {
+      "file": "crates/l2-game/src/turn_clock/clock.rs",
+      "line": 152,
+      "address": "0x0049A010",
+      "verdict": "departure",
+      "note": "B99, C444: restart before the count; reproduced side counts first"
+    },
+    {
+      "file": "crates/l2-game/src/turn_clock/clock.rs",
+      "line": 104,
+      "address": "0x0049A010",
+      "verdict": "departure",
+      "note": "B99, C444: an assault leaves the restart; reproduced side clears it as 00490000.c:4749"
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 71,
+      "address": "0x00472E46",
+      "verdict": "departure",
+      "note": "B357, C444: ring waits out a battle; reproduced side dismisses"
+    },
+    {
+      "file": "crates/l2-game/src/screen/machine/frame.rs",
+      "line": 116,
+      "address": "0x00472E46",
+      "verdict": "departure",
+      "note": "B357, C444: open letter put back; reproduced side dismisses"
+    },
+    {
+      "file": "crates/l2-game/src/tip/update_part.rs",
+      "line": 68,
+      "address": "0x00476AA7",
+      "verdict": "departure",
+      "note": "B101, C444: flag waits under a tip; reproduced side clears it first"
+    },
+    {
+      "file": "crates/l2-game/src/tooltip/mod.rs",
+      "line": 254,
+      "address": "0x004770B8",
+      "verdict": "departure",
+      "note": "B107, C444: hiding restamps; reproduced side leaves the stamp"
+    },
+    {
+      "file": "crates/l2-game/src/screens/diplomacy/compose/helper.rs",
+      "line": 83,
+      "address": "0x00436408",
+      "verdict": "departure",
+      "note": "B89, C444: own county gets our words; reproduced side sends 244"
+    },
+    {
+      "file": "crates/l2-game/src/audio/events.rs",
+      "line": 85,
+      "address": "0x004AB383",
+      "verdict": "departure",
+      "note": "B62, C444: winner hears Ff_win.wav; reproduced side plays ff_lose.wav to the loser only"
+    },
+    {
+      "file": "crates/l2-game/src/game/game_methods/game_methods/game_methods.rs",
+      "line": 117,
+      "address": "0x00435EBC",
+      "verdict": "departure",
+      "note": "B13, C444: percent written back; reproduced side leaves it"
+    },
+    {
+      "file": "crates/l2-game/src/screens/job/castle.rs",
+      "line": 96,
+      "address": "0x0041DEDB",
+      "verdict": "departure",
+      "note": "B105, C444: 0 for no castle; reproduced side reads the word before the table"
+    },
+    {
+      "file": "crates/l2-game/src/screens/map/map_click.rs",
+      "line": 14,
+      "address": "0x0042FF10",
+      "verdict": "departure",
+      "note": "B329, C444: an open letter takes the far click; reproduced side zooms in and returns"
+    },
+    {
+      "file": "crates/l2-game/src/screens/battlefield/mod.rs",
+      "line": 264,
+      "address": "0x0042C64F",
+      "verdict": "departure",
+      "note": "B359, C444: New Game scores as a withdrawal; reproduced side as fought"
+    },
+    {
+      "file": "crates/l2-game/src/input.rs",
+      "line": 284,
+      "address": "0x004B29BE",
+      "verdict": "departure",
+      "note": "[D] C443: a held Escape is one press"
+    },
+    {
+      "file": "crates/l2-game/src/screens/saveload/screen/screen_impl.rs",
+      "line": 40,
+      "address": "0x004AD9F0",
+      "verdict": "departure",
+      "note": "[D] C239, #631: the line outlives the latch"
+    },
+    {
+      "file": "crates/l2-game/src/screen/pace.rs",
+      "line": 85,
+      "address": "0x004BB978",
+      "verdict": "departure",
+      "note": "B360, C444: says the game is paused; the original draws nothing"
+    }
+  ]
+}

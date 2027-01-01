@@ -85,7 +85,7 @@ impl Pace {
 /// B360 fixed: whether Game Speed alone has stopped the game. A network game runs on its session's tick.
 pub fn says_paused(game: &crate::Game) -> bool {
     let q = &game.presentation_quirks;
-    let net = game.multiplayer || game.net.lockstep;
+    let net = game.networked();
     q.stopped_game_says_so && !net && Pace::period_us(game.prefs.game_speed, q.even_game_speed).is_none()
 }
 

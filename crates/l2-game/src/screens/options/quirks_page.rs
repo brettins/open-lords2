@@ -19,21 +19,23 @@ const CHOICE_H: i32 = 20;
 pub const CHOICE_WORDS: [&str; 2] = ["Fix the bugs", "Keep every original bug"];
 /// [D] issue #110: a row's text stops 8 px short of the arrows' and OK's column.
 pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
+/// [D] C444.
+const TICK_MEANS: &str = "A tick means the original's bug is fixed. Point at a line to read what it does.";
 /// [D] #153, C444: the pane with no row pointed at.
 pub const QUIRK_NOTE: [&str; 3] = [
-    "A tick means the original's bug is fixed. Point at a line to read what it does.",
+    TICK_MEANS,
     "Bugs are fixed unless you keep them. Untick a line to have that bug back.",
     "Rule changes also alter how the game plays, so Classic leaves them off and Enhanced turns some on.",
 ];
 /// [D] #300: a network game's rule rows are the host's and do not answer a click.
 pub const QUIRK_NOTE_ONLINE: [&str; 3] = [
-    "A tick means the original's bug is fixed. Point at a line to read what it does.",
+    TICK_MEANS,
     "Everyone in a network game plays with the host's choices.",
     "You can still change the lines that affect only your own screen and sound.",
 ];
 /// [D] #300: a network game carried on alone.
 pub const QUIRK_NOTE_ALONE: [&str; 3] = [
-    "A tick means the original's bug is fixed. Point at a line to read what it does.",
+    TICK_MEANS,
     "This game keeps the choices it was played with on the network.",
     "A new game uses your own.",
 ];

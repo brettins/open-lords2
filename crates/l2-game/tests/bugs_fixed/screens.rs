@@ -67,6 +67,11 @@ fn the_levy_slider_stands_at_what_the_county_gives() {
     g.set_levy_percent(100);
     assert!(g.levy.percent < 100, "{}", g.levy.percent);
     assert_eq!(g.levy.men, men, "the same men either way");
+    // Ablation: `self.levy.percent` for `asked` in `open_levy`.
+    let low = g.levy.percent;
+    g.kingdom.counties[2].owner = 1;
+    assert!(g.open_levy(2));
+    assert!(g.levy.percent > low, "a happier county gives more of the 100 asked");
 }
 
 /// B101. Ablation: `view.invasion_waits` in `tip::update`.
@@ -133,4 +138,26 @@ fn speed_0_says_that_the_game_is_paused() {
     g.presentation_quirks.even_game_speed = false;
     g.net.lockstep = true;
     assert!(!says_paused(&g), "a network game runs on its session's tick");
+}
+
+/// B97. Ablation: `ForecastAtFullStaffing` in `SetQuirk::run`.
+#[test]
+fn a_tick_redraws_the_industry_forecasts() {
+    use l2_game::command::{Order, SetQuirk};
+    let (mut g, _, _) = world(&[]);
+    g.kingdom.options.advanced_farming = true;
+    let stone = l2_kingdom::tables::Commodity::Stone.index();
+    let job = g.kingdom.tables.commodity[stone].job;
+    let c = &mut g.kingdom.counties[1];
+    c.pop_band = 20;
+    c.labour[job] = 100;
+    let i = &mut c.industry[stone];
+    (i.enabled, i.has_resource, i.capacity, i.last_efficiency) = (true, true, 200, 40);
+    let mut forecast = |reproduced| {
+        SetQuirk { quirk: l2_net::Quirk::ForecastAtFullStaffing, reproduced }.run(&mut g);
+        g.kingdom.counties[1].industry[stone].next_season
+    };
+    let (kept, fixed) = (forecast(true), forecast(false));
+    assert!(kept < fixed, "{kept} kept, {fixed} fixed");
+    assert_eq!(forecast(true), kept);
 }

@@ -24,7 +24,7 @@ fn a_waiting_plague_letter_keeps_its_number_when_fixed() {
         assert_eq!(c.event_population_swing, if kept { told } else { 0 });
         c.event_fired = false;
         population::update_one(T, &mut c, Season::Summer, quirks);
-        assert_eq!(c.event_population_swing, 0, "the letter was read");
+        assert_eq!(c.event_population_swing, 0, "no event is waiting");
     }
 }
 

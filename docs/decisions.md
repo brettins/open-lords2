@@ -13775,9 +13775,8 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | The original's bugs (`bugs.md` §6) | plain ones fixed (C444) | fixed, bar the entries named below |
 
 **The fixes are the maintainer's list** (#133, 2026-12-13): Enhanced fixes every entry of the
-bugs page but B1, B17 and B280 (B280 is `even_game_speed`), which it keeps; `game::experience::FIXED`
-and `SCREEN_FIXED` are the list, and an entry added to the page later is kept by both choices
-until it is put there. Classic keeps every bug and Classic controls `[D]`: the maintainer named
+bugs page but B1, B17, B276, B280 (`even_game_speed`) and B309, which it keeps; `game::experience::ENHANCED`
+lists the rule changes it takes. Classic keeps every bug and Classic controls `[D]`: the maintainer named
 only Enhanced's side. C444 reversed this for the plain bugs.
 **The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
 as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
@@ -13797,7 +13796,6 @@ in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a vi
 `[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
 switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
 was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
-A later fix added to `SCREEN_FIXED` or `FIXED` needs nothing more.
 
 **A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).

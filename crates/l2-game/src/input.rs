@@ -280,6 +280,9 @@ pub fn whole_notches(rest: &mut f64, by: f64) -> i32 {
 }
 
 /// [D] C410: `held` keeps a key first pressed where it counts `once`, so its repeats stay dropped on the next screen.
+/// [D] C410, C444: the lines of a list one notch of the wheel moves; the original reads no wheel.
+pub const WHEEL_LINES: i32 = 3;
+
 /// [D] C443: Escape counts once everywhere, or a held Escape would open the exit box and then lock it (B300), or close it.
 /// [V] `App_WndProc` 0x004B29BE `case 0x1b` does not test for a repeat.
 pub fn delivers(held: &mut Option<Key>, key: Key, repeat: bool, once: bool) -> bool {

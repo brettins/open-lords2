@@ -70,7 +70,8 @@ impl Machine {
         let fighting = self.ids().iter().any(|id| matches!(id, ScreenId::Battlefield));
         // B357 fixed: the ring waits for the battle's end; a tip posted in it is about it, and shows.
         let waits = fighting && ctx.game.presentation_quirks.letters_wait_to_be_read;
-        if waits && ctx.game.tips.hosting() {
+        let field_tip = matches!(self.ids().as_slice(), [.., ScreenId::Battlefield, ScreenId::Tip] | [.., ScreenId::Battlefield, ScreenId::Tip, ScreenId::Message]);
+        if waits && field_tip {
             // Below, as off the field.
         } else if fighting && ctx.game.messages.is_open() {
             self.set_letter_aside(ctx);
@@ -93,6 +94,8 @@ impl Machine {
             Some(ScreenId::Campaign) => true,
             Some(ScreenId::Battlefield) => true,
             Some(ScreenId::Tip) => true,
+            // B63 fixed: a refusal from a screen opened over the village is read over the village, as it was over the map.
+            Some(ScreenId::Village(_)) => ctx.game.presentation_quirks.village_stays_open && self.answer_first(ctx),
             Some(ScreenId::Job(_, job)) => job + 1 == crate::message::PUMP_JOB,
             _ => false,
         };
@@ -111,6 +114,11 @@ impl Machine {
             self.set_letter_aside(ctx);
             self.dirty = true;
         }
+    }
+
+    fn answer_first(&self, ctx: &mut Ctx) -> bool {
+        let messages = &mut ctx.game.messages;
+        messages.answer().is_some_and(|g| messages.bring_forward(g))
     }
 
     /// `Msg_Pump`'s `Msg_Dismiss` when a battle or another screen is up; B357 fixed, the letter waits instead.

@@ -99,7 +99,7 @@ pub fn turn_opening(game: &Game) -> bool {
 /// ([`crate::turn_clock::TurnClock::f12`]) [V]. A network game shuts it from End Turn to
 /// phases 1-3 [D] netcode. C249.
 pub fn map_input_shut(game: &Game) -> bool {
-    if game.multiplayer || game.net.lockstep {
+    if game.networked() {
         turn_in_flight(game) && !turn_opening(game)
     } else {
         game.turn_clock.force_close(false)

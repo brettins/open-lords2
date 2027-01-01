@@ -171,7 +171,7 @@ impl Machine {
         }
     }
 
-    /// B63 fixed: a screen the campaign map opens under a click passed through the village goes over the village.
+    /// B63 fixed (`Screen_FrameInput`, `0x0042FF10`): a screen the map opens under a click passed through the village goes over the village.
     pub(super) fn over_the_village(&self, ctx: &Ctx, depth: usize, t: &Transition) -> usize {
         let opens = matches!(t, Transition::Push(id) if !matches!(id, ScreenId::Village(_)));
         let village = depth + 2 == self.stack.len() && matches!(self.top_id(), Some(ScreenId::Village(_)));

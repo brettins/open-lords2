@@ -59,7 +59,7 @@ impl Machine {
         // FUN_00476E21 0x00476E21 restored g_screenId at the dismissal, before this gate [V].
         self.seat_tip_host(ctx.game);
         let withheld = self.ticks_withheld(ctx.game);
-        let net = ctx.game.multiplayer || ctx.game.net.lockstep;
+        let net = ctx.game.networked();
         let speed = ctx.game.prefs.game_speed;
         // FUN_004BB978 004b0000.c:7638 g_optGameSpeed [V]; [D] netcode: one seat's speed cannot pace a shared world.
         // 004b0000.c:7640 `if (DAT_0053f238 == 0)`: the battle's pause word withholds, unstamped [V].

@@ -236,7 +236,7 @@ const ADVANCED: &[Row] = &[
         setting: Setting::KeepPointer,
     },
     Row {
-        label: Label::Ours("Original bugs"),
+        label: Label::Ours(crate::screens::options::quirks_page::TITLE),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),

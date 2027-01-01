@@ -2,12 +2,12 @@
 use super::Quirk;
 
 impl Quirk {
-    /// [D] #276: what the original does, then what the tick changes; three lines of `Fntl2_9.pl8` with its code.
+    /// [D] #276, C444: one sentence for what the original does and one for the fix.
     pub const fn detail(self) -> &'static str {
         match self {
             // B1; land/grain/actions.rs.
             Quirk::HarvestIgnoresLabourCap => {
-                "With Advanced farming on, one reaper in good weather brings in more than the whole crop. Fixed: Good weather adds only to what your reapers cut."
+                "With Advanced farming on, the weather changes the harvest as if you had reapers for the whole crop. Fixed: The weather changes only what your reapers cut."
             }
             // B2; event/deck.rs.
             Quirk::EventDeckParityLocksOutEvenCounties => {
@@ -27,11 +27,11 @@ impl Quirk {
             }
             // B15; population/migration.rs.
             Quirk::InflowListHasNoBreak => {
-                "When people arrive from several counties, only the first of them is listed. Fixed: Every county they came from is listed."
+                "When people arrive from several counties, the county keeps a record of only the first. Fixed: Every county is recorded."
             }
             // B16; population/update.rs.
             Quirk::ExtinctCountyRecordsNegativeDeaths => {
-                "When the last people in a county die, the deaths can read as minus 2. Fixed: It shows how many people died."
+                "When the last people in a county die, the deaths can read as a minus number. Fixed: It shows how many people died."
             }
             // B17; unrest.rs.
             Quirk::AiUnrestDeadBand => {
@@ -43,7 +43,7 @@ impl Quirk {
             }
             // B51; victory/ranking.rs.
             Quirk::EmptyGameIsWonBySlotZero => {
-                "If every lord has fallen, the game still names a winner. Fixed: Nobody is crowned."
+                "If every lord has fallen, the game crowns a lord who does not exist. Fixed: Nobody is crowned."
             }
             // B52; victory/ranking.rs.
             Quirk::DeadHumanCanStillWin => {
@@ -55,7 +55,7 @@ impl Quirk {
             }
             // B267; l2-sim ai/world/methods/moves.rs.
             Quirk::DeadArcherKeepsShooting => {
-                "A computer lord's archer who has just been killed can stand up and shoot again. Fixed: The dead stay down."
+                "A computer lord's archer who has just been killed can stand up and shoot again. Fixed: A dead archer cannot shoot."
             }
             // B109; ration.rs.
             Quirk::SplitShortfallGoesUneaten => {
@@ -83,7 +83,7 @@ impl Quirk {
             }
             // B277; l2-sim runner/orders/targeting.rs.
             Quirk::MopUpSoldierStopsAfterKill => {
-                "Each soldier kills one enemy and then stands still. Fixed: He goes on to the nearest enemy."
+                "Each soldier on Mop-Up kills one enemy and then stands still. Fixed: He goes on to the nearest enemy."
             }
             // B278; l2-sim runner/movement/pathfinding.rs.
             Quirk::MopUpIgnoresOrders => {
@@ -91,11 +91,11 @@ impl Quirk {
             }
             // B295; l2-game engagement/fight/fight_session.rs.
             Quirk::AiRallyOutlivesBattle => {
-                "A computer lord's archers can start a battle by walking to where the last one was fought. Fixed: They fight the battle they are in."
+                "A computer lord's archers can start a battle by walking to where the last one was fought. Fixed: They ignore the last battle."
             }
             // B322; l2-sim runner/movement/pathfinding.rs.
             Quirk::BoxWrapsPastLastColumn => {
-                "With Classic battle controls, a box dragged over the side panel can also select men on the far side. Fixed: It selects only the men inside it."
+                "With Classic battle controls, a box dragged over the side panel can also select men at the far edge. Fixed: It selects only the men inside it."
             }
             // B325; turn/engine/tick.rs.
             Quirk::SeasonSortieIsNeverAsked => {
@@ -107,7 +107,7 @@ impl Quirk {
             }
             // B341 (C355); l2-kingdom divide/split_part.rs.
             Quirk::SplitGarrisonIsNotCounted => {
-                "Soldiers you take out of a castle are left out of the county's troops until the season ends. Fixed: They are counted at once."
+                "Soldiers you take out of a castle are not counted in the county's troops right away. Fixed: They are counted at once."
             }
             // B342 (C355, #508); l2-kingdom divide/split_part.rs, battle/campaign.rs.
             Quirk::WagesWaitToBeCounted => {
@@ -123,11 +123,11 @@ impl Quirk {
             }
             // B97; industry/production.rs.
             Quirk::ForecastAtFullStaffing => {
-                "With Advanced farming on, the side panel shows less than the mine or forest will make. Fixed: It shows what you will get."
+                "With Advanced farming on, the side panel can show less than a mine or forest will make. Fixed: It shows what you will get."
             }
             // B339; units_tick/tick/tick/tick.rs.
             Quirk::MobCountsWhereItWas => {
-                "When rebels cross a border, an ally you ask to attack them says there is no enemy there. Fixed: They count in the county they are in."
+                "When rebels cross a border, the county they left still counts them, and may still feed them. Fixed: They count in the county they are in."
             }
             // B347; ai/economy/taxes.rs.
             Quirk::RealmHealthOverflows => {
