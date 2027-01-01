@@ -1,4 +1,4 @@
-{ "reviewed": "9d559bf7b036c080e6af1eca1c0488dbb757b1f6",
+{ "reviewed": "dc777651ce6d16e282b7b5a17cf973cc2167566c",
   "date": "2027-01-01",
   "behaviours": [
     { "file": "crates/l2-sim/src/formation.rs", "line": 70, "address": "0x0048A38E", "verdict": "match", "note": "" },
