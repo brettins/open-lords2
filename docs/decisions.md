@@ -14437,7 +14437,8 @@ The village and the four county panels (population, tax, happiness, ration) keep
 A lord's request (alliance, pay for help, help, attack) over the map keeps the side panel too, so the court can be read before the answer: the letter is set aside and comes back unanswered (B357). Where the player keeps B357 the letter would be lost, so it holds the side panel. End turn is held under every letter: `Turn_End` (`0x0043AC23`) dismisses an open one `[V]`.
 In a network game a held box is this seat's screen and no command: nothing waits for it, letters time out, and a turn limit ends the turn under it.
 A `prefs.ini` from before `BoxesHold=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
-Tests: `tests/right_column/boxes_hold.rs`, `under_battle_boxes.rs`, `prefs_tests.rs`, each with its ablation.
+A tool tip shows only where a press would reach what it names (`Machine::tips_reach`). The original's table `DAT_004D6FB8` gives thirty-five screens the side panel's tips, among them `0x1E`, so *Retreat?* and *Autocalc battle?* show the campaign's tips over a battle, and a letter changes no screen byte `[V]`.
+Tests: `tests/right_column/boxes_hold.rs`, `under_battle_boxes.rs`, `tests/tooltips/boxes_hold.rs`, `prefs_tests.rs`, each with its ablation.
 
 **C455 — The original campaign plays without the Siege Pack's events. Ours.**
 The maintainer's rule: off by default there, in Classic and Enhanced. The Siege Pack's campaign, custom games and network games keep all twenty-four.

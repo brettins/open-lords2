@@ -14,6 +14,7 @@
 //! one on.
 
 mod behavior;
+mod boxes_hold;
 mod rendering;
 mod battle;
 

@@ -49,8 +49,13 @@ impl Machine {
             crate::tooltip::screen_byte(s.id(), ctx.game, s.mode_screen_id())
         });
         let minimap = self.stack.iter().find_map(|s| s.minimap_mode()).unwrap_or(0);
+        let reach = self.tips_reach(ctx);
+        // A letter opens under a still pointer.
+        if !reach && self.tooltips.drop_tip() {
+            self.dirty = true;
+        }
         let game: &Game = ctx.game;
-        let resolve = |x: i32, y: i32| match crate::tooltip::ladder_of(byte) {
+        let resolve = |x: i32, y: i32| match crate::tooltip::ladder_of(byte.filter(|_| reach)) {
             crate::tooltip::ladder::CAMPAIGN => {
                 crate::tooltip::campaign_tip(&crate::tooltip::Sidebar::of(game, minimap), x, y)
             }

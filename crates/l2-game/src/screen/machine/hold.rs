@@ -40,4 +40,20 @@ impl Machine {
             Some(_) => true,
         }
     }
+
+    /// `[D]` C465: whether a press at the pointer would reach the side panel, so that its tip may show.
+    /// `[V]` the original shows it over thirty-five screens, `DAT_004D6FB8`, and over every letter: none writes `g_screenId`.
+    /// That table holds `0x1E`, the box of *Retreat?* and *Autocalc battle?*, which so gets the campaign's tips in a battle.
+    pub(super) fn tips_reach(&self, ctx: &Ctx) -> bool {
+        if !ctx.game.prefs.boxes_hold {
+            return true;
+        }
+        let Some(top) = self.stack.len().checked_sub(1) else { return false };
+        let (x, y) = self.pointer;
+        if self.letter_holds(Event::Click { x, y }, &self.placed(ctx.assets.frame_w).origins, top, ctx) {
+            return false;
+        }
+        let under = self.stack.iter().rev().map(|s| s.id()).find(|&id| id != ScreenId::Message);
+        matches!(under, Some(ScreenId::Campaign | ScreenId::Village(_) | ScreenId::County(..) | ScreenId::Battlefield))
+    }
 }
