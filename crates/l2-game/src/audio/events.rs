@@ -77,9 +77,13 @@ pub fn lord_sting(record: &crate::message::Record, timer: i32, lord: u8, animati
 /// `g_battleLoser` holds the WINNER (docs/symbols.md), so each arm plays to the losing
 /// army's owner. `[V]` 004a0000.c:4716..4771; the original's field-battle-manual trace
 /// plays bat_los1.smk, then ff_lose.wav from 0x004AB80D.
-pub fn after_battle(attacker_won: bool, attacker: u8, defender: u8, player: u8) -> Option<&'static str> {
-    let loser = if attacker_won { defender } else { attacker };
-    (loser == player).then_some(names::fanfare::AFTER_BATTLE)
+pub fn after_battle(attacker_won: bool, attacker: u8, defender: u8, player: u8, win_plays: bool) -> Option<&'static str> {
+    let (winner, loser) = if attacker_won { (attacker, defender) } else { (defender, attacker) };
+    if loser == player {
+        return Some(names::fanfare::AFTER_BATTLE);
+    }
+    // B62 fixed.
+    (win_plays && winner == player).then_some(names::fanfare::WON_BATTLE)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

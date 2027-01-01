@@ -1,0 +1,10 @@
+{ "reviewed": "dc777651ce6d16e282b7b5a17cf973cc2167566c",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/formation.rs", "line": 70, "address": "0x0048A38E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 18, "address": "0x00490A44", "verdict": "departure", "note": "[I] ours, C437, C442: a besieger's group ordered at a hut all goes to that cell; the original has no order at a hut" },
+    { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 83, "address": "0x0043C77A", "verdict": "departure", "note": "[I] ours, C437: Stop and Hold keep or gather the block; reform_gate is unit +0x13, set by BattleUnit_Order (00470000.c:4406), cleared by BattleUnit_Reform (00480000.c:3724)" },
+    { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 124, "address": "0x0048A672", "verdict": "departure", "note": "[I] ours, C442: a burning cell is no place in a block; the original's slot test does not refuse fire" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 273, "address": "0x0048F1DD", "verdict": "departure", "note": "[I] ours, C437: a Modern block trades places first and swaps across units; Classic keeps the original's one-unit test" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 280, "address": "0x0049005F", "verdict": "departure", "note": "[I] ours, C442: no swap that puts a Modern man in fire, now across the units of a block too; the original tests no fire" }
+  ] }

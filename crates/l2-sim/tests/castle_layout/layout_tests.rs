@@ -144,7 +144,7 @@ fn a_burnt_building_and_a_fallen_rampart_leave_the_castle_sheet() {
         let first = first.expect("levels 0 and 3 have surface-7 cells");
         assert_eq!(field.cells[first].tileset(), 0, "level {level}: built on the castle sheet");
         let mut missiles = l2_sim::missile::Missiles::new();
-        let burnt = l2_sim::fire::bridge_fire(&mut field, &mut missiles, (first % DIM) as i32, (first / DIM) as i32);
+        let burnt = l2_sim::fire::bridge_fire(&mut field, &mut missiles, (first % DIM) as i32, (first / DIM) as i32, Default::default());
         assert!(burnt.len() > 1, "level {level}: the fire spread");
         for &c in &burnt {
             let cell = field.cells[c];

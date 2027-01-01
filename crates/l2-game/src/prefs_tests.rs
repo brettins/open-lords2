@@ -34,12 +34,12 @@ fn flipped() -> Prefs {
     }
 }
 
-/// C315. Ablation: `experience_asked: true` at the top of `decode` and v0.3.0's file is asked.
+/// C444. Ablation: `experience_asked: true` at the top of `decode` and v0.3.0's file is not asked.
 #[test]
-fn only_an_install_with_no_file_is_still_to_be_asked() {
+fn an_install_from_before_the_question_is_asked_once() {
     assert!(!Prefs::default().experience_asked, "no prefs.ini");
     let old = encode(&Prefs::default()).lines().filter(|l| !l.starts_with("ExperienceAsked")).collect::<Vec<_>>().join("\n");
-    assert!(decode(&old).experience_asked, "a file from before the question");
+    assert!(!decode(&old).experience_asked, "a file from before the question");
     assert!(!decode(&encode(&Prefs::default())).experience_asked, "written, quit unanswered");
     let answered = Prefs { experience_asked: true, ..Prefs::default() };
     assert!(decode(&encode(&answered)).experience_asked);
@@ -51,7 +51,7 @@ fn a_card_chosen_before_a_fix_joined_it_is_the_card_after_a_reload() {
     use crate::game::Experience;
     let mut p = Prefs::default();
     Experience::Enhanced.apply(&mut p);
-    let mut thumbs = Prefs::default();
+    let mut thumbs = Prefs { fixes: l2_net::Quirks::FAITHFUL, screen_fixes: crate::game::Quirks::default(), ..Prefs::default() };
     thumbs.screen_fixes.set_fixed("thumbs_down_closes_split_prompt", true);
     let before_b94 = encode(&p).replace(&format!(",{}", crate::game::fixes::ids(&thumbs)), "");
     assert_ne!(before_b94, encode(&p));
@@ -62,6 +62,21 @@ fn a_card_chosen_before_a_fix_joined_it_is_the_card_after_a_reload() {
     let by_hand = encode(&p);
     assert!(by_hand.contains("Experience=Custom"));
     assert_eq!(decode(&by_hand), p);
+}
+
+/// C444. Ablation: drop `fix_plain` or the `KeptBugs` arm in `decode`, or its line in `encode`.
+#[test]
+fn a_file_from_before_gets_the_plain_fixes_and_every_original_bug_stays_chosen() {
+    use crate::game::{fixes::ids, Quirks};
+    let old = format!("[{SECTION}]\nMagic={MAGIC}\nWide=1\nBattleControls=Modern\n");
+    let p = decode(&old);
+    assert_eq!((p.fixes, p.screen_fixes), (l2_net::Quirks::PLAIN, Quirks::plain()));
+    let classic = decode(&format!("{old}Fixes=\nExperience=Classic\nFixesFrom=Custom\n"));
+    assert_eq!((classic.fixes, classic.screen_fixes), (p.fixes, p.screen_fixes));
+    let every_bug = Prefs { fixes: l2_net::Quirks::FAITHFUL, screen_fixes: Quirks::default(), ..p };
+    let back = decode(&encode(&every_bug));
+    assert_eq!(ids(&back), "");
+    assert_eq!(back, every_bug);
 }
 
 /// #437. Ablation: write `FixesFrom=` off `Experience::of` in `encode`, or drop its arm in `decode`.
@@ -130,9 +145,9 @@ fn a_file_without_the_magic_is_discarded_whole() {
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}"), "Magic=1")), Prefs::default());
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}\n"), "")), Prefs::default());
     assert_eq!(decode(""), Prefs::default());
-    // C315: a file that is kept is an install already set up.
+    // C444: a file from before the question is asked, so it differs from the defaults in the save list alone.
     // C410: and takes the save list. Ablation: the `!save_list` block in `decode`.
-    let kept = Prefs { experience_asked: true, save_list: true, ..Prefs::default() };
+    let kept = Prefs { save_list: true, ..Prefs::default() };
     let old = "[Options]\nMagic=2028\nTipScreens=junk\n";
     assert_eq!(decode(old), kept);
     assert!(!decode(&format!("{old}Experience=Classic\n")).save_list, "Classic keeps the 1996 box");

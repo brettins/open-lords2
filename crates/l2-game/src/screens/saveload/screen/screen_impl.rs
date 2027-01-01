@@ -37,10 +37,8 @@ impl Screen for SaveLoadScreen {
             if self.working == 0 {
                 // SaveLoad_Tick 0x004AD9F0 :5767-5768: `else { DAT_00591548 = 0; }`. [V]
                 if core::mem::take(&mut self.latched) {
-                    // [D] C239: our line stays until the name is edited, to be read.
-                    if !matches!(self.status, Status::Mismatch { .. }) && self.list.is_none() {
-                        self.status = Status::Idle;
-                    }
+                    // [D] C239, #631: the line stays until the name is edited, to be read; the original's 400 loops
+                    // are 3.5 ms.
                     return Transition::Stay;
                 }
                 // SaveLoad_Tick 0x004AD9F0 :5765 `g_redrawRequest = 2`, the unlatched arm only. [V]

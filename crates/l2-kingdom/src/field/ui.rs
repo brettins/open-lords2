@@ -108,12 +108,10 @@ pub fn refresh_estimates(
         // *writes* four things
         // forecast is the one the sidebar draws. `docs/decisions.md` C123 is
         // the grain case; C136 is this one.
-        crate::industry::refresh(tables, county, c, realm, weapon_share, advanced_farming);
+        crate::industry::refresh(tables, county, c, realm, weapon_share, advanced_farming, quirks);
     }
 
-    let (wanted, useful) = crate::industry::castle_labour_estimate(tables, county);
-    county.labour_wanted[crate::tables::JOB_CASTLE_BUILDING] = wanted;
-    county.labour_useful[crate::tables::JOB_CASTLE_BUILDING] = useful;
+    crate::industry::refresh_castle(tables, county);
 }
 
 /// **`Herd_UpdateCrowding` (`0x0044D913`) in full** — the crowding level *and*

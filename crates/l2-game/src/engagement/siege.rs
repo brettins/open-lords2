@@ -1,4 +1,5 @@
 use super::*;
+use std::borrow::Cow;
 use l2_kingdom::battle::{self, Settlement};
 use l2_kingdom::kingdom::Kingdom;
 use l2_sim::runner::BattleRunner;
@@ -111,10 +112,15 @@ pub fn restore_last_siege(kingdom: &mut Kingdom, county: u8, runner: &mut Battle
 
 /// The cells `Siege_RestoreCastleDamage` lays with `Castle_LoadRuins(g_battleCounty)` (`00470000.c:3618`), under the
 /// same `castleDegraded == 2`; empty lays none. [V]
-pub(super) fn ruins_of(kingdom: &Kingdom, county: u8) -> &[u8] {
+pub(super) fn ruins_of(kingdom: &Kingdom, county: u8) -> Cow<'_, [u8]> {
     match kingdom.counties.get(county as usize) {
-        Some(c) if c.castle_degraded == l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED => &c.castle_ruins,
-        _ => &[],
+        Some(c) if c.castle_degraded == l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED => {
+            match kingdom.options.quirks.reproduces(l2_net::Quirk::EngineMarksOutliveTheSiege) {
+                true => Cow::Borrowed(&c.castle_ruins),
+                false => Cow::Owned(l2_sim::siege::without_engine_marks(&c.castle_ruins)),
+            }
+        }
+        _ => Cow::Borrowed(&[]),
     }
 }
 

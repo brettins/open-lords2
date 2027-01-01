@@ -56,8 +56,8 @@ Check each of these:
   GPL code copied or translated; claims about the original marked `[V]`/`[I]`/`[D]`;
   behaviour cites its original function; a screen's words drawn from `L2.eng`; comments
   carry evidence; files under their size limits.
-- **Original bugs** are reproduced by default and fixed only behind a `Quirk`
-  (`docs/bugs.md` §6). A fix made in place is a finding.
+- **Original bugs** are fixed only behind a `Quirk` or a presentation switch, so a player can keep them
+  (`docs/bugs.md` §6, C444): a plain bug is fixed by default, a rule change is not. A fix made in place is a finding.
 - **Determinism** as `docs/netcode.md` states it.
 - **Tests** name the line their ablation deletes (`docs/agents.md` *Ablate the line*).
 - **Process and public text** as `docs/agents.md` *Before a push* states them: a branch and a

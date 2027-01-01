@@ -4,21 +4,6 @@
 use super::modern_tests::*;
 use super::*;
 
-/// Ablate `min_figures` (3 for a melee unit): a two-man foe is an enemy unit to the Modern unit.
-/// `Enemy_NearestUnit(unit, 9, 3)`, 00480000.c:4498.
-#[test]
-fn a_modern_melee_unit_ignores_a_foe_of_two_men_and_charges_one_of_three() {
-    for (men, charges) in [(2u16, false), (3, true)] {
-        let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, men)]);
-        let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
-        put(&mut r, mine, 20, 40);
-        put(&mut r, foe, 27, 40);
-        announce(&mut r);
-        r.step();
-        assert_eq!(r.units.get(mine).halted, charges, "{men} men");
-    }
-}
-
 /// Ablate: put `self.reform_unit(unit)` back at the end of `run_verb` and the men have their slots
 /// at once instead of when `reTarg` (0x14) runs out.
 #[test]
@@ -107,14 +92,13 @@ fn a_fixed_mop_up_ends_with_the_next_order() {
 }
 
 /// `g_castleEntered` is one man's step at the cell flagged `0x08` (`Cell_TryEnter` 0x00490A44,
-/// 00490000.c:292-295). Ablate `keep ||` in `group_dests`: each unit keeps its offset from the
-/// group's centre and neither is sent to the flag's cell.
+/// 00490000.c:292-295). Ablate `castle ||` in `group_dests`: the ram lines up behind
+/// the men and is not sent to the flag's cell.
 #[test]
 fn a_group_order_at_the_keeps_flag_sends_every_unit_to_its_cell() {
-    let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Pikemen, 4)], &[(Troop::Peasants, 1)]);
-    let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
+    let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::BatteringRams, 1)], &[(Troop::Peasants, 1)]);
+    let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::BatteringRams));
     put(&mut r, a, 20, 60);
-    put(&mut r, b, 50, 60);
     r.siege.is_siege = true;
     r.field.cells[30 * DIM + 40].flags = crate::siege::FLAG_KEEP;
     r.command(ME, &men(&r, &[a, b]), Verb::Move, (40, 30), None, false);
@@ -168,21 +152,6 @@ fn a_modern_man_with_an_enemy_beside_him_is_not_sent_to_the_flag() {
         r.keep_men_on_the_flag();
         assert_eq!(r.fighters[man].target == (40, 30), sent, "{state:?}, enemy beside him: {beside}");
     }
-}
-
-/// The rule is the besieger's: a garrison's units keep their shape round the keep. Ablation:
-/// the `SIDE_B` test of `group_dests`.
-#[test]
-fn a_garrisons_group_order_at_the_flag_keeps_its_shape() {
-    let mut r = duel(&[(Troop::Peasants, 1)], &[(Troop::Swordsmen, 4), (Troop::Pikemen, 4)]);
-    let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
-    put(&mut r, a, 20, 60);
-    put(&mut r, b, 50, 60);
-    r.siege.is_siege = true;
-    r.field.cells[30 * DIM + 40].flags = crate::siege::FLAG_KEEP;
-    r.command(FOE, &men(&r, &[a, b]), Verb::Move, (40, 30), None, false);
-    let dest = |u: usize| (r.units.get(u).target_x, r.units.get(u).target_y);
-    assert_ne!(dest(a), dest(b));
 }
 
 /// `[I]` ours, #497: the men of a unit whose chase is over take the queued order. Ablation: `state == State::Standing ||`

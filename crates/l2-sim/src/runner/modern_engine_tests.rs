@@ -69,7 +69,7 @@ fn an_attack_move_at_a_driving_ram_breaks_it() {
     }
 }
 
-/// Ablation: `engine` in `group_dests`; each unit keeps its offset from the ram and stops to one side of it.
+/// [I] ours, C437: both units are sent to the ram's cell. `group_dests`' own line: `an_enemy_pointed_at_is_everyones_place`.
 #[test]
 fn two_units_pointed_at_one_ram_break_it() {
     for verb in [Verb::Move, Verb::AttackMove] {
@@ -78,7 +78,7 @@ fn two_units_pointed_at_one_ram_break_it() {
 }
 
 /// C352: one man is at the ram, the rest have ended their chase beside a living enemy.
-/// Ablations: the `fights_an_engine` filter out of `stood_near_an_enemy`; `carry_on` after the charge in `engage`.
+/// Ablations: the `fights_an_engine` filter out of `chase_is_over`; `carry_on` after the charge in `engage`.
 #[test]
 fn a_man_at_a_ram_does_not_keep_the_rest_from_charging() {
     let (mut r, units, ram) = at_a_ram_with(1, 16);

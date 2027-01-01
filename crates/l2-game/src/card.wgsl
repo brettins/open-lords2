@@ -7,8 +7,8 @@ struct U {
     shown_to: u32,
     k: u32,
     srgb: u32,
-    p0: u32,
-    p1: u32,
+    ratio: u32,
+    phase: u32,
 }
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -17,6 +17,7 @@ struct U {
 @group(0) @binding(3) var sharp: texture_2d<u32>;
 @group(0) @binding(4) var fine: texture_2d<u32>;
 @group(0) @binding(5) var pal: texture_2d<u32>;
+@group(0) @binding(6) var field: texture_2d<u32>;
 
 @vertex
 fn vs_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
@@ -76,6 +77,10 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             let m = textureLoad(mask, vec2<i32>(l), 0).r;
             if (m & 1u) != 0u {
                 c = blended(0u, SCALE, l, o);
+            } else if (m & 4u) != 0u {
+                // #639: l2_view::fine `Fine::at`.
+                let at = vec2<u32>(p) * (u.ratio >> 16u) / u.k + vec2<u32>(u.phase >> 16u, u.phase & 0xffffu);
+                c = colour(textureLoad(field, vec2<i32>(at / (u.ratio & 0xffffu)), 0).r);
             } else if (m & 2u) != 0u {
                 c = blended(1u, FINE, l, o);
             } else {
