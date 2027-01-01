@@ -64,11 +64,12 @@ fn a_castle_the_store_can_pay_for_says_when_it_is_paid() {
     assert_eq!(says(20, 5, true, &stone), (false, true, true), "a lower county's unpaid stone does not hold back the wood");
 }
 
-/// A royal castle's 3,000 stone, the longest bill: its line ends left of the tile panel's OK button. Ablation: a longer `STONE_PAID`.
+/// A royal castle's 3,000 stone, the longest bill: its line ends inside the tile panel's frame, `TileInfo_Draw`
+/// (`0x0041C208`)'s well at `0x20`, 400 wide. Ablation: *taken* for *due* in `STONE_PAID`.
 #[test]
 fn the_longest_paid_line_fits_the_tile_panel() {
     let (_, assets) = england_world!();
     let f = body(&assets);
     let line = format!(" 3000 {} {STONE_PAID}", eng(&assets, 8, 0x0F));
-    assert!(0x68 + advance(f, &line) - 4 <= l2_game::screens::info::OK.x, "{line}: {}", advance(f, &line));
+    assert!(0x68 + advance(f, &line) - 4 <= 0x20 + 400, "{line}: {}", advance(f, &line));
 }

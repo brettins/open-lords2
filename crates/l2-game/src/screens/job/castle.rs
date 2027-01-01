@@ -48,7 +48,7 @@ pub fn castle_status_block(
     say(pen, ctx, canvas, CASTLE_GROUP, 0x0C, at, top + 0x78);
 
     // B354 fixed, [D] ours, C440: `L2.eng` 71 has no words for a bill the store covers.
-    let paid = ctx.game.presentation_quirks.castle_panel_says_when_it_is_paid && paid_at_turn_end(k, id);
+    let paid = ctx.game.presentation_quirks.castle_panel_says_when_it_is_paid && paid_at_season_end(k, id);
     for (owed, noun, index, ours, y) in [
         (c.castle_stone_owed, noun::STONE, 6, STONE_PAID, top + 0x90),
         (c.castle_wood_owed, noun::WOOD, 7, WOOD_PAID, top + 0xA0),
@@ -77,14 +77,14 @@ pub fn castle_status_block(
 }
 
 /// [D] ours, B354, C440: in place of 71/6, *"of stone needed,"*.
-pub const STONE_PAID: &str = "of stone taken at turn end,";
+pub const STONE_PAID: &str = "of stone due at season end,";
 /// [D] ours, B354, C440: in place of 71/7, *"of wood needed."*
-pub const WOOD_PAID: &str = "of wood taken at turn end.";
+pub const WOOD_PAID: &str = "of wood due at season end.";
 /// [D] ours, B354, C440: in place of the 71/8 line, which counts 100 seasons.
 pub const NO_BUILDERS_YET: &str = "No builders until next season.";
 
 /// B354: too little has arrived for `Castle_BuildEstimate` (`0x00450E46`) to let builders on, and the store covers it.
-fn paid_at_turn_end(k: &Kingdom, id: usize) -> bool {
+fn paid_at_season_end(k: &Kingdom, id: usize) -> bool {
     let c = &k.counties[id];
     c.castle_degraded != 0
         && l2_kingdom::industry::castle_materials_percent(c) < 100

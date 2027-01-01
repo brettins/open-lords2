@@ -227,7 +227,7 @@ impl Quirks {
             // B344 (#519); battlefield/logic/methods/view.rs.
             "overview_order_forgets_the_moat" => "With Classic battle controls, take the pointer from a moat straight off the field, then give an order on the overview: the soldiers answer as if sent into the moat. Fixed: they give the plain order cry.",
             // B354; screens/job/castle.rs.
-            "castle_panel_says_when_it_is_paid" => "A castle takes its wood and stone when the turn ends or you trade with a merchant in its county. Until then its panel says they are needed, however much you have. Fixed: when you have enough, it says they are taken when the turn ends and that no builders can work until next season.",
+            "castle_panel_says_when_it_is_paid" => "A castle takes its wood and stone at the end of the season, or when you trade with a merchant in its county. Until then its panel says they are needed, however much you have. Fixed: when you have enough, it says they are due at season end and that no builders can work until next season.",
             other => Self::summary(other),
         }
     }
