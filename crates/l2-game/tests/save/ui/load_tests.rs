@@ -129,7 +129,7 @@ fn a_load_that_cannot_read_its_file_closes_the_box_silently() {
 }
 
 #[test]
-fn a_load_of_a_name_with_no_file_shows_the_error_line_then_clears_it() {
+fn a_load_of_a_name_with_no_file_shows_the_error_line_until_the_name_is_edited() {
     use l2_game::screens::saveload::FAIL_TICKS;
     let _own = Saves::new("latch-missing");
     let (mut game, assets) = bare();
@@ -146,8 +146,12 @@ fn a_load_of_a_name_with_no_file_shows_the_error_line_then_clears_it() {
         assert_eq!(l2_game::Screen::update(&mut screen, &mut ctx), l2_game::Transition::Stay);
         assert!(matches!(screen.status(), Status::Failed(_)), "for the whole count");
     }
-    // :5768, the count ends by clearing the latch: no load, box open, line blank.
-    assert_eq!(l2_game::Screen::update(&mut screen, &mut ctx), l2_game::Transition::Stay);
+    // :5768, the count ends by clearing the latch: no load, box open. [D] #631: the line stays to be read.
+    for _ in 0..200 {
+        assert_eq!(l2_game::Screen::update(&mut screen, &mut ctx), l2_game::Transition::Stay);
+    }
+    assert!(matches!(screen.status(), Status::Failed(_)));
+    l2_game::Screen::handle(&mut screen, Event::Text('A'), &mut ctx);
     assert_eq!(screen.status(), &Status::Idle);
     assert_eq!(digest(&game.kingdom), before);
 }

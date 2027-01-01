@@ -133,7 +133,9 @@ pub mod group {
 /// Msg_Enqueue 0x00472BC5: `Msg_Enqueue(0, g_localPlayer, group, 0, '\0', '\0', '\0', 0)`.
 pub fn tell_player(game: &mut crate::Game, group: u16) {
     let player = game.player;
-    game.messages.enqueue(Record { to: player, group, ..Default::default() }, player);
+    if game.messages.enqueue(Record { to: player, group, ..Default::default() }, player) {
+        game.messages.answer = Some(group);
+    }
 }
 
 /// `Industry_ToggleFromMap` (`0x0043D309`) `[V]`, `at` in frame columns (C282):
@@ -408,6 +410,10 @@ pub struct MessageQueue {
     /// `Industry_ToggleFromMap` (`0x0043D309`) is the one writer and `Msg_DrawWindow`'s
     /// category-4 arm the one reader [V]. not-encoded: presentation, like `map_click_latch`.
     tip_at: (i32, i32),
+    /// [D] B63 fixed, ours: the refusal [`tell_player`] posted last, until it opens. not-encoded: presentation.
+    answer: Option<u16>,
+    /// [D] B357 fixed, ours: the letter [`MessageQueue::put_back`] put away last, until it opens again. not-encoded: presentation.
+    aside: Option<u16>,
 }
 
 impl Default for MessageQueue {

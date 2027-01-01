@@ -4,6 +4,7 @@ use crate::screens::saveload::list::{Answer, Place, SaveList};
 use crate::input::{Event, Rect};
 use crate::press::Press;
 use crate::saves::{self, Entry};
+use l2_net::Quirk;
 use crate::screen::{Ctx, Landing, Transition};
 
 impl SaveLoadScreen {
@@ -277,8 +278,13 @@ impl SaveLoadScreen {
                         if !original_saves::is_original(&path) {
                             game.kingdom.campaign.battle_county = ctx.game.kingdom.campaign.battle_county;
                         }
+                        // [D] C427: B108's switch is the player's own, not the save's.
+                        let kept = prefs.fixes.reproduces(Quirk::LoadKeepsLastMoveCosts);
                         // g_moveCost 0x004F4080 is .bss and in no Save_Write block: a load keeps the last game's [V].
-                        game.kingdom.campaign.move_cost = ctx.game.kingdom.campaign.move_cost.clone();
+                        let last = &ctx.game.kingdom.campaign.move_cost;
+                        // `Move_BuildCostMap` (`0x0046FF43`).
+                        let rebuilt = || game.kingdom.campaign.map.cost_map();
+                        game.kingdom.campaign.move_cost = if kept { last.clone() } else { rebuilt() };
                         let worlds = ctx.game.next_world();
                         *ctx.game = game;
                         ctx.game.worlds = worlds;

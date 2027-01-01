@@ -201,7 +201,8 @@ pub(super) fn pump_siege(game: &mut Game) {
         return;
     };
     // `Turn_Tick`'s phase-2 arm: `DAT_0055403C = 0; Siege_LaunchAssault(…)`.
-    game.turn_clock.assault_launched();
+    let full = game.kingdom.options.quirks.is_fixed(l2_net::Quirk::EarlyTurnEndSpendsTheNext);
+    game.turn_clock.assault_launched(full);
     let seed = siege_seed(&game.kingdom);
     let level = match assault {
         l2_kingdom::siege::Assault::Battle { castle_level, .. } => Some(castle_level),

@@ -13,6 +13,7 @@ mod tests {
     use crate::figure::{SIDE_A, SIDE_B};
     use crate::runner::blank_field;
     use crate::Troop;
+    use l2_net::Quirks;
 
     #[test]
     fn a_frame_in_fire_costs_three_six_nine_or_twelve_hits_and_an_engine_less() {
@@ -68,6 +69,24 @@ mod tests {
         assert_eq!(pot.men, 3, "100 hits, not 160");
     }
 
+    /// B102: `FUN_00485675` (`0x00485675`) burns the cell with no record to count it down. Ablation: the
+    /// `FireWithNoSlotNeverDies` test in `ignite`, either way.
+    #[test]
+    fn a_fire_with_no_free_record_does_not_start_when_fixed() {
+        let mut fixed = Quirks::FAITHFUL;
+        fixed.set_reproduced(l2_net::Quirk::FireWithNoSlotNeverDies, false);
+        for (quirks, surface, touched) in [(Quirks::FAITHFUL, SURFACE_BURNING, true), (fixed, 4, false)] {
+            let (mut field, mut ms) = (blank_field(), Missiles::new());
+            while let Some(slot) = ms.alloc() {
+                *ms.get_mut(slot) = fire_record(1, 1, 600, 0);
+            }
+            let cell = 10 * DIM + 10;
+            field.cells[cell].surface = 4;
+            assert_eq!(ignite(&mut field, &mut ms, 10, 10, 0, quirks).is_some(), touched);
+            assert_eq!(field.cells[cell].surface, surface);
+        }
+    }
+
     #[test]
     fn a_fire_puts_back_the_ground_except_a_bridge_and_a_wood() {
         let mut field = blank_field();
@@ -79,8 +98,8 @@ mod tests {
         field.cells[at(11, 10)].flags = 0x10;
         field.cells[at(11, 10)].gfx = 150;
 
-        ignite(&mut field, &mut ms, 10, 10, 0x78);
-        ignite(&mut field, &mut ms, 11, 10, 0);
+        ignite(&mut field, &mut ms, 10, 10, 0x78, Quirks::FAITHFUL);
+        ignite(&mut field, &mut ms, 11, 10, 0, Quirks::FAITHFUL);
         assert_eq!(field.cells[at(10, 10)].surface, SURFACE_BURNING);
         let bridge = field.cells[at(11, 10)];
         assert_eq!(
@@ -121,7 +140,7 @@ mod tests {
         field.cells[cell].flags2 = 0x80;
         assert_eq!(field.cells[cell].tileset(), 0);
 
-        ignite(&mut field, &mut ms, 40, 38, BRIDGE_FIRE_PARAM);
+        ignite(&mut field, &mut ms, 40, 38, BRIDGE_FIRE_PARAM, Quirks::FAITHFUL);
         let c = field.cells[cell];
         assert_eq!((c.tileset(), c.gfx, c.flags2), (1, 0, 0x84));
 
@@ -132,7 +151,7 @@ mod tests {
 
         let mut oil = blank_field();
         oil.cells[cell].gfx = 0x1E;
-        ignite(&mut oil, &mut ms, 40, 38, BRIDGE_FIRE_PARAM);
+        ignite(&mut oil, &mut ms, 40, 38, BRIDGE_FIRE_PARAM, Quirks::FAITHFUL);
         assert_eq!((oil.cells[cell].tileset(), oil.cells[cell].gfx), (0, 0x1E), "+0x3E != 7");
     }
 
@@ -149,7 +168,7 @@ mod tests {
         field.cells[38 * DIM + 41].surface = SURFACE_BURNT_BRIDGE;
         field.cells[38 * DIM + 41].gfx = 0x5A;
 
-        bridge_fire(&mut field, &mut ms, 40, 38);
+        bridge_fire(&mut field, &mut ms, 40, 38, Quirks::FAITHFUL);
 
         let burning: Vec<usize> =
             (30..=45).filter(|&y| field.cells[y * DIM + 40].surface == SURFACE_BURNING).collect();

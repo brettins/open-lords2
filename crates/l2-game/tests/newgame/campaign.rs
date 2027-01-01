@@ -166,6 +166,8 @@ fn a_release_on_the_conquest_screen_starts_the_campaigns_next_map() {
     game.kingdom.realms[game.player as usize].shield_index = 3;
     game.kingdom.options.siege_pack_events = true;
     let mut s = ConquestScreen::new();
+    // B343 is fixed by default: the release counts after a press made on the screen.
+    s.handle(Event::Click { x: 0, y: 0 }, &mut Ctx { game: &mut game, assets: &assets });
     let t = s.handle(Event::Release { x: 0, y: 0 }, &mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(t, Transition::Replace(ScreenId::Campaign));
     assert_eq!(game.map_slot, 12, "row 1 of g_campaignTableA is scenario 12");

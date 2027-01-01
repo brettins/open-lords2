@@ -610,7 +610,8 @@ like optional content and it holds the button that creates the army. C61.
 - ✅ **The original's fonts** — `Fntl2_9/14/22.pl8` and `Font_10.pl8`, with `Glyph_Draw`'s
   raised characters. C163, C175.
 - ✅ **Escape asks to exit** over any screen in a game, the battlefield included: `Menu_Quit`
-  (`0x004343F8`) raises the confirm box `0x1E`. C234.
+  (`0x004343F8`) raises the confirm box `0x1E`. C234. With B300 fixed, the default, it first closes an
+  open menu, box or panel (C444).
 - ✅ **A march asks first.** *Slaughter villagers?*, *Destroy field?*, *Besiege castle?* and
   *Garrison castle?* from `Map_ConfirmMoveOrder` (`0x004A9252`), with its refusals.
 - ✅ **The turn stops under the original's pausing screens and an open letter** —

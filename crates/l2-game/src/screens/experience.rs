@@ -1,6 +1,7 @@
 //! C315, `[D]` ours, #133: the Classic or Enhanced box. No `g_screenId`, no painter and no
 //! `L2.eng` group: `App_WinMain` (`0x0040E9AB`) asks nothing between `Options_Load` and the intro.
 
+use l2_view::fine::Ratio;
 use l2_view::Canvas;
 
 use crate::game::Experience;
@@ -48,8 +49,8 @@ pub struct ExperienceScreen {
     redraw: bool,
     /// `Widget_Test` (`0x0040DA1E`) `Sound_RestartSlot(1)`: one per card pressed.
     clicks: u8,
-    /// C414: made at the first draw.
-    pictures: Option<[Option<Picture>; 2]>,
+    /// C414: made at the first draw, and again at another [`Ratio`] (#639).
+    pictures: Option<(Ratio, [Option<Picture>; 2])>,
 }
 
 impl ExperienceScreen {
@@ -165,10 +166,12 @@ impl Screen for ExperienceScreen {
 
         let in_use = Experience::of(&ctx.game.prefs);
         let outlined = if self.first { self.selected } else { in_use };
-        let pictures = self.pictures.get_or_insert_with(|| {
+        let ratio = Ratio::zoomed(ctx.assets.window_scale);
+        if self.pictures.as_ref().is_none_or(|(r, _)| *r != ratio) {
             let palette = palette_under(ctx, self.first);
-            Experience::ALL.map(|e| Picture::of(e, ctx, palette))
-        });
+            self.pictures = Some((ratio, Experience::ALL.map(|e| Picture::of(e, ctx, ratio, palette))));
+        }
+        let pictures = self.pictures.as_ref().map(|(_, p)| p);
         for e in Experience::ALL {
             let r = card(e);
             match self.first {
@@ -183,7 +186,7 @@ impl Screen for ExperienceScreen {
             for k in 0..border {
                 pen.outline(canvas, r.x + k, r.y + k, r.w - 2 * k, r.h - 2 * k, font::TEXT);
             }
-            if let Some(p) = &pictures[e as usize] {
+            if let Some(p) = pictures.and_then(|p| p[e as usize].as_ref()) {
                 p.draw(canvas, r.x + PAD, r.y + PICTURE_DY);
             }
             storybook(canvas, &pens, r.x + PAD, r.y + NAME_DY, 0, e.name(), font::TEXT);

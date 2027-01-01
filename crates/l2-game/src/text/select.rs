@@ -11,6 +11,12 @@ impl TextField {
         self.select_all();
     }
 
+    /// B79 fixed: the seed without the spaces the kept name is padded with, all of it selected.
+    pub fn select_seed(&mut self) {
+        let seed = self.text();
+        self.seed_selected(seed.trim_end());
+    }
+
     pub fn select_all(&mut self) {
         self.anchor = Some(0);
         self.caret = self.buf.len();
@@ -26,6 +32,20 @@ impl TextField {
     /// The x of character `i` from the text's own origin.
     pub fn x_of(&self, i: usize, m: &dyn Metrics) -> i32 {
         m.width(&self.buf[..i.min(self.buf.len())])
+    }
+
+    /// The text at `(x, y)`, what is selected light on dark.
+    pub fn draw_selected(&self, pen: &crate::shell::Pen, canvas: &mut l2_view::Canvas, x: i32, y: i32, m: &dyn Metrics) {
+        use crate::shell::font;
+        let (from, to) = self.selection().unwrap_or((0, 0));
+        let part = |r: core::ops::Range<usize>| self.buf[r].iter().collect::<String>();
+        let (a, z) = (x + self.x_of(from, m), x + self.x_of(to, m));
+        pen.body(canvas, x, y, &part(0..from), font::TEXT);
+        if to > from {
+            canvas.fill_rect(a - 1, y - 2, z - a + 2, 18, font::TEXT);
+            pen.body(canvas, a, y, &part(from..to), font::DISABLED);
+        }
+        pen.body(canvas, z, y, &part(to..self.buf.len()), font::TEXT);
     }
 
     fn at_x(&self, x: i32, m: &dyn Metrics) -> usize {

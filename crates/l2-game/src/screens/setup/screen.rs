@@ -69,6 +69,8 @@ pub struct SetupScreen {
     /// C455: set between two campaign maps; `None` takes the campaign's default.
     pub(crate) siege_pack_events: Option<bool>,
     pub(crate) saved_name: String,
+    /// B79 fixed.
+    pub(crate) typing_replaces: bool,
     pub(crate) clock_minute: Option<i64>,
     pub(crate) skirmish: skirmish::Skirmish,
     /// `g_troopsTable`, as `Troops_Load` (`0x0042AC0C`) would have filled it.
@@ -121,7 +123,16 @@ impl SetupScreen {
         let kept = &ctx.game.prefs.kept;
         self.options = kept.setup;
         self.saved_name = kept.player_name.as_str();
+        self.typing_replaces = ctx.game.presentation_quirks.typing_replaces_the_name;
+        self.open_name();
+    }
+
+    /// `Edit_Begin` (`0x00402009`) `(&g_options, 0x10, 0xC0, 0)`; B79 fixed, with the name selected.
+    pub(crate) fn open_name(&mut self) {
         self.name = begin_name(&self.saved_name);
+        if self.typing_replaces {
+            self.name.select_seed();
+        }
     }
 
     pub(crate) fn keep_prefs(&self, ctx: &mut Ctx) {

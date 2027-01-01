@@ -11,7 +11,9 @@ impl MapScreen {
         // [`MapScreen::centre_on_tile`].
         //
         // arm: 0x0042FF10/map-zoom-in-at-tile left-press
-        if self.selected_unit.is_none() && self.zoom.id == FAR.id {
+        // B329 fixed: the click is the open letter's.
+        let letters = ctx.game.presentation_quirks.far_click_closes_letter && ctx.game.messages.is_open();
+        if self.selected_unit.is_none() && self.zoom.id == FAR.id && !letters {
             if let Some((tx, ty)) = self.pick_tile(x, y) {
                 self.set_zoom(ctx, NEAR);
                 self.centre_on_tile(tx as usize, ty as usize);

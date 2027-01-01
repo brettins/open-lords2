@@ -174,6 +174,7 @@ fn ten_seasons_from_a_reloaded_england_are_the_same_ten() {
 #[test]
 fn a_reloaded_game_gets_ten_seconds_back_on_its_turn_clock() {
     let mut game = furnished(3);
+    game.kingdom.turn.phase = l2_kingdom::phase::Phase::PlayersTurn;
     assert_eq!(game.kingdom.options.time_limit, 240);
     for _ in 0..(40_000 / l2_game::TICK_MS) {
         game.turn_clock.tick(l2_game::turn_clock::Frame::of(&game));
@@ -185,6 +186,15 @@ fn a_reloaded_game_gets_ten_seconds_back_on_its_turn_clock() {
     assert_eq!(back.turn_clock.remaining(), 200, "block 174 survives the file");
     save::resume(&mut back);
     assert_eq!(back.turn_clock.value(240, false, false), Some(210));
+
+    // B99 fixed, a file from phases 1 to 3. Ablation: `restarts` in `save::resume`.
+    game.kingdom.options.quirks.set_reproduced(l2_net::Quirk::EarlyTurnEndSpendsTheNext, false);
+    game.kingdom.turn.phase = l2_kingdom::phase::Phase::NeutralCounties;
+    let mut back = save::decode(&save::encode(&game), Tables::DEFAULT).expect("our own bytes");
+    save::resume(&mut back);
+    back.kingdom.turn.phase = l2_kingdom::phase::Phase::PlayersTurn;
+    back.turn_clock.tick(l2_game::turn_clock::Frame::of(&back));
+    assert_eq!(back.turn_clock.remaining(), 240, "the new turn's whole limit");
 }
 
 #[test]

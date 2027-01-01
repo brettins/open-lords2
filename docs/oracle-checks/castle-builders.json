@@ -1,0 +1,14 @@
+{ "reviewed": "b303b67b6aff9ae29f49ba65bb64fcd8558d8781",
+  "date": "2026-12-31",
+  "behaviours": [
+    {"file":"crates/l2-kingdom/src/kingdom/pipeline/pipeline/pipeline/holdings.rs","line":230,"address":"0x004508DE","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/industry/castles.rs","line":246,"address":"0x00450E46","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/field/ui.rs","line":114,"address":"0x004485A5","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/industry/castles.rs","line":159,"address":"0x004508DE","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/industry/castles.rs","line":157,"address":"0x0044E852","verdict":"departure","note":"[D] in the code, C440: smithies before castles as the original, but at the panel's forecast (0x0044F318), which Industry_Produce 0x0044EA92 can exceed with Advanced Farming"},
+    {"file":"crates/l2-kingdom/src/industry/castles.rs","line":154,"address":"0x0044E852","verdict":"departure","note":"[D] in the code, C440: what the season quarries and cuts, and the 300 wood termites take (FUN_004497AD), are left out"},
+    {"file":"crates/l2-game/src/screens/job/castle.rs","line":52,"address":"0x0041DEDB","verdict":"departure","note":"[D] B354, C440, switch castle_panel_says_when_it_is_paid: our words for 71/6 and 71/7 when the store covers the bill; switched off, the original's"},
+    {"file":"crates/l2-game/src/screens/job/castle.rs","line":63,"address":"0x0041DEDB","verdict":"departure","note":"[D] B354, C440: our line in place of workers, 71/8 and +0x1A6 seasons"},
+    {"file":"crates/l2-game/src/screens/job/castle.rs","line":87,"address":"0x00450E46","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/game/quirk_set.rs","line":230,"address":"0x00450CCD","verdict":"match","note":""}
+  ] }

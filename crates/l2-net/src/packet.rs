@@ -7,9 +7,10 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #365: 13 adds `Seated`.
 // `[D]` #360: 14 adds `Finished`.
 // `[D]` C386: 15 adds `Chat`.
-// `[D]` C431: 24, a battle's report is its seat's own. 16 to 23 are reserved.
-// `[D]` C455: 25, `ToggleOption` carries a fifth option.
-pub const PROTOCOL_VERSION: u16 = 25;
+// `[D]` C431: 24, a battle's report is its seat's own. 16 to 23 and 25 are reserved.
+// `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step.
+// `[D]` C455: 27, `ToggleOption` carries a fifth option.
+pub const PROTOCOL_VERSION: u16 = 27;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

@@ -28,6 +28,7 @@ impl SetupScreen {
             track: crate::victory::Track::First,
             siege_pack_events: None,
             name: begin_name(text::DEFAULT_PLAYER_NAME),
+            typing_replaces: false,
             saved_name: text::DEFAULT_PLAYER_NAME.to_string(),
             prefs_read: false,
             load: None,
