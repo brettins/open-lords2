@@ -271,6 +271,9 @@ impl Machine {
             self.clicks = self.clicks.wrapping_add(clicked as u32);
             self.autosave |= self.stack[depth].take_autosave();
             if t == Transition::Pass {
+                if self.letter_holds(event, &placed.origins, depth, ctx) {
+                    break;
+                }
                 continue;
             }
             self.msg_took_input |= self.stack[depth].id() == ScreenId::Message;

@@ -741,7 +741,7 @@
       "screen": "0x14, 0x15, 0x16, 0x19",
       "gesture": "left-press",
       "addr": "0x0042FF10",
-      "what": "The four county panels' arms run the six sidebar guards, then the OK button or the right release, and end goto LAB_00431f25 (00420000.c:7206-7318). None of the six covers the raster for a left press, so a press there does nothing: the panel stays and no county is selected.",
+      "what": "The four county panels' arms run the six sidebar guards, then the OK button or the right release, and end goto LAB_00431f25 (00420000.c:7206-7318). None of the six covers the raster for a left press, so a press there does nothing: the panel stays and no county is selected. C465 [D] ours: with Prefs::boxes_hold (Enhanced) the press goes to the map, as under the village.",
       "ours": "crates/l2-game/src/screens/county/draw/screen/screen_impl.rs",
       "evidence": "V"
     },
@@ -1077,7 +1077,7 @@
       "gesture": "left-press",
       "addr": "0x0042FF10",
       "what": "Screen_FrameInput's epilogue (00420000.c:7702-7712) runs Minimap_Click on a press the screen's arm did not take. Twelve screen ids have an arm that falls through to it on a press in the raster: 0x04 information panel, 0x0F job popup, 0x11 army division, 0x1C conquest page, 0x1D siege page, 0x1E yes/no box, 0x25 About, 0x2E ratings, 0x31 Help, 0x39 Advanced, 0x42 Sound and 0x43 Display option pages. Every other arm ends goto LAB_00431f25, past it.",
-      "note": "Read arm by arm, 00420000.c:6830-7700, and against Screen_HandleInput's tables (004b0000.c:7148): none of the twelve screens' tables reaches x 480..607, y 25..152. Not in the list: 0x02, which passes the right column down itself; 0x2F, reached only with no map under it; 0x12, which the epilogue names; the battle ids, where FUN_004323FE calls BattleMap_Click.",
+      "note": "Read arm by arm, 00420000.c:6830-7700, and against Screen_HandleInput's tables (004b0000.c:7148): none of the twelve screens' tables reaches x 480..607, y 25..152. Not in the list: 0x02, which passes the right column down itself; 0x2F, reached only with no map under it; 0x12, which the epilogue names; the battle ids, where FUN_004323FE calls BattleMap_Click. C465 [D] ours: with Prefs::boxes_hold (Enhanced) none of the twelve lets it through.",
       "ours": "crates/l2-game/src/turn_clock/screens.rs",
       "evidence": "V"
     },
@@ -1376,7 +1376,7 @@
       "gesture": "left-press",
       "addr": "0x00432443",
       "what": "BattleMap_Click: the 160x160 panel at (480, 24), two pixels a cell over the whole 80x80 field. Left button with a selection, no oil selected and unpaused ORDERS to that cell; anything else, the right button included, puts the camera there. Reached from Screen_FrameInput's EPILOGUE, so it is live on 0x29, 0x2A and 0x2B alike, and under every box minimap-under-the-fall-through-arms lists and the tip, 0x27. g_battlePhase is 2, so the box stays up (00420000.c:7708).",
-      "note": "Under a box: Machine::minimap_press asks turn_clock::passes_the_overview_press (#494). No record of those boxes' tables reaches x 480..639, y 24..183 (tests/right_column/press_order.rs).",
+      "note": "Under a box: Machine::minimap_press asks turn_clock::passes_the_overview_press (#494). No record of those boxes' tables reaches x 480..639, y 24..183 (tests/right_column/press_order.rs). C465 [D] ours: with Prefs::boxes_hold (Enhanced) a box or the tip keeps the press.",
       "ours": "crates/l2-game/src/battlefield/mod.rs",
       "evidence": "V"
     },
@@ -3885,6 +3885,17 @@
       "what": "Escape and Enter close the job popup.",
       "why": "0x0F's arm reads Ui_OkButtonClicked and the right-release flag and no key.",
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/letter-holds-the-screen",
+      "status": "invention",
+      "removed": false,
+      "group": "messages",
+      "screen": "every",
+      "gesture": "left-press",
+      "what": "With Prefs::boxes_hold (Enhanced), a press the letter did not take stops there. A plain letter leaves the map its click, which closes it unless it is diplomatic. A lord's request over the map (alliance, pay for help, help, attack), with B357 fixed, leaves the side panel, End turn excepted: another screen sets the letter aside and it comes back. With B357 kept, over any other screen, and for the garrison question, the letter holds everything. The floating label of a switched industry holds nothing.",
+      "why": "C465. Msg_HandleInput 0x0047685D returns 0 for a press outside its own buttons and Screen_FrameInput 0x0042FF10 goes on to the screen beneath [V].",
+      "ours": "crates/l2-game/src/screen/machine/hold.rs"
     },
     {
       "id": "ours/map-arrow-scroll",

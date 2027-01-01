@@ -14425,6 +14425,14 @@ The Readme says a castle switched off is given no wood or stone. `Castle_Deliver
 A `prefs.ini` from before `CastleOpens=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
 Tests: `screens/map/tests/castle_click.rs`, `prefs_tests.rs`, each with its ablation.
 
+**C465 — In Enhanced, an open box holds the screen. Ours.**
+In the original twelve screens let a small-map press through (C325): on the campaign map it closes the box, a yes/no box unanswered, and in a battle it can order the picked men `[V]`. A letter lets every press through but those on its own buttons `[V]`. With `Prefs::boxes_hold` (Enhanced on, Classic off) a box keeps the press and stays open `[D]`: the maintainer expects a box to be closed before anything else answers.
+The village and the four county panels (population, tax, happiness, ration) keep the side panel, small map included; the original leaves the county panels' small map dead (#394). A click on the map closes a plain letter, but no diplomatic one (`Msg_DismissUnlessQuestion`, `0x00476710`) `[V]`. The small label of an industry switched on the map has no button, so it holds nothing.
+A lord's request (alliance, pay for help, help, attack) over the map keeps the side panel too, so the court can be read before the answer: the letter is set aside and comes back unanswered (B357). Where the player keeps B357 the letter would be lost, so it holds the side panel. End turn is held under every letter: `Turn_End` (`0x0043AC23`) dismisses an open one `[V]`.
+In a network game a held box is this seat's screen and no command: nothing waits for it, letters time out, and a turn limit ends the turn under it.
+A `prefs.ini` from before `BoxesHold=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
+Tests: `tests/right_column/boxes_hold.rs`, `under_battle_boxes.rs`, `prefs_tests.rs`, each with its ablation.
+
 **C455 — The original campaign plays without the Siege Pack's events. Ours.**
 The maintainer's rule: off by default there, in Classic and Enhanced. The Siege Pack's campaign, custom games and network games keep all twenty-four.
 Lords2.exe 2.03 has no such rule `[V]`: `Event_RollAll` (`0x00448819`) tests the owner's `isHuman` and the year, and `g_eventTable` (`0x004D6108`) has no other reference in the image.

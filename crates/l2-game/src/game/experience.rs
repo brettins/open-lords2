@@ -41,6 +41,7 @@ struct Rows {
     wide: bool,
     save_list: bool,
     castle_opens: bool,
+    boxes_hold: bool,
     battle_zoomed_out: bool,
     minimap_view: bool,
     battle_controls: BattleControls,
@@ -53,6 +54,7 @@ impl Rows {
         p.wide = self.wide;
         p.save_list = self.save_list;
         p.castle_opens = self.castle_opens;
+        p.boxes_hold = self.boxes_hold;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.minimap_view = Some(self.minimap_view);
         p.battle_controls = self.battle_controls;
@@ -65,6 +67,7 @@ impl Rows {
             wide: p.wide,
             save_list: p.save_list,
             castle_opens: p.castle_opens,
+            boxes_hold: p.boxes_hold,
             battle_zoomed_out: p.battle_zoomed_out,
             minimap_view: p.minimap_view_on(),
             battle_controls: p.battle_controls,
@@ -84,7 +87,7 @@ impl Experience {
         }
     }
 
-    /// C315: the card's words, in the order of `Rows`; `castle_opens` has none (C454).
+    /// C315: the card's words, in the order of `Rows`; `castle_opens` (C454) and `boxes_hold` (C465) have none.
     pub fn lines(self) -> [String; 6] {
         let own: [&str; 6] = match self {
             Experience::Classic => [
@@ -122,6 +125,7 @@ impl Experience {
             wide: on,
             save_list: on,
             castle_opens: on,
+            boxes_hold: on,
             battle_zoomed_out: on,
             minimap_view: on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
@@ -255,6 +259,7 @@ mod tests {
             back.wide = before.wide;
             back.save_list = before.save_list;
             back.castle_opens = before.castle_opens;
+            back.boxes_hold = before.boxes_hold;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.minimap_view = before.minimap_view;
             back.battle_controls = before.battle_controls;

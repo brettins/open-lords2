@@ -2,6 +2,7 @@
 //! in the campaign column, or an overlay that eats the minimap, goes red on the
 //! commit that introduces it.
 
+mod boxes_hold;
 mod geometry;
 mod overlays_part;
 mod press_order;

@@ -145,9 +145,9 @@ fn a_file_without_the_magic_is_discarded_whole() {
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}"), "Magic=1")), Prefs::default());
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}\n"), "")), Prefs::default());
     assert_eq!(decode(""), Prefs::default());
-    // C444: a file from before the question is asked, so it differs from the defaults in the save list and the castle click alone.
+    // C444: a file from before the question is asked, so it differs from the defaults in the save list, the castle click and the held boxes alone.
     // C410: and takes the save list. Ablation: the `!save_list` block in `decode`.
-    let kept = Prefs { save_list: true, castle_opens: true, ..Prefs::default() };
+    let kept = Prefs { save_list: true, castle_opens: true, boxes_hold: true, ..Prefs::default() };
     let old = "[Options]\nMagic=2028\nTipScreens=junk\n";
     assert_eq!(decode(old), kept);
     assert!(!decode(&format!("{old}Experience=Classic\n")).save_list, "Classic keeps the 1996 box");
@@ -155,6 +155,9 @@ fn a_file_without_the_magic_is_discarded_whole() {
     // C454. Ablation: the `!castle_opens` block in `decode`.
     assert!(!decode(&format!("{old}Experience=Classic\n")).castle_opens, "Classic keeps the switch");
     assert!(!decode(&format!("{old}CastleOpens=0\n")).castle_opens);
+    // C465. Ablation: the `!boxes_hold` block in `decode`.
+    assert!(!decode(&format!("{old}Experience=Classic\n")).boxes_hold, "Classic keeps the original's");
+    assert!(!decode(&format!("{old}BoxesHold=0\n")).boxes_hold);
 }
 
 #[test]
