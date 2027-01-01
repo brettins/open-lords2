@@ -120,21 +120,23 @@ pub(super) fn pick_merchant_starts(w: &mut MapWorld) {
 /// The second half, the 48-entry deal into `DAT_0057CAE0` and the `DAT_00553080`
 /// fill (`00490000.c:3455-3461`), is `l2_kingdom::field_playlist::FieldPlaylist::deal`,
 /// called from `Kingdom::new` (`kingdom/pipeline/.../setup.rs:53`).
-fn shuffle_starts(w: &MapWorld, seed: u64) -> Vec<u8> {
-    let src: Vec<u8> = (1..w.player_start.len()).map(|m| w.player_start[m]).collect();
-    let live = src.iter().filter(|&&c| c != 0).count();
+///
+/// Each start keeps its marker: `(marker, county)`, `0x00568DB1` moved with the county [V] C393.
+fn shuffle_starts(w: &MapWorld, seed: u64) -> Vec<(usize, u8)> {
+    let src: Vec<(usize, u8)> = (1..w.player_start.len()).map(|m| (m, w.player_start[m])).collect();
+    let live = src.iter().filter(|s| s.1 != 0).count();
     if live == 0 {
         return Vec::new();
     }
     let mut rng = l2_kingdom::Pcg32::from_seed(seed);
-    let mut table = vec![0u8; live + 1];
+    let mut table = vec![(0, 0u8); live + 1];
     for i in 1..=live {
         let mut pos = (rng.next_u32() & 3) as usize + 1 + i;
         if pos > live {
             pos = 1;
         }
         for _ in 0..live {
-            if table[pos] == 0 {
+            if table[pos].1 == 0 {
                 table[pos] = src[i - 1];
                 break;
             }
@@ -144,24 +146,26 @@ fn shuffle_starts(w: &MapWorld, seed: u64) -> Vec<u8> {
             }
         }
     }
-    debug_assert!(table[1..].iter().all(|&c| c != 0), "the deal placed every start");
+    debug_assert!(table[1..].iter().all(|s| s.1 != 0), "the deal placed every start");
     table[1..].to_vec()
 }
 
 /// `PlayerStart_Compact` (`0x0049BC5F`) — the start counties the live realms
-/// get, realm 1 first.
+/// get, realm 1 first. It drops a start whose marker is above the lord count
+/// (`cmp ecx,[lords]; jle` at `0x0049BD35`), so few lords share the low markers [V] C393.
 pub(super) fn start_counties(w: &MapWorld, lords: usize, seed: u64) -> Result<Vec<u8>, MapError> {
-    let seats = shuffle_starts(w, seed);
-    if seats.is_empty() {
+    let mut dealt = shuffle_starts(w, seed);
+    if dealt.is_empty() {
         return Err(MapError::NoPlayerStarts);
     }
-    if lords > seats.len() {
-        return Err(MapError::TooManyLords { lords, seats: seats.len() });
+    if lords > dealt.len() {
+        return Err(MapError::TooManyLords { lords, seats: dealt.len() });
     }
-    for (i, &c) in seats.iter().take(lords).enumerate() {
-        if c as usize > w.county_count {
-            return Err(MapError::StartCounty { marker: i + 1, county: c });
+    dealt.retain(|&(marker, _)| marker <= lords);
+    for &(marker, county) in &dealt {
+        if county as usize > w.county_count {
+            return Err(MapError::StartCounty { marker, county });
         }
     }
-    Ok(seats)
+    Ok(dealt.into_iter().map(|(_, county)| county).collect())
 }

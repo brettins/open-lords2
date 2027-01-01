@@ -91,7 +91,7 @@ pub(crate) fn table(foe_realm: u8) -> Option<Table> {
         let routes = |g: &Game, unit: usize, to: (u8, u8)| {
             let c = &g.kingdom.campaign;
             let direct = l2_kingdom::movement::Routing::Direct;
-            l2_kingdom::movement::order_move(&c.map, &mut c.units.clone(), unit, to, direct).is_some()
+            l2_kingdom::movement::order_move(&c.map, &mut c.units.clone(), unit, to, direct).is_some_and(|steps| steps > 0)
         };
         let foe = free(g, mine, 1).into_iter().find(|&t| (t.0 == from.0 || t.1 == from.1) && routes(g, attacker, t)).expect("a tile");
         army(g, foe_realm, foe, 40);
