@@ -13783,6 +13783,7 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 |---|---|---|
 | Wide screen (C282) | No | Yes |
 | Save screen as a list (C410) | No | Yes |
+| A click on your castle opens the information panel (C454) | No | Yes |
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Battle controls (C272) | Classic | Modern |
@@ -14270,6 +14271,13 @@ Tests: `saveload/list/tests.rs`, `list/screen_tests.rs`, `list/facts_tests.rs`, 
 are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the box. The name box
 and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
 96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
+
+**C454 — In Enhanced, a click on your castle opens the information panel on it. Ours.**
+`Map_Click` (`0x0043CE1A`) sends a left click on your castle to `Industry_ToggleFromMap` (`0x0043D309`), which flips county `+0x1B0`, *"Building on"* or *"Building off"* `[V]`. With `Prefs::castle_opens` (Enhanced on, Classic off; no row in the options, no line on the preset card) the click opens screen `0x04` on the castle, as the right button does, and flips nothing `[D]`: the maintainer clicks castles often and almost never switches building off. The county is still selected first, and the other industries keep their click.
+Enhanced has no control for the switch. Builders moved to another job in the village leave the castle's share at 0 (`Labour_RecomputeShares`, `0x00450000`) `[V]`. Only people the quotas leave over go back, one to the castle after one each to the other industries, on every pass (`Labour_Allocate`, `0x0044F6E7`) `[V]`. The switch stops that. Dropping people on the village's castle cluster turns the switch back on (`FUN_00439CC2`, `0x00439CC2`) `[V]`.
+The Readme says a castle switched off is given no wood or stone. `Castle_DeliverMaterials` (`0x00450CCD`) does not read the switch `[V]`.
+A `prefs.ini` from before `CastleOpens=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
+Tests: `screens/map/tests/picking.rs`, `prefs_tests.rs`, each with its ablation.
 
 **C442 — Huts and fire in a siege (#665).**
 Two differences from the original, fixed under both schemes. `FUN_004904EC` (`0x004904EC`), the side-step, asks `Cell_TryEnter` (`0x00490A44`) about each cell it tries, until one is free, and `Cell_TryEnter`'s first statement lights a hut (`00490000.c:274`) `[V]`; ours lit one only on a walking step. `FUN_00485675` (`0x00485675`) rebuilds no path map, so `Path_Search` (`0x0047095E`) goes round a burning hut `[V]`; ours routed through it. `[D]` Ours opens the cell to routes once the fire is out, the original when both maps are next rebuilt, even while it burns: a tower docks (`00490000.c:692`), a wall collapses (`00470000.c:5980`) or a drawbridge falls (`00490000.c:2734`).

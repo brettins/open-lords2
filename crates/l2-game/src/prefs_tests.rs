@@ -132,11 +132,14 @@ fn a_file_without_the_magic_is_discarded_whole() {
     assert_eq!(decode(""), Prefs::default());
     // C315: a file that is kept is an install already set up.
     // C410: and takes the save list. Ablation: the `!save_list` block in `decode`.
-    let kept = Prefs { experience_asked: true, save_list: true, ..Prefs::default() };
+    let kept = Prefs { experience_asked: true, save_list: true, castle_opens: true, ..Prefs::default() };
     let old = "[Options]\nMagic=2028\nTipScreens=junk\n";
     assert_eq!(decode(old), kept);
     assert!(!decode(&format!("{old}Experience=Classic\n")).save_list, "Classic keeps the 1996 box");
     assert!(!decode(&format!("{old}SaveList=0\n")).save_list);
+    // C454. Ablation: the `!castle_opens` block in `decode`.
+    assert!(!decode(&format!("{old}Experience=Classic\n")).castle_opens, "Classic keeps the switch");
+    assert!(!decode(&format!("{old}CastleOpens=0\n")).castle_opens);
 }
 
 #[test]

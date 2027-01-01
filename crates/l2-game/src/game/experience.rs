@@ -48,6 +48,7 @@ pub enum Experience {
 struct Rows {
     wide: bool,
     save_list: bool,
+    castle_opens: bool,
     battle_zoomed_out: bool,
     minimap_view: bool,
     battle_controls: BattleControls,
@@ -59,6 +60,7 @@ impl Rows {
     fn write(self, p: &mut Prefs) {
         p.wide = self.wide;
         p.save_list = self.save_list;
+        p.castle_opens = self.castle_opens;
         p.battle_zoomed_out = self.battle_zoomed_out;
         p.minimap_view = Some(self.minimap_view);
         p.battle_controls = self.battle_controls;
@@ -70,6 +72,7 @@ impl Rows {
         Rows {
             wide: p.wide,
             save_list: p.save_list,
+            castle_opens: p.castle_opens,
             battle_zoomed_out: p.battle_zoomed_out,
             minimap_view: p.minimap_view_on(),
             battle_controls: p.battle_controls,
@@ -89,7 +92,7 @@ impl Experience {
         }
     }
 
-    /// C315: the card's words, in the order of `Rows`.
+    /// C315: the card's words, in the order of `Rows`; `castle_opens` has none (C454).
     pub fn lines(self) -> [String; 6] {
         let own: [&str; 6] = match self {
             Experience::Classic => [
@@ -126,6 +129,7 @@ impl Experience {
         Rows {
             wide: on,
             save_list: on,
+            castle_opens: on,
             battle_zoomed_out: on,
             minimap_view: on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
@@ -258,6 +262,7 @@ mod tests {
             let mut back = p;
             back.wide = before.wide;
             back.save_list = before.save_list;
+            back.castle_opens = before.castle_opens;
             back.battle_zoomed_out = before.battle_zoomed_out;
             back.minimap_view = before.minimap_view;
             back.battle_controls = before.battle_controls;

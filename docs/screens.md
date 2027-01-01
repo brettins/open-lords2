@@ -836,7 +836,7 @@ at `0x00522F91` — and `g_pickedTileGraphic`, which is just `g_tiles[tile]`. Th
 |---|---|
 | your army (unit type 1) | its orders, or siege preparation (screen `0x1D`) |
 | a merchant (unit type 3) **standing in a county you own** | the merchant (screen `0x08`), after centring on that county's town |
-| flags bit **0x80** — an industry building | that industry is **toggled on or off** (`Industry_ToggleFromMap`), the industry chosen by a ladder on the tile *graphic*: 0 … 3 iron, 4 … 6 stone, 7 … 9 weapons, 10 … 12 wood, 21+ castle |
+| flags bit **0x80** — an industry building | that industry is **toggled on or off** (`Industry_ToggleFromMap`), the industry chosen by a ladder on the tile *graphic*: 0 … 3 iron, 4 … 6 stone, 7 … 9 weapons, 10 … 12 wood, 21+ castle; in Enhanced a click on your castle opens the information panel, screen `0x04`, instead (C454) |
 | flags bit **0x40** — the county town | the **village** (screen `0x02`) |
 | flags bit **0x20** — farmland | the **field brush** (screen `0x04`) |
 | a **settlement** or a **merchant** in a county that is not yours | `Msg_Enqueue(…, 0x70, …)` |
