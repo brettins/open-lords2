@@ -67,10 +67,12 @@ fn after(m: &Machine, game: &Game) -> (Vec<ScreenId>, String, Game) {
 fn a_small_box_answers_every_press_as_the_full_size_one_does() {
     let (game, mut assets) = world!();
     let county = game.selected;
+    let dir = std::env::temp_dir().join(format!("l2-small-boxes-{}", std::process::id()));
+    let _saves = crate::saves::scoped_dir(&dir);
     let boxes = [
         ScreenId::MenuBar(0), ScreenId::MenuBar(1), ScreenId::MenuBar(2),
         ScreenId::Options(Page::Display), ScreenId::Options(Page::Sound), ScreenId::Options(Page::Advanced),
-        ScreenId::Confirm(Ask::Quit), ScreenId::About, ScreenId::Diplomacy,
+        ScreenId::Confirm(Ask::Quit), ScreenId::ExitToMenu, ScreenId::About, ScreenId::Diplomacy,
         ScreenId::County(county, Panel::Tax), ScreenId::County(county, Panel::Ration), ScreenId::Village(county),
     ];
     for (fw, k) in [(853, 3)] {
@@ -99,6 +101,7 @@ fn a_small_box_answers_every_press_as_the_full_size_one_does() {
             assert!(differ > 0, "{id:?} at {k}x: no press did anything");
         }
     }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// Ablation, run: `for_map` for the frame's own columns in `seen_by`.
