@@ -76,10 +76,31 @@ impl BattleRunner {
         if let [only] = *foot {
             let (footprint, cols) = self.unit_geometry(only, &self.members(only));
             let rect = formation::compute_rect((x as i16, y as i16), men, footprint, cols);
-            return (rect.origin_x, rect.origin_y, rect.cols, (men.max(1) as i32 - 1) / rect.cols + 1);
+            return (rect.origin_x, rect.origin_y, rect.cols, rect.rows(men));
         }
         let (wide, deep) = shape(men.max(1), self.in_column(foot));
         (edge(x, wide), edge(y, deep), wide, deep)
+    }
+
+    /// Marks the rectangles of comrades ordered somewhere whose men are not yet sent there (`reform_gate`), as in orders given while paused.
+    fn take_ordered_places(&self, foot: &[usize], taken: &mut [bool]) {
+        let Some(owner) = foot.first().map(|&u| self.units.get(u).owner) else { return };
+        let waits = |&u: &usize| {
+            let s = self.units.get(u);
+            s.is_live() && s.owner == owner && s.reform_gate && !foot.contains(&u) && self.is_foot(u)
+        };
+        let waiting: Vec<usize> = (1..=MAX_UNITS).filter(waits).collect();
+        for &u in &waiting {
+            let dest = self.unit_dest(u);
+            let with: Vec<usize> = waiting.iter().copied().filter(|&o| self.unit_dest(o) == dest).collect();
+            let men = with.iter().map(|&o| self.members(o).len()).sum();
+            let (ox, oy, wide, deep) = self.foot_rect(&with, men, (dest.0 as i32, dest.1 as i32));
+            for (x, y) in (oy..oy + deep).flat_map(|y| (ox..ox + wide).map(move |x| (x, y))) {
+                if SLOTS.contains(&x) && SLOTS.contains(&y) {
+                    taken[y as usize * DIM + x as usize] = true;
+                }
+            }
+        }
     }
 
     /// The cell whose rectangle is open, free of comrades who stay, clear of the bridge's columns and one more each side, with its middle
@@ -88,7 +109,8 @@ impl BattleRunner {
         let (west, east) = (bridge.iter().map(|b| b.0).min()? - 1, bridge.iter().map(|b| b.0).max()? + 1);
         let members: Vec<usize> = foot.iter().flat_map(|&u| self.members(u)).collect();
         let from = middle(members.iter().map(|&m| &self.fighters[m]));
-        let taken = self.taken_by_others(foot);
+        let mut taken = self.taken_by_others(foot);
+        self.take_ordered_places(foot, &mut taken);
         let open = |x: i32, y: i32| {
             let c = y as usize * DIM + x as usize;
             walk[c] != 0 && self.field.cells[c].flags & crate::siege::FLAG_WALL == 0

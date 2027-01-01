@@ -105,7 +105,7 @@ fn an_attack_move_at_the_castle_leaves_the_wall_only_for_a_fight() {
     assert!(states(&r, mine).iter().all(|&s| s == State::Chasing), "his unit is in a fight");
 }
 
-/// Ablate any flag or surface in `is_castle`: a unit is only told to move.
+/// Ablate any flag or surface in `is_castle`: a unit is only told to move. The drawbridge's is in `two_rams_sent_at_the_drawbridge_do_not_block_each_other`.
 #[test]
 fn every_unit_of_a_group_sent_at_any_part_of_a_castle_is_sent_at_the_castle() {
     for (surface, flags, castle) in [

@@ -71,7 +71,7 @@ impl BattleRunner {
         let (footprint, cols) = self.unit_geometry(unit, &members);
         let mid = DIM as i16 / 2;
         let rect = formation::compute_rect((mid, mid), members.len(), footprint, cols);
-        let rows = (members.len().max(1) as i32 - 1) / rect.cols + 1;
+        let rows = rect.rows(members.len());
         (rect.cols * footprint, rows * footprint, (mid as i32 - rect.origin_x, mid as i32 - rect.origin_y))
     }
 

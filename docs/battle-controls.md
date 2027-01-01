@@ -94,7 +94,7 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   and at most once every 500 frames to the nearest man, fighting or not, and Classic keeps that: there a
   second click is what puts a new man on the flag. [I] ours.
 * **Men cannot attack a raised drawbridge** (#698, C463): only a ram can, as in the original (`Cell_TryEnter` `0x00490A44`) [V].
-  Men ordered at it, or at the gatehouse over it, form up beside it and stand there; rams go at the bridge. [I] ours.
+  Men ordered at it, or at the gatehouse over it, form up beside it and stand there; rams go at the bridge. Men merged into a unit of rams with `M` do not. [I] ours.
 * **A besieger's order at the castle is an attack on it** (#442): a wall, a rampart or the
   keep, also when a melee unit is sent at an enemy standing there. A man hitting a wall under that order keeps
   hitting it until he is ordered away or an enemy attacks him. Under attack-move a melee unit also leaves when

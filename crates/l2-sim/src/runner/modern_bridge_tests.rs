@@ -74,6 +74,7 @@ fn men_take_the_side_of_the_bridge_they_come_from() {
 }
 
 /// Ablate `rams` in `reform_unit`: two rams get a slot each, the first gives up below the bridge and the gate takes no hit.
+/// Ablate `FLAG_DRAWBRIDGE` in `is_castle`: the order is no attack on the castle.
 #[test]
 fn two_rams_sent_at_the_drawbridge_do_not_block_each_other() {
     let mut r = gate(&[(Troop::BatteringRams, 2)]);
@@ -82,6 +83,7 @@ fn two_rams_sent_at_the_drawbridge_do_not_block_each_other() {
     let second = r.members(unit)[1];
     crate::runner::movement::place(&mut r, second, 39, 57);
     send(&mut r, (40, 40));
+    assert!(r.attacks_castle(unit));
     r.run(4000);
     assert!(r.siege.gate_breached, "{} hits", r.siege.gate_hits);
 }
@@ -115,26 +117,33 @@ fn an_order_at_the_ground_or_the_moat_below_the_bridge_stays_as_it_is() {
     }
 }
 
+fn units_of(r: &BattleRunner, troop: Troop) -> Vec<usize> {
+    (1..=MAX_UNITS).filter(|&u| r.members(u).first().is_some_and(|&m| r.fighters[m].troop == troop)).collect()
+}
+
 /// Ablate `!taken[..]` in `beside_bridge`: the units share one cell, their block grows over the bridge's columns and the ram is shut out.
+/// Ablate `take_ordered_places` and that happens to orders given while paused.
 #[test]
 fn units_sent_one_after_another_leave_the_ram_its_way() {
-    let mut r = gate(&[(Troop::BatteringRams, 1), (Troop::Macemen, 24)]);
-    let units: Vec<usize> = (1..=MAX_UNITS).filter(|&u| r.members(u).first().is_some_and(|&m| r.fighters[m].troop == Troop::Macemen)).collect();
-    assert!(units.len() > 2);
-    let rams: Vec<usize> = (1..=MAX_UNITS).filter(|&u| r.members(u).first().is_some_and(|&m| r.fighters[m].troop == Troop::BatteringRams)).collect();
-    let spots = (0..).map(|k| (10 + 10 * k, 60)).take(rams.len()).chain((0..).map(|k| (50 + 5 * k, 50)));
-    for (&u, (x, y)) in rams.iter().chain(&units).zip(spots) {
-        put(&mut r, u, x, y);
-        // An idle unit walks back to its destination.
-        (r.units.get_mut(u).target_x, r.units.get_mut(u).target_y) = (x.into(), y.into());
+    for between in [0, 600] {
+        let mut r = gate(&[(Troop::BatteringRams, 1), (Troop::Macemen, 24)]);
+        let (units, rams) = (units_of(&r, Troop::Macemen), units_of(&r, Troop::BatteringRams));
+        assert!(units.len() > 2);
+        let spots = (0..).map(|k| (10 + 10 * k, 60)).take(rams.len()).chain((0..).map(|k| (50 + 5 * k, 50)));
+        for (&u, (x, y)) in rams.iter().chain(&units).zip(spots) {
+            put(&mut r, u, x, y);
+            // An idle unit walks back to its destination.
+            (r.units.get_mut(u).target_x, r.units.get_mut(u).target_y) = (x.into(), y.into());
+        }
+        for &u in &units {
+            assert!(r.command(ME, &men(&r, &[u]), Verb::Move, (39, 40), None, false).is_some());
+            r.run(between);
+        }
+        r.run(2000);
+        let there = cells(&r, &units.iter().flat_map(|&u| r.members(u)).collect::<Vec<_>>());
+        assert!(there.iter().all(|&(x, y)| y < 50 && !(37..=42).contains(&x)), "{between}: {there:?}");
+        assert!(r.command(ME, &men(&r, &rams), Verb::Move, (40, 40), None, false).is_some());
+        r.run(3000);
+        assert!(r.siege.gate_breached, "{between}: {} hits", r.siege.gate_hits);
     }
-    for &u in &units {
-        assert!(r.command(ME, &men(&r, &[u]), Verb::Move, (39, 40), None, false).is_some());
-        r.run(600);
-    }
-    let there: Vec<usize> = units.iter().flat_map(|&u| r.members(u)).collect();
-    assert!(cells(&r, &there).iter().all(|&(x, _)| !(37..=42).contains(&x)), "{:?}", cells(&r, &there));
-    assert!(r.command(ME, &men(&r, &rams), Verb::Move, (40, 40), None, false).is_some());
-    r.run(3000);
-    assert!(r.siege.gate_breached, "{} hits", r.siege.gate_hits);
 }
