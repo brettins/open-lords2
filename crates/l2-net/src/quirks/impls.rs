@@ -39,6 +39,7 @@ impl Quirk {
         Quirk::RepairIsBilledAgain,
         Quirk::WaitingLetterLosesItsNumber,
         Quirk::EarlyTurnEndSpendsTheNext,
+        Quirk::LoadKeepsLastMoveCosts,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -83,6 +84,7 @@ impl Quirk {
             Quirk::RepairIsBilledAgain => "B84",
             Quirk::WaitingLetterLosesItsNumber => "B104",
             Quirk::EarlyTurnEndSpendsTheNext => "B99",
+            Quirk::LoadKeepsLastMoveCosts => "B108",
         }
     }
 
@@ -128,6 +130,7 @@ impl Quirk {
             Quirk::RepairIsBilledAgain => "RepairIsBilledAgain",
             Quirk::WaitingLetterLosesItsNumber => "WaitingLetterLosesItsNumber",
             Quirk::EarlyTurnEndSpendsTheNext => "EarlyTurnEndSpendsTheNext",
+            Quirk::LoadKeepsLastMoveCosts => "LoadKeepsLastMoveCosts",
         }
     }
 
@@ -170,6 +173,7 @@ impl Quirk {
             Quirk::WaitingLetterLosesItsNumber => "A plague or wedding letter opened late shows 0 people",
             // Turn_Tick 0x0049A010.
             Quirk::EarlyTurnEndSpendsTheNext => "With a time limit, ending a turn early can end your next one at once",
+            Quirk::LoadKeepsLastMoveCosts => "Merchants and computer lords' armies lose a turn after a load",
         }
     }
 
@@ -203,7 +207,7 @@ impl Quirk {
             | Quirk::EnginesCannotBeReached
             | Quirk::EngineMarksOutliveTheSiege
             | Quirk::FireWithNoSlotNeverDies => Section::Battles,
-            Quirk::EarlyTurnEndSpendsTheNext => Section::StuckOrLost,
+            Quirk::EarlyTurnEndSpendsTheNext | Quirk::LoadKeepsLastMoveCosts => Section::StuckOrLost,
             Quirk::EmptyGameIsWonBySlotZero
             | Quirk::DeadHumanCanStillWin
             | Quirk::MutualDestructionIsAWin

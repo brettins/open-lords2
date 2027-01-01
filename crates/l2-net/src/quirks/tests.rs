@@ -43,6 +43,7 @@ fn the_bit_positions_are_pinned() {
     assert_eq!(Quirk::RepairIsBilledAgain.bit(), 38);
     assert_eq!(Quirk::WaitingLetterLosesItsNumber.bit(), 39);
     assert_eq!(Quirk::EarlyTurnEndSpendsTheNext.bit(), 40);
+    assert_eq!(Quirk::LoadKeepsLastMoveCosts.bit(), 41);
 }
 
 /// Ablation: `online` returning `self` unchanged.

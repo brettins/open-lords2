@@ -448,7 +448,11 @@ zero, every cell impassable, so that `Move_ExtractPath` returns a zero-length pa
 `Transport_RetargetAll`, `Army_Split` and `FUN_00467196` (the stacked unit's step aside) order
 nothing until phase 7 rebuilds it. The player opening a move order rebuilds it for everyone.
 
-**What we do.** Reproduced: `Campaign::move_cost` is not saved or hashed; the load screen
+**What it looks like** `[I]`. End the first turn after launching and loading: each merchant steps one tile north-west or not at
+all, computer armies stay put, and the turn is over at once with hardly a sound.
+
+**What we do.** `Quirk::LoadKeepsLastMoveCosts`: fixed for everyone unless the player keeps it (`decisions.md` C427, C444). Fixed, a load builds
+the map from the loaded world, by the player's own setting and not the save's. Reproduced, `Campaign::move_cost` is not saved or hashed; the load screen
 moves the running game's map into the loaded one, so a first load in a process sees zeros and a
 later one the last game's map. The world behind the title page, `scenario::title_world`, starts with it zeroed (#392).
 It is rebuilt only where the original rebuilds it, including `Map_BeginMoveSelection`. **Determinism** (docs/netcode.md D-11): no peer reads a
@@ -456,8 +460,8 @@ carried map. A new network game rebuilds it as `Game_NewGame` does; a resumed on
 every peer and rebuilds it there (`net::resume::build`, C263); a resync or a rejoin takes the host's own map
 (`net::resync::adopt`, C256). The save box's Load is refused in a network game (C245).
 A save made before #392's fix, or a load over another game's map (above), can hold armies standing in the sea;
-a load sets each on a free land tile with its order cleared (`Kingdom::land_stranded_armies`, [D] #423). No `Quirk`:
-the state leaves the lord unbeatable and nothing in the game can undo it. A second load in one run can still strand new
+a load sets each on a free land tile with its order cleared (`Kingdom::land_stranded_armies`, [D] #423). No `Quirk` for that repair:
+the state leaves the lord unbeatable and nothing in the game can undo it. With the bug kept, a second load in one run can still strand new
 ones on its first turn, until the map is rebuilt as above. Mobs and transports are not repaired.
 
 ### B66 — `Options_SetDefaults` defaults one sound flag twice and, apparently, another not at all

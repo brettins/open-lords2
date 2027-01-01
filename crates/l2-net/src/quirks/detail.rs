@@ -145,6 +145,10 @@ impl Quirk {
             Quirk::EarlyTurnEndSpendsTheNext => {
                 "The clock keeps running while the other lords move, so your next turn can be over as it starts. Fixed: Every turn starts with the full time."
             }
+            // B108 (C427); l2-game screens/saveload/screen/methods.rs.
+            Quirk::LoadKeepsLastMoveCosts => {
+                "Until the season turns or you pick up an army to move, a load plans routes on the last game's map. Right after starting up there is none: merchants barely move and computer armies stay put. Fixed: every load makes its own map."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one already on its way, can join the garrison during a siege. Fixed: The army is turned away."

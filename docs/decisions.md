@@ -14273,6 +14273,15 @@ Single player is unchanged.
 A fight being played still holds everyone.
 Protocol 24: an older copy would wait for the report. Tests: `net_game/open_boxes.rs`, `open_question.rs`, `screens/battle/answer_tests.rs`, each with its ablation.
 
+**C427 — Everyone moves on the first turn after a load. Ours.**
+`Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`, so the first game loaded after launch has no
+routes until the season turns (`bugs.md` B108). `Quirk::LoadKeepsLastMoveCosts` switches it, a plain bug (C444): fixed unless the player keeps it.
+A save holds the fixes it was played with, and one made before this switch reads as unfixed. The load box therefore reads the
+player's own setting, so the fix reaches every older save `[D]`; its row on the bugs page shows and changes that setting,
+in a game with other fixes too. Network games already
+rebuild the map on a resume (C263).
+Tests: `screens/saveload/first_turn_tests.rs`, ablated.
+
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
 `Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
 columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic

@@ -245,7 +245,7 @@ pub enum Quirk {
     /// (`0x004AD495`) `[V]`.
     WagesWaitToBeCounted = 29,
 
-    // Bits 30 to 32 are taken by open branches: B108, B14 and B8.
+    // Bits 30 to 32 are taken by open branches.
 
     /// **B358** — an engine left standing blocks its cells in the next assault. `Castle_SaveRuins` (`0x004AE968`) keeps
     /// `FUN_0049207E`'s `0x80` marks and `Castle_LoadRuins` (`0x004AEA70`) puts them back with no engine there `[V]`.
@@ -275,6 +275,9 @@ pub enum Quirk {
     /// **B99** — `Turn_Tick` (`0x0049A010`) counts the time limit down before it restarts it, and its phase-2 arm
     /// clears the restart before a siege assault `[D]`.
     EarlyTurnEndSpendsTheNext = 40,
+
+    /// **B108** — `Save_Read` (`0x004ADFE6`) calls no `Move_BuildCostMap` (`0x0046FF43`) `[V]`. The player's own set, not the save's. C427.
+    LoadKeepsLastMoveCosts = 41,
 }
 
 /// **Which of the original's defects this game reproduces.**

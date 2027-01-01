@@ -212,7 +212,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B106", Unswitchable("ours writes zeros where the original spills 80 bytes of score.dat into the battles text; there is no faithful arm to switch on")),
     ("B107", Switchable(Presentation)),
     ("B99", Switchable(Behavioural)),
-    ("B108", Unwired("crates/l2-game/src/screens/saveload/screen/methods.rs")),
+    ("B108", Switchable(Behavioural)),
     ("B69", Unwired("l2_kingdom::siege, the repair bill material")),
     ("B70", Unwired("l2_kingdom::ai_army::pick_threat")),
     ("B71", Unwired("l2_kingdom::ai_army::mission_join_garrison")),
