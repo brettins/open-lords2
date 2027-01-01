@@ -26,6 +26,7 @@ impl BattleRunner {
     /// centres, passes over a unit of fewer than 3 figures, and looks through walls and water `[V]`.
     /// A blocked cell stops a man who enters it, not one who stands on it (`Path_Search` `0x0047095E`, `00470000.c:290-295`) `[V]`.
     /// A wall stops a besieger only, and an enemy on it can be fought (`Cell_TryEnter` `0x00490A44`, `00490000.c:285`) `[V]`; men, engines' marks and the keep's door stop nobody here `[I]`.
+    /// Fire stops a man off the fire, as `shuns_fire` does: `[I]` ours, C442.
     pub(super) fn foe_near(&self, unit: usize, radius: i32) -> bool {
         let cell = |f: &Fighter| f.y as usize * DIM + f.x as usize;
         let mine = self.members(unit).into_iter().map(|m| &self.fighters[m]);
@@ -38,9 +39,11 @@ impl BattleRunner {
             return false;
         }
         let wall = if self.units.get(unit).side == SIDE_B { FLAG_WALL } else { 0 };
+        let fires = self.members(unit).first().map_or(Vec::new(), |&m| self.fires_on_route(m));
         let cells = &self.field.cells;
         let steps = self.walk_to(&foes, 2 * radius as u16 + 1, |to, from| {
-            let open = cells[to].flags & wall == 0 || foes.contains(&to);
+            let shut = cells[to].flags & wall != 0 || fires.contains(&to) && !fires.contains(&from);
+            let open = !shut || foes.contains(&to);
             !self.blocked[to] && open && levels_allow(cells[from].elevation, cells[to].elevation)
         });
         men.iter().any(|m| steps[cell(m)] != 0)

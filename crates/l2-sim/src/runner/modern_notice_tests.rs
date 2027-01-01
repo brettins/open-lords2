@@ -63,6 +63,32 @@ fn a_man_who_cannot_be_walked_to_is_passed_by() {
     assert!(bar(|r, c| r.field.cells[c].elevation += 1), "a slope");
 }
 
+/// A burning gap in a line of water, `shuns_fire` (C442). Ablations in `foe_near`: `fires.contains(&to)`, then `!fires.contains(&from)`,
+/// then `foes.contains`.
+#[test]
+fn a_man_behind_fire_is_passed_by() {
+    let burning = |foe: (u8, u8), man: Option<(u8, u8)>, fires: &[i32]| {
+        let (mut r, mine, _) = with_foes(1, foe);
+        announce(&mut r);
+        for x in (0..DIM).filter(|&x| x != 22) {
+            r.blocked[43 * DIM + x] = true;
+        }
+        if let Some((x, y)) = man {
+            for m in r.members(mine) {
+                super::movement::place(&mut r, m, x, y);
+            }
+        }
+        for &y in fires {
+            crate::fire::ignite(&mut r.field, &mut r.missiles, 22, y, 0);
+        }
+        r.foe_near(mine, 9)
+    };
+    assert!(burning((22, 45), None, &[]), "the gap, no fire");
+    assert!(!burning((22, 45), None, &[43]), "the gap on fire");
+    assert!(burning((22, 43), None, &[43]), "an enemy in the fire");
+    assert!(burning((22, 45), Some((22, 42)), &[42, 43]), "already in the fire");
+}
+
 /// `Cell_TryEnter` (`0x00490A44`, `00490000.c:285`) reads the wall flag on an empty cell only. Ablation: `foes.contains` out of `foe_near`.
 #[test]
 fn a_besieger_notices_a_man_standing_on_the_wall() {
