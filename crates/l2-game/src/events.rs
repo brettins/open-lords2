@@ -197,7 +197,7 @@ impl ApplicationHandler for App {
                     MouseScrollDelta::PixelDelta(p) => p.y / 40.0,
                 };
                 let by = l2_game::input::whole_notches(&mut self.wheel, by);
-                if by != 0 && self.machine.top_id().is_some_and(|id| id.has_save_list()) {
+                if by != 0 {
                     self.deliver(GameEvent::Wheel(by));
                 }
             }

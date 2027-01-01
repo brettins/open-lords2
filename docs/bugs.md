@@ -1257,6 +1257,18 @@ and leaves it unfed. **[V]** on the code, **[D]** on calling it a mistake. Issue
 (`Quirks::army_panel_says_when_food_is_short`): fixed, the food line of the player's own army reads *"Not enough food here this
 season."* in red when `Army_Starve`'s test would leave it unfed. Enhanced turns it on. `decisions.md` C429.
 
+### B348 — The edge of the screen closes the information panel
+
+With the panel a right click on the map opens (screen `0x04`) up, `Screen_FrameInput` (`0x0042FF10`,
+`00420000.c:6935-6945`) calls `Map_EdgeScroll` (`0x00432221`). With the pointer on the outermost pixel of the screen,
+`Map_EdgeScroll` steps the map when its throttle lets it and returns 1, and the arm closes the panel; with a letter open or the
+map at the far zoom it returns 0. No other panel opened over the map closes at the edge. **[V]** on the
+code, **[D]** on calling it a mistake. Issue #640.
+
+**Reproduced**, in `InfoScreen::update` (`crates/l2-game/src/screens/info/screen/screen_impl.rs`). **Switchable**, a
+presentation switch (`Quirks::edge_leaves_the_panel_open`): fixed, the panel stays up and the map does not move. Fixed unless the
+player keeps it (C444). `decisions.md` C426.
+
 ### B329 — At the far zoom, the click that should close a letter zooms in and leaves it up
 
 `Map_Click` (`0x0043CE1A`) closes an open letter (`Msg_DismissUnlessQuestion`). `Screen_FrameInput`

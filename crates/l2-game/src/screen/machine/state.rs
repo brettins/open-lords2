@@ -135,6 +135,10 @@ impl Machine {
     }
 
     pub fn handle(&mut self, event: Event, ctx: &mut Ctx) {
+        // [D] ours, C426: no box answers the wheel but a save list's (C410); `App_WndProc` (`0x004B29BE`) has no wheel arm.
+        if matches!(event, Event::Wheel(_)) && !self.top_id().is_some_and(ScreenId::has_save_list) {
+            return;
+        }
         self.handle_event(event, ctx);
         self.keep_halt_on_top(ctx.game);
     }

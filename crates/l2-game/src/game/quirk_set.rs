@@ -107,6 +107,9 @@ pub struct Quirks {
     /// B349: fixed, the army panel says when `Army_Starve` (`0x004ACE5E`) would not feed the army; the original's
     /// `UnitPanel_Draw` (`0x0041B19D`) picks `L2.eng` 31/23 or 31/24 by the owners alone.
     pub army_panel_says_when_food_is_short: bool,
+    /// B348: fixed, the pointer at the edge of the screen leaves screen `0x04` up and the map where it is; the original's
+    /// `Screen_FrameInput` (`0x0042FF10`, `00420000.c:6941`) scrolls the map and closes the panel.
+    pub edge_leaves_the_panel_open: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], by number, as the
@@ -140,6 +143,7 @@ pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("far_click_closes_letter", "B329", l2_net::Section::StuckOrLost),
     ("end_screen_waits_for_its_click", "B343", l2_net::Section::StuckOrLost),
     ("overview_order_forgets_the_moat", "B344", l2_net::Section::DrawingAndSound),
+    ("edge_leaves_the_panel_open", "B348", l2_net::Section::StuckOrLost),
     ("army_panel_says_when_food_is_short", "B349", l2_net::Section::Words),
     ("letters_wait_to_be_read", "B357", l2_net::Section::StuckOrLost),
     ("leaving_a_skirmish_is_a_withdrawal", "B359", l2_net::Section::Winning),
@@ -183,6 +187,7 @@ impl Quirks {
             "leaving_a_skirmish_is_a_withdrawal" => self.leaving_a_skirmish_is_a_withdrawal,
             "stopped_game_says_so" => self.stopped_game_says_so,
             "army_panel_says_when_food_is_short" => self.army_panel_says_when_food_is_short,
+            "edge_leaves_the_panel_open" => self.edge_leaves_the_panel_open,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt,
             other => {
                 debug_assert!(
@@ -224,6 +229,7 @@ impl Quirks {
             "leaving_a_skirmish_is_a_withdrawal" => self.leaving_a_skirmish_is_a_withdrawal = fixed,
             "stopped_game_says_so" => self.stopped_game_says_so = fixed,
             "army_panel_says_when_food_is_short" => self.army_panel_says_when_food_is_short = fixed,
+            "edge_leaves_the_panel_open" => self.edge_leaves_the_panel_open = fixed,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -302,6 +308,8 @@ impl Quirks {
             "stopped_game_says_so" => "At Game Speed 0 the game stops and nothing says why",
             // UnitPanel_Draw 0x0041B19D, Army_Starve 0x004ACE5E.
             "army_panel_says_when_food_is_short" => "An army is called fed in a county with no food",
+            // Screen_FrameInput 0x0042FF10 screen 0x04, Map_EdgeScroll 0x00432221.
+            "edge_leaves_the_panel_open" => "The edge of the screen closes the information panel",
             // Msg_GarrisonSplitClicked 0x004376BB, Msg_Dismiss 0x00476768.
             "thumbs_down_closes_split_prompt" => "Thumbs-down leaves the split-your-army box open",
             other => {
@@ -366,6 +374,8 @@ impl Quirks {
             "stopped_game_says_so" => "At Game Speed 0 turns and battles stand still, and the game looks frozen. Fixed: The screen says that the game is paused.",
             // B349; screens/info/painters/unit.rs.
             "army_panel_says_when_food_is_short" => "With Army foraging on, your army can read \"Fed in your county.\" when the county cannot feed it. Fixed: The panel says in red that there is not enough food here this season.",
+            // B348; screens/info/screen/screen_impl.rs.
+            "edge_leaves_the_panel_open" => "On the map, a pointer at the edge of the screen closes the panel that a right click opened. Fixed: The panel stays open and the map stays still.",
             other => Self::summary(other),
         }
     }

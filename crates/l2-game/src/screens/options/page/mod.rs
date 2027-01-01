@@ -160,9 +160,9 @@ pub const WIDGET_FRAME: usize = 25;
 /// heading and clear of every row.
 pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, system::SCROLL_UP), (0x248, 0x58, system::SCROLL_DOWN)];
 /// [D] #276, C444: the lines of `Fntl2_9.pl8` that fit under the title, the first page ending on a group's last bug.
-pub const QUIRK_ROWS: usize = 23;
+pub const QUIRK_ROWS: usize = 24;
 /// [D] #276, #371, C444: a column's lines drawn fine, `quirk_lay`.
-pub const QUIRK_ROWS_FINE: usize = 35;
+pub const QUIRK_ROWS_FINE: usize = 36;
 
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///
