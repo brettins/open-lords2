@@ -16,6 +16,15 @@ impl Settings {
         }
     }
 
+    /// B387 fixed, `[D]` ours, C456: the four rows of the Advanced page (`docs/screens-county.md`), which
+    /// `Campaign_LoadEntry` (`0x00499E5D`, `00490000.c:4661-4685`) resets on every row it loads. `[V]`
+    pub fn keep_rules(&mut self, played: &l2_kingdom::kingdom::Options) {
+        self.advanced_farming = played.advanced_farming;
+        self.armies_eat = played.armies_eat;
+        self.exploration = played.exploration;
+        self.fight_humans_only_byte = played.fight_humans_only_byte;
+    }
+
     /// **`FUN_0049BD99` over a world that is already built.**
     ///
     /// | `FUN_0049BD99` does | here |

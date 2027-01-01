@@ -1282,6 +1282,18 @@ with the store untouched (`Siege_RecordCastleDamage`, `0x004784CA`), so a lord w
 switch (`Quirks::castle_panel_says_when_it_is_paid`): fixed, when the store covers the bill each line owed ends *"of
 stone due at season end,"* or *"of wood due at season end."*, and the builders line reads *"No builders until next season."* Fixed unless the player keeps it (C444). `decisions.md` C440.
 
+### B387 — Each campaign map resets the Advanced options
+
+`Campaign_LoadEntry` (`0x00499E5D`, `00490000.c:4661-4685`) writes 0 into `g_optAdvancedFarming`, `g_optArmiesEat` and
+`g_optExploration` and 1 into `g_optFightHumansOnly` on every campaign row it loads. `Campaign_EnterConquest`
+(`0x00497879`) calls it after a win and after a loss, and nothing asks or says so. The player can set all four on the
+Advanced page of the Options menu, and sets them again on each map. **[V]** on the code, **[D]** on calling it a mistake.
+
+**Switchable**, fixed unless the player keeps it (C444). Presentation switch `next_map_keeps_the_rules`, since it only
+chooses what a single-player campaign's next map starts with: fixed, the next map, or the same map replayed after a loss,
+keeps the four. A new campaign still starts at the defaults. Kept, the reset is `CampaignMap::settings`
+(`crates/l2-game/src/victory.rs`). `decisions.md` C456.
+
 ### B329 — At the far zoom, the click that should close a letter zooms in and leaves it up
 
 `Map_Click` (`0x0043CE1A`) closes an open letter (`Msg_DismissUnlessQuestion`). `Screen_FrameInput`
@@ -1860,6 +1872,9 @@ The test that tells them apart is the one §6.3 already implies: **if flipping i
 number in a saved game, it is behavioural.** If it can only change which pixels are painted
 from the same numbers, it is presentation. A flag that is hard to classify is a flag that is
 doing two things.
+
+One exception: B387 (C456) changes which options the next campaign map starts with and is filed as presentation. No
+campaign is a network game, and the options it picks are in the save, so neither needs to know the switch.
 
 `l2-mods` can reasonably own the defaults for either set. The authoritative value for a
 behavioural quirk still has to travel in the save and the host's roster; a presentation quirk has

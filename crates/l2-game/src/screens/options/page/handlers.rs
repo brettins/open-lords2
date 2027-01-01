@@ -194,7 +194,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// |---|---|
 /// | Advanced farming | `l2_kingdom` — fertility, weather, the harvest, the AI's planting |
 /// | Army foraging | `l2_kingdom::ration`, `unit::starve`, the county panel's OK corner |
-/// | Exploration | **nothing**. Carried and saved; the fog is not built (`docs/mechanics.md`) |
+/// | Exploration | the map's ground and terrain, `l2_kingdom::explore` |
 /// | Fight humans only? | `l2_kingdom::battle::settlement` |
 /// | Music, Sound effects, Speech | `audio::Director::listen`, every tick |
 /// | Animations | **nothing**. Five readers in the original, none built |

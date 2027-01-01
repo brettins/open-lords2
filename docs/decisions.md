@@ -14401,6 +14401,11 @@ What the season's quarries and woodcutters make is left out, so a castle can sti
 Builders now go to a castle as soon as its bill is paid: our `castle_build_tick` had left out `Castle_BuildEstimate` (`0x00450E46`), which the original runs before `Labour_AllocateAll` (`0x0044F699`) `[V]`, and a castle nobody touched stood a season without them.
 Tests: `the_season_that_pays_a_siege_repair_puts_builders_on_it`, `crates/l2-game/tests/job_bodies/castle_paid.rs`, ablated.
 
+**C456 — The next campaign map keeps the player's Advanced options.**
+`bugs.md` B387. `Campaign_LoadEntry` (`0x00499E5D`) resets advanced farming, army foraging, exploration and "Fight humans only?" on every row `[V]`. Fixed, `[D]` ours: the conquest screen passes the finished map's options to `SetupScreen::start_campaign_row`, and `Settings::keep_rules` writes those four over the row's. Difficulty, purse, castle, stores and lords stay the row's, and a campaign has no time limit, as in the original. A lost map replayed keeps them too; a new campaign starts at the defaults.
+It is a presentation switch: no campaign is a network game, and the options it sets are saved with the game.
+Test: `l2-game/tests/newgame/keep_rules.rs`, each ablated.
+
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.
 Ours read the live stock, so each county's share was of what the earlier counties had left. With 200 iron and two smithies on a 10-iron weapon the original makes 10 and 10; ours made 10 and 5.
