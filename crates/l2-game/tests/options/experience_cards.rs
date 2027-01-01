@@ -104,7 +104,7 @@ fn the_cards_words_are_plain_embossed_and_fit() {
     }
 }
 
-/// #516: with *Minimap box* off the battle outlines the view on its overview, and so does the picture.
+/// #516: the battle outlines the view on its overview, and so does the picture.
 /// Ablation, run: no `step_overview` in `Picture::of`.
 #[test]
 fn the_classic_picture_has_the_views_chequered_outline() {

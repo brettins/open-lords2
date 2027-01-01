@@ -1,7 +1,7 @@
-//! #169, C307: the view's outline on the overview and the held press that moves the view.
+//! #169, C307, C467: the cells the overview outlines and the held press that moves the view.
 
 use super::*;
-use crate::battlefield::{view_box, BattleOp, LiveBattle, Verb, OVERVIEW};
+use crate::battlefield::{view_cells, BattleOp, LiveBattle, Verb, OVERVIEW};
 use crate::game::{Assets, BattleControls, Game};
 use crate::input::{Event, Key, Rect};
 use crate::screen::Screen;
@@ -35,6 +35,12 @@ pub(super) fn live(g: &mut Game) -> &mut LiveBattle {
     g.battle.as_deref_mut().expect("a battle")
 }
 
+/// The overview's pixels over the cells `cam` draws.
+fn view_box(cam: l2_view::scene::Camera) -> Rect {
+    let ((x0, x1), (y0, y1)) = view_cells(cam);
+    Rect::new(OVERVIEW.x + x0 * 2, OVERVIEW.y + y0 * 2, (x1 - x0 + 1) * 2, (y1 - y0 + 1) * 2)
+}
+
 /// The overview pixel of a cell's first corner.
 fn px(cell: (i32, i32)) -> (i32, i32) {
     (OVERVIEW.x + cell.0 * 2, OVERVIEW.y + cell.1 * 2)
@@ -63,7 +69,7 @@ pub(super) fn hold_a_man(s: &mut BattlefieldScreen, g: &mut Game) {
     live(g).deferred = true;
 }
 
-/// Ablation, run: `view_box` without `w.first()` starts the 960 box at the camera's column;
+/// Ablation, run: `view_cells` without `w.first()` starts the 960 box at the camera's column;
 /// without `first_row()` the zoomed box starts at the camera's row; without the clamp the
 /// 2560 zoomed box leaves the panel.
 #[test]
@@ -102,40 +108,6 @@ fn the_box_is_the_cells_the_view_draws_at_640_wide_and_zoomed() {
     }
 }
 
-/// Ablation, run: the `minimap_view_on()` test in `draw` paints the outline for a Classic seat.
-#[test]
-fn the_outline_is_drawn_for_a_modern_seat_and_not_for_a_classic_one_until_asked() {
-    let shot = |controls, choice: Option<bool>| {
-        let mut g = game(controls);
-        g.prefs.minimap_view = choice;
-        live(&mut g).cam = (30, 30);
-        let assets = Assets::placeholder();
-        let mut s = BattlefieldScreen::new();
-        let mut c = l2_view::Canvas::screen();
-        s.draw(&Ctx { game: &mut g, assets: &assets }, &mut c);
-        c
-    };
-    let (plain, boxed) = (shot(BattleControls::Classic, None), shot(BattleControls::Modern, None));
-    let r = view_box(l2_view::scene::Wide::NONE.camera(30, 30));
-    let mut changed = 0;
-    for y in 0..480 {
-        for x in 0..640 {
-            let edge = (x == r.x || x == r.x + r.w - 1) && (r.y..r.y + r.h).contains(&y)
-                || (y == r.y || y == r.y + r.h - 1) && (r.x..r.x + r.w).contains(&x);
-            if edge {
-                assert_eq!(boxed.at(x as usize, y as usize), 0x20, "({x}, {y})");
-            } else {
-                assert_eq!(boxed.at(x as usize, y as usize), plain.at(x as usize, y as usize), "({x}, {y})");
-            }
-            changed += usize::from(edge);
-        }
-    }
-    assert_eq!(changed, 2 * (30 + 28) - 4, "one pixel wide");
-    assert_ne!(plain.at(r.x as usize, r.y as usize), 0x20, "Classic, unset: nothing is drawn");
-    assert_eq!(shot(BattleControls::Classic, Some(true)).pixels, boxed.pixels, "Classic, switched on");
-    assert_eq!(shot(BattleControls::Modern, Some(false)).pixels, plain.pixels, "Modern, switched off");
-}
-
 /// Ablation, run: no `live.pan_to` in the `Pointer` arm leaves the view where the press put it;
 /// `pan_to` without the clamp to the field's cells wraps a pointer left of the panel to cell 215.
 #[test]
@@ -158,32 +130,23 @@ fn a_held_press_moves_the_view_with_the_pointer_and_past_the_panels_edge() {
     assert_eq!(live(&mut g).cam, (65, 0), "released, the pointer no longer moves it");
 }
 
-/// Ablation, run: without `take(&mut live.pan)` in `Release` a Classic seat's release over the
-/// field is `Battle_OrderClicked`'s order; without the `live.pan` return in `RightClick` a
-/// Modern seat's right click over the panel is a move.
+/// Ablation, run: without the `live.pan` return in `RightClick` the right click over the panel is a move.
 #[test]
-fn a_drag_sends_nothing_in_either_scheme() {
-    for controls in [BattleControls::Modern, BattleControls::Classic] {
-        let mut g = game(controls);
-        g.prefs.minimap_view = Some(true);
-        let mut s = BattlefieldScreen::new();
-        hold_a_man(&mut s, &mut g);
-        // Classic orders from the panel while men are held and the battle runs; paused, it looks.
-        live(&mut g).paused = controls == BattleControls::Classic;
-        let (fx, fy) = (200, 240);
-        let (rx, ry) = px((40, 40));
-        feed(&mut s, &mut g, &[press((20, 20)), to((40, 40)), Event::RightClick { x: rx, y: ry }]);
-        assert!(live(&mut g).pan, "{controls:?}");
-        // Running again, a Classic release over the field would be an order.
-        live(&mut g).paused = false;
-        feed(&mut s, &mut g, &[Event::Pointer { x: fx, y: fy }, Event::Release { x: fx, y: fy }]);
-        let b = live(&mut g);
-        assert!(b.outbox.is_empty(), "{controls:?}: {:?}", b.outbox);
-        assert!(!b.pan && b.picked_count() == 1, "{controls:?}: the men are still held");
-    }
+fn a_drag_sends_nothing() {
+    let mut g = game(BattleControls::Modern);
+    let mut s = BattlefieldScreen::new();
+    hold_a_man(&mut s, &mut g);
+    let (fx, fy) = (200, 240);
+    let (rx, ry) = px((40, 40));
+    feed(&mut s, &mut g, &[press((20, 20)), to((40, 40)), Event::RightClick { x: rx, y: ry }]);
+    assert!(live(&mut g).pan);
+    feed(&mut s, &mut g, &[Event::Pointer { x: fx, y: fy }, Event::Release { x: fx, y: fy }]);
+    let b = live(&mut g);
+    assert!(b.outbox.is_empty(), "{:?}", b.outbox);
+    assert!(!b.pan && b.picked_count() == 1, "the men are still held");
 }
 
-/// Ablation, run: `overview_looks` without `is_armed()` lets the armed press's pointer move the view.
+/// Ablation, run: `overview_holds` without `is_armed()` lets the armed press's pointer move the view.
 #[test]
 fn modern_click_armed_click_and_right_click_do_what_they_did() {
     let mut g = game(BattleControls::Modern);
@@ -207,19 +170,15 @@ fn modern_click_armed_click_and_right_click_do_what_they_did() {
     assert_eq!(live(&mut g).outbox.len(), 2);
 }
 
-/// `BattleMap_Click` 0x00432443: men held, not paused, the left press orders. That press holds nothing.
-/// Ablation, run: `overview_looks` without `overview_orders` pans after the order.
+/// `BattleMap_Click` 0x00432443: men held, not paused, the left press orders, else it looks; neither is held [V].
+/// Ablation, run: `overview_holds` without `is_modern()`.
 #[test]
-fn classic_keeps_the_originals_press_and_pans_only_when_asked() {
+fn classic_keeps_the_originals_press_and_never_pans() {
     let mut g = game(BattleControls::Classic);
     let mut s = BattlefieldScreen::new();
     feed(&mut s, &mut g, &[press((20, 20)), to((50, 40))]);
-    assert_eq!(live(&mut g).cam, (13, 13), "unset, Classic: the press looks and nothing follows the pointer");
+    assert_eq!(live(&mut g).cam, (13, 13), "the press looks and nothing follows the pointer");
     assert!(!live(&mut g).pan);
-
-    g.prefs.minimap_view = Some(true);
-    feed(&mut s, &mut g, &[Event::Release { x: 0, y: 0 }, press((20, 20)), to((50, 40))]);
-    assert_eq!(live(&mut g).cam, (43, 33), "switched on, the same press is held");
 
     feed(&mut s, &mut g, &[Event::Release { x: 0, y: 0 }]);
     hold_a_man(&mut s, &mut g);

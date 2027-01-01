@@ -255,7 +255,6 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "ExperienceAsked" => p.experience_asked = v != 0,
         "LookForUpdates" => p.look_for_updates = v != 0,
-        "MinimapView" => p.minimap_view = Some(v != 0),
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
@@ -285,9 +284,6 @@ pub fn encode(p: &Prefs) -> String {
     out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
     let from = if crate::game::fixes_are_enhanced(p) { "Enhanced" } else { "Custom" };
     out.push_str(&format!("{FIXES_FROM_KEY}={from}\t; ours, C315\n"));
-    if let Some(on) = p.minimap_view {
-        out.push_str(&format!("MinimapView={}\t; ours, C307\n", i32::from(on)));
-    }
     encode_kept(&p.kept, &mut out);
     if !p.install.is_nil() {
         out.push_str(&format!("InstallId={}\n", p.install.to_hex()));

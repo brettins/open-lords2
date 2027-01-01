@@ -10331,8 +10331,7 @@ one that clears it: a press on the overview writes `g_mapRedraw` 2 (`00420000.c:
 writes 1 (`Map_ScrollStep`, `00430000.c:102`) and 1 again after the painter (`DAT_0057CAC4`,
 `004b0000.c:6759`) `[V]`. Not carried: on a frame that repaints a cell the painter leaves its edge flag
 unset when flag 4 of `+1` is set, or `+0` is set and `+4` is outside 1 to 3 `[V]`, so the original can
-miss a cell of the outline for a while `[I]`; ours draws every cell `[D]`. The outline shows while our own *Minimap box* is off
-(C307), the default with Classic controls. A wide or zoomed-out view is outlined where it is `[D]`.
+miss a cell of the outline for a while `[I]`; ours draws every cell `[D]`. The outline always shows (C467). A wide or zoomed-out view is outlined where it is `[D]`.
 Tests: `tests/battle_picture/outline.rs`, `panel.rs`, each ablated.
 
 **The schedule is the part that cannot be read off one function.** `Overview_Step`
@@ -13268,7 +13267,7 @@ Presentation only: out of the digest and the save, as C300's `wide`. At 32 pixel
 Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`.
 Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
 battle screen itself.
-*Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page. C414 took *Video scanlines*
+*Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page; C467 moved it back. C414 took *Video scanlines*
 out, which leaves three. A fourth puts the box at y 480 and OK at y 432 (UX review of the main merge); never a fifth.
 
 **C424 — Zoomed out, an art pixel is a whole number of screen pixels at every window size (#639).**
@@ -13508,11 +13507,11 @@ page down, `Canvas::origin_y` draws it there, and `Event::map_y` maps the pointe
 place in a 640 window and at 4K; at 4K the frame's bars do not move it. Test: `ours_rows_tests.rs`
 `a_page_with_rows_of_ours_sits_centred_on_the_map_area_and_its_rows_answer_there`, ablated.
 
-**C307 — The battle overview shows the view as an outline, and a held press on it moves the view. Ours, behind one switch.**
+**C307 — The battle overview shows the view as an outline, and a held press on it moves the view. Ours, behind one switch.** The outline, the switch and Classic's drag are superseded by C467.
 Issue #169; the maintainer, in a battle with Modern controls on a wide screen: *"I cannot 'click and
 drag' the battle minimap as I would expect in an rts, I want the 'white window' that shows me what I
 am currently seeing"*. **The original has no drag, and its outline is a
-chequer on the view's edge cells** `[V]` (C192). Ours draws that chequer while this switch is off `[D]`. `BattleMap_Click` (`0x00432443`) runs from
+chequer on the view's edge cells** `[V]` (C192). `BattleMap_Click` (`0x00432443`) runs from
 `Screen_FrameInput`'s epilogue on `g_mouseLeftPressed || g_mouseRightPressed` (`00420000.c:7702`):
 a left press with men held (`DAT_00553078`), no oil-only selection (`DAT_0053E8BC`) and the battle
 running (`DAT_0053F238 == 0`) is `Battle_OrderSelection(x, y)`; any other press is
@@ -13553,6 +13552,14 @@ plane was found that places a view on it `[I]`: the original needs none, since `
 through the county's town tile. A drag there would also fight that press, which selects a county
 and centres on its town, not on the pointer. Both are in #229.
 Tests: `screens/battlefield/pan_tests.rs`, `tests/options/widget_tests/battlefield_page_tests.rs`.
+
+**C467 — The white box on the battle overview is gone; the original's chequered outline always shows.**
+The maintainer had missed the original's outline of the view and asked for a "white window" (#169). C307 drew one pixel of white; C192 later found the original's own outline, and ours drew it only while the white box was off. Both marked the same cells, so the white one goes, in both control schemes, and the chequer takes its place.
+Watched in `Lords2.exe` under wine, a paused field battle and a skirmish siege, paused and running: the chequered outline follows the view to the field's left, middle, right and corners, after a press on the overview and after a scroll. In every picture column 0 is chequered from top to bottom and no other side is `[V]`. So C192 no longer rests on the decompilation alone. Column 0 is a branch of its own (`0x004BC78E`), not a part of the outline `[V]`. Its purpose is inferred: it parts the overview's ground from the field's, where no frame does; the setup page's picture has a frame and no strip `[I]`.
+Ours outlines the cells the frame draws, `view_cells`, in a wide window and zoomed out too `[D]`.
+**The drag stays**, with Modern controls, where it was on by default. Classic has none, as the original `[V]`: a Classic seat that had switched the white box on loses it `[D]`.
+**The switch is gone**: `Prefs::minimap_view`, its row, and its line on the Classic and Enhanced cards. `MinimapView=` in an older `prefs.ini` is skipped and not written back. The *Battlefield view* page held one row after that, so the page went too and the zoom's row is on Display again (C291).
+Tests: `tests/battle_picture/outline.rs`, `screens/battlefield/pan_tests.rs`, `tests/options/widget_tests/battlefield_page_tests.rs`, each ablated.
 
 **C337 — A skirmish siege is fought at the castle its list row names (#460).**
 `Battlefield_BuildCastle` (`0x0047C4BA`, `00470000.c:5130-5137`) reads row `DAT_0056D590` of `stnfiel2.pl8` under `DAT_0057A0F0`, and `Battlefield_ReadStructureLayer` (`0x0047CEC1`, `:5371-5389`) its markers from the same file `[V]`. Ours read rows 0 to 4 from the campaign's `stnfield.pl8` and raised our stand-in castle for rows 5 to 14.
@@ -13806,8 +13813,7 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Wide screen (C282) | No | Yes |
 | Save screen as a list (C410) | No | Yes |
 | A click on your castle opens the information panel (C454) | No | Yes |
-| Battlefield view, Zoom out (C291) | No | Yes |
-| Battlefield view, Minimap box, drag (C307) | Off | On |
+| Battle zoom-out (Z) (C291) | No | Yes |
 | Battle controls (C272) | Classic | Modern |
 | The original's bugs (`bugs.md` §6) | plain ones fixed (C444) | fixed, bar the entries named below |
 
@@ -13895,7 +13901,7 @@ line up with its first letter. All `[D]`:
 * **The pictures are the battle screen itself.** `screens/experience_preview.rs` stages one small battle, both sides charging, in a `Game` of its own, draws
   `BattlefieldScreen` over it with each choice's settings, at 640 x 480 for Classic and 852 x 480 for Enhanced, and shows it at a
   quarter of its size. The art is the player's install's, matched to the closest colours of the palette on the screen. No battle art, no picture.
-  Its overview is stepped first, so Classic shows the original's chequered view outline (#516) and Enhanced our white box.
+  Its overview is stepped first, so both show the original's chequered view outline (#516, C467).
 * **The outline** is 3 pixels of `font::TEXT` round the whole card in use, or round the lit one ahead of the intro. The card under the
   pointer gets 1 pixel. Neither outline is red (`font::HIGHLIGHT`). "In use" stays, so the mark is not an outline alone.
 * **The words are embossed**, in the heading's shadow pair (`pens_over`); flat text was hard to read on the stone.
