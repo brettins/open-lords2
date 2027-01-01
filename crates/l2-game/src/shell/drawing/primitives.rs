@@ -22,28 +22,7 @@ pub fn box_from(canvas: &mut Canvas, sheet: &Sheet, x: i32, y: i32, cols: i32, r
     let cell = panels::CELL;
     for r in 0..rows {
         for c in 0..cols {
-            let frame = if r == 0 && c == 0 {
-                panels::CORNER_TL
-            } else if r == 0 && c == cols - 1 {
-                panels::CORNER_TR
-            } else if r == rows - 1 && c == 0 {
-                panels::CORNER_BL
-            } else if r == rows - 1 && c == cols - 1 {
-                panels::CORNER_BR
-            } else if r == 0 {
-                panels::EDGE_TOP + (c as usize - 1) % panels::EDGE_LEN
-            } else if r == rows - 1 {
-                panels::EDGE_BOTTOM + (c as usize - 1) % panels::EDGE_LEN
-            } else if c == 0 {
-                panels::EDGE_LEFT + (r as usize - 1) % panels::EDGE_LEN
-            } else if c == cols - 1 {
-                panels::EDGE_RIGHT + (r as usize - 1) % panels::EDGE_LEN
-            } else {
-                panels::TEXTURE
-                    + (c as usize - 1) % panels::TEXTURE_DIM
-                    + ((r as usize - 1) % panels::TEXTURE_DIM) * panels::TEXTURE_DIM
-            };
-            if let Some(f) = sheet.frame(frame) {
+            if let Some(f) = sheet.frame(panels::cell(r, c, rows, cols)) {
                 canvas.blit(&f, x + c * cell, y + r * cell);
             }
         }
