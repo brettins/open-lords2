@@ -79,6 +79,11 @@ impl MissileStats {
     pub fn range_ticks(&self) -> i16 {
         (self.range * 8) as i16
     }
+
+    /// The one tick of a reload on which a target is picked: `reloadTicks + -10 == swingTimer` (`BattleMan_FireMissile` `0x00483337`, `00480000.c:1455`) `[V]`.
+    pub(crate) fn aims_at(&self, counter: u16) -> bool {
+        counter + ACQUIRE_LEAD == self.reload
+    }
 }
 
 pub const ACQUIRE_LEAD: u16 = 10;

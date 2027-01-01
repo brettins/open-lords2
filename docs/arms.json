@@ -3970,7 +3970,7 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 6, 'Battle controls' Classic/Modern: Prefs::battle_controls, per seat, out of the digest.",
+      "what": "Enhanced options row 2, 'Battle controls' Classic/Modern: Prefs::battle_controls, per seat, out of the digest.",
       "why": "C283: C272's scheme had only BattleControls= in prefs.ini.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
@@ -3994,20 +3994,20 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options, the row under WASD scrolls map, 'Keep mouse in game' Yes/No: Prefs::keep_pointer (KeepMouse= in prefs.ini; the first build's 1 Full screen and 2 Always both load as Yes). Yes by default. Full screen holds on focus; a window holds from the first left press after focus (#286). The word reads 'Unavailable' while the setting is Yes and the desktop refuses. Nothing on the page names a key.",
+      "what": "Enhanced options row 4, 'Keep mouse in game' Yes/No: Prefs::keep_pointer (KeepMouse= in prefs.ini; the first build's 1 Full screen and 2 Always both load as Yes). Yes by default. Full screen holds on focus; a window holds from the first left press after focus (#286). The word reads 'Unavailable' while the setting is Yes and the desktop refuses. Nothing on the page names a key.",
       "why": "#192: every setting has a row. Display_Init 0x0042E5C0 forces exclusive full screen, where the pointer cannot pass Map_EdgeScroll 0x00432221's outermost pixel; ours is a window on a desktop that may have a second monitor. The maintainer, having played it in full screen on KDE Wayland: 'alt tab is the primary method for escaping, also I think it should be on by default'; so two states, on in a window too, where Alt-Tab reaches the title bar and the desktop. #133 will fold it into its Classic or Enhanced choice.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
     {
-      "id": "ours/opt-original-bugs",
+      "id": "ours/opt-mode",
       "status": "invention",
       "removed": false,
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 9, 'The original's bugs': a button that opens the quirks page (ours/options-quirks-page) over the panel.",
-      "why": "C283: the quirks page was reachable only from the developer index. The original's five-item Options menu (g_menuBarItems 0x004DC428) is left as it is.",
+      "what": "Enhanced options row 1, 'Mode' Enhanced/Classic: Experience::apply; Custom when the settings are neither.",
+      "why": "C471: the switch for C315's choice. g_options (0x0053F1E0) holds no such field.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4030,7 +4030,7 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 5, 'Siege Pack events' Yes/No: Options::siege_pack_events, a rule every peer shares.",
+      "what": "Enhanced options row 3, 'Siege Pack events' Yes/No: Options::siege_pack_events, a rule every peer shares.",
       "why": "C455: the original campaign plays without the Siege Pack's sixteen events until switched on; Event_RollAll 0x00448819 has no such test.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
@@ -4054,7 +4054,7 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options, the row under Battle controls, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
+      "what": "Enhanced options row 5, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
       "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; Classic or Enhanced sets neither (C315).",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
@@ -4082,6 +4082,18 @@
       "removed": true,
       "evidence": "V",
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/options-menu-ours",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x32",
+      "gesture": "left-press",
+      "what": "Options drop-down rows 6 and 7, 'Enhanced' and 'Original bugs': they open Enhanced options and the quirks page (ours/options-quirks-page).",
+      "why": "C471. g_menuBarItems (0x004DC428) has five Options records and L2.eng group 2 five item strings; the two rows stand after them.",
+      "ours": "crates/l2-game/src/screens/menubar/dropdown.rs",
+      "evidence": "V"
     },
     {
       "id": "ours/options-quirks-keys",

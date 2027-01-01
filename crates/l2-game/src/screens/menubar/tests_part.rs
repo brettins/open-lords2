@@ -117,6 +117,19 @@ mod tests {
         }
     }
 
+    /// Ablation: drop the `replace` from `item_text`.
+    #[test]
+    fn the_help_menu_drops_the_files_stray_full_stop_and_no_other_mark() {
+        let dir = l2_testkit::install!();
+        let mut assets = crate::game::Assets::placeholder();
+        assets.shell.eng = crate::shell::Eng::parse(std::fs::read(dir.join("L2.eng")).expect("L2.eng")).ok();
+        let mut game = crate::game::Game::new(1);
+        let ctx = crate::screen::Ctx { game: &mut game, assets: &assets };
+        let drawn: Vec<String> = (0..7).map(|i| item_text(&ctx, 2, i)).collect();
+        let want = ["Game Help", "How do I...", "Grow grain?", "Build a castle?", "Make Weapons?", "Manage each turn?", "About"];
+        assert_eq!(drawn, want);
+    }
+
     #[test]
     fn the_title_boxes_are_measured_with_fntl2_14() {
         let dir = l2_testkit::install!();

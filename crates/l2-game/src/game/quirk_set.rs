@@ -395,7 +395,7 @@ impl Quirks {
             // B348; screens/info/screen/screen_impl.rs.
             "edge_leaves_the_panel_open" => "On the map, a pointer at the edge of the screen closes the panel that a right click opened. Fixed: The panel stays open and the map stays still.",
             // B354; screens/job/castle.rs.
-            "castle_panel_says_when_it_is_paid" => "Until the season ends, a castle's panel asks for wood and stone that you already have. Fixed: It says they are due at season end, and that no builders can work until next season.",
+            "castle_panel_says_when_it_is_paid" => "Until the season ends, a castle's panel asks for wood and stone that you already have. Fixed: It says they are due at season end, and, if builders are coming, that the work starts next season.",
             other => Self::summary(other),
         }
     }

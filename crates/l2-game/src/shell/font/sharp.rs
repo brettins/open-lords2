@@ -20,8 +20,6 @@ pub const WORD: i32 = 14;
 /// The baseline rows of `Fntl2_22` and `Fntl2_14`, and body's tripled baseline in plane pixels.
 pub(crate) const BASE_ROW: i32 = 18;
 pub(crate) const BODY_BASE_ROW: i32 = 12;
-/// `Fntl2_9`'s, read off its `l`.
-pub(crate) const SMALL_BASE_ROW: i32 = 11;
 const BASE_PX: i32 = BODY_BASE_ROW * S;
 
 /// `n / 100`, rounded half up, as the tuner's `Math.round`.

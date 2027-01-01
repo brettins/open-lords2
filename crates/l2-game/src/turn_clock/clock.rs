@@ -52,6 +52,16 @@ impl TurnClock {
         self.elapsed_ms = (i64::from(limit) - i64::from(self.remaining)) * 1000;
     }
 
+    /// [D] C464: [`TurnClock::resumed`]'s `restarts` again, under the player's fixes.
+    pub fn restart_after_load(&mut self, restarts: bool) {
+        self.restart_pending = restarts;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn restarts_after_load(&self) -> bool {
+        self.restart_pending
+    }
+
     pub fn end_turn_pending(&self) -> bool {
         self.end_turn
     }

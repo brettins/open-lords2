@@ -10,16 +10,17 @@ use crate::shell::{self, font, Pen};
 const X: i32 = 0xA0;
 const Y: i32 = 256;
 const COLS: i32 = 0x14;
-const ROWS: i32 = 5;
-const PAD: i32 = 20;
+/// [D] C471: height in 16-pixel cells, 5 for one line with no button, else 6, so the words keep at least 12 pixels to [`shell::RIM`].
+const ROWS: i32 = 6;
+const PAD: i32 = shell::RIM + 12;
 const LINE: i32 = 18;
 const FACE: shell::Face = shell::Face::Small;
-pub const BUTTON: Rect = Rect { x: X + COLS * 16 - PAD - 84, y: Y + 28, w: 84, h: 24 };
-const BAR: Rect = Rect { x: X + PAD, y: Y + 43, w: 170, h: 12 };
+pub const BUTTON: Rect = Rect { x: X + COLS * 16 - PAD - 84, y: Y + (ROWS * 16 - 24) / 2, w: 84, h: 24 };
+const BAR: Rect = Rect { x: X + PAD, y: Y + 52, w: 168, h: 12 };
 /// The bar's own pixels: progress counts in these, so the page is drawn again only when it moves.
 pub const STEPS: u64 = (BAR.w - 4) as u64;
 /// Width left for words beside the button.
-pub const TEXT_W: i32 = BUTTON.x - (X + PAD) - 4;
+pub const TEXT_W: i32 = BUTTON.x - (X + PAD) - 12;
 
 pub fn steps(done: u64, total: u64) -> u64 {
     STEPS * done.min(total) / total.max(1)
@@ -28,13 +29,14 @@ pub fn steps(done: u64, total: u64) -> u64 {
 pub fn draw(canvas: &mut Canvas, pen: &Pen, notice: &Notice, hover: bool) {
     // No red capitals: the box marks nothing by colour.
     let pen = &Pen { caps: None, ..*pen };
-    pen.window_from(canvas, shell::WINDOW_SHEET, X, Y, COLS, ROWS);
     let bar = notice.progress();
     let label = notice.button();
     let width = if label.is_some() { TEXT_W } else { COLS * 16 - 2 * PAD };
     let lines = notice.lines(|l| pen.width_in(FACE, l) <= width);
     let rows = lines.len() as i32 + i32::from(bar.is_some());
-    let top = Y + (ROWS * 16 - rows * LINE) / 2 + 3;
+    let cells = if rows == 1 && label.is_none() { ROWS - 1 } else { ROWS };
+    pen.window_from(canvas, shell::WINDOW_SHEET, X, Y, COLS, cells);
+    let top = Y + (cells * 16 - rows * LINE) / 2 + 3;
     for (i, l) in lines.iter().enumerate() {
         pen.text_in(FACE, canvas, X + PAD, top + LINE * i as i32, l, font::TEXT);
     }

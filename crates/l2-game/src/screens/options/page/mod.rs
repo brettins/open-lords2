@@ -98,8 +98,8 @@ pub enum Setting {
     WasdPan,
     /// [D] ours, #192: `Prefs::keep_pointer`.
     KeepPointer,
-    /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
-    OriginalBugs,
+    /// [D] ours, C471: `Experience::of`; Custom when it is neither.
+    Mode,
 }
 
 /// A row's label: an index into the page's `L2.eng` group, or ours where the
@@ -141,9 +141,8 @@ impl Row {
         matches!(self.label, Label::Ours(_))
     }
 
-    /// #153: of the two buttons, `OriginalBugs` draws a count word.
     pub fn is_button(&self) -> bool {
-        matches!(self.setting, Setting::StartGameHelp | Setting::OriginalBugs)
+        self.setting == Setting::StartGameHelp
     }
 }
 
@@ -168,7 +167,7 @@ pub const QUIRK_ROWS_FINE: usize = 38;
 /// table `g_advancedOptWidgets` holds **four** records. *"Fight humans only?"*
 /// is the fourth, it is on this panel, and it changes a rule
 /// (`FUN_004A6A30` auto-resolves a battle the local player is not in when the
-/// byte is 0). `[V]`, both counts. The two rows after them are ours, C283.
+/// byte is 0). `[V]`, both counts.
 const ADVANCED: &[Row] = &[
     Row {
         label: Label::Eng(1),
@@ -206,50 +205,60 @@ const ADVANCED: &[Row] = &[
         words: Words::YesNo,
         setting: Setting::FightHumansOnly,
     },
+];
+
+/// [D] ours, C471: named and laid out as `Screen_AdvancedOptions` (`0x00414F68`), four rows there and five here. No painter, no group.
+/// `Screen_AdvancedOptions` has its heading 4 pixels under the roll and its last row 18 above the other; here both are 19.
+pub const ENHANCED_DOWN: i32 = 15;
+pub const ENHANCED_HEADING: &str = "Enhanced options.";
+const fn enhanced_row(first: (i32, i32), n: i32) -> (i32, i32) {
+    (first.0, first.1 + ENHANCED_DOWN + OURS_ROW_H * n)
+}
+const ENHANCED: &[Row] = &[
     Row {
-        label: Label::Ours("Siege Pack events"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H),
-        kind: crate::arm!("ours/opt-siege-pack-events", Delayed),
-        words: Words::YesNo,
-        setting: Setting::SiegePackEvents,
+        label: Label::Ours("Mode"),
+        label_at: enhanced_row(ADVANCED[0].label_at, 0),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 0),
+        kind: crate::arm!("ours/opt-mode", Delayed),
+        words: Words::Controls,
+        setting: Setting::Mode,
     },
     Row {
         label: Label::Ours("Battle controls"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
+        label_at: enhanced_row(ADVANCED[0].label_at, 1),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 1),
         kind: crate::arm!("ours/opt-battle-controls", Delayed),
         words: Words::Controls,
         setting: Setting::BattleControls,
     },
     Row {
-        label: Label::Ours("WASD scrolls map"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
-        kind: crate::arm!("ours/opt-wasd-pan", Delayed),
-        words: Words::OnOff,
-        setting: Setting::WasdPan,
+        label: Label::Ours("Siege Pack events"),
+        label_at: enhanced_row(ADVANCED[0].label_at, 2),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 2),
+        kind: crate::arm!("ours/opt-siege-pack-events", Delayed),
+        words: Words::YesNo,
+        setting: Setting::SiegePackEvents,
     },
     Row {
         label: Label::Ours("Keep mouse in game"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),
+        label_at: enhanced_row(ADVANCED[0].label_at, 3),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 3),
         kind: crate::arm!("ours/opt-keep-pointer", Delayed),
         words: Words::YesNo,
         setting: Setting::KeepPointer,
     },
     Row {
-        label: Label::Ours(crate::screens::options::quirks_page::TITLE),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 5),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 5),
-        kind: crate::arm!("ours/opt-original-bugs", Delayed),
-        words: Words::YesNo,
-        setting: Setting::OriginalBugs,
+        label: Label::Ours("WASD scrolls map"),
+        label_at: enhanced_row(ADVANCED[0].label_at, 4),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 4),
+        kind: crate::arm!("ours/opt-wasd-pan", Delayed),
+        words: Words::OnOff,
+        setting: Setting::WasdPan,
     },
 ];
 

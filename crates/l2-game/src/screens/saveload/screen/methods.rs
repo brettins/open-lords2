@@ -296,6 +296,7 @@ impl SaveLoadScreen {
                         ctx.game.chosen_gold = chosen;
                         ctx.game.music_cues = cues;
                         ctx.game.keep_prefs(prefs);
+                        crate::save::take_the_players_fixes(ctx.game);
                         Self::landing(ctx)
                     }
                     // [D] C239: a version mismatch keeps the in-game box up too.

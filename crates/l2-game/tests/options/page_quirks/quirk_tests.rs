@@ -7,9 +7,9 @@ use l2_game::Game;
 use l2_kingdom::{Quirk, Quirks};
 
 #[test]
-fn four_pages_are_the_originals_and_one_is_ours() {
+fn four_pages_are_the_originals_and_two_are_ours() {
     let mine: Vec<Page> = Page::ALL.into_iter().filter(|p| p.is_ours()).collect();
-    assert_eq!(mine, vec![Page::Quirks], "C62's list");
+    assert_eq!(mine, vec![Page::Quirks, Page::Enhanced], "C62's list and C471's box");
     for page in Page::ALL {
         assert_eq!(page.screen_id().is_some(), !page.is_ours(), "{page:?}");
         assert_eq!(page.painter().is_some(), !page.is_ours(), "{page:?}");

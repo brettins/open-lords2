@@ -46,6 +46,8 @@ impl DropdownScreen {
             // arm: 0x0040DECA/file-quit left-press
             Item::Quit => Transition::Replace(ScreenId::Confirm(confirm::Ask::Quit)),
             // arm: 0x0040DECA/options-and-help-pages left-press
+            // C471: `Menu_OpenDropdown` has no sixth or seventh Options record; those two are ours.
+            // arm: ours/options-menu-ours left-press
             Item::Options(page) => Transition::Replace(ScreenId::Options(page)),
             // arm: 0x0040DECA/options-sliders left-press
             // Menu_GameSpeed 0x00434CBE / Menu_ScrollSpeed 0x00434CEE → Ui_OpenSlider 0x0040E761, screen 0x21.
@@ -79,9 +81,7 @@ impl DropdownScreen {
             }
             // arm: 0x0040DECA/help-about left-press
             Item::About => Transition::Replace(ScreenId::About),
-            // C315: ours, as `Item::LeaveGame` is; `Menu_OpenDropdown` has no sixth Options record.
-            Item::Experience => Transition::Replace(ScreenId::Experience(false)),
-            // Issue 205: ours, as `Item::Experience` is.
+            // Issue 205: ours; `Menu_OpenDropdown` has no eighth Help record.
             // arm: ours/battle-keys-open left-press
             Item::BattleKeys => Transition::Replace(ScreenId::BattleKeys),
             // C257: `Menu_Quit`'s place in a network game, its own box.

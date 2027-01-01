@@ -152,3 +152,20 @@ fn a_man_is_noticed_at_a_walk_of_twice_the_distance_and_no_more() {
         assert_eq!(r.foe_near(mine, 9), near, "open from {open}: {} steps", open - 23 + open - 22);
     }
 }
+
+/// Archers across a line of water hit them on their way. Ablation: `attacker_in_reach` out of `engage`.
+#[test]
+fn men_hit_by_archers_they_cannot_walk_to_go_on() {
+    for (water, charge) in [(false, true), (true, false)] {
+        let (mut r, mine, his) = with_foes(1, (26, 52));
+        for x in 0..DIM {
+            r.blocked[46 * DIM + x] = water;
+        }
+        attack_move(&mut r, mine);
+        r.run(30);
+        let u = r.units.get_mut(mine);
+        (u.hit_memory, u.last_attacker) = (100, his as u16);
+        r.step();
+        assert_eq!(states(&r, mine).contains(&State::Chasing), charge, "water {water}");
+    }
+}

@@ -17,8 +17,6 @@ pub enum Item {
     About,
     /// C257: a joiner's Quit.
     LeaveGame,
-    /// Ours, C315.
-    Experience,
     /// Ours, issue 205.
     BattleKeys,
     /// C257: the host's Quit.
@@ -52,7 +50,8 @@ pub fn ours(item: Item) -> &'static str {
         // [D] the plate is the original's 192 px; the box it opens says "Everyone goes back to the lobby."
         Item::EndGame => "End game for all",
         Item::BattleKeys => crate::screens::battle_keys::CAPTION,
-        Item::Experience => crate::screens::experience::HEADING,
+        Item::Options(Page::Enhanced) => "Enhanced",
+        Item::Options(Page::Quirks) => crate::screens::options::TITLE,
         _ => "",
     }
 }
@@ -92,8 +91,9 @@ pub const MENUS: [Menu; 3] = [
             (40, 3, Item::Options(Page::Display)),
             (60, 4, Item::Slider(crate::screens::slider::Spin::GameSpeed)),
             (80, 5, Item::Slider(crate::screens::slider::Spin::ScrollSpeed)),
-            // [D] C315: ours, after the original's five.
-            (100, OURS, Item::Experience),
+            // [D] C471: ours, after the original's five.
+            (100, OURS, Item::Options(Page::Enhanced)),
+            (120, OURS, Item::Options(Page::Quirks)),
         ],
         fallback: "OPTIONS",
         item_fallbacks: &["ADVANCED", "SOUNDS", "DISPLAY", "GAME SPEED", "SCROLL SPEED"],
@@ -153,7 +153,8 @@ pub fn item_text(ctx: &Ctx, menu: usize, item: usize) -> String {
         let n = m.items.iter().position(|r| r.1 == index).unwrap_or(0);
         m.item_fallbacks[n].to_string()
     } else {
-        s.to_string()
+        // [D] ours: group 3 index 6 is "Manage each turn.?" in `L2.eng` [V], and the three captions above it have no full stop.
+        if (m.group, index) == (3, 6) { s.replace(".?", "?") } else { s.to_string() }
     }
 }
 

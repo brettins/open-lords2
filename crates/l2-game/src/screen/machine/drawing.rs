@@ -267,13 +267,17 @@ impl Machine {
 mod tests {
     use crate::screen::{Frame, Placement};
 
-    /// C444: 2560x1440 shows 853 columns, the panel its last 162. Ablation: `.min(..)` out of `Placement::of`'s arm.
+    /// C444: 2560x1440 shows 853 columns and 1920x1080 shows 960, the panel the last 162. The bugs page is x 16 to 624, and
+    /// Advanced options x 48 to 432. Ablation: `240` or `.max(0)` out of `Placement::of`'s arm.
     #[test]
-    fn a_wide_page_keeps_off_the_side_panel_where_there_is_room() {
-        let origin = |fw: i32| Placement::of([Frame::Wide, Frame::ClearOfPanel(624)].into_iter(), fw).top();
-        assert_eq!(origin(960), Frame::page_origin(960), "room enough: centred");
-        assert_eq!(origin(853), 853 - 162 - 624);
-        assert_eq!(origin(640), 0, "no room: the page covers the panel");
+    fn a_wide_page_has_its_middle_where_the_options_boxes_have_theirs() {
+        let at = |f: Frame, fw: i32| Placement::of([Frame::Wide, f].into_iter(), fw).top();
+        for fw in [853, 960, 1706] {
+            let page = at(Frame::OnMap(320), fw);
+            assert_eq!(page + 320, at(Frame::Centred, fw) + 240, "frame {fw}");
+            assert!(page + 624 <= fw - 162, "frame {fw}: off the panel");
+        }
+        assert_eq!(at(Frame::OnMap(320), 640), 0, "no room: the page covers the panel");
     }
 
     /// #218: `Palette_ToFullScreenEntries` (`0x0042F306`) sets entry 0 black on every upload, so an

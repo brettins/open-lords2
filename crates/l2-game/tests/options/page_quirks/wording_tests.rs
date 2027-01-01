@@ -1,20 +1,5 @@
 use super::*;
 
-/// #153, C444: Advanced's word, from the bugs' side. Ablation: `quirk_fixes_word` counting the rule changes too.
-#[test]
-fn the_advanced_row_says_whether_the_bugs_are_fixed() {
-    let (mut game, _) = world();
-    assert_eq!(options::quirk_fixes_word(&game), "All kept");
-    options::set_quirk_choice(0, &mut game);
-    assert_eq!(options::quirk_fixes_word(&game), "Fixed");
-    let rows = options::quirk_rows();
-    let [bug, rule] = [false, true].map(|r| rows.iter().copied().find(|q| options::quirk_changes_play(*q) == r).unwrap());
-    options::set_quirk(rule, false, &mut game);
-    assert_eq!(options::quirk_fixes_word(&game), "Fixed", "a rule change is no bug");
-    options::set_quirk(bug, true, &mut game);
-    assert_eq!(options::quirk_fixes_word(&game), "1 kept");
-}
-
 /// #153: a tick is a fix. Ablation: `quirk_ticked` without its `!`.
 #[test]
 fn a_tick_is_a_fix() {

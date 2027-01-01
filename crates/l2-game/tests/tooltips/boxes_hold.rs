@@ -20,6 +20,8 @@ fn an_open_box_shows_no_side_panel_tip() {
     let boxes = [
         ScreenId::Options(Page::Advanced),
         ScreenId::Options(Page::Display),
+        ScreenId::Options(Page::Enhanced),
+        ScreenId::Options(Page::Quirks),
         ScreenId::Info(info::Target::Tile(0)),
         ScreenId::Confirm(Ask::Quit),
         ScreenId::Court,

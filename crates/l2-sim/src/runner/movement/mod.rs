@@ -1,6 +1,7 @@
 
 mod movement;
 mod pathfinding;
+pub(crate) use movement::NO_MORE_ROUTES;
 
 use super::*;
 

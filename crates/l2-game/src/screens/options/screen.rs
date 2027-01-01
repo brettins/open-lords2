@@ -62,7 +62,6 @@ impl OptionsScreen {
                 toggle(Setting::FullScreen, ctx);
                 Transition::Pop
             }
-            Setting::OriginalBugs => Transition::Push(ScreenId::Options(Page::Quirks)),
             // Opt_GameHelpContents 0x00434942: WinHelpA(hwnd, "l2help.hlp", HELP_CONTENTS, 1); ours is a screen [D] C241.
             Setting::StartGameHelp => Transition::Push(ScreenId::Help),
             other => {
@@ -85,6 +84,7 @@ impl Screen for OptionsScreen {
     fn title(&self, ctx: &Ctx) -> String {
         match (self.page.group(), self.page.screen_id()) {
             (Some(g), Some(id)) => format!("{} — screen 0x{id:02X}", ctx.assets.shell.text(g, 0)),
+            _ if self.page == Page::Enhanced => ENHANCED_HEADING.to_string(),
             _ => TITLE.to_string(),
         }
     }
@@ -94,7 +94,7 @@ impl Screen for OptionsScreen {
     fn frame(&self) -> crate::screen::Frame {
         let (x, _, cols, ..) = self.page.window();
         match self.page.is_quirks() {
-            true => crate::screen::Frame::ClearOfPanel(x + cols * 16),
+            true => crate::screen::Frame::OnMap(x + cols * 8),
             false => crate::screen::Frame::Centred,
         }
     }
@@ -167,7 +167,8 @@ impl Screen for OptionsScreen {
                 if let Some(i) = self.press.event(&self.widgets(), event) {
                     return self.fire(i, ctx);
                 }
-                let Event::Click { x, y } = event else { return Transition::Stay };
+                // The second of two quick presses in one place is a press too.
+                let (Event::Click { x, y } | Event::DoubleClick { x, y }) = event else { return Transition::Stay };
                 if let Some(i) = (0..CHOICE_WORDS.len()).find(|i| OptionsScreen::choice_hit(*i).contains(x, y)) {
                     set_quirk_choice(i, ctx.game);
                     return Transition::Stay;
@@ -232,23 +233,26 @@ impl Screen for OptionsScreen {
 impl OptionsScreen {
     pub(super) fn draw_panel(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen) {
         let a = &ctx.assets.shell;
-        // [D] C62: the bugs page has no group, and no rows.
-        let Some(group) = self.page.group() else { return };
+        // [D] C62: the bugs page has no rows. C471: Enhanced has no group; its rows are all `Label::Ours`.
+        if self.page == Page::Quirks {
+            return;
+        }
+        let group = self.page.group();
         let (hx, hy) = self.page.heading_at();
-        let heading = a.text(group, 0);
+        let heading = match group {
+            Some(g) => a.text(g, 0),
+            None => ENHANCED_HEADING,
+        };
         pen.heading(canvas, hx, hy, heading, font::TEXT);
 
         for (i, row) in self.page.rows().iter().enumerate() {
             let label = match row.label {
-                Label::Eng(n) => a.text(group, n).to_string(),
+                Label::Eng(n) => group.map_or("", |g| a.text(g, n)).to_string(),
                 Label::Ours(s) => s.to_string(),
             };
             pen.body(canvas, row.label_at.0, row.label_at.1, &label, font::TEXT);
 
-            if matches!(row.setting, Setting::OriginalBugs) {
-                let word = quirk_fixes_word(ctx.game);
-                pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
-            } else if !row.is_button() {
+            if !row.is_button() {
                 let word = state_word(row, ctx);
                 pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
             }
@@ -268,7 +272,7 @@ impl OptionsScreen {
 
         // Screen_DisplayOptions 0x004152EA: `if (!fullScreen)` the F5 note, colour 0x3f (00410000.c:1947).
         if self.page == Page::Display && !ctx.game.prefs.full_screen {
-            let note = a.text(group, DISPLAY_F5_NOTE).to_string();
+            let note = a.text(GROUP_DISPLAY, DISPLAY_F5_NOTE).to_string();
             pen.body(
                 canvas,
                 DISPLAY_F5_NOTE_AT.0,

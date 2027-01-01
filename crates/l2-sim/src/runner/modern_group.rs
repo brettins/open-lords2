@@ -7,6 +7,12 @@ use crate::formation::SLOTS;
 /// Units farther than this from the middle of the selection stop, hold and turn where they are. `[I]` ours, C437.
 pub(super) const GATHER: i32 = 8;
 
+/// The mean of the men's cells.
+pub(super) fn middle<'a>(men: impl Iterator<Item = &'a Fighter>) -> (i32, i32) {
+    let (n, x, y) = men.fold((0, 0, 0), |s, f| (s.0 + 1, s.1 + f.x as i32, s.2 + f.y as i32));
+    (x / n.max(1), y / n.max(1))
+}
+
 impl BattleRunner {
     /// One order's place for each of `ids`. Men are sent to `at` itself, where they form one block; siege engines, three
     /// cells wide (`FOOTPRINT`), line up on the side they come from, or the other side where the map has no room. All go to `at` when an enemy is pointed at (B340, C354:
@@ -65,7 +71,7 @@ impl BattleRunner {
         let (footprint, cols) = self.unit_geometry(unit, &members);
         let mid = DIM as i16 / 2;
         let rect = formation::compute_rect((mid, mid), members.len(), footprint, cols);
-        let rows = (members.len().max(1) as i32 - 1) / rect.cols + 1;
+        let rows = rect.rows(members.len());
         (rect.cols * footprint, rows * footprint, (mid as i32 - rect.origin_x, mid as i32 - rect.origin_y))
     }
 
@@ -120,8 +126,8 @@ impl BattleRunner {
             return None;
         }
         let men: Vec<usize> = foot.iter().flat_map(|&u| self.members(u)).collect();
-        let mean = |of: fn(&Fighter) -> u8| men.iter().map(|&m| of(&self.fighters[m]) as usize).sum::<usize>() / men.len().max(1);
-        let mut middle = (mean(|f| f.x) as i16, mean(|f| f.y) as i16);
+        let (x, y) = middle(men.iter().map(|&m| &self.fighters[m]));
+        let mut middle = (x as i16, y as i16);
         if let Some(t) = there.filter(|t| chebyshev(middle.0, middle.1, t.0, t.1) <= 2) {
             middle = t;
         }

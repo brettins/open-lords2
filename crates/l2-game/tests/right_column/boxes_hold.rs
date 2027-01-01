@@ -63,6 +63,24 @@ fn a_box_over_the_map_keeps_the_small_maps_press() {
     }
 }
 
+/// C471's two boxes keep every press outside them. Ablation: `Page::Enhanced` or `Page::Quirks` out of `passes_the_minimap_press`,
+/// with the `boxes_hold` return in `minimap_press`.
+#[test]
+fn our_own_option_boxes_keep_the_screen() {
+    for id in [ScreenId::Options(Page::Enhanced), ScreenId::Options(Page::Quirks)] {
+        for fw in [640, 960] {
+            let (mut g, a) = world_with(true, fw);
+            let mut m = Machine::new(ScreenId::Campaign);
+            m.push(id);
+            let court = map::SIDEBAR_BUTTONS[1].rect();
+            for (x, y) in [raster(fw), (court.centre_x() + fw - 640, court.y + 8), (20, 10)] {
+                click(&mut m, &mut g, &a, x, y);
+                assert_eq!(m.top_id(), Some(id), "{id:?} at {fw}: ({x}, {y})");
+            }
+        }
+    }
+}
+
 /// The village and the county panels keep the side panel. Ablation: `!boxes_hold` in `CountyScreen::handle`.
 #[test]
 fn the_side_panels_own_pages_keep_all_of_it() {

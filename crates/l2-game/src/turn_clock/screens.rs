@@ -36,8 +36,9 @@ pub const PASSES_THE_MINIMAP_PRESS: [u8; 12] =
     [0x04, 0x0F, 0x11, 0x1C, 0x1D, 0x1E, 0x25, 0x2E, 0x31, 0x39, 0x42, 0x43];
 
 /// [`PASSES_THE_MINIMAP_PRESS`] `[D]` minus the screens with no original arm (`Leave`, `NetHalt`, `NetWait`, `Help`,
-/// `BattleKeys`, `Experience`): their own controls sit under the raster.
+/// `BattleKeys`, `Options`' two pages of ours): their own controls sit under the raster.
 pub fn passes_the_minimap_press(id: ScreenId) -> bool {
+    use crate::screens::options::Page;
     !matches!(
         id,
         ScreenId::Leave
@@ -45,7 +46,7 @@ pub fn passes_the_minimap_press(id: ScreenId) -> bool {
             | ScreenId::NetWait
             | ScreenId::Help
             | ScreenId::BattleKeys
-            | ScreenId::Experience(_)
+            | ScreenId::Options(Page::Enhanced | Page::Quirks)
     )
         && screen_byte(id).is_some_and(|b| PASSES_THE_MINIMAP_PRESS.contains(&b))
 }
@@ -88,7 +89,7 @@ pub fn screen_byte(id: ScreenId) -> Option<u8> {
         ScreenId::Confirm(_) | ScreenId::Leave | ScreenId::NetHalt | ScreenId::NetWait => 0x1E,
         ScreenId::Slider(_) => 0x21,
         // [D] C315: asked ahead of the intro, the question stands where the front end's 0x1F does.
-        ScreenId::Setup(_) | ScreenId::Lobby | ScreenId::Experience(true) => 0x1F,
+        ScreenId::Setup(_) | ScreenId::Lobby | ScreenId::Experience => 0x1F,
         ScreenId::Nobles => 0x20,
         ScreenId::Movie(_) => 0x22,
         ScreenId::About => 0x25,
@@ -101,14 +102,11 @@ pub fn screen_byte(id: ScreenId) -> Option<u8> {
         ScreenId::BattleKeys => 0x31,
         ScreenId::MenuBar(_) => 0x32,
         ScreenId::SaveLoad(mode) => mode.screen_id(),
-        ScreenId::Options(Page::Advanced) => 0x39,
+        // [D] C471: ours, opened from the drop-down as Advanced is, so `FUN_004BB978`'s (`0x004BB978`) `DAT_004E31B0[0x39]` holds the ticks under both.
+        ScreenId::Options(Page::Advanced | Page::Enhanced | Page::Quirks) => 0x39,
         ScreenId::Options(Page::Sound) => 0x42,
         ScreenId::Options(Page::Display) => 0x43,
-        // [D] C315: opened from the drop-down as Display is, so FUN_004BB978's (0x004BB978) `DAT_004E31B0[0x43]` holds the ticks under it too.
-        ScreenId::Experience(false) => 0x43,
-        ScreenId::Options(Page::Quirks) | ScreenId::Message | ScreenId::Menu | ScreenId::Index => {
-            return None
-        }
+        ScreenId::Message | ScreenId::Menu | ScreenId::Index => return None,
     })
 }
 
