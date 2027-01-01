@@ -326,6 +326,10 @@ impl LiveBattle {
         if self.hover.friendly.is_some() || self.hover.friendly_picked.is_some() {
             return Cursor::Select;
         }
+        // [I] ours, C442: the ladder's attack cursor over a hut a Modern click burns; the original has no such order.
+        if self.hover.on_field && self.aims_at_hut() {
+            return Cursor::Attack;
+        }
         if self.hover.on_field {
             return Cursor::Move;
         }

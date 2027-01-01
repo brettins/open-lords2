@@ -119,7 +119,7 @@ impl BattleRunner {
             (f.sim, f.troop, f.side, f.y as usize * DIM + f.x as usize)
         };
         let surface = self.field.cells[cell].surface;
-        if surface == fire::SURFACE_BURNING || surface == fire::SURFACE_WOOD_BURNING {
+        if fire::burns_men(surface) {
             let class = self.size_class;
             if fire::burn(&mut self.sim.figures[sim], class, fire::is_engine(troop)) {
                 self.sim.cues.burn_death(side);

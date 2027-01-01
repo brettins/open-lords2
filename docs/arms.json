@@ -4404,6 +4404,17 @@
       "ours": "crates/l2-game/src/screens/setup/mod.rs"
     },
     {
+      "id": "ours/setup-update",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end-keys",
+      "screen": "0x1F",
+      "gesture": "left-press",
+      "what": "The button of the update box under the title page's menu: Update, Cancel, Restart, Retry or Show me (C420).",
+      "why": "The original has no updater. The box is there only while there is something to say.",
+      "ours": "crates/l2-game/src/update/mod.rs"
+    },
+    {
       "id": "ours/sharp-text-toggle",
       "status": "invention",
       "removed": false,

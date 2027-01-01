@@ -83,7 +83,9 @@ impl BattleRunner {
     /// Marked `[I]`; the mechanism it drives is `[V]` throughout.
     pub(super) fn fire_tick(&mut self, i: usize) {
         // `:1444` `if (troopType < 7)` holds the whole body: a catapult shoots in state 12 only [V]
-        if self.fighters[i].troop.is_siege() {
+        // `BattleMan_StateIdle` (`0x004832EA`, `:1417`) and `BattleMan_StateDelay` (`0x00482F91`, `:1305`) call `BattleMan_FireMissile` on `weaponClass != 0` only [V]
+        let troop = self.fighters[i].troop;
+        if troop.is_siege() || WEAPON_CLASS[troop.index()] == 0 {
             return;
         }
         self.reload_tick(i);
