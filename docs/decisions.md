@@ -13851,13 +13851,13 @@ Both ended in `Battle_AutoResolve`'s sum (B381), so Surrender could save a castl
 B381 fixed they end the battle where it stands and the other side wins (`LiveBattle::give_up`), in the opening pause too.
 **Retreat** is the original's own withdrawal, `g_battleWithdrawal` (`0x0056D5C8`), which only an all-knight computer besieger raised
 (C31): `Army_WithdrawCasualties` (`0x004AD8CC`) halves every troop type of 11 or more, loses the smaller ones and leaves the hired band whole; with
-under 50 left the army is gone and its lord gets group 288, *Retreating army lost.* `[V]`, not posted before.
+under 50 left the army is gone and its lord gets group 288, *Retreating army lost.* `[V]`.
 **Departures** `[D]`. A besieger with under 50 left is gone too, as the Readme says; `Battle_ReturnToCampaign` lets him off. That holds for the
 all-knight computer besieger while the switch is fixed. A garrison in its castle has nowhere to go: Surrender loses all of it. A winner whose march led onto
 the army that got away stops, or the two would fight again at once. A garrison that came out and retreats is an army in the open, its castle empty and the siege standing until the next siege phase finds nobody in it (`Siege_ValidateLink`, `0x004A8426`). Peasants raised to defend a county
 go home when they retreat, half of them, to a county that is then the enemy's (`Defence_Disband`, `0x004ABA5A`). The castle's damage is kept and its repair owed, as after
 any battle with a banner; the original's early exits leave before `Siege_RecordCastleDamage` (`0x004784CA`).
-**Saves.** A load clears a withdrawal (`00470000.c:3266`) and pauses the battle, but neither under the banner: it would undo the retreat and stop the banner's clock.
+**Saves.** A load clears a withdrawal (`00470000.c:3266`) and pauses the battle. Ours does neither under the banner `[D]`: it would undo the retreat and stop the banner's clock.
 **A skirmish** counts a retreat as a withdrawal, which `FUN_0042C64F` scores 0.
 **One switch for three buttons.** B381's line on the bugs page was widened: the page is full, and the three share one cause.
 Tests: `net_game/give_up.rs`, `engagement/tests/tests/give_up.rs`, `save/skirmish.rs`, `battle/tests/retreat.rs`, each ablated.
