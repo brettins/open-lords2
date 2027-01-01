@@ -57,6 +57,7 @@ pub fn with_seats(tag: &'static str, n: u8, go: impl FnOnce(Vec<Seat>, &Assets) 
 /// Ablations: `take_over` on a goodbye in `lose_host` (the others wait for a host that left); the
 /// `Ways` in `name_heir` (they stop); `net.host` in `take_over` (the leaver's realm stays unplayed);
 /// `goodbye` in `move_to` (nobody reads who left); `may_give` in `welcome`; `asked` in `move_to`;
+/// `inbox.retain` in `Session::take_over` (the host changes at another step);
 /// either half of `is_moving` (a box names them); `moving` in `awaits`.
 #[test]
 fn the_host_leaves_and_the_others_play_on() {
@@ -68,13 +69,22 @@ fn the_host_leaves_and_the_others_play_on() {
         let mut rest = seats.split_off(1);
         rest.iter_mut().for_each(|s| s.game.net.asked = Some((QUESTION, 0, true)));
         kit::until(&mut rest, assets, "the game stands", |s| s.iter().any(|s| hosts(s) && s.game.net.awaits()));
+        let stood = rest[host_at(&rest)].tick();
+        let changed = std::cell::RefCell::new(std::collections::BTreeMap::new());
+        let watch = |s: &[Seat]| {
+            for (i, s) in s.iter().enumerate().filter(|(_, s)| s.live().session.authority() == PlayerSlot::new(1)) {
+                changed.borrow_mut().entry(i).or_insert(s.tick());
+            }
+        };
         let said = "The Knight now plays Richard's realm.";
         for i in 0..3 {
             kit::until(&mut rest, assets, "told who left", |s| {
+                watch(s);
                 assert!(s.iter().all(|s| !s.game.net.names_missing()), "a box names a player who left");
                 s[i].game.net.notice.as_ref().is_some_and(|n| n.0 == said)
             });
         }
+        assert_eq!(changed.into_inner().into_values().collect::<Vec<_>>(), [stood; 3], "the host changed at another step");
         kit::until(&mut rest, assets, "all back", |s| {
             assert!(s.iter().all(|s| s.game.net.notice.as_ref().is_none_or(|n| !n.0.contains("is back"))));
             assert!(s.iter().all(|s| !s.game.net.names_missing()), "a box names players who never left");

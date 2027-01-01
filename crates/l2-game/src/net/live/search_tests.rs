@@ -92,7 +92,7 @@ fn a_host_that_waits_tells_the_players_it_holds() {
     assert!(heard.is_some());
 }
 
-/// A change of host is not seen: only the old host was away. Ablations: `welcome` on `Message::Back`; the
+/// While a new host settles, only the old host's return is told. Ablations: `welcome` on `Message::Back`; the
 /// `may_give` in it.
 #[test]
 fn nobody_is_called_back_who_never_left() {

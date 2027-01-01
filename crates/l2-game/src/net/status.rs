@@ -11,6 +11,8 @@ const BOX: (i32, i32, i32) = (160, 200, 20);
 
 /// C256's notice, clear of the menu bar and the centre box; it wraps to the box and grows. [D]
 const NOTICE_BOX: (i32, i32, i32) = (160, 40, 20);
+/// `[D]` 10 clear pixels from the top roll's edge line to the letters, and as many under them.
+const TEXT_DY: i32 = 25;
 
 /// `FUN_0042476B` (`0x0042476B`, 00420000.c:1396) `(10, 0x1E)` from `Battle_Frame` (`004b0000.c:6786`):
 /// `Pl8_DrawFrame(&g_panelsSheet, 0x105, 10, 30)`. [V]
@@ -85,9 +87,12 @@ pub fn draw(ctx: &Ctx, canvas: &mut Canvas, left: i32) {
 
 fn boxed(ctx: &Ctx, canvas: &mut Canvas, (x, y, cols): (i32, i32, i32), lines: &[String]) {
     let pen = Pen::for_screen(ctx);
-    pen.window(canvas, x, y, cols, lines.len() as i32 + 2, crate::shell::BOX_SET);
+    let wide = lines.iter().map(|l| pen.width_in(crate::shell::Face::Body, l)).max().unwrap_or(0);
+    let fit = ((wide + 2 * 16 + 15) / 16).min(cols);
+    let x = x + (cols - fit) * 8;
+    pen.window(canvas, x, y, fit, lines.len() as i32 + 3, crate::shell::BOX_SET);
     for (i, line) in lines.iter().enumerate() {
-        pen.body(canvas, x + 16, y + 16 + 14 * i as i32, line, font::TEXT);
+        pen.body(canvas, x + (fit * 16 - wide) / 2, y + TEXT_DY + 16 * i as i32, line, font::TEXT);
     }
 }
 

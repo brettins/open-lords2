@@ -11,7 +11,7 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::choice_box::ChoiceBox;
 
 const HEADING: &str = "The game has stopped";
-/// `[D]` the computer has every other realm then, however many played.
+/// `[D]` with this box up the computer has every other realm, however many played.
 pub const CONTINUE: &str = "Play on against the computer";
 pub const LEAVE: &str = "Leave game";
 /// `[D]` C342: shown when the host ended the game.

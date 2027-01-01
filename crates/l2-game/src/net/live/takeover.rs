@@ -35,7 +35,6 @@ pub(super) struct Takeover {
     /// The port it opened for that.
     pub(super) spare: Option<TcpTransport>,
     pub(super) search: Option<Search>,
-    /// The host said goodbye.
     pub(super) goodbye: bool,
     /// Why this seat stops if the search finds nobody.
     pub(super) lost: Option<HaltReason>,
