@@ -38,8 +38,8 @@ fn wide_screen_and_sharp_text_flip_their_preferences() {
 fn battle_controls_go_modern_and_back_without_touching_the_world() {
     let (mut game, assets) = world();
     let digest = l2_kingdom::save::checksum(&game.kingdom);
-    let mut screen = OptionsScreen::new(Page::Advanced);
-    let (x, y) = mid(row(Page::Advanced, Setting::BattleControls).hit());
+    let mut screen = OptionsScreen::new(Page::Enhanced);
+    let (x, y) = mid(row(Page::Enhanced, Setting::BattleControls).hit());
     assert_eq!(game.prefs.battle_controls, BattleControls::Classic);
     press_and_wait(&mut screen, &mut game, &assets, x, y);
     assert_eq!(game.prefs.battle_controls, BattleControls::Modern);
@@ -52,8 +52,8 @@ fn battle_controls_go_modern_and_back_without_touching_the_world() {
 /// C455. Ablate the `Setting::SiegePackEvents` arm of `toggle`.
 fn the_siege_pack_row_turns_its_events_off_and_on() {
     let (mut game, assets) = world();
-    let mut screen = OptionsScreen::new(Page::Advanced);
-    let (x, y) = mid(row(Page::Advanced, Setting::SiegePackEvents).hit());
+    let mut screen = OptionsScreen::new(Page::Enhanced);
+    let (x, y) = mid(row(Page::Enhanced, Setting::SiegePackEvents).hit());
     assert!(game.kingdom.options.siege_pack_events);
     for on in [false, true] {
         assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
@@ -72,8 +72,8 @@ fn the_siege_pack_row_turns_its_events_off_and_on() {
 /// #155: on by default, and the row turns it off. Ablate the `Setting::WasdPan` arm of `toggle`.
 fn the_wasd_row_turns_map_panning_off_and_on() {
     let (mut game, assets) = world();
-    let mut screen = OptionsScreen::new(Page::Advanced);
-    let (x, y) = mid(row(Page::Advanced, Setting::WasdPan).hit());
+    let mut screen = OptionsScreen::new(Page::Enhanced);
+    let (x, y) = mid(row(Page::Enhanced, Setting::WasdPan).hit());
     assert!(game.prefs.wasd_pan, "on by default");
     assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
     assert!(!game.prefs.wasd_pan);
@@ -99,8 +99,8 @@ fn the_keep_mouse_row_is_yes_by_default_and_says_when_the_desktop_refuses() {
     use l2_game::screens::options::state_word;
     let (mut game, mut assets) = world();
     game.prefs.full_screen = false;
-    let mut screen = OptionsScreen::new(Page::Advanced);
-    let r = row(Page::Advanced, Setting::KeepPointer);
+    let mut screen = OptionsScreen::new(Page::Enhanced);
+    let r = row(Page::Enhanced, Setting::KeepPointer);
     let (x, y) = mid(r.hit());
     assert!(game.prefs.keep_pointer, "on by default");
     assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
@@ -112,17 +112,57 @@ fn the_keep_mouse_row_is_yes_by_default_and_says_when_the_desktop_refuses() {
 }
 
 #[test]
-/// C62 / C283. Ablate the `Setting::OriginalBugs` arm of `fire`.
-fn the_bugs_row_opens_the_quirks_page_over_the_panel() {
+/// C471: Custom goes to Enhanced, then Classic and back, and this game's rules follow.
+/// Ablation, run: swap the two arms of the `Setting::Mode` press in `toggle`; drop its `quirks_follow_prefs`.
+fn the_mode_row_goes_from_custom_to_enhanced_to_classic_and_back() {
+    use l2_game::screens::options::state_word;
     let (mut game, assets) = world();
-    let prefs = game.prefs;
-    let mut screen = OptionsScreen::new(Page::Advanced);
-    let (x, y) = mid(row(Page::Advanced, Setting::OriginalBugs).hit());
-    assert_eq!(
-        press_and_wait(&mut screen, &mut game, &assets, x, y),
-        Transition::Push(ScreenId::Options(Page::Quirks))
-    );
-    assert_eq!(game.prefs, prefs);
+    let mut screen = OptionsScreen::new(Page::Enhanced);
+    let r = row(Page::Enhanced, Setting::Mode);
+    let (x, y) = mid(r.hit());
+    let word = |game: &mut Game| state_word(&r, &Ctx { game, assets: &assets });
+    assert_eq!(word(&mut game), "Custom");
+    for name in ["Enhanced", "Classic", "Enhanced"] {
+        assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
+        assert_eq!(word(&mut game), name);
+        assert_eq!(game.kingdom.options.quirks, game.prefs.fixes);
+        assert_eq!(game.presentation_quirks, game.prefs.screen_fixes);
+    }
+    game.prefs.battle_controls = BattleControls::Classic;
+    assert_eq!(word(&mut game), "Custom");
+}
+
+#[test]
+/// C471: *Fix the bugs* leaves a Classic player's rules as the original's, and their own tick waits for Enhanced.
+/// Ablation, run: `p.set_aside = own` in `apply`'s Classic arm; drop `before.put_away` in `set_quirk_choice`; drop the `PUT_AWAY_KEY` arm of `decode`.
+fn fixing_the_bugs_in_classic_changes_no_rule() {
+    use l2_game::game::Experience;
+    let (mut game, _) = world();
+    Experience::Enhanced.apply(&mut game.prefs);
+    options::quirks_follow_prefs(&mut game);
+    let b1 = options::quirk_rows().into_iter().find(|r| r.entry == "B1").unwrap();
+    options::set_quirk(b1, false, &mut game);
+    Experience::Classic.apply(&mut game.prefs);
+    options::quirks_follow_prefs(&mut game);
+    for choice in [0, 1, 0] {
+        options::set_quirk_choice(choice, &mut game);
+        assert!(!options::quirk_ticked(b1, &game));
+    }
+    assert_eq!(Experience::of(&game.prefs), Some(Experience::Classic));
+    game.prefs = l2_game::prefs::decode(&l2_game::prefs::encode(&game.prefs));
+    let classic = game.prefs;
+    Experience::Enhanced.apply(&mut game.prefs);
+    options::quirks_follow_prefs(&mut game);
+    assert!(options::quirk_ticked(b1, &game));
+
+    // Set by hand in Classic, it is no longer one to bring back. Ablation, run: the `put_away` `mark` in `set_quirk`.
+    game.prefs = classic;
+    options::quirks_follow_prefs(&mut game);
+    options::set_quirk(b1, false, &mut game);
+    options::set_quirk(b1, true, &mut game);
+    Experience::Enhanced.apply(&mut game.prefs);
+    options::quirks_follow_prefs(&mut game);
+    assert!(!options::quirk_ticked(b1, &game));
 }
 
 #[test]
@@ -136,7 +176,9 @@ fn the_original_rows_stay_where_the_painters_put_them() {
     assert_eq!(at(Page::Help, Setting::TipScreens), (240, 188));
     assert_eq!(at(Page::Help, Setting::StartGameHelp), (288, 252));
     assert_eq!(Page::Sound.window(), (0x30, 0x60, 0x18, 0x0C, 1), "a page with no rows of ours is unchanged");
-    for page in [Page::Advanced, Page::Display, Page::Help] {
+    assert_eq!((Page::Advanced.window(), Page::Advanced.close_at()), ((0x30, 0x60, 0x18, 0x0D, 1), (0x188, 0x100)), "C471");
+    assert_eq!(Page::Advanced.rows().len(), 4, "L2.eng group 50");
+    for page in [Page::Advanced, Page::Enhanced, Page::Display, Page::Help] {
         let (_, y, _, rows, _) = page.window();
         let last = page.rows().last().unwrap().hit();
         assert!(last.y + last.h < y + rows * 16, "{page:?}: the last row is inside the box");
@@ -147,8 +189,8 @@ fn the_original_rows_stay_where_the_painters_put_them() {
 #[test]
 /// C290. Ablate `DIVIDER_H` in a row of ours, the `0x18` in `DISPLAY_DIVIDER_Y`, or the `draw_divider` call.
 fn a_captioned_rule_separates_the_original_rows_from_ours() {
-    assert_eq!(Page::Sound.divider_y(), None);
-    for page in [Page::Advanced, Page::Display, Page::Help] {
+    assert_eq!((Page::Sound.divider_y(), Page::Advanced.divider_y()), (None, None));
+    for page in [Page::Display, Page::Help] {
         let rows = page.rows();
         let last = rows.iter().filter(|r| !r.is_ours()).last().unwrap();
         let y = page.divider_y().unwrap();
@@ -193,12 +235,12 @@ fn no_film_has_scan_lines_and_an_older_file_that_asks_for_them_still_loads() {
 #[test]
 fn a_page_with_rows_of_ours_sits_centred_on_the_map_area_and_its_rows_answer_there() {
     let (top, bottom) = (l2_view::campaign::NEAR.top(), l2_view::campaign::NEAR.bottom());
-    for page in [Page::Display, Page::Advanced, Page::Help] {
+    for page in [Page::Display, Page::Enhanced, Page::Help] {
         let (_, by, _, rows, _) = page.window();
         let (lo, hi) = (by + page.lift(), by + page.lift() + rows * 16);
         assert!((lo - top - (bottom - hi)).abs() <= 1, "{page:?}: {lo}..{hi} centred in {top}..{bottom}");
     }
-    assert_eq!(Page::Sound.lift(), 0, "the original's own page stays put");
+    assert_eq!((Page::Sound.lift(), Page::Advanced.lift()), (0, 0), "the original's own pages stay put");
     let (mut game, assets) = world();
     game.prefs.tip_screens = false;
     let before = game.prefs.sharp_text;

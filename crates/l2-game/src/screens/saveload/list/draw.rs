@@ -199,7 +199,7 @@ impl SaveList {
 
     fn draw_ask(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen, ask: Ask) {
         self.window(pen, canvas, ASK_BOX);
-        pen.body_centred(canvas, ASK_BOX.0, ASK_BOX.1 + 22, ASK_BOX.2 * 16, &ask.question(self.place), font::TEXT);
+        pen.body_centred(canvas, ASK_BOX.0, ASK_BOX.1 + 32, ASK_BOX.2 * 16, &ask.question(self.place), font::TEXT);
         if let Some(row) = self.rows.get(ask.row()) {
             let l = ASK_LIST;
             pen.outline(canvas, l.x, l.y, l.w, l.h, font::TEXT);

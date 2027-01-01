@@ -62,7 +62,6 @@ impl OptionsScreen {
                 toggle(Setting::FullScreen, ctx);
                 Transition::Pop
             }
-            Setting::OriginalBugs => Transition::Push(ScreenId::Options(Page::Quirks)),
             Setting::BattleView => Transition::Push(ScreenId::Options(Page::Battlefield)),
             // Opt_GameHelpContents 0x00434942: WinHelpA(hwnd, "l2help.hlp", HELP_CONTENTS, 1); ours is a screen [D] C241.
             Setting::StartGameHelp => Transition::Push(ScreenId::Help),
@@ -87,6 +86,7 @@ impl Screen for OptionsScreen {
         match (self.page.group(), self.page.screen_id()) {
             (Some(g), Some(id)) => format!("{} — screen 0x{id:02X}", ctx.assets.shell.text(g, 0)),
             _ if self.page == Page::Battlefield => BATTLEFIELD_HEADING.to_string(),
+            _ if self.page == Page::Enhanced => ENHANCED_HEADING.to_string(),
             _ => TITLE.to_string(),
         }
     }
@@ -240,6 +240,7 @@ impl OptionsScreen {
         let (hx, hy) = self.page.heading_at();
         let heading = match self.page.group() {
             Some(g) => a.text(g, 0).to_string(),
+            None if self.page == Page::Enhanced => ENHANCED_HEADING.to_string(),
             None => BATTLEFIELD_HEADING.to_string(),
         };
         pen.heading(canvas, hx, hy, &heading, font::TEXT);
@@ -251,10 +252,7 @@ impl OptionsScreen {
             };
             pen.body(canvas, row.label_at.0, row.label_at.1, &label, font::TEXT);
 
-            if matches!(row.setting, Setting::OriginalBugs) {
-                let word = quirk_fixes_word(ctx.game);
-                pen.body(canvas, row.state_x, row.label_at.1, &word, font::TEXT);
-            } else if matches!(row.setting, Setting::BattleView) {
+            if matches!(row.setting, Setting::BattleView) {
                 // [D] #267: no such row in the original; word drawn as `Screen_DisplayOptions` 0x004152EA draws its state words.
                 pen.body(canvas, row.state_x, row.label_at.1, &battle_view_word(ctx), font::TEXT);
             } else if !row.is_button() {

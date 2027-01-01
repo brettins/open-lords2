@@ -11,7 +11,7 @@ impl Page {
             Page::Sound => Some(0x42),
             Page::Display => Some(0x43),
             Page::Help => Some(0x31),
-            Page::Quirks | Page::Battlefield => None,
+            Page::Quirks | Page::Battlefield | Page::Enhanced => None,
         }
     }
 
@@ -21,7 +21,7 @@ impl Page {
             Page::Sound => Some(0x0041_515C),
             Page::Display => Some(0x0041_52EA),
             Page::Help => Some(0x0041_54EA),
-            Page::Quirks | Page::Battlefield => None,
+            Page::Quirks | Page::Battlefield | Page::Enhanced => None,
         }
     }
 
@@ -32,7 +32,7 @@ impl Page {
             Page::Sound => Some(GROUP_SOUND),
             Page::Display => Some(GROUP_DISPLAY),
             Page::Help => Some(GROUP_HELP),
-            Page::Quirks | Page::Battlefield => None,
+            Page::Quirks | Page::Battlefield | Page::Enhanced => None,
         }
     }
 
@@ -51,6 +51,10 @@ impl Page {
             Page::Quirks => (0x10, 0x20, 0x26, 0x1C, crate::shell::BOX_SET),
             // [D] C307: Display's box, heading and OK, so the fold covers the panel it opens from.
             Page::Battlefield => Page::Display.window(),
+            Page::Enhanced => {
+                let (x, y, cols, rows, set) = Page::Advanced.window();
+                (x, y, cols, rows + 1 + OURS_ROW_H / 16, set)
+            }
         }
     }
 
@@ -63,6 +67,7 @@ impl Page {
             // [D] C283: 0x14 under the box top, as the four originals, clear of the line below.
             Page::Quirks => (0x20, 0x34),
             Page::Battlefield => Page::Display.heading_at(),
+            Page::Enhanced => (Page::Advanced.heading_at().0, Page::Advanced.heading_at().1 + ENHANCED_DOWN),
         }
     }
 
@@ -78,6 +83,7 @@ impl Page {
             // [D] C283: 16 right of the edge and 24 above the bottom, as Sound's (0x188, 0xF0).
             Page::Quirks => (0x248, 0x1B0),
             Page::Battlefield => Page::Display.close_at(),
+            Page::Enhanced => (Page::Advanced.close_at().0, Page::Advanced.close_at().1 + OURS_ROW_H + ENHANCED_DOWN),
         }
     }
 
@@ -94,6 +100,7 @@ impl Page {
             Page::Help => HELP,
             Page::Quirks => &[],
             Page::Battlefield => BATTLEFIELD,
+            Page::Enhanced => ENHANCED,
         }
     }
 
@@ -115,7 +122,7 @@ impl Page {
     /// [D] C290: the slot's top, one pitch under the original's last row or Display's F5 note.
     pub fn divider_y(self) -> Option<i32> {
         match self {
-            Page::Advanced | Page::Help => Some(0x100 + OURS_ROW_H),
+            Page::Help => Some(0x100 + OURS_ROW_H),
             Page::Display => Some(DISPLAY_DIVIDER_Y),
             _ => None,
         }
@@ -144,21 +151,23 @@ impl Page {
         self == Page::Quirks
     }
 
-    /// No `g_screenId`: [`Page::Quirks`] and C307's [`Page::Battlefield`].
+    /// No `g_screenId`: [`Page::Quirks`], C307's [`Page::Battlefield`] and C471's [`Page::Enhanced`].
     pub fn is_ours(self) -> bool {
         self.screen_id().is_none()
     }
 
-    pub const ALL: [Page; 6] =
-        [Page::Advanced, Page::Sound, Page::Display, Page::Help, Page::Quirks, Page::Battlefield];
+    pub const ALL: [Page; 7] =
+        [Page::Advanced, Page::Sound, Page::Display, Page::Help, Page::Quirks, Page::Battlefield, Page::Enhanced];
 }
-/// A row's state word. [D] ours, #192: the Keep mouse row can read "Unavailable".
 
-/// A row's state word. [D] ours, #192: `Words::Keep` has three.
+/// A row's state word. [D] ours, #192: the Keep mouse row can read "Unavailable".
 pub fn state_word(row: &Row, ctx: &Ctx) -> String {
     // [D] ours, #192: the desktop refused the hold the row asks for.
     if row.setting == Setting::KeepPointer && ctx.game.prefs.keep_pointer && ctx.assets.pointer_refused {
         return "Unavailable".to_string();
+    }
+    if row.setting == Setting::Mode {
+        return crate::game::Experience::of(&ctx.game.prefs).map_or("Custom", |e| e.name()).to_string();
     }
     row.words.word(&ctx.assets.shell, value(row.setting, ctx))
 }
@@ -187,7 +196,8 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::BattleControls => ctx.game.prefs.battle_controls == crate::game::BattleControls::Modern,
         Setting::WasdPan => ctx.game.prefs.wasd_pan,
         Setting::KeepPointer => ctx.game.prefs.keep_pointer,
-        Setting::StartGameHelp | Setting::OriginalBugs | Setting::BattleView => true,
+        Setting::Mode => crate::game::Experience::of(&ctx.game.prefs) == Some(crate::game::Experience::Enhanced),
+        Setting::StartGameHelp | Setting::BattleView => true,
     }
 }
 
@@ -261,7 +271,12 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         }
         Setting::WasdPan => ctx.game.prefs.wasd_pan = !on,
         Setting::KeepPointer => ctx.game.prefs.keep_pointer = !on,
-        Setting::StartGameHelp | Setting::OriginalBugs | Setting::BattleView => {}
+        Setting::StartGameHelp | Setting::BattleView => {}
+        Setting::Mode => {
+            use crate::game::Experience as E;
+            (if on { E::Classic } else { E::Enhanced }).apply(&mut ctx.game.prefs);
+            quirks_follow_prefs(ctx.game);
+        }
     }
 }
 
