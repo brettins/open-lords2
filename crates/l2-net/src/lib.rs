@@ -54,6 +54,7 @@
 //! ```
 
 pub mod canonical;
+pub mod chat;
 pub mod command;
 pub mod desync;
 pub mod fixed;
@@ -79,6 +80,7 @@ pub use canonical::{
     decode_all, Canonical, CodecError, Decode, Digest, Encode, Reader, SectionDigest,
     CHECKSUM_SEED,
 };
+pub use chat::{Chat, MAX_CHAT};
 pub use command::{
     commands_are_distinct, order_commands, Command, PlayerSlot, Tick, MAX_PLAYERS,
 };

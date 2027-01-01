@@ -4,14 +4,18 @@ use super::*;
 use l2_game::input::Key;
 
 fn painted(far: bool) -> Option<Canvas> {
+    painted_at(far, 640, 2)
+}
+
+fn painted_at(far: bool, frame_w: i32, scale: u32) -> Option<Canvas> {
     let (mut assets, _) = install()?;
-    assets.frame_w = 640;
+    (assets.frame_w, assets.window_scale) = (frame_w, scale);
     let (mut g, mut m) = staged(30, &[(Troop::Swordsmen, 20)], &[(Troop::Peasants, 20)], |(x, y)| {
         (x as i32 - 7, y as i32 - 7)
     });
     g.prefs.battle_zoomed_out = far;
     send(&mut m, &mut g, &assets, Event::Pointer { x: 540, y: 300 });
-    let mut canvas = Canvas::new(640, 480);
+    let mut canvas = Canvas::new(frame_w as usize, 480);
     paint(&mut m, &mut g, &assets, &mut canvas);
     Some(canvas)
 }
@@ -52,7 +56,7 @@ fn z_zooms_the_battlefield_out_and_back_in_either_scheme() {
     let Some((mut assets, _)) = install() else {
         l2_testkit::skip!("no game install, so no battlefield art");
     };
-    assets.frame_w = 640;
+    (assets.frame_w, assets.window_scale) = (640, 2);
     for scheme in [l2_game::game::BattleControls::Classic, l2_game::game::BattleControls::Modern] {
         let (mut g, mut m) = staged(30, &[(Troop::Swordsmen, 20)], &[(Troop::Peasants, 20)], |(x, y)| {
             (x as i32 - 7, y as i32 - 7)
@@ -73,13 +77,13 @@ fn z_zooms_the_battlefield_out_and_back_in_either_scheme() {
 /// #300: in a network game the zoom is the host's on every seat: the picture follows
 /// `Roster::far_battles`, and Z changes nothing and says why.
 /// Ablations, run: the `lockstep` arm of `Game::battle_zoomed_out`; the `lockstep`
-/// return in the Z arm.
+/// return in the Z arm; the `Battlefield` test of `Machine::network_battle_zoomed_out`.
 #[test]
 fn a_network_battle_is_fought_at_the_hosts_zoom_and_z_does_not_move_it() {
     let Some((mut assets, _)) = install() else {
         l2_testkit::skip!("no game install, so no battlefield art");
     };
-    assets.frame_w = 640;
+    (assets.frame_w, assets.window_scale) = (640, 2);
     let (mut g, mut m) = staged(30, &[(Troop::Swordsmen, 20)], &[(Troop::Peasants, 20)], |(x, y)| {
         (x as i32 - 7, y as i32 - 7)
     });
@@ -90,6 +94,53 @@ fn a_network_battle_is_fought_at_the_hosts_zoom_and_z_does_not_move_it() {
     paint(&mut m, &mut g, &assets, &mut canvas);
     assert!(!g.prefs.battle_zoomed_out, "the player's own choice is untouched");
     assert!(canvas.has_fine() && live(&g).wide.is_far(), "the host's zoom is drawn");
+    // #639: a seat whose realm is not in the battle stays on the map, at its own scale.
+    assert!(m.network_battle_zoomed_out(&g) && !Machine::new(ScreenId::Campaign).network_battle_zoomed_out(&g));
     let said = g.net.notice.as_ref().map(|(s, _)| s.as_str());
     assert_eq!(said, Some(l2_game::screens::battlefield::ZOOM_HELD));
+}
+
+/// #639: at 2560x1440 the zoomed-out field is the 32-pixel picture at 2 screen pixels to one of
+/// the art's, the frame's rows and columns meeting it with no gap. Ablation, run: `Ratio::zoomed`
+/// giving `FINE` at 3 averages the plane, and the first block is not one colour.
+#[test]
+fn at_three_to_one_the_field_is_the_art_at_two_screen_pixels() {
+    let (Some(near), Some(far)) = (painted_at(false, 853, 3), painted_at(true, 853, 3)) else {
+        l2_testkit::skip!("no game install, so no battlefield art");
+    };
+    let grey = l2_formats::Palette::from_entries(std::array::from_fn(|i| [i as u8, 0, 0]));
+    let mut screen = vec![0u8; 2559 * 1440 * 4];
+    far.to_rgba_at(&grey, 3, &mut screen);
+    let at = |x: i32, y: i32| screen[(y as usize * 2559 + x as usize) * 4];
+    let (n, w) = (l2_view::scene::Wide::of(853), l2_view::scene::Wide::at(853, l2_view::fine::Ratio::zoomed(3)));
+    for y in 0..FIELD_Y1 - FIELD_Y0 {
+        for x in 0..FIELD_X1 {
+            let art = near.pixels[(n.y(0) + y) as usize * 853 + (n.x(0) + x + 213) as usize];
+            let (sx, sy) = ((w.x(0) + x) * 2 + 213 * 3, (w.y(0) + y) * 2);
+            for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                assert_eq!(at(sx + dx, sy + dy), art, "art pixel ({x}, {y})");
+            }
+        }
+    }
+    let bare = (72..1440).flat_map(|y| (0..2079).map(move |x| (x, y))).filter(|&(x, y)| at(x, y) == 0).count();
+    assert!(bare < 400, "{bare} bare pixels: the field stops short of the bar, the panel or an edge");
+}
+
+/// #639: with one screen pixel to the frame's one, Z and a zoom chosen earlier leave the field at full size.
+/// Ablations, run: the `window_scale` return in the Z arm; `Ratio::zoomed` giving `FINE` at 1.
+#[test]
+fn a_window_too_small_for_whole_pixels_does_not_zoom_out() {
+    let Some((mut assets, _)) = install() else {
+        l2_testkit::skip!("no game install, so no battlefield art");
+    };
+    (assets.frame_w, assets.window_scale) = (640, 1);
+    let (mut g, mut m) = staged(30, &[(Troop::Swordsmen, 20)], &[(Troop::Peasants, 20)], |(x, y)| {
+        (x as i32 - 7, y as i32 - 7)
+    });
+    send(&mut m, &mut g, &assets, Event::KeyDown(Key::Char('Z')));
+    assert!(!g.prefs.battle_zoomed_out, "Z kept a choice that shows nothing");
+    g.prefs.battle_zoomed_out = true;
+    let mut canvas = Canvas::new(640, 480);
+    paint(&mut m, &mut g, &assets, &mut canvas);
+    assert!(!canvas.has_fine() && !live(&g).wide.is_far());
 }

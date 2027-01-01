@@ -43,8 +43,8 @@ pub(super) fn draw_placeholder_field(canvas: &mut Canvas, live: &LiveBattle, ink
 /// tests, painted by `FUN_004BC51A` (`0x004BC51A`) and scheduled by
 /// [`Overview`].
 ///
-/// `FUN_004BC51A` draws two things: a terrain tile
-/// per cell and a man over it. **[V]** That nothing *else* writes inside
+/// `FUN_004BC51A` draws a terrain tile per cell, a man over it, and `t2_spri` frame 0
+/// on column 0 and the view's edge (C192). **[V]** That nothing *else* writes inside
 /// `(0x1E0, 0x18)`–`(0x280, 0xB8)` is **[I]**: `Screen_DrawBattlefield`'s three
 /// `Misc_bat.pl8` blits all start at `y 0xB8` or below
 /// in `DAT_004D31F4` is at `y 185`.
@@ -270,11 +270,11 @@ pub(super) fn draw_field(canvas: &mut Canvas, cam: Camera, paint: impl FnOnce(&m
         return paint(canvas);
     }
     let clip = cam.wide.clip();
-    let plane = canvas.fine_plane();
+    let plane = canvas.fine_plane_at(cam.wide.scale);
     plane.fill_rect(clip.x0, clip.y0, clip.width(), clip.height(), 0);
     paint(plane);
-    let s = cam.wide.scale;
-    canvas.fine_claim(l2_view::canvas::Clip::new(clip.x0 / s, clip.y0 / s, clip.x1 / s, clip.y1 / s));
+    let [x0, y0, x1, y1] = [clip.x0, clip.y0, clip.x1, clip.y1].map(|v| cam.wide.scale.to_frame(v));
+    canvas.fine_claim_at(cam.wide.scale, l2_view::canvas::Clip::new(x0, y0, x1, y1));
 }
 
 pub(super) fn draw_banners(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink) {

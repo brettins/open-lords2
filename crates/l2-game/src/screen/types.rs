@@ -173,6 +173,21 @@ pub struct Ctx<'a> {
 }
 
 impl ScreenId {
+    /// C410: the screens [`crate::screens::saveload::list`] opens on.
+    pub fn has_save_list(self) -> bool {
+        matches!(self, ScreenId::SaveLoad(_) | ScreenId::Lobby | ScreenId::Setup(crate::screens::setup::SetupPage::Load))
+    }
+
+    /// [D] C410, C444: a save list and the bugs page scroll on the wheel; `App_WndProc` (`0x004B29BE`) has no wheel arm [V].
+    pub fn takes_wheel(self) -> bool {
+        self.has_save_list() || matches!(self, ScreenId::Options(page) if page.is_quirks())
+    }
+
+    /// [D] C410: a held Enter would answer the question its own first press opened; Escape never repeats (C443, `input::delivers`).
+    pub fn takes_repeat(self, key: crate::input::Key) -> bool {
+        !(self.has_save_list() && key == crate::input::Key::Enter)
+    }
+
     pub fn build(self) -> Box<dyn Screen> {
         match self {
             ScreenId::Menu => Box::new(crate::screens::menu::MenuScreen::new()),

@@ -35,6 +35,7 @@ fn man_with_an_enemy_beside_him(verb: Option<(Verb, (u8, u8))>) -> (BattleRunner
         None => r.order_unit(mine, PAST_IT.0, PAST_IT.1),
     }
     let man = r.members(mine)[0];
+    r.fighters[man].target = PAST_IT;
     let sim = r.fighters[man].sim;
     r.sim.figures[sim].state = State::AttackingWall(Resume::Idle);
     let enemy = r.members(foe)[0];
@@ -104,7 +105,7 @@ fn an_attack_move_at_the_castle_leaves_the_wall_only_for_a_fight() {
     assert!(states(&r, mine).iter().all(|&s| s == State::Chasing), "his unit is in a fight");
 }
 
-/// Ablate any flag or surface in `is_castle`, or `castle ||` in `group_dests`: a unit is only told to move.
+/// Ablate any flag or surface in `is_castle`: a unit is only told to move.
 #[test]
 fn every_unit_of_a_group_sent_at_any_part_of_a_castle_is_sent_at_the_castle() {
     for (surface, flags, castle) in [

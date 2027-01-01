@@ -20,8 +20,8 @@
       "file": "crates/l2-game/src/scenario.rs",
       "line": 319,
       "address": "0x004976A1",
-      "verdict": "mismatch",
-      "note": "FUN_004976A1 sets aiStep=1 in every phase (00490000.c:3114-3118); an autosave (phase 1, step 0) keeps its saved aiStep because the differential compares an autosave with the original's own End Turn, and resetting drops realm 1's score in all five pairs"
+      "verdict": "match",
+      "note": "fixed, #579: every load sets aiStep=1 and the differential puts the saved steps back. Was a mismatch: FUN_004976A1 sets aiStep=1 in every phase (00490000.c:3114-3118); an autosave (phase 1, step 0) keeps its saved aiStep because the differential compares an autosave with the original's own End Turn, and resetting drops realm 1's score in all five pairs"
     },
     {
       "file": "crates/l2-game/src/engagement/siege.rs",

@@ -1,0 +1,146 @@
+{
+  "reviewed": "4cda9120452fb0b66f86d90cdd556fcdac0f4573",
+  "date": "2026-12-29",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 279,
+      "address": "0x004832EA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 279,
+      "address": "0x0048314E",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 286,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 283,
+      "address": "0x004832EA",
+      "verdict": "departure",
+      "note": "[I] C373: a Modern man at rest, Idle or Standing, strikes an enemy man beside him under every stance; state 5 never looks"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 93,
+      "address": "0x00489B8D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 444,
+      "address": "0x0048C8AF",
+      "verdict": "departure",
+      "note": "[I] C373: a Modern unit's engines keep state and target when it charges, and a unit of engines alone is not charged; the original puts every man in state 8 (00480000.c:5110) and :1657 halts an engine in state 11"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 433,
+      "address": "0x0048C974",
+      "verdict": "departure",
+      "note": "[I] C373: a Modern bow unit's engines keep state and target when it shoots at a near enemy, and are not held by straffed"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/targeting.rs",
+      "line": 4,
+      "address": "0x004832EA",
+      "verdict": "departure",
+      "note": "[D] C373: a man a comrade's swap puts on his target is at rest at once; the original's gets one BattleMan_Step in state 3 (00480000.c:6456-6457, :1357)"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/targeting.rs",
+      "line": 15,
+      "address": "0x0048C8AF",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/ai/world/methods/moves.rs",
+      "line": 177,
+      "address": "0x0048C8AF",
+      "verdict": "mismatch",
+      "note": "not changed by the branch: f.target = None; the original writes state, onRoute and barred only (00480000.c:5110-5112)"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/targeting.rs",
+      "line": 32,
+      "address": "0x0048437E",
+      "verdict": "departure",
+      "note": "[D] no state 11: Idle on his own cell, without the last step of :1675"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/targeting.rs",
+      "line": 82,
+      "address": "0x00483337",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/siege_works.rs",
+      "line": 20,
+      "address": "0x004843BC",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/siege_works.rs",
+      "line": 201,
+      "address": "0x004926FB",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/siege_works.rs",
+      "line": 201,
+      "address": "0x004927FA",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/engine_fire.rs",
+      "line": 52,
+      "address": "0x00489B8D",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/melee.rs",
+      "line": 69,
+      "address": "0x0048F079",
+      "verdict": "mismatch",
+      "note": "not changed by the branch: target, path and barred cleared for every joined man; the original writes state or delayState only (00480000.c:6341-6352)"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/pathfinding.rs",
+      "line": 390,
+      "address": "0x0048C8AF",
+      "verdict": "match",
+      "note": "re-read at fc804328 (charge-581.json): charge_all writes halted and state and ends the wait, as Battle_ChargeAll 0x0047A76D does (00470000.c:4471-4476); at the reviewed commit it dropped the route too"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 286,
+      "address": "0x00483FE1",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/combat/melee.rs",
+      "line": 65,
+      "address": "0x0048F079",
+      "verdict": "departure",
+      "note": "[I] C373: a Modern unit's engines are left out of the join; the original skips the whole human unit (00480000.c:6338-6339)"
+    }
+  ]
+}

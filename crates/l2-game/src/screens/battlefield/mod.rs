@@ -100,6 +100,8 @@ pub const GROUP_CONFIRM: usize = 10;
 /// `L2.eng` group 32 index 0 — what `FUN_00423B4F` prints across the bottom of
 /// a paused battlefield.
 pub const GROUP_PAUSED: usize = 32;
+/// `FUN_00423B4F`: "Battle Paused", in the heading font at (0x10E, 0x1AE). [V]
+pub const PAUSED_Y: i32 = 0x1AE;
 /// `L2.eng` group 82 — the seven outcome heading/body pairs, drawn on `0x2B`.
 pub const GROUP_BANNER: usize = 82;
 
@@ -148,6 +150,8 @@ pub struct BattlefieldScreen {
     /// past 7. Stepped here because `Screen::draw` is handed no clock.
     banner: Banner,
     icons: view::icons::IconPlates,
+    /// C414, #639: a card's battle is drawn at this zoom, not the window's.
+    pub(crate) picture: Option<l2_view::fine::Ratio>,
 }
 
 impl BattlefieldScreen {
@@ -159,6 +163,7 @@ impl BattlefieldScreen {
             ground: l2_view::scene::Ground::Field,
             banner: Banner::default(),
             icons: Default::default(),
+            picture: None,
         }
     }
 
@@ -178,36 +183,31 @@ impl BattlefieldScreen {
 
     fn note_ground(&mut self, ctx: &Ctx) -> bool {
         let was = self.ground;
-        self.ground = l2_view::scene::Ground::for_battle(
-            ctx.game.battle.as_ref().filter(|b| b.is_siege()).map(|b| b.runner.stone_castle()),
-        );
+        self.ground = ground_of(ctx.game.battle.as_deref());
         was != self.ground
     }
 
-    fn step_overview(&mut self, ctx: &Ctx) -> bool {
+    /// `None` is `Screen_DrawBattlefield`'s pass (`0x004233F7`); else one `Battle_Frame` (`0x004B99C0`) of a frame so wide.
+    pub(crate) fn step_overview(&mut self, ctx: &Ctx, frame_w: Option<i32>) -> bool {
         let Some(live) = ctx.game.battle.as_ref() else { return false };
         let Some(sheets) =
             ctx.assets.battle.as_ref().and_then(|a| a.ground(self.ground).overview.as_ref())
         else {
             return false;
         };
-        let rows =
-            if self.overview.full { DIM } else { l2_view::scene::OVERVIEW_ROWS_PER_FRAME };
-        self.overview.row += rows;
-        if DIM - rows < self.overview.row {
-            self.overview.row = 0;
-        }
         let occupants = overview_occupants(ctx.game, live);
-        l2_view::scene::draw_overview_rows(
-            &mut self.overview.raster,
-            &live.runner.field,
-            &occupants,
-            sheets,
-            self.overview.row,
-            rows,
-        );
-        self.overview.full = false;
+        let Some(frame_w) = frame_w else {
+            return self.overview.enter(live, &occupants, sheets);
+        };
+        // [D] C307: our own *Minimap box* stands in the outline's place.
+        let outlined = !ctx.game.prefs.minimap_view_on();
+        let cam = live.camera_at(frame_w, self.zoom_of(ctx));
+        self.overview.frame(live, &occupants, sheets, cam, outlined);
         true
+    }
+
+    fn zoom_of(&self, ctx: &Ctx) -> l2_view::fine::Ratio {
+        self.picture.unwrap_or_else(|| zoom(ctx.game, ctx.assets))
     }
 
     fn live<'a>(ctx: &'a mut Ctx) -> Option<&'a mut LiveBattle> {
@@ -267,6 +267,9 @@ impl BattlefieldScreen {
             // FUN_0042C64F; Battle_CheckOutcome `00470000.c:3463` has. [I] so the sheet charges no losses.
             if !live.abandoned {
                 ctx.game.battle_master.finish(mine, theirs, ending);
+            } else if ctx.game.presentation_quirks.leaving_a_skirmish_is_a_withdrawal {
+                // B359 fixed.
+                ctx.game.battle_master.last.ending = crate::screens::ratings::Ending::Withdrew { local: true };
             }
             let (a, b) = crate::screens::ratings::score(&ctx.game.battle_master.last);
             let realms = ctx.game.battle_master.last.realms;
@@ -313,8 +316,7 @@ impl BattlefieldScreen {
         let Some(live) = BattlefieldScreen::live(ctx) else { return false };
         // `Battle_Frame` (`0x004B99C0`) runs `Battle_UpdateHover` (`0x0047ED9B`) under any screen
         // (`004b0000.c:6751`), so a pointer on the overview has no enemy or wood under it [V].
-        (live.pointer, live.pointer_in) = ((x, y), true);
-        live.update_hover();
+        live.point_at(x, y);
         if live.is_modern() {
             return !right && live.m_overview(x, y, false, shift);
         }
@@ -324,13 +326,21 @@ impl BattlefieldScreen {
     /// C300, C272: the battle takes the frame's width and the seat's scheme before it reads an event.
     fn refit(ctx: &mut Ctx) {
         let scheme = ctx.game.prefs.battle_controls;
-        let far = ctx.game.battle_zoomed_out();
+        let zoom = zoom(ctx.game, ctx.assets);
         let forget = ctx.game.presentation_quirks.overview_order_forgets_the_moat;
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w, far);
+            b.fit(ctx.assets.frame_w, zoom);
             b.latch_controls(scheme);
             b.forget_surface = forget;
         }
+    }
+}
+
+/// C291, #639 `[D]` ours: the zoom a battle is drawn at in this window.
+pub fn zoom(game: &crate::game::Game, assets: &crate::game::Assets) -> l2_view::fine::Ratio {
+    match game.battle_zoomed_out() {
+        true => l2_view::fine::Ratio::zoomed(assets.window_scale),
+        false => l2_view::fine::Ratio::ONE,
     }
 }
 

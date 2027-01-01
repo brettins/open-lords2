@@ -171,12 +171,17 @@ impl World<'_> {
         l2_net::trace!("call", 0x0048C8AF, "Order_ChargeNearest", unit = cur);
         self.clear_withdrawing(cur);
         self.units.get_mut(cur).halted = true;
+        // Each man's target stays (`00480000.c:5110-5112`) [V]. [I] ours, C376: a Modern unit's men take the nearest enemy
+        let modern = self.units.get(cur).human;
         for f in self.figures.iter_mut() {
             if f.is_alive() && f.unit as usize == cur {
                 f.state = State::Chasing;
-                f.target = None;
+                if modern {
+                    f.target = None;
+                }
             }
         }
+        self.ai.charged.push(cur);
         self.ai.record(cur, Action::Charge);
     }
 

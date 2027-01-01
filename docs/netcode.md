@@ -663,7 +663,9 @@ agree to it. The host's `Prefs::battle_zoomed_out` goes out as
 `Roster::far_battles`; under lockstep `Game::battle_zoomed_out` reads it and the
 Z key and the Options row are held. A preference, not a quirk: it is given, not
 compared, so nothing refuses. Each player's own preference is untouched in
-`prefs.ini`.
+`prefs.ini`. At an odd window scale of 3 or more the zoomed-out
+picture is drawn at the even scale below, with black borders (C424). A seat at scale 1 is
+not zoomed out. The frame's width differs from seat to seat.
 
 ### Enforcing this
 
@@ -861,6 +863,16 @@ the gold moves only if the sender still holds it), an end of alliance
 (opcode `0x48`, `Net_DiploPost` → `Diplo_Post`), applied by every peer. The
 answers to a plea for help or attack are `SendLetter` kinds 7..=10 and change
 nothing but the asker's ring.
+
+### What a seat has open (C431)
+
+A menu or panel, a letter and a battle's report are their seat's own and stop no tick. A fight being played
+holds everyone. `advance`
+(`turn/engine/control.rs`) hands the report to `Link::reports` on every seat at the tick the battle is
+settled; closing it is no command. A battle's question does stop the world, on every seat at one tick,
+because the armies stand on one tile until it is answered. The seat with the choice sends the answer, and
+sends *no* itself after 20 seconds, as `Battle_PromptTimedOut` (`0x004BBEA7`) does `[V]`; the frame count behind
+that is presentation, and only the command it sends reaches the world.
 
 ### The phase machine is part of the contract
 
@@ -1293,6 +1305,14 @@ then raw bytes piped. The alphabet is `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, 32 sym
 | Either side of a control connection | `PING` | `PONG` (the relay drops a control connection silent for 90 s) |
 | Joiner | `JOIN 1 ABCDEF` | `OK` once paired, then bytes; `NO unknown code`; `NO host did not answer` after 10 s; `NO too many waiting` past 4 |
 | Host, a *new* connection per joiner | `ACCEPT 1 <token>` | `OK`, then bytes; `NO unknown token` |
+| Anyone | `STATUS 1` | `STATUS <codes> <joined> <connections> open`, `finishing` or `done`, then a close |
+| A program on the relay's own machine | `STATUS 1`, `FINISH 1`, `RESUME 1` | the same line, then `GAME <code> <joined> <minutes>` per code |
+
+**Finishing (C409).** After `FINISH 1` or SIGTERM the relay gives out no new codes
+(`NO restarting soon`), except to an address that is in a pair or was within 2 minutes. Codes
+already given out and running pairs go on. It is done when no pair is left and 2 minutes have
+passed since `FINISH` and since the last new code, `JOIN`, or pair's start or end; at once when
+no code is left and nobody was in a pair within 2 minutes. After SIGTERM it then exits.
 
 Behind a proxy (`--proxy-protocol`) a PROXY v1 line of at most 107 bytes comes first (#14).
 Anything else, an over-long line or an unknown version is closed without an answer. Limits:
@@ -1328,7 +1348,7 @@ service is configured. Type the host's address instead."*
 game crosses the relay, one hop of added latency on every tick, which §4's 32 ms input delay does feel (unmeasured). The
 follow-up is to try the C252 public address first and fall back to the relay. No listing of
 open games, no chat, no persistence: a relay restart drops every code and the lobby shows
-none. The relay sees the game's bytes, unencrypted, which §8 states for anyone on the path;
+none, and drops every game still on it (*Finishing* above waits for them). The relay sees the game's bytes, unencrypted, which §8 states for anyone on the path;
 `tools/relay/README.md` says so to whoever runs one, and how (VPS with the systemd unit,
 fly.io or Docker with the two-stage Dockerfile, or locally for a LAN).
 
@@ -1471,7 +1491,8 @@ have enabled.
 every season: `net/sim.rs` encodes the world at the tick the season ends, and the app writes it
 between ticks (`saves::NET_AUTOSAVES`). One local write is a consistent snapshot because under
 lockstep every seat's world at a tick is the same world, which the digest checks every tick;
-the season's tick is a clean boundary, with no turn in flight. Joiners keep no copy. The
+the season's tick is a clean boundary, with no turn in flight. The host also saves after every battle
+with a person in it (`saves::NET_BATTLE_SAVE`, C447). Joiners keep no copy. The
 original had every seat write its own at one tick instead (net command `0x17`,
 `NetCmd_WriteSaveGame` `0x00442D00`) and resume by every seat reading its own copy (`0x1D`).
 The save records which install played each realm (`Game::owners`, an id each install keeps
@@ -1556,6 +1577,16 @@ seated realm is a person's and every other the computer's, and the cost map the 
 out is rebuilt (B108). The original's resume was net command `0x1D`, each seat reading its own
 copy (`NetCmd_Read_1D` `0x00443143`); here only the host holds one. A save of about 70 KB fits
 one frame (`MAX_FRAME` is 1 MiB). `PROTOCOL_VERSION` 5.
+
+### Chat (C386)
+
+`Message::Chat` (protocol 15) carries one line: the sender's seat and 1 to 64 characters. A joiner
+sends its line to the host; the host puts the connection's own seat on it, whatever the message
+says, and passes it to the others, in the room and in a game alike. A blank line, a longer one or
+one with a control character is refused on decode. A line is
+presentation: it is in no tick packet, no digest, no save and no recorded game, and it waits for
+nobody, so it arrives while the game is held for a silent player. In the original it is network
+command 6, beside the game commands (`NetCmd_WriteChatLine` `0x00441D2A`) `[V]`.
 
 ### Recorded games (net-replay-hardening)
 

@@ -9,6 +9,11 @@ pub fn chebyshev(a: Pos, b: Pos) -> u32 {
     dx.max(dy)
 }
 
+/// The rule of [`Grid::step_allowed`] on two levels: `Path_Extract` (`0x00472392`, `00470000.c:1074`). `[V]`
+pub(crate) fn levels_allow(from: u8, to: u8) -> bool {
+    from.abs_diff(to) <= 1
+}
+
 impl Grid {
     pub fn open() -> Self {
         Grid {
@@ -97,7 +102,7 @@ impl Grid {
     /// `Path_Search` (`0x0047095E`), `Path_LineIsClear` (`0x004710F2`) and `Path_Extract` (`0x00472392`, `00470000.c:1074`)
     /// take one level either way. Level 5 from any height is `Cell_TryEnter`'s alone, [`crate::movement::can_step_elevation`]. `[V]`
     pub(super) fn step_allowed(&self, from: usize, to: usize) -> bool {
-        self.elevation[from].abs_diff(self.elevation[to]) <= 1
+        levels_allow(self.elevation[from], self.elevation[to])
     }
 
 /// **`Path_LineIsClear` (`0x004710F2`) as the original writes it**

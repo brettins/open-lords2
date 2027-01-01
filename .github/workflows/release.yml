@@ -5,15 +5,29 @@ name: Release
 # workflow" builds the same files as artifacts without one.
 # Every night, if main has moved and CI passed on it, the `nightly` pre-release
 # is replaced with a build of main.
+# A push to `release/v<x.y.z>` that has the version's notes publishes the next release candidate, a pre-release
+# `v<x.y.z>-rc.<n>`; "Run workflow" there with `publish` releases `v<x.y.z>` itself
+# (C419, docs/releases/README.md).
 on:
   push:
     tags: ['v*']
+    branches: ['release/v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: On a release branch, publish the version for everyone
+        type: boolean
+        default: false
   schedule:
     - cron: '0 7 * * *'
 
 permissions:
   contents: write
+
+# A second fix stops the candidate still building, so two never take one number.
+concurrency:
+  group: release-${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/') && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
@@ -24,12 +38,29 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.check.outputs.go }}
+      tag: ${{ steps.check.outputs.tag }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
+          final=
+          if [ "${{ inputs.publish }}" = true ]; then final=final; fi
+          if [ -n "$final" ] || { [ "${{ github.event_name }}" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; }; then
+            tag=$(bash tools/run/candidate.sh "$GITHUB_REF_NAME" $final)
+            # A CI run started by hand tests all three systems; one for a push of notes tests nothing.
+            if [ -n "$final" ]; then
+              ci=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&status=completed" -q '.workflow_runs[0].conclusion')
+              [ "$ci" = success ] || { echo "::error::the CI run started by hand on $GITHUB_SHA: ${ci:-not found or not finished}"; exit 1; }
+            fi
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            if [ -n "$tag" ]; then echo go=true >> "$GITHUB_OUTPUT"; else echo go=false >> "$GITHUB_OUTPUT"; fi
+            exit 0
+          fi
           if [ "${{ github.event_name }}" != "schedule" ]; then echo go=true >> "$GITHUB_OUTPUT"; exit 0; fi
           tagged=$(gh api "repos/$REPO/git/ref/tags/nightly" -q .object.sha 2>/dev/null || true)
           if [ "$tagged" = "$GITHUB_SHA" ]; then
@@ -68,6 +99,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The package scripts and build.rs name a build by the `v*` tag on HEAD; the tag on
+      # GitHub is made by `from-branch` below, once all three builds pass.
+      - name: Name the build
+        if: needs.gate.outputs.tag != ''
+        shell: bash
+        run: git tag "${{ needs.gate.outputs.tag }}"
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.targets }}
@@ -96,7 +134,11 @@ jobs:
           echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
+      # C420: with a version's tag on HEAD, these builds look for updates (build.rs). One commit can
+      # be a candidate and the finished version, so the checkout above must bring no tags.
       - name: Build and package
+        env:
+          L2_UPDATES: 1
         run: ${{ matrix.package }}
 
       - uses: actions/upload-artifact@v4
@@ -131,6 +173,41 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           body_path: ${{ runner.temp }}/notes.md
 
+  # A tag pushed with GITHUB_TOKEN starts no other run, so this job tags and publishes.
+  from-branch:
+    name: publish from the release branch
+    if: needs.gate.outputs.tag != ''
+    needs: [gate, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.gate.outputs.tag }}
+        run: |
+          version=${TAG%-rc.*}
+          kind=--latest
+          {
+            if [ "$TAG" != "$version" ]; then
+              echo "A build of $version for trying out before it is released."
+              echo "In a network game, everyone needs this same candidate."
+              echo
+            fi
+            cat "docs/releases/$version.md" docs/releases/footer.md
+          } > "$RUNNER_TEMP/notes.md"
+          if [ "$TAG" != "$version" ]; then kind=--prerelease; fi
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" dist/* --repo "$REPO" --verify-tag "$kind" \
+            --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
   nightly:
     name: replace the nightly pre-release
     if: github.event_name == 'schedule'
@@ -152,7 +229,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          last=$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-rc.*' 2>/dev/null || true)
           short=$(git rev-parse --short HEAD)
           {
             echo "The newest build of main, rebuilt each night that main changes and its tests pass."

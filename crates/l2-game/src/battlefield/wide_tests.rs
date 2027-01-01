@@ -1,6 +1,7 @@
 //! C300: the battle's camera, hit tests and edge scroll on a frame wider than 640.
 
 use super::*;
+use l2_view::fine::Ratio;
 use l2_sim::terrain::DIM;
 
 fn battle() -> LiveBattle {
@@ -18,7 +19,7 @@ fn widening_keeps_the_cells_under_the_original_window() {
     let mut b = battle();
     b.cam = (30, 30);
     let centre = b.cell_at(240, 248);
-    b.fit(960, false);
+    b.fit(960, Ratio::ONE);
     assert_eq!(b.cam, (30, 30), "the camera keeps the window");
     let w = b.wide;
     assert_eq!(b.cell_at(w.x(0) + 240, 248), centre);
@@ -32,7 +33,7 @@ fn widening_keeps_the_cells_under_the_original_window() {
 #[test]
 fn the_wide_camera_stops_with_the_fields_edge_at_the_frames() {
     let mut b = battle();
-    b.fit(960, false);
+    b.fit(960, Ratio::ONE);
     b.look_at((0, 0));
     assert_eq!(b.cam.0 + b.wide.first_whole(), 0, "cell 0 is the first column, whole");
     b.look_at((79, 0));
@@ -92,14 +93,14 @@ fn a_drag_box_runs_past_the_view_to_the_fields_edge() {
     assert_eq!((hi.0 as i32, hi.1 as i32), (30 + 19, 30 + 13));
 }
 
-/// C300: a width change drops the battle's pointer, whose x was in the old width, until it moves.
+/// C300: a width change drops the battle's pointer, whose x was in the old width, until it moves or is pressed.
 /// Ablation, run: drop `pointer_in = false` from `fit` and the hover reads the old x.
 #[test]
 fn a_width_change_forgets_the_battles_pointer() {
     let mut b = battle();
-    b.fit(853, false);
+    b.fit(853, Ratio::ONE);
     (b.pointer, b.pointer_in) = ((b.wide.x(0) + 240, 200), true);
-    b.fit(640, false);
+    b.fit(640, Ratio::ONE);
     assert!(!b.pointer_in);
 }
 
@@ -109,7 +110,7 @@ fn a_width_change_forgets_the_battles_pointer() {
 #[test]
 fn input_follows_the_west_end_and_the_last_line() {
     let mut b = battle();
-    b.fit(853, false);
+    b.fit(853, Ratio::ONE);
     b.look_at((0, 0));
     assert_eq!(b.cam.0 + b.wide.first_whole(), 0);
     let left = b.wide.left;
@@ -117,7 +118,7 @@ fn input_follows_the_west_end_and_the_last_line() {
     assert_eq!(b.cell_at(left + 31, 100).0, 0);
     assert_eq!(b.cell_at(left + 32, 100).0, 1);
     assert!(b.view().contains(left, 479) && !b.view().contains(left, 480), "the field runs to line 479");
-    b.fit(640, false);
+    b.fit(640, Ratio::ONE);
     assert!(!b.view().contains(0, 472), "at 640 the field stops at 472");
 }
 
@@ -126,7 +127,7 @@ fn input_follows_the_west_end_and_the_last_line() {
 #[test]
 fn the_lines_under_the_last_row_are_not_the_field() {
     let mut b = battle();
-    b.fit(853, false);
+    b.fit(853, Ratio::ONE);
     b.look_at((40, 79));
     let (left, edge) = (b.wide.left, b.wide.y(DIM as i32 - b.cam.1));
     assert!(edge < 480, "row 79 ends above the frame's last line");

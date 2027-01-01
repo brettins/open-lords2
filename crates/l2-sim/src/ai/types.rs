@@ -33,8 +33,8 @@ pub struct AiField {
     /// nine/four/one *used*; the table itself is sixteen wide. **[D]**
     pub wall_slot: [[(i16, i16); 16]; 3],
     /// `0x00553274` and `0x00553EE4`, as cell indices (`y * 80 + x`). The
-    /// builder's code ladder seeds them — the first code-6 cell one row north,
-    /// the first code-8 cell at `off − 0x278` — so **[V]** on the
+    /// builder's code ladder seeds them — the first code-6 cell (one row north of it for a player's attack)
+    /// and the first code-8 cell at `off − 0x278` — so **[V]** on the
     /// [`crate::castle::ai_field`] path and **[I]** on the stand-in's.
     pub castle_objective: [usize; 2],
     /// `Siege_ClaimDefencePost`'s twenty candidate cells. A zero entry is
@@ -62,8 +62,7 @@ pub struct AiField {
     /// 100 on. **[I]**
     pub castle_layout_flag: bool,
     /// `DAT_0056D590`, a skirmish's list row (`Order_ToCastleObjective` 0x0048BFF9, 00480000.c:4897);
-    /// 13 picks the primary objective. **[V]**
-    /// [D] The campaign's castles and the stand-in hold 13: C337.
+    /// 13 sends a unit to the keep even with no gap in the wall **[V]**. [D] Our campaign holds 0 and the stand-in castle 13: C383.
     pub castle_index: u8,
     pub surface: Vec<u8>,
     pub elevation: Vec<u8>,
@@ -234,6 +233,8 @@ pub struct Ai {
     pub last_action: Vec<Action>,
     /// not-encoded: every `BattleUnit_Order` of this sweep, drained by the runner's pour.
     pub orders: Vec<(usize, i16, i16)>,
+    /// not-encoded: every unit charged this sweep, drained by the runner's `drop_charged_routes`.
+    pub charged: Vec<usize>,
 }
 
 impl Ai {
@@ -298,6 +299,7 @@ impl Ai {
             defence_post_owner: [0; 20],
             last_action: vec![Action::NoThink; MAX_UNITS + 1],
             orders: Vec::new(),
+            charged: Vec::new(),
         }
     }
 

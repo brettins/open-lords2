@@ -57,6 +57,7 @@ impl ApplicationHandler for App {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.sync_grab();
+        self.build_cursors(event_loop);
         if self.machine.should_quit() || self.remote_frame() {
             event_loop.exit();
             return;
@@ -89,6 +90,10 @@ impl ApplicationHandler for App {
             }
             self.tick();
             self.end_session();
+        }
+        if owed > 0 && self.serve_updates() {
+            event_loop.exit();
+            return;
         }
         if owed > 0 {
             if self.game.net.after_halt == Some(l2_game::net::AfterHalt::Alone) {
@@ -161,9 +166,16 @@ impl ApplicationHandler for App {
                     self.toggle_sharp_text();
                 } else if self.alt && event.logical_key == WinitKey::Named(NamedKey::Enter) {
                     self.toggle_full_screen();
+                } else if translate(&event.logical_key, self.ctrl) == Some(l2_game::input::Key::CtrlChar('F')) {
+                    if !event.repeat {
+                        self.toggle_frame_times();
+                    }
                 } else {
                     if let Some(key) = translate(&event.logical_key, self.ctrl) {
-                        self.deliver(GameEvent::KeyDown(key));
+                        let once = self.game.prefs.save_list && self.machine.top_id().is_some_and(|id| !id.takes_repeat(key));
+                        if l2_game::input::delivers(&mut self.once, key, event.repeat, once) {
+                            self.deliver(GameEvent::KeyDown(key));
+                        }
                     }
                     if !self.ctrl {
                         for c in event.text.iter().flat_map(|t| t.chars()) {
@@ -174,9 +186,20 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let (x, y) = self.to_canvas(position.x, position.y);
-                self.last_cursor = (x, y);
+                (self.last_cursor, self.window_cursor) = ((x, y), Some((position.x, position.y)));
                 self.frame_log.moved();
                 self.deliver(GameEvent::Pointer { x, y });
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                use winit::event::MouseScrollDelta;
+                let by = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => f64::from(y),
+                    MouseScrollDelta::PixelDelta(p) => p.y / 40.0,
+                };
+                let by = l2_game::input::whole_notches(&mut self.wheel, by);
+                if by != 0 {
+                    self.deliver(GameEvent::Wheel(by));
+                }
             }
             WindowEvent::CursorLeft { .. } => self.deliver(GameEvent::PointerLeft),
             WindowEvent::MouseInput {

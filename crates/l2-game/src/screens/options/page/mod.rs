@@ -86,8 +86,6 @@ pub enum Setting {
     Wide,
     /// [D] ours, C259 / C283: `Prefs::sharp_text`.
     SharpText,
-    /// [D] ours, #163 / C299: `Prefs::video_scanlines`.
-    VideoScanlines,
     /// [D] ours, C291: `Prefs::battle_zoomed_out`, the same switch as Z in a battle.
     BattleZoom,
     /// [D] ours, C307: a button that opens [`Page::Battlefield`].
@@ -161,10 +159,10 @@ pub const WIDGET_FRAME: usize = 25;
 /// [D] C241: the help viewer's arrows, the save box's (`SaveLoad_Scroll` `0x00434346`), right of the
 /// heading and clear of every row.
 pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, system::SCROLL_UP), (0x248, 0x58, system::SCROLL_DOWN)];
-/// [D] #276: the lines of `Fntl2_9.pl8` that fit between the "Bugs fixed" line and the explanation strip.
-pub const QUIRK_ROWS: usize = 22;
-/// [D] #276, #371: the lines in view drawn fine, `quirk_lay`; the arrows scroll the rest.
-pub const QUIRK_ROWS_FINE: usize = 31;
+/// [D] #276, C444: the lines of `Fntl2_9.pl8` that fit under the title, the first page ending on a group's last bug.
+pub const QUIRK_ROWS: usize = 24;
+/// [D] #276, #371, C444: a column's lines drawn fine, `quirk_lay`.
+pub const QUIRK_ROWS_FINE: usize = 36;
 
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///
@@ -238,7 +236,7 @@ const ADVANCED: &[Row] = &[
         setting: Setting::KeepPointer,
     },
     Row {
-        label: Label::Ours("Original bugs fixed"),
+        label: Label::Ours(crate::screens::options::quirks_page::TITLE),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),
@@ -333,19 +331,10 @@ const DISPLAY: &[Row] = &[
         setting: Setting::SharpText,
     },
     Row {
-        label: Label::Ours("Video scanlines"),
+        label: Label::Ours("Battlefield view"),
         label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 2),
         state_x: 0x140,
         widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 2),
-        kind: crate::arm!("ours/opt-video-scanlines", Delayed),
-        words: Words::OnOff,
-        setting: Setting::VideoScanlines,
-    },
-    Row {
-        label: Label::Ours("Battlefield view"),
-        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 3),
-        state_x: 0x140,
-        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-battlefield-view", Delayed),
         words: Words::YesNo,
         setting: Setting::BattleView,

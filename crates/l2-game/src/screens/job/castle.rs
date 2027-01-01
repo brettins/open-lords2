@@ -1,5 +1,5 @@
 use super::*;
-use l2_kingdom::county::County;
+use l2_kingdom::Kingdom;
 use l2_kingdom::tables::{
     Tables, JOB_CASTLE_BUILDING,
 };
@@ -28,12 +28,13 @@ pub fn castle_status_block(
     pen: &Pen,
     ctx: &Ctx,
     canvas: &mut Canvas,
-    c: &County,
+    id: usize,
     x: i32,
     y: i32,
     row: i32,
 ) {
-    let t = &ctx.game.kingdom.tables;
+    let k = &ctx.game.kingdom;
+    let (t, Some(c)) = (&k.tables, k.counties.get(id)) else { return };
     let left = x + 0x60;
     let top = row * 0x10 + y;
 
@@ -42,14 +43,27 @@ pub fn castle_status_block(
     pen.number_in(Face::Body, canvas, at, top + 0x68, bonus, ' ', " %", BODY_INK);
 
     let at = say(pen, ctx, canvas, CASTLE_GROUP, 0x0B, left, top + 0x78);
-    let barracks = castle_word(t, CASTLE_BARRACKS_BASE + usize::from(c.castle_type));
+    let barracks = castle_barracks(ctx, c.castle_type);
     let at = pen.number_in(Face::Body, canvas, at, top + 0x78, barracks, ' ', " ", BODY_INK);
     say(pen, ctx, canvas, CASTLE_GROUP, 0x0C, at, top + 0x78);
 
-    let at = count(pen, ctx, canvas, c.castle_stone_owed, noun::STONE, left, top + 0x90);
-    say(pen, ctx, canvas, CASTLE_GROUP, 6, at, top + 0x90);
-    let at = count(pen, ctx, canvas, c.castle_wood_owed, noun::WOOD, left, top + 0xA0);
-    say(pen, ctx, canvas, CASTLE_GROUP, 7, at, top + 0xA0);
+    // B354 fixed, [D] ours, C440: `L2.eng` 71 has no words for a bill the store covers.
+    let paid = ctx.game.presentation_quirks.castle_panel_says_when_it_is_paid && paid_at_season_end(k, id);
+    for (owed, noun, index, ours, y) in [
+        (c.castle_stone_owed, noun::STONE, 6, STONE_PAID, top + 0x90),
+        (c.castle_wood_owed, noun::WOOD, 7, WOOD_PAID, top + 0xA0),
+    ] {
+        let at = count(pen, ctx, canvas, owed, noun, left, y);
+        if paid && owed > 0 {
+            pen.body(canvas, at, y, ours, BODY_INK);
+        } else {
+            say(pen, ctx, canvas, CASTLE_GROUP, index, at, y);
+        }
+    }
+    if paid {
+        pen.body(canvas, left, top + 0xB0, NO_BUILDERS_YET, BODY_INK);
+        return;
+    }
 
     let seasons = l2_kingdom::industry::castle_seasons_left(t, c) as u8;
     if seasons == 0 {
@@ -60,6 +74,23 @@ pub fn castle_status_block(
         let at = say(pen, ctx, canvas, CASTLE_GROUP, 8, at, top + 0xB0);
         count(pen, ctx, canvas, i32::from(seasons), noun::SEASON, at, top + 0xB0);
     }
+}
+
+/// [D] ours, B354, C440: in place of 71/6, *"of stone needed,"*.
+pub const STONE_PAID: &str = "of stone due at season end,";
+/// [D] ours, B354, C440: in place of 71/7, *"of wood needed."*
+pub const WOOD_PAID: &str = "of wood due at season end.";
+/// [D] ours, B354, C440: in place of the 71/8 line, which counts 100 seasons.
+pub const NO_BUILDERS_YET: &str = "No builders until next season.";
+
+/// B354: too little has arrived for `Castle_BuildEstimate` (`0x00450E46`) to let builders on, and the store covers it.
+fn paid_at_season_end(k: &Kingdom, id: usize) -> bool {
+    let c = &k.counties[id];
+    c.castle_degraded != 0
+        && l2_kingdom::industry::castle_materials_percent(c) < 100
+        && k.realms.get(usize::from(c.owner)).is_some_and(|r| {
+            l2_kingdom::industry::castle_bill_in_store(&k.tables, &k.counties[..=k.county_count], r, id)
+        })
 }
 
 /// **The castle tables as the original addresses them: one run of 28 words
@@ -92,3 +123,11 @@ pub(crate) fn castle_word(t: &Tables, index: usize) -> i32 {
 pub(crate) const CASTLE_BARRACKS_BASE: usize = (0x004D_8A0C - 0x004D_89E8) / 4;
 /// `&DAT_004D8A24`, the same.
 pub(crate) const CASTLE_TAX_BONUS_BASE: usize = (0x004D_8A24 - 0x004D_89E8) / 4;
+
+/// Castle_DrawStatusBlock 0x0041DEDB's barracks word; B105 fixed, 0 for no castle.
+pub(in crate::screens) fn castle_barracks(ctx: &Ctx, castle_type: u8) -> i32 {
+    if castle_type == 0 && ctx.game.presentation_quirks.no_castle_no_barracks {
+        return 0;
+    }
+    castle_word(&ctx.game.kingdom.tables, CASTLE_BARRACKS_BASE + usize::from(castle_type))
+}

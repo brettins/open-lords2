@@ -56,7 +56,7 @@ default** (Q270); Modern is opt-in.
    input defects because it does not run classic's input code (B100 is `Battle_UpdateHover`'s
    gate). Rule defects (B45–B50, B76, B267) stay under `docs/bugs.md` §6 in both schemes.
 4. **A new order composes the original's primitives and names them.** Behaviour with no
-   original equivalent (shift-queue, group-move offsets) is `[I] ours` with its C-number.
+   original equivalent (shift-queue, one block for several units) is `[I] ours` with its C-number.
 5. **Determinism is untouched.** Selection, groups, camera and keys are presentation: out of
    the digest, never sent. Every order is one canonical `BattleOp` (`docs/netcode.md` §4, D-10).
 
@@ -76,10 +76,16 @@ BattleOp::Command { men: Vec<u8>, verb: Verb, at: (u8, u8), target: Option<usize
 Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 ```
 
-* **Group move keeps relative positions** (SC2's rule): `at` outside the selection's bounding
-  box sends each unit to `at + (its centre − the group's centre)`, clamped, where it forms up
-  with its own `Formation_ComputeRect`; `at` inside it converges them. One `BattleUnit_Order`
-  per unit; no unit is created or merged. [I] ours.
+* **Units moved together form one block** (#653, C437), about twice as wide as deep, centred on `at`:
+  every unit's destination is `at` (siege engines excepted), and the reform gives each man a place in
+  one rectangle over all the units sent there (`runner/modern_block.rs`). Water, walls and other units cut the
+  rectangle, and the men left over take the nearest cells they can walk to; a click on a rock takes the nearest open
+  cell. Siege engines line up behind the block, or in front of it at the map's edge; sent at a hut they all go to it (C442). A man stopped by a comrade already
+  in place trades places with him. Line and Column turn the units within 8 cells of the selection's middle as one block.
+  Stop and Hold leave a block that stands as it is, and gather a moving one round the middle of its men, within the same 8 cells. A stopped block
+  that leaves to fight comes back to its place. No unit is created or merged. The original has one
+  unit and one rectangle (`BattleUnits_RegroupSelection` `0x00478987`, `Formation_ComputeRect` `0x0048A1C9`) [V];
+  the rest is [I] ours.
 * **The keep's flag is the exception, for the besieger** (#239). One man's step at the flag's
   cell wins the siege (`docs/battle.md` §14.3a), so a group order on that cell converges, and
   while a unit's destination is that cell `keep_men_on_the_flag` sends it the unit's man
@@ -126,10 +132,10 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 
 | verb | built from | sim change |
 |---|---|---|
-| **Attack-move** (A, click) | the move; each unit sweep, `Enemy_NearestUnit(unit, 9, 3)` (the AI's melee constants, a starting point) → melee `Order_ChargeNearest`, missile `Order_ShootAtUnit` in range; no enemy left, re-issue the move | a unit flag and one check in the sweep |
+| **Attack-move** (A, click) | the move; each unit sweep, an enemy near (§8) → melee `Order_ChargeNearest`, missile `Order_ShootAtUnit` in range; no enemy left, re-issue the move | a unit flag and one check in the sweep |
 | **Stop** (S) | `Order_HoldPosition` | none |
 | **Hold** (H) | `Order_HoldPosition`, and the unit's men do not enter the chase (state 8); bows still shoot, state 5 fires by itself (`docs/battle.md` §6.2) | a flag on chase entry |
-| **Stances** (Q271) | see §8: Move and Hold are the original's player behaviour; idle, Stop and attack-move engage on touch (`BattleUnit_JoinMelee` without the `human` skip), on a hit (unit `+0x0A`, `docs/battle-ai.md` §3.2) or within `Enemy_NearestUnit`'s 8/9 cells | a stance byte; the stop-when-clear radius is [I] ours |
+| **Stances** (Q271) | see §8: Move and Hold are the original's player behaviour; idle, Stop and attack-move engage on touch (`BattleUnit_JoinMelee` without the `human` skip), on a hit (unit `+0x0A`, `docs/battle-ai.md` §3.2) or near an enemy (§8) | a stance byte; the stop-when-clear radius is [I] ours |
 | **Queue** (Shift) | up to 8 orders a unit, the next taken when its men stand idle at the target, or where a chase ended (C352) | [I] ours: the one new rule |
 | **Line / column for every selected unit** | `FUN_0043C77A` per unit (classic turns one) | none |
 | **Merge** (M) | §3 | none |
@@ -195,7 +201,7 @@ opposite ends of an 80-cell field, and a player sees 15 × 14 of it.
 
 | phase | delivers | needs | size |
 |---|---|---|---|
-| P0 | the C-entry; the `BattleControls` pref; the modern key table; `BattleOp::Command` and the group-move offsets in `l2-sim`, with codec, purity and determinism tests | — | small |
+| P0 | the C-entry; the `BattleControls` pref; the modern key table; `BattleOp::Command` and group moves (one block, C437) in `l2-sim`, with codec, purity and determinism tests | — | small |
 | P1 | Tier 1 rows 1–8 on today's 640 × 480 screen, the right column reused for unit tiles and verbs | P0 | medium |
 | P2 | Tier 2 | P0 | medium |
 | P3 | HUD mock, then built; Tier 1 row 9 | P1 | medium |
@@ -211,7 +217,7 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 
 | key | verb |
 |---|---|
-| right | move, or attack the enemy under the cursor |
+| right | move, or attack the enemy or burn the castle hut under the cursor (C442) |
 | A, then left | attack-move, on the field or the minimap; the attack cursor shows while A is armed (#168) |
 | right or Escape, while A is armed | cancel attack-move; nothing is sent, and the next Escape opens the quit box |
 | left on the minimap, held | the view follows the pointer, shown as an outline on the minimap; nothing is sent. Either scheme, with *Minimap box, drag* on (#169, C307) |
@@ -274,17 +280,25 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   acquire range and chases it, and goes after a shooter it cannot see; attack-move is idle
   behaviour while walking; Hold fights what is in reach and never moves.
   *Recommended (`sc2`)*: the stance is the last order. Move: the original's player
-  behaviour. Idle, Stop, attack-move: engage when touched, when hit, or when an enemy unit is
-  within the AI's own acquire radius (`Enemy_NearestUnit`: 8 cells foot, 9 melee); melee
-  charges (`Order_ChargeNearest`), bows and crossbows shoot in weapon range and do not walk;
+  behaviour. Idle, Stop, attack-move: engage when touched, when hit, or when an enemy is near
+  (below), at the AI's own acquire radius (`Enemy_NearestUnit`: 8 cells foot, 9 melee); melee
+  charges (`Order_ChargeNearest`), bows and crossbows shoot in weapon range and do not walk,
+  and a struck archer or crossbowman fights hand to hand, then shoots again (C441);
   the unit stops and reforms when no enemy is left within that radius ([I] ours: a charged AI
-  unit's chase has no range limit, `Melee_ChooseChaseTarget`). Hold: the original's player
-  behaviour, standing. Alternatives: `touch` (a touch alone pulls the unit in), `no`.
+  unit's chase has no range limit, `Melee_ChooseChaseTarget`). With no attack-move point, its
+  siege engines stay at their work through that reform (`[I]` ours, C384).
+  Hold: the original's player behaviour, standing. Built `[I]` (C373): under every stance a man at rest strikes an enemy man
+  beside him, where the original's idle man waits to be struck `[V]`. Alternatives: `touch` (a touch alone pulls the unit in), `no`.
+
+  *Near, for a melee unit* (`[I]` ours, C430): any one enemy man within those 8 or 9 cells of one of the unit's men, whom a
+  walk of at most twice as many steps, round any fire (C442), reaches, one standing on a wall included. `Enemy_NearestUnit(unit, 8|9, 3)` measures between the units' centres,
+  passes over a unit of fewer than 3 figures, and looks through walls and water `[V]`. Bows keep the centres and count
+  a unit of one.
 
 ## 9. Built so far (branch `agent/battle-controls`)
 
 * **P0, P2 sim** — `l2-sim` `runner/modern.rs`: `BattleRunner::command` (Move, AttackMove, Stop, Hold,
-  Line, Column, Merge; Shift-queue of 8; SC2 group-move offsets), the engaging stance
+  Line, Column, Merge; Shift-queue of 8; group moves in one block, C437), the engaging stance
   (`modern_sweep` after `Battle_UpdateAllUnits`; `BattleUnit_JoinMelee` without the `human` skip for a
   Modern realm's engaging unit), `Modern` in the runner's save and digest. Empty until a seat commands,
   so a Classic frame is untouched. `BattleOp::Command` and its codec in `l2-game`.

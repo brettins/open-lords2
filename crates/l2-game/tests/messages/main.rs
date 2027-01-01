@@ -113,6 +113,7 @@ macro_rules! painted {
 mod dismissal_and_timing;
 mod prompts_and_alliances;
 use prompts_and_alliances::*;
+mod lords_out_together;
 mod outcomes_and_obituaries;
 mod posting_and_sync;
 mod painting_and_layout;

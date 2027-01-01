@@ -2,6 +2,7 @@
 // Block `git push` per docs/agents.md *Before a push*:
 //
 //   main or master        never pushed to, deleted, or reached by --all/--mirror
+//   release/v*            made from a commit on main, then changed by pull request only (C419)
 //   the branch            cites an issue: `area/<N>-what` in its name, `Refs #N`,
 //                         `Fixes #N`, `for #N` or `(#N)` in a commit since origin/main, or
 //                         `Issue: none <reason>`
@@ -10,7 +11,7 @@
 //   every push with commits      a green `cargo test -p l2-testkit` at the pushed tip,
 //                                recorded by tools/review/mark.js testkit (#231)
 //
-// Commits already in origin/main are never asked for, and a merge only for
+// Commits already in origin/main or an origin/release/v* are never asked for, and a merge only for
 // what it resolved. A record or marker at commit R covers every commit up to
 // R, and after a rebase every commit whose patch-id matches one of them. A
 // commit may instead carry the trailer
@@ -89,9 +90,9 @@ function span(repo, t) {
   const base = tryGit(repo, 'merge-base', tip, up);
   const main = tryGit(repo, 'rev-parse', '--verify', '-q', 'refs/remotes/origin/main');
   const commits = lines(base
-    ? git(repo, 'rev-list', '--reverse', `${base}..${tip}`, ...(main ? ['--not', main] : []))
+    ? git(repo, 'rev-list', '--reverse', `${base}..${tip}`, '--not', ...(main ? [main] : []), '--remotes=origin/release/v*')
     : git(repo, 'rev-list', '--reverse', tip, '--not', '--remotes'));
-  return { base, tip, commits, dest: t.dest };
+  return { base, tip, commits, dest: t.dest, exists: !!t.up };
 }
 
 // A merge touches only what it resolved: `--cc` drops every hunk taken whole
@@ -158,7 +159,7 @@ function citesIssue(repo, r) {
   if (BRANCH.test(r.dest || '')) return true;
   const main = tryGit(repo, 'rev-parse', '--verify', '-q', 'origin/main');
   const base = main && tryGit(repo, 'merge-base', r.tip, main);
-  const all = base ? lines(git(repo, 'rev-list', `${base}..${r.tip}`)) : r.commits;
+  const all = base ? lines(git(repo, 'rev-list', `${base}..${r.tip}`, '--not', '--remotes=origin/release/v*')) : r.commits;
   return all.some((c) => CITES.test(git(repo, 'log', '-1', '--format=%B', c)));
 }
 
@@ -225,6 +226,15 @@ function pushCheck(command, from, m) {
         '    git push -u origin <topic>\n' +
         '    gh pr create --title "..." --body-file <reviewed file>\n' +
         'Commits already made on main: cherry-pick them in the worktree.\n'
+    );
+    return 2;
+  }
+  const releaseBranch = (d) => /^release\//.test(d || '');
+  if (ts.some((t) => t.deletion && releaseBranch(t.dest)) || spans.some((x) => releaseBranch(x.dest) && (x.exists || x.commits.length))) {
+    process.stderr.write(
+      'Blocked: a release branch is cut from main once, then changes only by pull request, and is never deleted (docs/releases/README.md).\n' +
+        '    git push origin origin/main:refs/heads/release/v<x.y.z>     (the cut)\n' +
+        '    git worktree add -b <topic> <path> origin/release/v<x.y.z>  (a fix; its pull request has that branch as its base)\n'
     );
     return 2;
   }

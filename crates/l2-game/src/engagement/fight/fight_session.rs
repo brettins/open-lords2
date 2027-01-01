@@ -27,6 +27,30 @@ pub fn begin_fight_in(
     seed: u64,
     multiplayer: bool,
 ) -> Option<BattleRunner> {
+    open_fight(kingdom, attacker, defender, castle_level, seed, multiplayer, false)
+}
+
+/// [`begin_fight_in`] for a battle a save was taken in: `battle_selectors` are the saved pair, which
+/// `Battle_EnterScreen` (`0x00477C89`) keeps [V]. #553
+pub(crate) fn resume_fight(
+    kingdom: &mut Kingdom,
+    attacker: usize,
+    defender: usize,
+    castle_level: Option<u8>,
+    seed: u64,
+) -> Option<BattleRunner> {
+    open_fight(kingdom, attacker, defender, castle_level, seed, false, true)
+}
+
+fn open_fight(
+    kingdom: &mut Kingdom,
+    attacker: usize,
+    defender: usize,
+    castle_level: Option<u8>,
+    seed: u64,
+    multiplayer: bool,
+    resumed: bool,
+) -> Option<BattleRunner> {
     let (a_extra, d_extra) = match castle_level {
         Some(level) => (
             l2_kingdom::siege::prepare_besieger(kingdom.campaign.units.get(attacker)?),
@@ -58,12 +82,9 @@ pub fn begin_fight_in(
     let (a_band, d_band) = (band_of(kingdom, attacker), band_of(kingdom, defender));
     let a = Muster { troops: &a_troops, owner: a_owner, human: a_human, mercenaries: a_band };
     let d = Muster { troops: &d_troops, owner: d_owner, human: d_human, mercenaries: d_band };
-    let (lane, rally) = kingdom.campaign.battle_selectors;
-    let markers = kingdom.campaign.battle_markers;
-    let engagement_budget = Some(kingdom.campaign.field_playlist.budget());
-    let session = l2_sim::Session { multiplayer, lane: lane as usize, rally: rally as usize, markers, engagement_budget, resumed: false };
+    let session = l2_sim::Session { multiplayer, resumed, ..crate::setup::battle_session(kingdom) };
     let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
-    let ruins = ruins_of(kingdom, besieged);
+    let ruins = &*ruins_of(kingdom, besieged);
     let mut runner = match castle_level {
         // **`Battlefield_BuildCastle` (`0x0047C4BA`), from the layout file the
         // player's own install ships.** `crate::castle` holds the two 6,400-byte

@@ -24,6 +24,10 @@ pub enum Error {
     Load { name: String, detail: LoadError },
     /// C311: the castle link `l2_kingdom::save::decode` would refuse; nothing is written.
     Unsaveable(l2_kingdom::station::StationError),
+    /// C416: an original save, refused.
+    Original { path: PathBuf, detail: crate::scenario::Error },
+    /// C416: no `Lords2.exe` to read `g_saveBlocks` from.
+    NoLayout,
 }
 
 impl core::fmt::Display for Error {
@@ -37,6 +41,8 @@ impl core::fmt::Display for Error {
             Error::Io { path, detail } => write!(f, "{}: {detail}", path.display()),
             Error::Load { name, detail } => write!(f, "{name}: {detail}"),
             Error::Unsaveable(e) => write!(f, "this game cannot be saved: {e}"),
+            Error::Original { path, detail } => write!(f, "{}: {detail}", path.display()),
+            Error::NoLayout => write!(f, "no {} that says what a save holds", crate::scenario::EXECUTABLE),
         }
     }
 }
@@ -62,6 +68,8 @@ pub struct Entry {
     pub name: String,
     pub path: PathBuf,
     pub bytes: u64,
+    /// C416: a `.sav` in the original's folder, which is never written to.
+    pub original: bool,
 }
 
 pub fn dir() -> Option<PathBuf> {
@@ -174,7 +182,7 @@ pub fn list() -> Vec<Entry> {
             }
             let name = path.file_stem()?.to_str()?.to_string();
             let bytes = e.metadata().ok().map_or(0, |m| m.len());
-            Some(Entry { name, path, bytes })
+            Some(Entry { name, path, bytes, original: false })
         })
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name));
@@ -225,29 +233,54 @@ pub fn read(name: &str, tables: Tables) -> Result<Game, Error> {
 
 /// [`read_path`], then the save's custom map found among `maps` (#47).
 pub fn read_path_with(path: &Path, tables: Tables, maps: &[crate::game::custom_maps::CustomMap]) -> Result<Game, Error> {
-    let mut game = read_path(path, tables)?;
+    let mut game = read_as_saved(path, tables, maps)?;
+    alone(&mut game);
+    Ok(game)
+}
+
+/// [`read_path_with`], with a network game's players still people: what the save list shows (C410).
+pub fn read_as_saved(path: &Path, tables: Tables, maps: &[crate::game::custom_maps::CustomMap]) -> Result<Game, Error> {
+    let mut game = decoded(path, tables)?;
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
     crate::game::custom_maps::bind(&mut game, maps).map_err(|detail| Error::Load { name, detail })?;
     Ok(game)
 }
 
+/// C416: [`read_path_with`] for either game's save, told apart by the file's extension.
+pub fn open(path: &Path, game: &Game, assets: &crate::game::Assets) -> Result<Game, Error> {
+    let mut loaded = open_as_saved(path, game, assets)?;
+    alone(&mut loaded);
+    Ok(loaded)
+}
+
+/// C416: [`read_as_saved`] for either game's save.
+pub fn open_as_saved(path: &Path, game: &Game, assets: &crate::game::Assets) -> Result<Game, Error> {
+    let tables = game.kingdom.tables;
+    match &assets.originals {
+        Some(o) if crate::original_saves::is_original(path) => o.read(path, tables, game.prefs.fixes),
+        _ => read_as_saved(path, tables, assets.custom_maps()),
+    }
+}
+
 pub fn read_path(path: &Path, tables: Tables) -> Result<Game, Error> {
+    let mut game = decoded(path, tables)?;
+    alone(&mut game);
+    Ok(game)
+}
+
+fn decoded(path: &Path, tables: Tables) -> Result<Game, Error> {
     let bytes = std::fs::read(path).map_err(|e| io(path, e))?;
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
     let mut game = save::decode(&bytes, tables).map_err(|detail| Error::Load { name, detail })?;
     // `Save_Read` (`0x004ADFE6`) closes the file and calls `FUN_004976A1` —
     // `004a0000.c:5952-5956`. The blocks are the codec; this is the loader.
     save::resume(&mut game);
-    alone(&mut game);
     Ok(game)
 }
 
-/// C257: a network game's save (it names an owner) loaded by one player: every
-/// other human realm is the computer's, as C240's survivor's were.
-fn alone(game: &mut Game) {
-    if game.owners.is_empty() {
-        return;
-    }
+/// C257: a network game's save loaded by one player: every other human realm is
+/// the computer's, as C240's survivor's were.
+pub(crate) fn alone(game: &mut Game) {
     let realms = game.kingdom.realms.iter().enumerate();
     let others: Vec<u8> = realms.filter(|(r, x)| x.is_human && *r != game.player as usize).map(|(r, _)| r as u8).collect();
     for r in others {
@@ -314,6 +347,19 @@ pub fn write_season(game: &mut Game) -> Option<Result<PathBuf, Error>> {
     Some(rotate_and_write_as(NET_AUTOSAVES, &bytes))
 }
 
+/// C447 `[D]` ours: the last battle alone, written over each time.
+pub const BATTLE_SAVE: &str = "lastbattle";
+
+/// C447: a network host's, apart as [`NET_AUTOSAVES`] are.
+pub const NET_BATTLE_SAVE: &str = "net-lastbattle";
+
+/// C447: the world `turn::engine::after_battle` encoded, written between ticks (D-5).
+pub fn write_battle(game: &mut Game) -> Option<Result<PathBuf, Error>> {
+    let bytes = game.after_battle.save.take()?;
+    let name = if game.net.lockstep { NET_BATTLE_SAVE } else { BATTLE_SAVE };
+    Some(write_bytes(name, &bytes))
+}
+
 /// **`FUN_0049A3E6`'s last statement, pumped** — the machine's standing autosave
 /// request, carried out.
 pub fn run_pending(
@@ -325,15 +371,22 @@ pub fn run_pending(
 }
 
 pub fn remove(name: &str) -> Result<(), Error> {
-    let path = path_for(name)?;
-    match std::fs::remove_file(&path) {
+    remove_path(&path_for(name)?)
+}
+
+pub fn remove_path(path: &Path) -> Result<(), Error> {
+    // C416: the original's folder is never written to.
+    if crate::original_saves::is_original(path) {
+        return Err(Error::BadName(path.display().to_string()));
+    }
+    match std::fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(io(&path, e)),
+        Err(e) => Err(io(path, e)),
     }
 }
 
-fn io(path: &Path, e: std::io::Error) -> Error {
+pub(crate) fn io(path: &Path, e: std::io::Error) -> Error {
     Error::Io { path: path.to_path_buf(), detail: e.to_string() }
 }
 

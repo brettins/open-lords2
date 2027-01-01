@@ -199,7 +199,7 @@ fn a_finished_castle_keeps_its_switch_and_its_repair_takes_the_spare_hands() {
     assert!(c.castle_switch);
 
     let scars = crate::siege::SiegeScars { moat_filled: 100, ..Default::default() };
-    assert!(crate::siege::record_castle_damage(&mut c, 2, scars));
+    assert!(crate::siege::record_castle_damage(&mut c, 2, scars, l2_net::Quirks::FAITHFUL));
     assert!(c.castle_switch);
     c.labour_useful[JOB_CASTLE_BUILDING] = castle_labour_estimate(T, &c).1;
     crate::labour::allocate(&mut c);

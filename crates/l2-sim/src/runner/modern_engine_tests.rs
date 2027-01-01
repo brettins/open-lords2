@@ -10,7 +10,7 @@ fn at_a_ram(n: usize) -> (BattleRunner, Vec<usize>, usize) {
     at_a_ram_with(n, 0)
 }
 
-fn at_a_ram_with(n: usize, foot: u16) -> (BattleRunner, Vec<usize>, usize) {
+pub(super) fn at_a_ram_with(n: usize, foot: u16) -> (BattleRunner, Vec<usize>, usize) {
     let mut r = duel(&[(Troop::Swordsmen, 16)], &[(Troop::BatteringRams, 1), (Troop::Peasants, foot)]);
     for unit in 1..=MAX_UNITS {
         if r.members(unit).first().is_some_and(|&m| r.fighters[m].troop == Troop::Peasants) {
@@ -45,7 +45,8 @@ fn an_attack_move_at_a_ram_breaks_it() {
     }
 }
 
-/// A ram on its way to the far side, with foot of its own standing far off or with none. Ablation: the engine test in `contact`
+/// A ram on its way to the far side, with foot of its own standing far off or with none; the ram destroyed, no man chases for
+/// 100 frames (C379). Ablations: `destroyed_an_engine` as `false`; the engine test in `contact`
 /// or `fights_engines_alone` in `engage`, as `false` (the men beside him are sent after the foot), or `incoming > 0` in `melee::tick` (the ram's blow of 0 counts as a hit).
 #[test]
 fn an_attack_move_at_a_driving_ram_breaks_it() {
@@ -55,17 +56,20 @@ fn an_attack_move_at_a_driving_ram_breaks_it() {
             let (at, his) = ((r.fighters[ram].x, r.fighters[ram].y), r.unit_of(ram));
             r.order_unit(his, at.0, 60);
             r.command(ME, &men(&r, &units), verb, at, Some(ram), false).expect("the order is taken");
+            let mut gone = 0;
             for _ in 0..3_000 {
                 r.run(1);
                 let loose = states(&r, units[0]).contains(&State::Chasing);
-                assert!(!(loose && r.is_alive(ram)), "{verb:?}, {foot} foot: sent off the ram at {}", r.tick);
+                gone += u32::from(!r.is_alive(ram));
+                // Later his foot walk up, and a fight with a man does end in a chase.
+                assert!(!(loose && gone < 100), "{verb:?}, {foot} foot: sent off at {}, ram gone for {gone}", r.tick);
             }
             assert!(!r.is_alive(ram), "{verb:?}, {foot} foot");
         }
     }
 }
 
-/// Ablation: `engine` in `group_dests`; each unit keeps its offset from the ram and stops to one side of it.
+/// [I] ours, C437: both units are sent to the ram's cell. `group_dests`' own line: `an_enemy_pointed_at_is_everyones_place`.
 #[test]
 fn two_units_pointed_at_one_ram_break_it() {
     for verb in [Verb::Move, Verb::AttackMove] {
@@ -74,7 +78,7 @@ fn two_units_pointed_at_one_ram_break_it() {
 }
 
 /// C352: one man is at the ram, the rest have ended their chase beside a living enemy.
-/// Ablation: the `fights_an_engine` filter out of `stood_near_an_enemy`.
+/// Ablations: the `fights_an_engine` filter out of `chase_is_over`; `carry_on` after the charge in `engage`.
 #[test]
 fn a_man_at_a_ram_does_not_keep_the_rest_from_charging() {
     let (mut r, units, ram) = at_a_ram_with(1, 16);
@@ -92,6 +96,7 @@ fn a_man_at_a_ram_does_not_keep_the_rest_from_charging() {
     r.units.get_mut(mine).halted = true;
     r.engage(mine);
     assert!(states(&r, mine).contains(&State::Chasing));
+    assert_eq!(r.sim.figures[a].state, State::Melee, "and he goes on");
 }
 
 /// `nearest_enemy_unit` takes three engines for an enemy unit. Ablation: `foes` as `true` in `engage`.

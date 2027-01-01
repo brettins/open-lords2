@@ -116,9 +116,9 @@ comes out of the user's own `Lords2.exe`). Ours is a versioned format of our own
 listing that cannot tell them apart is one somebody eventually confuses, and
 `docs/decisions.md` D11 records the whole decision.
 
-**We do not write the original's format**, and reading it is a separate job. A
-save the original could open is not on any plan yet; what exists is a save
-*we* can open, which is what "quit and resume" needs.
+**We do not write the original's format.** The load list reads it, from the
+folder the game's data is in (C416); saving such a game writes a `.l2sav`. A save
+the original could open is not on any plan yet.
 
 ## Commands
 
@@ -319,6 +319,7 @@ bash tools/run/agent.sh stop [name]            # ends what this worktree started
 bash tools/run/agent.sh status
 bash tools/run/agent.sh prune [--delete]       # sandboxes whose worktree is gone
 bash tools/run/agent.sh reap [--stop]          # leftovers no session owns, any worktree's
+bash tools/run/retire.sh <PR>                  # after the merge: removes this worktree, its sandbox and its branch
 ```
 
 Each worktree gets one sandbox, `$LORDS2_AGENT_DIR/<worktree name>-<hash of its path>`,
@@ -481,6 +482,12 @@ nothing (`docs/arms.json` `ours/debug-overlay-toggle`).
 
 It does **not** hide the title page's build stamp — quote that in a report — or a
 warning that a file of the install is missing, which a complete install never shows.
+
+**Ctrl+F — the frame times, off at every start.** A box at the top left gives the last second:
+frames drawn, the mean and longest time of drawing, colours, display and a game step, and the processor time of
+the whole game (Linux only). `DRAWING` paints the 8-bit picture, `COLOURS` turns it into colours,
+`DISPLAY` hands it to the screen and waits for it, `GAME` is one 16 ms step of the rules.
+`LORDS2_PERF=<file>` writes the same and more, a line a second (#232).
 
 **F5** snaps the window to a whole multiple of 640 × 480; that key is the original's.
 

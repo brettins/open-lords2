@@ -100,6 +100,7 @@ impl BattleRunner {
                 self.ai_field.rally.map(|s| s.map(|g| g.map(narrow))),
             ),
             engagement_budget: Some(self.ai.engagement_budget as u8),
+            season: self.ai.season,
             resumed: false,
         }
     }
@@ -125,6 +126,7 @@ impl BattleRunner {
         let mut runner = BattleRunner::empty(field, seed);
         let prev = (session.lane, session.rally);
         runner.ai = Ai::new_for_battle(seed, session.multiplayer, prev);
+        runner.ai.season = session.season;
         if session.resumed {
             // Battle_EnterScreen 0x00477C89 draws neither again [V].
             (runner.ai.approach_lane, runner.ai.rally_group) = prev;
@@ -138,7 +140,7 @@ impl BattleRunner {
             runner.siege = crate::siege::SiegeState::castle(level);
             runner.ai.is_siege = true;
             runner.ai_field = match tables {
-                Some(t) => crate::castle::ai_field(&runner.field, level, t, runner.ai.approach_lane),
+                Some(t) => crate::castle::ai_field(&runner.field, level, t, runner.ai.approach_lane, army_a.human),
                 None => crate::siege::our_castle_ai_field(&runner.field, level),
             };
             runner.ai.approach_score = crate::siege::approach_score_at_build(&runner.field);

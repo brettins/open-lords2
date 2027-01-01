@@ -3,6 +3,7 @@
 //! C256), §8 *A seat that goes* (C260, which replaced C240's halt).
 
 mod again;
+mod chat;
 mod seats;
 
 use super::replay::{self, Origin, Recording};
@@ -169,6 +170,7 @@ impl Live {
     /// One pass: orders out, packets both ways, up to [`CATCH_UP`] ticks run.
     pub fn pump(&mut self, game: &mut Game) {
         self.control(game);
+        self.say(game);
         if !self.session.is_halted() {
             self.stage(game);
             // `[D]` #26: the host runs what its clock owes; a joiner, what the host's packets allow.
@@ -283,6 +285,7 @@ impl Live {
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving if self.is_seated(peer) => self.leaving(game, peer),
             Message::Finished => self.finished(game, peer),
+            Message::Chat(line) if self.is_seated(peer) => self.pass_on(game, peer, line.text),
             _ => {}
         }
     }
@@ -298,6 +301,7 @@ impl Live {
                 }
             }
             Message::Halt(reason) => self.session.halt(reason),
+            Message::Chat(line) => super::chat::hear(game, &line),
             Message::NoSeat(why) => {
                 self.told = Some(words::no_seat(why));
                 self.session.halt(HaltReason::Left);

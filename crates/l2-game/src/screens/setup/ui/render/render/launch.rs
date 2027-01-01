@@ -134,11 +134,14 @@ impl SetupScreen {
                 let prefs = ctx.game.prefs;
                 let before = ctx.game.chosen_gold;
                 let markers = crate::setup::battle_process(ctx.game);
+                // Only start-up zeroes g_battleTrackField/Siege (`FUN_00497500`), and this game's autosave holds them. [V] C381
+                let music = ctx.game.battle_music;
                 let worlds = ctx.game.next_world();
                 *ctx.game = game;
                 ctx.game.worlds = worlds;
                 crate::setup::carry_battle_markers(ctx.game, markers);
                 ctx.game.tips = tips;
+                ctx.game.battle_music = music;
                 ctx.game.keep_prefs(prefs);
                 // FUN_0049C995 0x0049C995 :5760-5763.
                 crate::setup::carry_chosen_gold(ctx.game, before, settings.gold);

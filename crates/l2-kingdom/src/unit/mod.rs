@@ -258,8 +258,8 @@ pub struct Unit {
     pub name_index: u8,
     /// `+0x150` *sh* — idle, no orders.
     pub needs_destination: bool,
-    /// `+0x151` *sh* — the county the current order leads to. It is what makes
-/// *"Invasion of"* fire on arrival.
+    /// `+0x151` *sh*: the county a computer lord's army, a merchant, a cart or a mob is bound for. `Unit_EnterCounty`
+    /// (`0x004ABB36`) reads it for *"Invasion of"*; `Unit_OrderMove` (`0x004A98FE`) never writes it [V]. C397.
     pub dest_county: u8,
     /// `+0x152`: the unit `Unit_EnterOccupiedTile` (`0x004658C1`) merges into; written only by
     /// `Unit_OrderMove` (`0x004A98FE`) [V].

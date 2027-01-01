@@ -1,0 +1,6 @@
+{ "reviewed": "2319b506a6c24ec3ae124bc059d7d71a8231a2ce",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs", "line": 206, "address": "0x0043AE30", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs", "line": 206, "address": "0x00436A88", "verdict": "match", "note": "" }
+  ] }

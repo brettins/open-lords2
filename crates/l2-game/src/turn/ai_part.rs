@@ -2,66 +2,22 @@ use l2_kingdom::ai::{self, AiStep};
 use l2_kingdom::Kingdom;
 use crate::game::Game;
 
-/// **`AI_RunTurnStep`'s step-0 prologue (`0x0049A581`), for one realm.**
-///
-/// ```c
-/// if (g_realms[r].strength != 0) {          /* the outer guard, read BEFORE the recount */
-///     if (g_realms[r].aiStep == 0) {
-///         Realm_RecountStrength(r);         /* 0x0049B42B, and Score_RankRealms inside it */
-///         Realm_UpdateTotals(r);            /* 0x0049D1E0 — FUN_0049d1e0 */
-///         g_realms[r].offerPending = 0;     /* +0x1C */
-///         g_realms[r].aiStep = 1;
-///     }
-///     if ((g_realms[r].isHuman == 0) && (aiStep < 999)) { ...the fourteen handlers... }
-/// }
-/// ```
-///
-/// **The `isHuman` test guards the handlers and the counter's increment,
-/// this.** `Turn_BeginPlayersTurn` (`0x0049B6D3`) writes `aiStep = 0` into every
-/// realm — 999 only for a realm at zero strength —
-/// 0 exactly like an AI one and then stops, its counter parked at 1 until
-/// `Turn_End` (`0x0043AC23`) writes 999.
-pub(super) fn step_zero(game: &mut Game, realm: u8) {
-    // 00490000.c:4920-4921: `strength != 0` then `aiStep == 0` guard the prologue [V].
-    let r = &game.kingdom.realms[realm as usize];
-    if r.strength == 0 || r.ai_step != 0 {
-        return;
-    }
+/// `AI_RunTurnStep` (`0x0049A581`) at `aiStep == 0`, `00490000.c:4921-4925`: `Realm_RecountStrength`
+/// (`0x0049B42B`), `Realm_UpdateTotals` (`0x0049D1E0`), `offerPending = 0`, `aiStep = 1`, the human's
+/// too: `isHuman` guards only the handlers [V].
+fn step_zero(game: &mut Game, realm: u8) {
     game.recount_realm(realm);
     update_totals(&mut game.kingdom, realm);
-    game.kingdom.realms[realm as usize].offer_pending = false;
+    let r = &mut game.kingdom.realms[realm as usize];
+    r.offer_pending = false;
+    r.ai_step = 1;
 }
 
-/// > `launched_army` **used to be passed `false`**, on the grounds that "it
-/// > asks whether the realm found an idle army to start moving, and there are
-/// > no armies". There are armies now,
-/// > `FUN_004A4E3D(1, realm)`, which is
-/// > [`Kingdom::realm_units_moving`](l2_kingdom::Kingdom::realm_units_moving).
-///
-/// **Open phase 4 on the frame the person gets control** —
-/// `Turn_AdvancePhase`'s (`0x0049CE51`) call to `Turn_BeginPlayersTurn`
-/// (`0x0049B6D3`), followed by `AI_RunTurnStep`'s (`0x0049A581`) step-0
-/// prologue for every realm.
-///
-/// `Turn_Tick` (`0x0049A010`) runs phase 4's arm **every frame**, and its arm is
-/// `AI_RunTurnStep(); if (Turn_AllRealmsDone()) Turn_AdvancePhase();` with no
-/// test on the person at all: the AI realms take their steps while he is still
-/// deciding, and `Turn_End` (`0x0043AC23`) writing 999 into his own `aiStep` is
-/// the last thing the phase waits for. Our machine parks between turns instead
-/// (`g_turnPhase = 1`, the instant the original's autosave is taken), so phase 4
-/// used to be opened *and run to the end* inside the wind-on End Turn starts —
-/// which is the whole of the report *"the AI seems to take its turn at End Turn
-/// instead of at the start of the turn"*. This opens it on the map's idle
-/// frames instead, and [`TurnMachine::players_turn_open`](l2_kingdom::phase::TurnMachine)
-/// stops the wind-on opening it again.
+/// Opens phase 4: `Turn_AdvancePhase` (`0x0049CE51`), 3 to 4. `Turn_Tick`'s (`0x0049A010`) phase-4 arm runs
+/// every frame while the person decides; each realm's step 0 runs on its own round-robin call ([`drive_ai`]) [V]. #578.
 pub fn open_players_turn(game: &mut Game) {
     if game.kingdom.turn.players_turn_open {
         return;
-    }
-    // Turn_BeginPlayersTurn has one caller, Turn_AdvancePhase's 7 -> 1 wrap (setup.rs) [V].
-    // aiStep stays 0: drive_ai's round-robin call sets it to 1, as 00490000.c:4921-4925 does.
-    for id in 1..l2_kingdom::realm::MAX_REALMS {
-        step_zero(game, id as u8);
     }
     game.ai_granted = false;
     game.kingdom.turn.players_turn_open = true;
@@ -90,7 +46,7 @@ pub fn tick_ai_frame(game: &mut Game) {
     open_players_turn(game);
     let mut granted = game.ai_granted;
     let (mut letters, mut sorties) = (Vec::new(), Vec::new());
-    drive_ai(&mut game.kingdom, &mut granted, &mut letters, &mut sorties);
+    drive_ai(game, &mut granted, &mut letters, &mut sorties);
     game.ai_granted = granted;
     post_letters(game, &letters);
     // C311: `FUN_004A60B9`'s `FUN_00437535` sortie, `Battle_BeginFromCampaign` (`0x004A7158`).
@@ -108,13 +64,14 @@ pub fn post_letters(game: &mut Game, letters: &[l2_kingdom::diplomacy::Letter]) 
 }
 
 pub fn drive_ai(
-    kingdom: &mut Kingdom,
+    game: &mut Game,
     granted: &mut bool,
     letters: &mut Vec<l2_kingdom::diplomacy::Letter>,
     sorties: &mut Vec<l2_kingdom::units_tick::Encounter>,
 ) {
     // AI_RunTurnStep 0x0049A581: one realm a call, the first with strength != 0 from the
     // cursor DAT_0057C944, which moves one past it and wraps 5 -> 1 [V].
+    let kingdom = &mut game.kingdom;
     let last = (kingdom.realms.len() - 1).min(5) as u8;
     let mut id = kingdom.turn.ai_cursor;
     for _ in 0..last {
@@ -126,17 +83,16 @@ pub fn drive_ai(
         }
     }
     let id = id as usize;
-    let Some(realm) = kingdom.realms.get_mut(id).filter(|r| r.strength != 0) else { return };
-    // `if (aiStep == 0) { …prologue…; aiStep = 1; }` then the handler in the same call [V];
-    // our prologue ran in `open_players_turn`.
-    let before = realm.ai_step;
-    if realm.ai_step == 0 {
-        realm.ai_step = 1;
+    // 00490000.c:4920 reads strength before the recount: a lord step 0 eliminates still runs handler 1 [V].
+    let Some(before) = kingdom.realms.get(id).filter(|r| r.strength != 0).map(|r| r.ai_step) else { return };
+    if before == 0 {
+        step_zero(game, id as u8);
     }
+    let kingdom = &mut game.kingdom;
     // 00490000.c:4970: `2*realm + 15 <= aiStep && FUN_004A4E3D(1, realm) == 0`; the call,
     // which starts ordered armies, is short-circuited below the threshold [V].
     let r = &kingdom.realms[id];
-    // 00490000.c:4920 `strength != 0` is the filter above; 4927 `isHuman == 0 && aiStep < 999` [V].
+    // 00490000.c:4927 `isHuman == 0 && aiStep < 999` [V].
     let at_end = !r.is_human && r.ai_step < l2_kingdom::AI_STEP_DONE
         && r.ai_step >= ai::done_threshold(id);
     let marching = at_end && kingdom.realm_units_moving(l2_kingdom::UnitKind::Army, id as u8);
@@ -240,6 +196,7 @@ fn update_totals(kingdom: &mut Kingdom, realm: u8) {
         realm,
         armies,
         total_men,
+        kingdom.options.quirks,
     );
 }
 

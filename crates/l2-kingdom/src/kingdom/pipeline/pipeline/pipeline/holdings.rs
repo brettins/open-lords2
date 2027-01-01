@@ -92,53 +92,45 @@ impl Kingdom {
     /// answer: its inputs are which smithies are switched on and staffed, and
     /// the pass changes neither.
     ///
-    /// They run in the pass that ends each of the original's loops — weapons'
-    /// own, and wood's for the other four — so the order they see the stock in
-    /// is the original's **except in one place, `[D]`**: this crate runs iron
-    /// and stone over *every* county before wood runs over any, where the
-    /// original's second loop does iron, stone and wood county by county. So
-    /// the weapons estimate in county `c` sees the iron every county of its realm
-    /// mined this season, not only counties `1 ..= c`. It moves a blacksmith's
-    /// ceiling in a realm where a later county mines iron, for the season's two
-    /// allocations only — `Panels_RefreshAll` recomputes it from the final stock
-    /// before anything is drawn. Folding the passes together would move
-    /// `l2_game::save`'s pass indices.
+    /// Weapons' pass is the original's first loop and wood's is its second, which does iron, stone and
+    /// wood and four estimates for one county before the next. `[V]` `00440000.c:9529-9545`. Iron's and
+    /// stone's own passes do nothing: `l2_game::save` stores pass indices, so they keep their places.
     pub(super) fn industry(&mut self, commodity: Commodity) {
+        let (made, estimated): (&[Commodity], &[Commodity]) = match commodity {
+            Commodity::Weapons => (&crate::tables::INDUSTRY_ORDER[..1], &[Commodity::Weapons]),
+            Commodity::Wood => (&crate::tables::INDUSTRY_ORDER[1..], &crate::tables::INDUSTRY_ESTIMATE_ORDER),
+            Commodity::Iron | Commodity::Stone => return,
+        };
         let shares: [industry::WeaponShare; MAX_REALMS] = core::array::from_fn(|realm| {
             industry::weapon_shares(&self.tables, &self.counties, self.county_count, realm as u8)
         });
-        let advanced = self.options.advanced_farming;
+        let (advanced, quirks) = (self.options.advanced_farming, self.options.quirks);
         let count = self.county_count;
         let neutral = Realm::new();
-        let estimated: &[Commodity] = match commodity {
-            Commodity::Weapons => &[Commodity::Weapons],
-            Commodity::Wood => &crate::tables::INDUSTRY_ESTIMATE_ORDER,
-            Commodity::Iron | Commodity::Stone => &[],
-        };
-        let stored: &[Commodity] = match commodity {
-            Commodity::Weapons => &crate::tables::INDUSTRY_ORDER[..1],
-            Commodity::Wood => &crate::tables::INDUSTRY_ORDER[1..],
-            Commodity::Iron | Commodity::Stone => &[],
-        };
         let (counties, realms, tables) = (&mut self.counties, &mut self.realms, &self.tables);
+        // `Industry_ProduceAll` (`0x0044E852`): `+0x124` iron, `+0x134` wood, what every smithy divides up; only the weapons pass reads it.
+        let at_start = realms.clone();
         for id in 1..=count {
             let owner = counties[id].owner as usize;
             if owner >= MAX_REALMS {
                 continue;
             }
-            industry::produce_with_share(
-                tables,
-                &mut counties[id],
-                &mut realms[owner],
-                commodity,
-                advanced,
-                shares[owner],
-            );
+            for &c in made {
+                industry::produce_with_share(
+                    tables,
+                    &mut counties[id],
+                    &mut realms[owner],
+                    &at_start[owner],
+                    c,
+                    advanced,
+                    shares[owner],
+                );
+            }
             let realm = realms.get(owner).unwrap_or(&neutral);
             for &c in estimated {
-                industry::refresh(tables, &mut counties[id], c, realm, shares[owner], advanced);
+                industry::refresh(tables, &mut counties[id], c, realm, shares[owner], advanced, quirks);
             }
-            for &c in stored {
+            for &c in made {
                 industry::store_capacity(tables, &mut counties[id], c);
             }
         }
@@ -158,7 +150,9 @@ impl Kingdom {
         // animates, and this pass is the only thing that ever writes
         // `base + 0` over it.
         for id in 1..=self.county_count {
-            self.update_industry_site(id, commodity);
+            for &c in made {
+                self.update_industry_site(id, c);
+            }
         }
     }
 
@@ -178,16 +172,19 @@ impl Kingdom {
         // realm came in exactly 50 short, once per castle.
         for realm in self.realms.iter_mut().take(MAX_REALMS).skip(1) {
             realm.score_inputs[crate::tables::SCORE_INPUT_CASTLES] = 0;
+            realm.castles_building = 0;
         }
         for id in 1..=self.county_count {
             let owner = self.counties[id].owner as usize;
             // **Counted before the work, not after**, which is the original's
             // order and decides a real case: the season a castle tops out, the
             // county is still `castle_degraded != 0` here, so it is counted into
-            // `+0x4D` (the concurrency count, derived in `ai::build_castles`)
+            // `+0x4D` ([`Realm::castles_building`], which `ai::build_castles` reads)
             // and does not score its 50 until the *next* season.
-            if self.counties[id].castle_degraded == 0 && self.counties[id].castle_type != 0 {
-                if let Some(r) = self.realms.get_mut(owner) {
+            if let Some(r) = self.realms.get_mut(owner) {
+                if self.counties[id].castle_degraded != 0 {
+                    r.castles_building = r.castles_building.wrapping_add(1);
+                } else if self.counties[id].castle_type != 0 {
                     r.score_inputs[crate::tables::SCORE_INPUT_CASTLES] += 1;
                 }
             }
@@ -221,11 +218,17 @@ impl Kingdom {
                     self.counties[id].castle_type,
                 );
             }
-            let Some(done) = done else { continue };
-            if done.free_archers > 0 {
-                self.raise_free_garrison(id as u8, done.free_archers);
+            if let Some(done) = done {
+                if done.free_archers > 0 {
+                    self.raise_free_garrison(id as u8, done.free_archers);
+                }
+                industry::finish_castle(&mut self.counties[id]);
             }
-            industry::finish_castle(&mut self.counties[id]);
+            // `LAB_00450cb7` (`00450000.c:304-305`, `:367`): `Castle_BuildEstimate`, before `Labour_AllocateAll`
+            // deals. [V]
+            if self.counties[id].castle_degraded == 0 || self.counties[id].owner != 0 {
+                industry::refresh_castle(&self.tables, &mut self.counties[id]);
+            }
         }
     }
 

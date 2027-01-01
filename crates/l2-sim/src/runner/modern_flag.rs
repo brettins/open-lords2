@@ -14,8 +14,8 @@ pub(crate) const FLAG_LOOK: u32 = 16;
 impl BattleRunner {
     /// Every [`FLAG_LOOK`] frames each Modern besieging unit ordered at the flag's cell sends it
     /// the man with the shortest walk there who can walk, as a reform sends him
-    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, standing, or, with no enemy beside him, chasing, in a duel
-    /// or done with a chase (C352). Sent from beside an enemy, he would walk out of the fight (#492). `u.human` as in `engages`; no unit of a realm that
+    /// (`Formation_SendFigure` `0x00489B8D`): alive, not an engine, idle, or, with no enemy beside him, chasing, in a duel
+    /// or done with a chase (C352). Sent from beside an enemy, he would walk out of the fight (#492). `is_modern` as in `engages`; no unit of a realm that
     /// plays Modern is the computer's today, so no test holds that term.
     pub(crate) fn keep_men_on_the_flag(&mut self) {
         if !self.siege.is_siege || self.tick % FLAG_LOOK != 0 {
@@ -24,7 +24,7 @@ impl BattleRunner {
         let mut walked: Option<(usize, Vec<u16>)> = None;
         for unit in 1..=MAX_UNITS {
             let u = *self.units.get(unit);
-            if !u.is_live() || u.side != SIDE_B || !u.human || !self.modern.plays(u.owner) {
+            if !u.is_live() || u.side != SIDE_B || !self.is_modern(unit) {
                 continue;
             }
             let (x, y) = self.unit_dest(unit);
@@ -95,8 +95,7 @@ impl BattleRunner {
     /// (`BattleMan_StateAttackWall` `0x00483A88`) looks for none, and Classic keeps that. `[I]` ours, #442.
     pub(crate) fn leaves_wall_to_fight(&self, i: usize) -> bool {
         let unit = self.unit_of(i);
-        let u = self.units.get(unit);
-        u.human && self.modern.plays(u.owner) && !self.attacks_castle(unit) && self.adjacent_enemy(i, true).is_some()
+        self.is_modern(unit) && !self.attacks_castle(unit) && self.adjacent_enemy(i, true).is_some()
     }
 
     /// The unit was ordered to attack the castle and one of its men is at a wall. `[I]` ours, #442.
@@ -111,10 +110,21 @@ impl BattleRunner {
     /// (`0x10`, `0x40`) and the level rule of `Cell_TryEnter` (`0x00490A44`), figures and engines' marks
     /// left out. `from` itself is 1.
     fn walk_from(&self, from: usize) -> Vec<u16> {
+        let level = |c: usize| self.field.cells[c].elevation as i32;
+        self.walk_to(&[from], u16::MAX, |cur, n| {
+            !self.blocked[n] && crate::movement::can_step_elevation(level(n), level(cur))
+        })
+    }
+
+    /// 1 on each of `to`, and one more a step on every cell a man can walk to one of them from, up to `most`; 0 elsewhere.
+    /// `may_step(to, from)` is one step of that walk. `[I]` ours, C430.
+    pub(super) fn walk_to(&self, to: &[usize], most: u16, may_step: impl Fn(usize, usize) -> bool) -> Vec<u16> {
         let mut steps = vec![0u16; self.field.cells.len()];
-        let mut queue = std::collections::VecDeque::from([from]);
-        steps[from] = 1;
-        while let Some(cur) = queue.pop_front() {
+        let mut queue: std::collections::VecDeque<usize> = to.iter().copied().collect();
+        for &c in to {
+            steps[c] = 1;
+        }
+        while let Some(cur) = queue.pop_front().filter(|&c| steps[c] < most) {
             let (cx, cy) = ((cur % DIM) as i32, (cur / DIM) as i32);
             for (dx, dy) in FACING_DELTA {
                 let (nx, ny) = (cx + dx, cy + dy);
@@ -122,11 +132,10 @@ impl BattleRunner {
                     continue;
                 }
                 let n = ny as usize * DIM + nx as usize;
-                let (a, b) = (self.field.cells[n].elevation as i32, self.field.cells[cur].elevation as i32);
-                if steps[n] != 0 || self.blocked[n] || !crate::movement::can_step_elevation(a, b) {
+                if steps[n] != 0 || !may_step(cur, n) {
                     continue;
                 }
-                steps[n] = steps[cur].saturating_add(1);
+                steps[n] = steps[cur] + 1;
                 queue.push_back(n);
             }
         }

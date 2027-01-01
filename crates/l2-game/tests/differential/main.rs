@@ -39,7 +39,7 @@
 //!      the first of the four, and `Realm_UpdateTotals` (`0x0049D1E0`) is the
 //!      only thing in the binary that fills the score inputs.
 //!
-//!      `l2_game::turn::step_zero` is the prologue in full. [V]
+//!      `l2_game::turn::drive_ai` runs the prologue in full. [V]
 //!    * `Turn_Tick` (`0x0049A010`) phase 7 calls `Score_RankRealms()` a second
 //!      time, after `Season_Advance()`, which we already had at
 //!      `finish_tick`'s `game.rank_realms()`. [V]
@@ -118,6 +118,17 @@ struct FixturePair {
     label: &'static str,
     before: &'static str,
     after: &'static str,
+}
+
+/// The save as the original played on from it, never loaded: `FUN_004976A1` (`0x004976A1`) writes
+/// `aiStep = 1` on a load [V], so the saved `aiStep`s are put back. #579.
+fn played_on(save: &l2_formats::save::Save) -> Result<l2_game::Game, String> {
+    let tables = l2_kingdom::tables::Tables::DEFAULT;
+    let mut game = l2_game::scenario::from_save(save, tables).map_err(|e| format!("{e:?}"))?;
+    for (id, realm) in game.kingdom.realms.iter_mut().enumerate() {
+        realm.ai_step = save.realm(id).map_err(|e| e.to_string())?.ai_step;
+    }
+    Ok(game)
 }
 
 const PAIRS: &[FixturePair] = &[

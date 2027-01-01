@@ -12,6 +12,8 @@ pub struct View {
     pub siege: bool,
     /// `DAT_0057A0F0` — the Battle Master skirmish, which the tips skip.
     pub skirmish: bool,
+    /// B101 fixed.
+    pub invasion_waits: bool,
 }
 
 impl View {
@@ -33,6 +35,7 @@ impl View {
             battle: ids.contains(&ScreenId::Battlefield),
             siege: game.battle.as_ref().is_some_and(|b| b.is_siege()),
             skirmish: false,
+            invasion_waits: game.presentation_quirks.invasion_tip_waits,
         }
     }
 }

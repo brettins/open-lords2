@@ -38,7 +38,6 @@ impl Kingdom {
             // Ai_AdvanceArmies 0x004A5667: Move_FloodFill + Move_ExtractPath on the stored g_moveCost [V].
             if crate::movement::repath(
                 &self.campaign.move_cost,
-                &self.campaign.map,
                 &mut self.campaign.units,
                 id,
                 dest,

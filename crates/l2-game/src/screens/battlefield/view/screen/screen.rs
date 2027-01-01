@@ -69,9 +69,7 @@ impl Screen for BattlefieldScreen {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 // arm: ours/overview-pan hover
                 live.pan_to(x, y);
-                live.pointer = (x, y);
-                live.pointer_in = true;
-                live.update_hover();
+                live.point_at(x, y);
                 if mode == Mode::Drag {
                     let held = if live.is_modern() {
                         live.m_drag_to(x, y);
@@ -121,8 +119,7 @@ impl Screen for BattlefieldScreen {
                         return self.press_button(ctx, b);
                     }
                     let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                    live.pointer = (x, y);
-                    live.update_hover();
+                    live.point_at(x, y);
                     // [D] ours, C307: only a press that looks is held; one that orders is not.
                     live.pan = view_box && live.overview_looks(x, y);
                     // C272: Modern's left button selects, the overview looks, an icon holds its man.
@@ -144,8 +141,7 @@ impl Screen for BattlefieldScreen {
             }
             Event::Release { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                live.pointer = (x, y);
-                live.update_hover();
+                live.point_at(x, y);
                 // [D] ours, C307: the release that ends a pan is no order (`Battle_OrderClicked` below).
                 if std::mem::take(&mut live.pan) {
                     return Transition::Stay;
@@ -170,8 +166,7 @@ impl Screen for BattlefieldScreen {
             Event::DoubleClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
                 if live.is_modern() {
-                    live.pointer = (x, y);
-                    live.update_hover();
+                    live.point_at(x, y);
                     // [I] ours, issue 205: `FUN_0043C2A9` loses a quick second press on an icon.
                     let _ = mode == Mode::Field && live.m_click_banner(x, y, shift, ctrl) || live.m_double_click(shift);
                 } else {
@@ -182,8 +177,7 @@ impl Screen for BattlefieldScreen {
             }
             Event::RightClick { x, y } => {
                 let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
-                live.pointer = (x, y);
-                live.update_hover();
+                live.point_at(x, y);
                 // [D] ours, C307: the right button does nothing while the left holds the view.
                 if live.pan {
                     return Transition::Stay;
@@ -219,10 +213,14 @@ impl Screen for BattlefieldScreen {
                     ctx.game.net.notice = Some((ZOOM_HELD.into(), crate::net::NOTICE));
                     return Transition::Stay;
                 }
-                let far = !ctx.game.prefs.battle_zoomed_out;
-                ctx.game.prefs.battle_zoomed_out = far;
+                // [D] #639: at 1 screen pixel to the frame's one there is no smaller whole size.
+                if l2_view::fine::Ratio::zoomed(ctx.assets.window_scale) == l2_view::fine::Ratio::ONE {
+                    return Transition::Stay;
+                }
+                ctx.game.prefs.battle_zoomed_out ^= true;
+                let zoom = zoom(ctx.game, ctx.assets);
                 if let Some(b) = ctx.game.battle.as_deref_mut() {
-                    b.fit(ctx.assets.frame_w, far);
+                    b.fit(ctx.assets.frame_w, zoom);
                     b.update_hover();
                 }
                 self.redraw = true;
@@ -244,7 +242,7 @@ impl Screen for BattlefieldScreen {
             Event::Text(_) => Transition::Stay,
             // `[V]` the epilogue reads `g_mouseRightPressed` (`0x004EABE0`) in a battle too (`00420000.c:7702`), and
             // `BattleMap_Click` looks on it. `[D]` with no box open, ours looks on the release, `RightClick` above.
-            Event::RightPress { .. } => Transition::Stay,
+            Event::RightPress { .. } | Event::Wheel(_) => Transition::Stay,
         }
     }
 
@@ -254,9 +252,9 @@ impl Screen for BattlefieldScreen {
     }
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
-        let far = ctx.game.battle_zoomed_out();
+        let zoom = zoom(ctx.game, ctx.assets);
         if let Some(b) = ctx.game.battle.as_deref_mut() {
-            b.fit(ctx.assets.frame_w, far);
+            b.fit(ctx.assets.frame_w, zoom);
         }
         self.redraw |= self.note_ground(ctx);
         // Battle_GiveUp 0x0043BE65, reached from the confirm box's yes (`ConfirmScreen`).
@@ -277,7 +275,7 @@ impl Screen for BattlefieldScreen {
         let speed = ctx.game.prefs.scroll_speed;
         let edge = ctx.game.scroll_dir;
         let scheme = ctx.game.prefs.battle_controls;
-        let steps = if ctx.game.multiplayer || ctx.game.net.lockstep { 1 } else { ctx.game.pace.steps() };
+        let steps = if ctx.game.networked() { 1 } else { ctx.game.pace.steps() };
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         live.latch_controls(scheme);
         live.announce_modern();
@@ -299,7 +297,7 @@ impl Screen for BattlefieldScreen {
         let done = live.over();
         {
             let ctx = Ctx { game: &mut *ctx.game, assets: ctx.assets };
-            self.step_overview(&ctx);
+            self.step_overview(&ctx, Some(ctx.assets.frame_w));
         }
         let Some(live) = BattlefieldScreen::live(ctx) else { return Transition::Pop };
         let raised = live.mode == Mode::Outcome && !self.outcome_seen;
@@ -372,16 +370,12 @@ impl Screen for BattlefieldScreen {
         // `Screen_DrawBattlefield` (`0x004233F7`) opens the screen with
         // `g_mapRedraw = 1; FUN_004bc1d1(0x50);` — the panel is whole before the
         // first frame is presented, even if no frame has run yet.
-        let have_sheets = if self.overview.full {
-            self.step_overview(ctx)
-        } else {
-            ctx.assets.battle.as_ref().is_some_and(|a| a.ground(self.ground).overview.is_some())
-        };
+        let have_sheets = self.step_overview(ctx, None);
         let Some(live) = ctx.game.battle.as_ref() else { return };
         let ink = &ctx.assets.ink;
         let p = Pen::for_screen(ctx);
 
-        let cam = live.camera_at(canvas.width as i32, ctx.game.battle_zoomed_out());
+        let cam = live.camera_at(canvas.width as i32, self.zoom_of(ctx));
         let chrome = ctx.assets.chrome.as_ref();
         draw_field(canvas, cam, |canvas| {
             match ctx.assets.battle.as_ref() {
@@ -418,7 +412,7 @@ impl Screen for BattlefieldScreen {
         }
 
         draw_overview(canvas, &self.overview, live, ink, have_sheets);
-        // [D] ours, C307: `Overview_DrawRows` 0x004BC51A draws no outline. `BAND_INK` is white in
+        // [D] ours, C307: `Overview_DrawRows` 0x004BC51A draws a chequer instead (C192). `BAND_INK` is white in
         // t32_bat1.256 and t32_stn1.256, the drag band's own index.
         if ctx.game.prefs.minimap_view_on() {
             crate::widget::frame(canvas, battlefield::view_box(cam), BAND_INK);
@@ -452,12 +446,13 @@ impl Screen for BattlefieldScreen {
         // does, so the battle film (`MovieScreen`) lands in the window's recess.
         let own = canvas.origin;
         canvas.origin = crate::screen::Frame::page_origin(canvas.width as i32);
-        if live.paused && live.mode != Mode::Outcome {
+        let stopped = crate::screen::pace::says_paused(ctx.game);
+        if (live.paused || stopped) && live.mode != Mode::Outcome {
             // `FUN_00423B4F`: group 32 index 0 in the heading font at
-            // (0x10E, 0x1AE), with system frame 0x4D beside it at (400, 0x1C4).
+            // (0x10E, `PAUSED_Y`), with system frame 0x4D beside it at (400, 0x1C4).
             let s = ctx.assets.shell.text(GROUP_PAUSED, 0).to_string();
             let s = if s.is_empty() { "PAUSED".to_string() } else { s };
-            p.heading(canvas, 0x10E, 0x1AE, &s, font::TEXT);
+            p.heading(canvas, 0x10E, PAUSED_Y, &s, font::TEXT);
         }
         draw_outcome(&p, canvas, ctx, live, self.ground);
         canvas.origin = own;

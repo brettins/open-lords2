@@ -49,8 +49,12 @@ pub fn can_step_elevation(from: i32, to: i32) -> bool {
 pub const SIDE_STEP_RANGE: i32 = 2;
 
 /// **`FUN_004904EC` (`0x004904EC`) — the directions a blocked man tries**, in
-/// its order:
+/// its order. `dir` 8, a man on his own target: `BattleMan_TryStepDir` answers 0 to it, then the
+/// two walkers wrap to 0 and 7 (`00490000.c:111-130`) `[V]`; both stand twice here.
 pub fn side_step_order(dir: u8) -> [u8; 10] {
+    if dir > 7 {
+        return [0, 7, 0, 7, 1, 6, 2, 5, 3, 4];
+    }
     let mut out = [0u8; 10];
     for k in 0..5u8 {
         out[k as usize * 2] = (dir + k) & 7;
@@ -213,6 +217,7 @@ mod tests {
     fn the_side_step_tries_both_rotations_from_the_direction_it_wanted() {
         assert_eq!(side_step_order(0), [0, 0, 1, 7, 2, 6, 3, 5, 4, 4]);
         assert_eq!(side_step_order(6), [6, 6, 7, 5, 0, 4, 1, 3, 2, 2]);
+        assert_eq!(side_step_order(8), [0, 7, 0, 7, 1, 6, 2, 5, 3, 4]);
     }
 
     #[test]

@@ -51,3 +51,59 @@ fn a_throttled_step_still_closes_the_panel_and_leaves_the_map() {
     assert_eq!(m.top_id(), Some(ScreenId::Campaign), "the panel has gone");
     assert_eq!(m.campaign_view(), before, "no step at speed 0");
 }
+
+/// B348: fixed, the edge neither closes the panel nor steps the map. Ablation, run: drop the
+/// `edge_leaves_the_panel_open` test in `InfoScreen::update` and it closes.
+#[test]
+fn fixed_the_edge_leaves_the_panel_and_the_map_alone() {
+    for (fw, x) in [(640, 0), (960, 0), (960, 959)] {
+        let (mut game, assets, mut m) = open_over_the_map(fw, 60);
+        game.presentation_quirks.edge_leaves_the_panel_open = true;
+        let before = m.campaign_view();
+        m.push(ScreenId::Info(Target::Tile(0)));
+        m.handle(Event::Pointer { x, y: 240 }, &mut Ctx { game: &mut game, assets: &assets });
+        for _ in 0..40 {
+            m.update(&mut Ctx { game: &mut game, assets: &assets });
+        }
+        assert_eq!(m.top_id(), Some(ScreenId::Info(Target::Tile(0))), "frame {fw}, x {x}: the panel stays");
+        assert_eq!(m.campaign_view(), before, "frame {fw}, x {x}: the map stays");
+        m.handle(Event::RightClick { x, y: 240 }, &mut Ctx { game: &mut game, assets: &assets });
+        assert_eq!(m.top_id(), Some(ScreenId::Campaign), "frame {fw}, x {x}: a right click still closes it");
+    }
+}
+
+/// C426: a wheel turn reaches no screen but a save list and the bugs page. Ablation, run: drop the `Event::Wheel` return in
+/// `Machine::handle` and the Info row fails (it redraws).
+#[test]
+fn the_wheel_closes_no_box_and_moves_no_map() {
+    use crate::screens::confirm::Ask;
+    let boxes = [
+        ScreenId::Info(Target::Tile(0)),
+        ScreenId::Confirm(Ask::Quit),
+        ScreenId::Merchant(1),
+        ScreenId::Diplomacy,
+        ScreenId::Village(1),
+        ScreenId::Job(1, 0),
+    ];
+    for id in boxes {
+        let (mut game, assets, mut m) = open_over_the_map(960, 60);
+        let before = m.campaign_view();
+        m.push(id);
+        m.take_dirty();
+        for by in [1, -1, 9, -9] {
+            m.handle(Event::Wheel(by), &mut Ctx { game: &mut game, assets: &assets });
+        }
+        assert_eq!((m.top_id(), m.campaign_view()), (Some(id), before), "{id:?}");
+        assert!(!m.take_dirty(), "{id:?}: nothing to draw");
+    }
+}
+
+/// C444: the wheel gets through the machine to the bugs page. Ablation: `Options` out of `ScreenId::takes_wheel`.
+#[test]
+fn the_wheel_reaches_the_bugs_page() {
+    let (mut game, assets, mut m) = open_over_the_map(960, 60);
+    m.push(ScreenId::Options(crate::screens::options::Page::Quirks));
+    m.take_dirty();
+    m.handle(Event::Wheel(-1), &mut Ctx { game: &mut game, assets: &assets });
+    assert!(m.take_dirty());
+}

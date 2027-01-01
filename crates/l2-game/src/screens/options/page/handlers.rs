@@ -48,7 +48,7 @@ impl Page {
             Page::Sound => (0x30, 0x60, 0x18, 0x0C, crate::shell::BOX_SET),
             Page::Display => (0x30, 0x90, 0x18, 0x0A + ours, crate::shell::BOX_SET),
             Page::Help => (0x60, 0x80, 0x16, 0x0B + ours, crate::shell::BOX_SET),
-            Page::Quirks => (0x10, 0x20, 0x26, 0x1A, crate::shell::BOX_SET),
+            Page::Quirks => (0x10, 0x20, 0x26, 0x1B, crate::shell::BOX_SET),
             // [D] C307: Display's box, heading and OK, so the fold covers the panel it opens from.
             Page::Battlefield => Page::Display.window(),
         }
@@ -76,7 +76,7 @@ impl Page {
             Page::Display => (0x188, 0x100 + ours),
             Page::Help => (0x194, 0x106 + ours),
             // [D] C283: 16 right of the edge and 24 above the bottom, as Sound's (0x188, 0xF0).
-            Page::Quirks => (0x248, 0x190),
+            Page::Quirks => (0x248, 0x1A0),
             Page::Battlefield => Page::Display.close_at(),
         }
     }
@@ -180,7 +180,6 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::FullScreen => ctx.game.prefs.full_screen,
         Setting::Wide => ctx.game.prefs.wide,
         Setting::SharpText => ctx.game.prefs.sharp_text,
-        Setting::VideoScanlines => ctx.game.prefs.video_scanlines,
         Setting::BattleZoom => ctx.game.battle_zoomed_out(),
         Setting::TipsOnce => ctx.game.prefs.tips_once,
         Setting::MinimapView => ctx.game.prefs.minimap_view_on(),
@@ -202,7 +201,6 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Tip screens, Tips once | `tip::Tips`, `tip::recall` |
 /// | Tool tips | **nothing**. The tooltip layer, `FUN_00476E95`, is not built |
 /// | Full screen, Wide screen, Sharp text | the app, on the next frame: `App::apply_display`, C283 |
-/// | Video scanlines | `screens::movie::rows`, at each film draw |
 /// | Battle controls | the battlefield, `screen.rs` `scheme` |
 /// | WASD scrolls map | `Machine::scroll_dir`, #155 |
 /// | Keep mouse in game | the app, `pointer_grab::Grab::sync`, #192 |
@@ -240,7 +238,6 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::FullScreen => ctx.game.prefs.full_screen = !on,
         Setting::Wide => ctx.game.prefs.wide = !on,
         Setting::SharpText => ctx.game.prefs.sharp_text = !on,
-        Setting::VideoScanlines => ctx.game.prefs.video_scanlines = !on,
         // [D] #300: in a network game the host set it; the row shows it and a click says so.
         Setting::BattleZoom if ctx.game.net.lockstep => {
             ctx.game.net.notice = Some((crate::screens::battlefield::ZOOM_HELD.into(), crate::net::NOTICE));

@@ -1,0 +1,202 @@
+{
+ "reviewed": "4b662ed55539ec17ea5f160b57b8920879681fb0",
+ "date": "2026-12-31",
+ "behaviours": [
+  {
+   "file": "crates/l2-game/src/screen/machine/chat.rs",
+   "line": 34,
+   "address": "0x0043600C",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/chat.rs",
+   "line": 35,
+   "address": "0x0043600C",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/chat.rs",
+   "line": 17,
+   "address": "0x0043600C",
+   "verdict": "departure",
+   "note": "C386: a line being typed keeps the keyboard under the two boxes that open by themselves"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/chat.rs",
+   "line": 51,
+   "address": "0x0040DECA",
+   "verdict": "departure",
+   "note": "C386: an open menu hides the plate and holds its clock; the original closes the chat"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/chat.rs",
+   "line": 51,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: plate hidden and clock held on the five screens"
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/chat.rs",
+   "line": 26,
+   "address": "0x004360F2",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screen/machine/chat.rs",
+   "line": 64,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 66,
+   "address": "0x004360F2",
+   "verdict": "departure",
+   "note": "C386: closing clears both lines"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 18,
+   "address": "0x0043600C",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 20,
+   "address": "0x00441E1F",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 22,
+   "address": "0x0043600C",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 24,
+   "address": "0x00441D2A",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 71,
+   "address": "0x0043600C",
+   "verdict": "departure",
+   "note": "C386: a blank line is not sent"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 83,
+   "address": "0x0043600C",
+   "verdict": "departure",
+   "note": "C386, #155: Enter over a heard line opens the field"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 102,
+   "address": "0x004B29BE",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 108,
+   "address": "0x004B29BE",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 114,
+   "address": "0x004B29BE",
+   "verdict": "departure",
+   "note": "C386: a digit is only typed"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 120,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/mod.rs",
+   "line": 137,
+   "address": "0x00441E1F",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 10,
+   "address": "0x00420316",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 71,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: from the left, not centred"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 14,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: white text, name and swatch for penHighlight"
+  },
+  {
+   "file": "crates/l2-game/src/net/chat/draw.rs",
+   "line": 77,
+   "address": "0x00420316",
+   "verdict": "departure",
+   "note": "C386: a caret"
+  },
+  {
+   "file": "crates/l2-game/src/net/link.rs",
+   "line": 188,
+   "address": "0x004419F9",
+   "verdict": "match",
+   "note": ""
+  },
+  {
+   "file": "crates/l2-game/src/screens/lobby/talk.rs",
+   "line": 40,
+   "address": "0x00420147",
+   "verdict": "departure",
+   "note": "C386: 0x40 characters and 0x1D6 pixels for 0x28/0x118 and 0x2C/400"
+  },
+  {
+   "file": "crates/l2-game/src/screens/lobby/talk.rs",
+   "line": 17,
+   "address": "0x0041FF75",
+   "verdict": "departure",
+   "note": "C386: three rows for 8 and 2"
+  },
+  {
+   "file": "crates/l2-game/src/screens/lobby/talk.rs",
+   "line": 55,
+   "address": "0x00401246",
+   "verdict": "departure",
+   "note": "C386: not lower-cased"
+  },
+  {
+   "file": "crates/l2-game/src/screens/lobby/talk.rs",
+   "line": 63,
+   "address": "0x00401C5B",
+   "verdict": "match",
+   "note": ""
+  }
+ ]
+}

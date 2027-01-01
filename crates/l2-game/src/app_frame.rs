@@ -8,6 +8,10 @@ use winit::window::{Cursor, CursorIcon, CustomCursor};
 
 impl App {
     pub(super) fn present(&mut self) {
+        // #639: a zoomed-out network battle came or went.
+        if self.window.as_ref().is_some_and(|w| self.scale(w.inner_size()) != self.assets.window_scale) {
+            self.fit_frame();
+        }
         if self.machine.take_dirty() {
             self.redraw();
             self.fit_buffer();
@@ -15,6 +19,7 @@ impl App {
         let Some(pixels) = self.pixels.as_mut() else { return };
         let t = self.frame_log.start();
         let size = self.window.as_ref().map_or((1, 1), |w| w.inner_size().into());
+        let k = self.assets.window_scale;
         // #237: wgpu's own handler panics on a refused call; a scope hands it here.
         let scope = self.card.is_some().then(|| pixels.device().push_error_scope(pixels::wgpu::ErrorFilter::Validation));
         match self.card.as_mut() {
@@ -24,8 +29,8 @@ impl App {
                 &card::Shot {
                     canvas: &self.canvas,
                     palette: &self.machine.shown_palette(&self.assets),
-                    k: window::scale(size.0, size.1),
-                    origin: window::origin(size.0, size.1, self.canvas.width as u32),
+                    k,
+                    origin: window::origin_at(k, size.0, size.1, self.canvas.width as u32),
                     shown: { let (from, to) = self.machine.shown(self.canvas.width as i32); (from as u32, to as u32) },
                 },
             ),
@@ -52,13 +57,30 @@ impl App {
         }
         self.frame_log.end(Span::Render, t);
         self.frame_log.presented();
+        if shown.is_ok() {
+            self.updates.presented();
+        }
         self.repaint.presented();
+    }
+
+    /// C420: true when the player asked for the new version and it waits to be started.
+    pub(super) fn serve_updates(&mut self) -> bool {
+        use l2_game::screen::ScreenId;
+        use l2_game::screens::setup::SetupPage;
+        let alone = self.net.is_none() && self.live.is_none() && !self.game.net.lockstep;
+        let title = alone && self.machine.ids() == [ScreenId::Setup(SetupPage::Title)];
+        let before = self.game.updates.clone();
+        let restart = self.updates.tick(&mut self.game.updates, title);
+        if title && before != self.game.updates {
+            self.machine.mark_dirty();
+        }
+        restart
     }
 
     pub(super) fn report_perf(&mut self) {
         let App { frame_log, machine, window, canvas, pixels, ticker, card, .. } = self;
         let Some(log) = frame_log.perf.as_mut() else { return };
-        log.report(|| perf::Shown {
+        let new = log.report(|| perf::Shown {
             screen: format!("{:?}", machine.ids()).replace(' ', ""),
             window: window.as_ref().map_or((0, 0), |w| w.inner_size().into()),
             canvas: (canvas.width, canvas.height),
@@ -67,6 +89,9 @@ impl App {
             ticks: ticker.ticks(),
             dropped: ticker.dropped(),
         });
+        if new {
+            machine.mark_dirty();
+        }
     }
 
     /// C282: the frame as wide as the window allows, and the buffer to match.
@@ -83,9 +108,17 @@ impl App {
             }
         }
         self.assets.frame_w = fw as i32;
-        self.assets.window_scale = window::scale(ww, wh);
+        self.assets.window_scale = self.scale(size);
+        // #650: a press before the next mouse move is sent at `last_cursor`, which was in the old width.
+        if let Some((x, y)) = self.window_cursor {
+            self.last_cursor = self.to_canvas(x, y);
+        }
         self.fit_buffer();
         self.machine.mark_dirty();
+    }
+
+    pub(super) fn scale(&self, size: winit::dpi::PhysicalSize<u32>) -> u32 {
+        window::drawn_scale(size.width.max(1), size.height.max(1), self.machine.network_battle_zoomed_out(&self.game))
     }
 
     /// The buffer at [`Self::buffer_scale`]; C291's zoomed-out field changes it as it comes and goes.
@@ -106,7 +139,9 @@ impl App {
     /// C259: a sharp canvas presents at the window's whole scale; a plain one at 1.
     /// C291: so does one showing the zoomed-out field.
     pub(super) fn buffer_scale(&self, w: u32, h: u32) -> u32 {
-        if self.canvas.is_sharp() || self.canvas.has_fine() { window::scale(w.max(1), h.max(1)) } else { 1 }
+        let k = self.scale((w, h).into());
+        // #639: `Pixels` enlarges a buffer at 1 by the window's own scale.
+        if self.canvas.is_sharp() || self.canvas.has_fine() || k != window::scale(w.max(1), h.max(1)) { k } else { 1 }
     }
 
     pub(crate) fn redraw(&mut self) {
@@ -117,6 +152,7 @@ impl App {
         let ctx = Ctx { game, assets };
         machine.draw(&ctx, canvas);
         self.frame_log.end(Span::Draw, t);
+        perf_box::over(self.frame_log.perf.as_ref(), &self.machine, &self.assets, &mut self.canvas);
         let App { game, assets, machine, window, .. } = self;
         let ctx = Ctx { game, assets };
         let title = machine.title(&ctx);
@@ -165,7 +201,7 @@ impl App {
     pub(crate) fn build_cursors(&mut self, event_loop: &ActiveEventLoop) {
         let Some(w) = &self.window else { return };
         let size = w.inner_size();
-        let scale = window::scale(size.width.max(1), size.height.max(1));
+        let scale = self.scale(size);
         if self.pictures.is_empty() || (scale == self.cursor_scale && !self.cursors.is_empty()) {
             return;
         }
@@ -204,7 +240,7 @@ impl App {
         match self.window.as_ref() {
             Some(w) => {
                 let size = w.inner_size();
-                window::to_canvas(size.width.max(1), size.height.max(1), self.canvas.width as u32, x, y)
+                window::to_canvas_at(self.scale(size), size.width.max(1), size.height.max(1), self.canvas.width as u32, x, y)
             }
             None => (x as i32, y as i32),
         }
@@ -244,6 +280,9 @@ impl App {
         if let Some(Err(e)) = l2_game::saves::run_pending(&mut self.machine, &self.game) {
             eprintln!("autosave: {e}");
         }
+        if let Some(Err(e)) = l2_game::saves::write_battle(&mut self.game) {
+            eprintln!("battle autosave: {e}");
+        }
     }
 
     /// #100: the custom-game page's picked maps join the assets outside any tick, as the host's do.
@@ -260,7 +299,7 @@ impl App {
         let game = &mut self.game;
         // The lobby page shows the roster, the router's answer (C253) and the join code (C254) as they come.
         let shown = |l: &l2_game::net::Link| {
-            (l.phase.clone(), l.roster.clone(), l.me, l.hosting, l.reach.clone(), l.port.clone(), l.code.clone(), l.relay.clone())
+            (l.phase.clone(), l.roster.clone(), l.me, l.hosting, l.reach.clone(), l.port.clone(), l.code.clone(), l.relay.clone(), l.chat.log.clone())
         };
         let before = shown(&game.net);
         let started = l2_game::net::service_adopting(&mut self.net, game, &mut self.assets, tables);
@@ -314,6 +353,8 @@ impl App {
     fn listen(&mut self) {
         self.audio.recover();
         self.director.listen(&mut self.audio, &self.machine, &self.game);
+        // Save blocks 195 and 196 are written from `Game`. C381
+        (self.game.battle_music, self.game.battle_music_loaded) = (self.audio.battle_music(), false);
     }
 }
 

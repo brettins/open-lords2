@@ -259,12 +259,8 @@ fn banner_cell(cell: l2_sim::terrain::Cell) -> bool {
 /// }
 /// ```
 ///
-/// **`docs/battle.md` §13.7 named the wrong byte for the overlap pass.** It
-/// reads *"a second terrain pass for cells flagged `0x04` on byte `+1`"*; the
-/// test here is byte **`+2`** bit **`0x80`**, and the thing drawn is
-/// terrain tile — it is `Engine.pl8` (a docked tower's stair,
-/// [`engines::dock_overlay_frame`]) or `A2_miss.pl8` (`FUN_004BD574`'s animated
-/// banner — [`banner_frame`]).
+/// Byte `+2` bit `0x80` flags the cell; byte `+3` picks `A2_miss.pl8` (0: `FUN_004BD574`'s banner, [`banner_frame`])
+/// or `Engine.pl8` (a docked tower's stair, [`engines::dock_overlay_frame`]). Byte `+1` bit `0x04` is [`draw_arches`]'s.
 ///
 /// `banner` is the garrison's `(shield, phase)`: `g_units[g_battleArmyB]+0x02`
 /// and `DAT_004E5B18`. `None` for a field battle, which has no keep cell.
@@ -362,7 +358,15 @@ fn dock_overlay(
     canvas.blit_clipped(&frame, px + (TILE / 2 - w / 2), py + (TILE / 2 - w / 2), clip);
 }
 
-/// **The overview panel, `rows` rows of it starting at `row`** —
+/// What `Overview_DrawRows` `0x004BC51A` draws on a cell: `t2_spri` frame `shieldIndex` or 0, or the tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OverviewCell {
+    Ground,
+    Chequer,
+    Man(u8),
+}
+
+/// **One cell of the overview panel**, the body of
 /// `FUN_004BC51A(param_1, param_2)` (`0x004BC51A`), the painter
 /// `Battle_LoadAssets` registers and `Battle_Frame` schedules.
 ///
@@ -391,44 +395,31 @@ fn dock_overlay(
 /// ([`drawn_cell`]): `FUN_00491B1F` moves his cell byte at the start of the
 /// crossing, and `+5` is that byte.
 ///
-/// **And one branch that is dead in a battle**: column 0 draws `t2_spri` frame
-/// 0 when `g_appPhase == 3`, and `g_appPhase` is past 8 by the time `App_Draw`
-/// runs, let alone a battle. **[V]** on `g_appPhase`'s two writes.
-///
-/// There is **no viewport rectangle** anywhere in `FUN_004BC51A`, and nothing
-/// else writes inside `(0x1E0, 0x18)`–`(0x280, 0xB8)`.
-pub fn draw_overview_rows(
+/// Which of the three a cell draws is the caller's: `l2-game`'s `Overview` in a battle, ground alone
+/// on the skirmish page. Nothing else writes inside `(0x1E0, 0x18)`–`(0x280, 0xB8)` [I].
+pub fn draw_overview_cell(
     raster: &mut Canvas,
     field: &Battlefield,
-    occupants: &[u8],
     sheets: &OverviewSheets,
-    row: usize,
-    rows: usize,
+    (x, y): (usize, usize),
+    draws: OverviewCell,
 ) {
-    for y in row..(row + rows).min(DIM) {
-        for x in 0..DIM {
-            let (px, py) = (x as i32 * OVERVIEW_SCALE, y as i32 * OVERVIEW_SCALE);
-            let colour = occupants.get(y * DIM + x).copied().unwrap_or(0);
-            let cell = field.at(x, y);
-            let frame = if colour == 0 {
-                match cell.tileset() {
-                    0 => sheets.tiles.frame(cell.gfx as usize),
-                    _ => sheets.tiles2.as_ref().and_then(|s| s.frame(cell.gfx as usize)),
-                }
-            } else {
-                sheets.men.frame(colour as usize)
-            };
-            if let Some(frame) = frame {
-                raster.blit_opaque(&frame, px, py);
-            }
-        }
+    let cell = field.at(x, y);
+    let frame = match draws {
+        OverviewCell::Man(shield) => sheets.men.frame(shield as usize),
+        OverviewCell::Chequer => sheets.men.frame(0),
+        OverviewCell::Ground if cell.tileset() == 0 => sheets.tiles.frame(cell.gfx as usize),
+        OverviewCell::Ground => sheets.tiles2.as_ref().and_then(|s| s.frame(cell.gfx as usize)),
+    };
+    if let Some(frame) = frame {
+        raster.blit_opaque(&frame, x as i32 * OVERVIEW_SCALE, y as i32 * OVERVIEW_SCALE);
     }
 }
 
 /// One whole frame, in the original's order: the terrain
 /// (`FUN_004BCBDC`), the men sorted by map y (`FUN_004BD938` →
 /// `FUN_004BDA92` → `FUN_004BDB95`), then the per-cell pass that puts what
-/// overlaps them and the missiles on top (`FUN_004BD355`).
+/// overlaps them and the missiles on top (`FUN_004BD355`), then the castle's arches (`FUN_004BD07F`).
 ///
 /// The terrain's two sheets come from the [`Ground`] — C201 — and the third
 /// pass from C202; the passes are independent,
@@ -445,6 +436,7 @@ pub fn draw(
     draw_terrain(canvas, &runner.field, &art.tiles, art.tiles2.as_ref(), cam);
     let figures = draw_figures(canvas, runner, assets, cam);
     draw_overlay_and_missiles(canvas, runner, assets, cam, banner);
+    draw_arches(canvas, &runner.field, &art.tiles, cam);
     figures
 }
 

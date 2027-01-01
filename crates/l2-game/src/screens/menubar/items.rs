@@ -158,8 +158,12 @@ pub fn item_text(ctx: &Ctx, menu: usize, item: usize) -> String {
 }
 
 pub fn titles(ctx: &Ctx) -> [Rect; 3] {
+    titles_from(ctx, bar_left(ctx))
+}
+
+/// [`titles`] of a bar whose left edge is `left`: a drawing's own canvas (C414).
+pub(super) fn titles_from(ctx: &Ctx, left: i32) -> [Rect; 3] {
     let captions = [title_text(ctx, 0), title_text(ctx, 1), title_text(ctx, 2)];
-    let left = bar_left(ctx);
     title_boxes(&captions, |s| match ctx.assets.shell.body.as_ref() {
         Some(f) => f.width(s),
         None => text::width(s),

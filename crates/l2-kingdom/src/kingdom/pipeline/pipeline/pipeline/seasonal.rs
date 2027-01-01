@@ -54,7 +54,7 @@ impl Kingdom {
     pub(super) fn happiness_update(&mut self) {
         for id in 1..=self.county_count {
             let human = self.owner_is_human(self.counties[id].owner);
-            happiness::update(&mut self.counties[id], human, self.turn_count);
+            happiness::update(&mut self.counties[id], human, self.turn_count, self.options.quirks);
         }
     }
 

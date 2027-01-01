@@ -311,7 +311,17 @@ mod tests {
     /// (title page), and `if !live.abandoned` in `BattlefieldScreen::settle` (survivors written).
     #[test]
     fn new_game_in_a_skirmish_goes_to_the_ratings_sheet_with_no_losses_written() {
-        let dir = std::env::temp_dir().join(format!("l2-newgame-225-{}", std::process::id()));
+        assert_eq!(abandon(false), crate::screens::ratings::Ending::Fought);
+    }
+
+    /// B359. Ablation: `last.ending =` in `BattlefieldScreen::settle`.
+    #[test]
+    fn with_b359_fixed_new_game_in_a_skirmish_is_a_withdrawal() {
+        assert_eq!(abandon(true), crate::screens::ratings::Ending::Withdrew { local: true });
+    }
+
+    fn abandon(fixed: bool) -> crate::screens::ratings::Ending {
+        let dir = std::env::temp_dir().join(format!("l2-newgame-225-{fixed}-{}", std::process::id()));
         let _saves = crate::saves::scoped_dir(&dir);
         let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
         let runner = l2_sim::runner::BattleRunner::deploy_armies(
@@ -323,6 +333,7 @@ mod tests {
         let mut b = crate::battlefield::LiveBattle::new(runner, 0, 0, 0, None, 1, 1);
         b.skirmish = true;
         let mut game = crate::Game::new(1);
+        game.presentation_quirks.leaving_a_skirmish_is_a_withdrawal = fixed;
         game.battle = Some(Box::new(b));
         let mustered = crate::screens::ratings::Snapshot::of([20, 0, 0, 0, 0, 0, 0]);
         game.battle_master.begin((1, 2), l2_sim::SIDE_B, mustered, mustered);
@@ -337,6 +348,7 @@ mod tests {
         let last = game.battle_master.last;
         assert_eq!((last.mine.1.men, last.theirs.1.men), (20, 20), "no Battle_WriteBackCasualties");
         let _ = std::fs::remove_dir_all(&dir);
+        last.ending
     }
 
     #[test]

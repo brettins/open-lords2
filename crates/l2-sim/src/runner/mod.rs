@@ -19,6 +19,8 @@
 mod anim;
 pub use anim::RAM_BEAM_TOP;
 #[cfg(test)]
+mod tests_strength;
+#[cfg(test)]
 mod anim_tests;
 #[cfg(test)]
 mod dying_tests;
@@ -27,14 +29,23 @@ mod horse_tests;
 #[cfg(test)]
 mod ordered_target_tests;
 #[cfg(test)]
+mod split_order_tests;
+#[cfg(test)]
 mod dead_archer_tests;
 #[cfg(test)]
 mod box_wrap_tests;
 mod fighter;
+mod huts;
+#[cfg(test)]
+mod huts_tests;
 mod save;
 pub use save::{end_of, end_tag};
 mod modern;
+mod modern_engines;
+mod modern_block;
+mod modern_notice;
 mod modern_flag;
+mod modern_group;
 mod modern_save;
 pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
 #[cfg(test)]
@@ -47,8 +58,14 @@ mod modern_engine_tests;
 mod modern_castle_tests;
 #[cfg(test)]
 mod modern_split_tests;
+#[cfg(test)]
+mod modern_block_tests;
+#[cfg(test)]
+mod modern_group_tests;
+#[cfg(test)]
+mod modern_notice_tests;
 mod import;
-pub use import::{FIELD_LEN, MEN_LEN};
+pub use import::{FIELD_LEN, MAN_STRIDE, MEN_LEN};
 mod muster;
 pub use muster::*;
 mod conclusion;
@@ -184,8 +201,7 @@ pub struct Fighter {
     ///
     /// `docs/battle.md` §14.2: **state 2 is a corpse**. Its handler steps the
     /// collapse animation and counts `+0x173` to [`CORPSE_FRAMES`] before
-    /// freeing the slot; **state 15 is its siege-engine twin** at
-    /// [`ENGINE_CORPSE_FRAMES`]. Ours does not free the slot — the index is a
+    /// freeing the slot, an engine's too: state 15 (`0x00484B89`, 120) is never written (C405). Ours does not free the slot — the index is a
     /// key here and is not in the original — so the count is what says the body
     /// is gone, and [`BattleRunner::corpse_gone`] is what the renderer asks.
     pub corpse: u16,
@@ -222,7 +238,6 @@ pub struct Fighter {
 }
 
 pub const CORPSE_FRAMES: u16 = 80;
-pub const ENGINE_CORPSE_FRAMES: u16 = 120;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Army<'a> {
@@ -252,7 +267,9 @@ pub struct Session {
     pub markers: crate::terrain::MarkerTables,
     /// `(&DAT_00553080)[DAT_005653f8]` (00480000.c:4393); `None` keeps [`crate::ai::Ai`]'s.
     pub engagement_budget: Option<u8>,
-    /// A loaded skirmish keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545.
+    /// `g_season` (`0x0057C934`), for `UnitOrder_FieldFoot` (`0x0048ACD2`): `.bss`, so 0 in a skirmish before any campaign [V]. #553
+    pub season: u8,
+    /// A loaded battle keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545, #553
     pub resumed: bool,
 }
 

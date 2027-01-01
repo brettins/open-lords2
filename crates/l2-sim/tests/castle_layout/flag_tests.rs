@@ -96,7 +96,7 @@ fn storm(s: &CastleSheets, level: u8, controls: Controls) -> Option<u32> {
 /// Issue #239, levels 0 to 2 (3 and 4 open on a moat the scenario does not fill). On
 /// 9239a258 Classic is red at levels 0 and 1, a ram parked beside the keep with its `0x80` over
 /// the way in; the one-cell engine step that put it there is gone, so no line here ablates to it.
-/// Ablation: `keep ||` out of `group_dests`, and Modern is red, no unit sent to the flag's cell.
+/// Ablation: a cell beside `at` in `group_dests`' `dests`, and Modern is red.
 #[test]
 fn men_ordered_to_the_flag_take_the_keep_with_rams_in_the_order() {
     let s = sheets!();

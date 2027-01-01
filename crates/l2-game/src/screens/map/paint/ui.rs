@@ -117,6 +117,21 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
     }
 }
 
+/// [D] B360 fixed, ours: `L2.eng` 13/5 "Game Paused" at the height of the battle's (FUN_00423B4F), in the middle of
+/// the map, in the chat's cream with its dark edge: the battle's black is lost on the sea.
+pub(crate) fn draw_paused(canvas: &mut Canvas, ctx: &Ctx, clip: Clip) {
+    if !crate::screen::pace::says_paused(ctx.game) {
+        return;
+    }
+    let pen = Pen::for_screen(ctx).flat();
+    let words = ctx.assets.shell.text_or(13, 5, "Game Paused");
+    let cream = l2_view::ink::nearest(&ctx.assets.palette, crate::net::chat::CREAM);
+    let (y, width) = (crate::screens::battlefield::PAUSED_Y, clip.x1 - clip.x0);
+    crate::net::chat::edged(cream, |(dx, dy), ink| {
+        pen.heading_centred(canvas, clip.x0 + dx, y + dy, width, &words, ink);
+    });
+}
+
 pub(crate) fn draw_right_panel(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx) {
     let ink = &ctx.assets.ink;
     let game = &ctx.game;
@@ -138,10 +153,7 @@ pub(crate) fn draw_right_panel(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ct
             if id == 0 || id >= k.counties.len() {
                 return 0;
             }
-            match k.counties[id].owner as usize {
-                0 => 0,
-                realm => chrome::realm_colour(game.realm_colour.get(realm).copied().unwrap_or(0)),
-            }
+            game.minimap_ramp(k.counties[id].owner)
         };
         let band = |county: u8| -> Option<u8> {
             let id = county as usize;

@@ -215,6 +215,11 @@ pub struct MapScreen {
     orig_col: i32,
     base: Canvas,
     tags: Tags,
+    /// #232: what `base` and `tags` show.
+    painted: Option<campaign::Painted>,
+    coast: Option<ground::Coast>,
+    /// The cells the last change of `base` painted.
+    painted_cells: usize,
     /// C282: the frame width [`MapScreen::fit`] last fitted.
     frame_w: i32,
     built: Option<(usize, u8, Viewport, u32, u8, u64, u64, u64, u64)>,
@@ -228,6 +233,8 @@ pub struct MapScreen {
     status: String,
     pointer: (i32, i32),
     scrolled: bool,
+    /// Where the walking units stood when last drawn, C431.
+    walkers: Vec<(u8, u8, u8)>,
     opened: bool,
     /// [`Game::worlds`] last seen; a load from inside a game moves it, #346.
     world: u32,
@@ -291,6 +298,7 @@ mod paint;
 mod map_click;
 mod panel;
 mod reselect;
+mod ground;
 mod terrain;
 mod units;
 mod pick;

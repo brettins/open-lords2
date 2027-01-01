@@ -208,7 +208,11 @@ pass. It squashes, like every merge on `main`, and names the head it checked:
 `gh api -X PUT repos/brettins/open-lords2/pulls/<N>/merge -f merge_method=squash -f sha=<head>`.
 A push that clears the approval needs a new one. A comment, a passing check or another session's
 word is not an approval. If GitHub refuses, report what it said and stop. A branch that another
-open PR is based on is not deleted.
+open PR is based on is not deleted. After the merge comes *Closing out*, whose last step removes
+the worktree, its build and the local branch.
+
+A fix for a version being released goes to its branch, `release/v<x.y.z>`, by the same rules;
+everything else goes to `main` as usual. `docs/releases/README.md` has the steps (C419).
 
 Work from a worktree of your own (`git worktree add -b <topic> <path> origin/main`), since
 other agents commit in the shared checkout; commits already made on `main` are cherry-picked there.
@@ -221,14 +225,14 @@ the first reviewer; none trusts memory.
 
 | hook | when | needs |
 |---|---|---|
-| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`, or `Issue: none <reason>`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target; every push in the command is read, and a word with `$` or a backtick, or a push inside `bash -c`, is refused (write it out) |
+| `.claude/hooks/push-gate.js` | `git push` | never `main` or `master`, nor `--all`/`--mirror`, nor `release/v*` once it is cut; the branch cites an issue: `area/<N>-<what>` in its name, or `Refs #N`, `Fixes #N`, `for #N` or `(#N)` in a commit since `origin/main`, or `Issue: none <reason>`; each pushed commit touching non-test `crates/*/src` is covered by a committed oracle-check record (`docs/oracle-checks/*.json`); each touching any source file is covered by a code-review marker; a git repository is found at its `cd` or `-C` target; every push in the command is read, and a word with `$` or a backtick, or a push inside `bash -c`, is refused (write it out) |
 | `.claude/hooks/push-gate.js` | `git push` | a green `cargo test -p l2-testkit` at the pushed tip, recorded by `node tools/review/mark.js testkit` |
 | `.claude/hooks/copy-gate.js` | `gh issue`/`pr` create, comment, edit, review, close; `gh release` create/edit | the body comes from a file whose exact bytes carry a copy-review marker |
 | `.claude/hooks/review-reuse.js` | spawning `standards-reviewer`, `copy-reviewer` or `oracle-check` | a second spawn for the same worktree in the same session is refused; the first reviewer is resumed instead |
 
 A record or marker at commit R covers R and everything before it; after a rebase, a commit
 whose patch is unchanged keeps its review. Only committed records count. Commits already in
-`origin/main` are never asked for, so merging main into a branch asks only for the merge's
+`origin/main` or an `origin/release/v*` are never asked for, so merging main into a branch asks only for the merge's
 own conflict resolutions (`tools/review/push-gate-check.js`). Order of work:
 
 1. **The issue.** Write its body to a file, have the `copy-reviewer` agent read it, then
@@ -308,7 +312,8 @@ before and after pictures. The steps are the `close-out` skill
 the merge: from the project manager, or from the PR's state when it is next woken. It does not
 wait to be asked and does not hand it on. A session is done when its PR is merged and its note
 is posted with the issue closed or In review (step 5), or Todo (step 6), or the PR carries its
-`No QA needed` line. Another session closes out a PR only when the author session no longer exists (archived,
+`No QA needed` line, and its worktree, build and local branch are gone (step 7).
+Another session closes out a PR only when the author session no longer exists (archived,
 or gone from the session list), and says so on the note's **Tested on:** line. One separate
 session closed out 14 merges of 2026-12-10/11 and had to rediscover each fix (#261).
 
@@ -385,13 +390,17 @@ maintainer's own play:
    displays, a private pipewire and a recording that had filled `/tmp` with 29 GB were still
    running from earlier close-outs (#329).
 
+   Then, for every merged PR, `bash tools/run/retire.sh <PR>` in each worktree of yours it used
+   (close-out skill section 9).
+
 Show one note of a new shape to the maintainer before posting many. Thirty went up in a shape
 he had not seen, and all thirty were rewritten.
 
 A mechanical PR gets one line on the PR instead, `No QA needed: <why>`.
 `node tools/pm/close-out.js` lists merged PRs that have neither a note nor that line, and
 exits 1 while any is left. It is the project manager's check for PRs nobody closed out, not a
-queue for one session. A PR that changes nothing under `crates/*/src/` needs neither.
+queue for one session. A PR that changes nothing under `crates/*/src/` needs neither, and still
+ends with step 7.
 
 Status moves one way, with two moves back to `Todo`: a PR closed unmerged (*Issue status*),
 and `Fix not confirmed` (step 6). PR events set `In progress`;
@@ -408,7 +417,7 @@ approved (*Before a push*).
 The maintainer's policy: avoid breaking saves. A bump of either save `VERSION`
 (`l2_game::save`, `l2_kingdom::save`) upgrades older saves on load, back to at least the
 format of the last release: `MIN_READABLE` is never above the `VERSION` in the last `v*` tag
-(`git describe --tags --abbrev=0 --match 'v*'`, then
+(`git describe --tags --abbrev=0 --match 'v*' --exclude '*-rc.*'`, then
 `git grep 'pub const VERSION' <tag> -- crates/l2-kingdom/src/save crates/l2-game/src/save`).
 A new field gets a default; a changed one is converted from the old. `save/older_world.rs`
 loads a stored world save from `$LORDS2_FIXTURES/ours`, today only of the version just

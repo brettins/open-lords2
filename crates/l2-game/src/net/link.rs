@@ -99,6 +99,10 @@ pub struct Link {
     pub notice: Option<(String, u32)>,
     /// The season `net::frame` finished, or a battle's order in either kind of game (#493), for the campaign screen to show.
     pub done: Option<Box<crate::turn::TurnOutcome>>,
+    /// `[D]` C431: battles decided and not yet read here, oldest first; the world does not wait for them.
+    pub reports: Vec<crate::engagement::BattleReport>,
+    /// `[D]` C431: the battle question up here, the frames since it rose or was answered, and whether this seat has answered it.
+    pub asked: Option<(crate::turn::Question, u32, bool)>,
     /// `FUN_0041A844`'s heartbeat, per seat.
     pub beat: super::status::Beat,
     /// C260: each seat's install, known to the host from the lobby's `Join`s.
@@ -119,11 +123,18 @@ pub struct Link {
     /// #300: this player's own rule fixes while the world plays a host's; [`restore_own`] writes
     /// them back when the player leaves, and after `continue_alone` they wait for the next game.
     pub own_fixes: Option<l2_kingdom::Quirks>,
+    /// C386: this seat's chat.
+    pub chat: super::chat::Talk,
 }
 
 impl Link {
     pub fn default_address() -> String {
         format!("127.0.0.1:{DEFAULT_PORT}")
+    }
+
+    /// C260, C262: the game waits for a dropped or a silent player.
+    pub fn awaits(&self) -> bool {
+        !self.waiting.is_empty() || !self.quiet.is_empty()
     }
 }
 
@@ -182,6 +193,9 @@ fn started(
             let own_fixes = Some(game.own_quirks());
             world.net =
                 Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, ..game.net.clone() };
+            // `NetCmd_ReadStartGame` (`0x004419F9`) clears both chat buffers. [V]
+            world.net.chat = Default::default();
+            world.net.reports.clear();
             world.keep_prefs(game.prefs);
             world.tips = game.tips;
             Some(world)
@@ -207,6 +221,7 @@ fn rejoined(driver: &mut Option<Driver>, game: &mut Game, assets: &Assets, table
             let own_fixes = Some(game.own_quirks());
             world.net =
                 Link { phase: Phase::Started, requests: Vec::new(), roster, rejoin: Some(r), own_fixes, ..game.net.clone() };
+            world.net.reports.clear();
             world.keep_prefs(game.prefs);
             world.tips = game.tips;
             world.tips.resume();
@@ -234,6 +249,10 @@ pub fn lobby(
     let link = &mut game.net;
     let mut joined_now = false;
     for request in std::mem::take(&mut link.requests) {
+        // C386: a room's lines stay in it.
+        if matches!(request, Request::Host { .. } | Request::Join { .. } | Request::Leave) {
+            link.chat = Default::default();
+        }
         let result = match (request, driver.as_mut(), link.identity.clone()) {
             (Request::Host { addr }, None, Some(id)) => {
                 // `[I]` the host's seed, drawn as `new_game_seed` draws one.
@@ -312,6 +331,7 @@ pub fn lobby(
     link.relay = d.relay_status().map(String::from);
     link.turned_away = d.turned_away().map(String::from);
     link.installs = d.installs().to_vec();
+    super::chat::in_room(d, link);
     if let Some(n) = link.auto {
         let me = link.me.and_then(|s| link.roster.get(s));
         let all_ready = link.roster.players.iter().all(|p| p.is_host || p.ready);
@@ -343,6 +363,7 @@ pub fn restore_own(game: &mut Game) {
 /// own stay in `own_fixes` for their next game (`Game::own_quirks`).
 pub fn continue_alone(game: &mut Game) {
     let (identity, own_fixes) = (game.net.identity.take(), game.net.own_fixes);
-    game.net = Link { identity, own_fixes, ..Link::default() };
+    let reports = std::mem::take(&mut game.net.reports);
+    game.net = Link { identity, own_fixes, reports, ..Link::default() };
     game.multiplayer = false;
 }
