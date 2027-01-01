@@ -82,6 +82,7 @@ const KEYS: &[(&str, &str)] = &[
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
     ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
+    ("MapZoomedOut", "ours"), // [D] ours: C422 the zoomed-out county map.
     ("ExperienceAsked", "ours"), // [D] ours: C315 the first-start question, answered.
     ("LookForUpdates", "ours"), // [D] ours: C420.
 ];
@@ -224,6 +225,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "WasdPan" => i32::from(p.wasd_pan),
         "KeepMouse" => i32::from(p.keep_pointer),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
+        "MapZoomedOut" => i32::from(p.map_zoomed_out),
         "ExperienceAsked" => i32::from(p.experience_asked),
         "LookForUpdates" => i32::from(p.look_for_updates),
         _ => 0,
@@ -250,6 +252,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
+        "MapZoomedOut" => p.map_zoomed_out = v != 0,
         "ExperienceAsked" => p.experience_asked = v != 0,
         "LookForUpdates" => p.look_for_updates = v != 0,
         "MinimapView" => p.minimap_view = Some(v != 0),

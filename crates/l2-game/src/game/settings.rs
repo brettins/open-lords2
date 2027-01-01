@@ -113,6 +113,8 @@ pub struct Prefs {
     pub castle_opens: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
+    /// C422, `[D]` ours: the county map zoomed out. Off by default, and no row of a Classic or Enhanced card.
+    pub map_zoomed_out: bool,
     /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
     pub minimap_view: Option<bool>,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
@@ -185,6 +187,7 @@ impl Default for Prefs {
             save_list: false,
             castle_opens: false,
             battle_zoomed_out: false,
+            map_zoomed_out: false,
             minimap_view: None,
             battle_controls: BattleControls::Classic,
             fixes: l2_net::Quirks::PLAIN,

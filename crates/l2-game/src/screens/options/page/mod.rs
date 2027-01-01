@@ -90,6 +90,8 @@ pub enum Setting {
     SharpText,
     /// [D] ours, C291: `Prefs::battle_zoomed_out`, the same switch as Z in a battle.
     BattleZoom,
+    /// [D] ours, C422: `Prefs::map_zoomed_out`, the same switch as Z on the county map.
+    MapZoom,
     /// [D] ours, C307: a button that opens [`Page::Battlefield`].
     BattleView,
     /// [D] ours, #169 / C307: `Prefs::minimap_view_on`.
@@ -342,10 +344,19 @@ const DISPLAY: &[Row] = &[
         setting: Setting::SharpText,
     },
     Row {
-        label: Label::Ours("Battlefield view"),
+        label: Label::Ours("Map zoom-out (Z)"),
         label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 2),
         state_x: 0x140,
         widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 2),
+        kind: crate::arm!("ours/opt-map-zoom", Delayed),
+        words: Words::YesNo,
+        setting: Setting::MapZoom,
+    },
+    Row {
+        label: Label::Ours("Battlefield view"),
+        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 3),
+        state_x: 0x140,
+        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-battlefield-view", Delayed),
         words: Words::YesNo,
         setting: Setting::BattleView,

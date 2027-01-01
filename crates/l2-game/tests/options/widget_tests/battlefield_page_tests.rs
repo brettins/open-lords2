@@ -12,7 +12,7 @@ fn row(page: Page, setting: Setting) -> l2_game::screens::options::Row {
 fn displays_last_row_opens_the_battlefield_page_and_changes_nothing() {
     let (mut game, assets) = world();
     let prefs = game.prefs;
-    assert_eq!(Page::Display.ours_rows(), 3, "C414: three rows of ours");
+    assert_eq!(Page::Display.ours_rows(), 4, "C422: the county map's zoom adds a fourth");
     let r = row(Page::Display, Setting::BattleView);
     assert!(r.is_button());
     let mut screen = OptionsScreen::new(Page::Display);

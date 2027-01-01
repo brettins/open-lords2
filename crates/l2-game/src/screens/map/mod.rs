@@ -75,6 +75,7 @@ use l2_kingdom::industry;
 use l2_formats::maps::Plane;
 use l2_view::campaign::{self, Dir, Lattice, Viewport, Zoom, FAR, NEAR, PANEL_W, PANEL_X};
 use l2_view::chrome::{self, Minimap, MinimapMode, MinimapTint};
+use l2_view::fine::Ratio;
 use l2_view::{text, Canvas, Clip, Ink, Tags};
 
 use crate::input::{Event, Rect};
@@ -213,6 +214,12 @@ pub struct MapScreen {
     saved: Viewport,
     /// C314: the original's `g_mapStartCol` under a widened view; [`MapScreen::original_view`].
     orig_col: i32,
+    /// C422: the original's `g_mapStartRow`, held while the view is far or zoomed out.
+    orig_row: i32,
+    /// C422: the near view's plane pixels to the frame's; [`Ratio::ONE`] zoomed in.
+    ratio: Ratio,
+    /// C422: a zoom keeps the selected county until the view next moves.
+    keep_county: bool,
     base: Canvas,
     tags: Tags,
     /// #232: what `base` and `tags` show.
@@ -305,6 +312,7 @@ mod pick;
 pub use pick::Pick;
 mod click;
 mod wide;
+mod reduced;
 pub(crate) mod garrison;
 
 #[cfg(test)]

@@ -10,9 +10,10 @@ impl MapScreen {
     }
 
     pub fn pick_tile(&self, x: i32, y: i32) -> Option<(u8, u8)> {
-        if !self.map_clip().contains(x, y) {
+        if !self.on_map(x, y) {
             return None;
         }
+        let (x, y) = self.in_plane(x, y);
         // `Map_PickTile` (`0x00429BA4`) *"divides by `g_mapTileHalfStep` and
         // `g_mapRowStep`"*, which are the half **pitch**
         // and 15 near, 6 and 3 far. These were `tile_w / 2` and `tile_h / 2`,
@@ -122,7 +123,7 @@ impl MapScreen {
         }
         // `g_hoverTileOffset >= 0x0FFF0000` — the pointer is not over a tile —
         // clears `g_moveOrderAvailable` and draws nothing.
-        let tile = if self.map_clip().contains(x, y) { self.pick_tile(x, y) } else { None };
+        let tile = self.pick_tile(x, y);
         let sel = self.move_order.as_mut().expect("checked directly above");
         if sel.hovered == tile {
             return;

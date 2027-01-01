@@ -66,6 +66,7 @@ impl MapScreen {
     pub fn pick_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Pick> {
         let (tx, ty) = self.pick_tile(x, y)?;
         let mut p = Pick::resolve(ctx.game, map::index(tx, ty));
+        let (x, y) = self.in_plane(x, y);
         if p.unit == 0 {
             let units = &ctx.game.kingdom.campaign.units;
             let figure = units.iter().find(|&(id, u)| u.is_linked() && self.unit_sprite_covers(ctx, id, u, x, y));

@@ -158,7 +158,7 @@ fn a_village_click_opens_the_same_village_on_a_wide_frame_and_keeps_it() {
             for fw in [640, 853, 960, 1280, 1920] {
                 assets.frame_w = fw;
                 let mut s = MapScreen::new();
-                s.fit(fw);
+                s.fit(fw, Ratio::ONE);
                 let _ = s.open_village(&mut Ctx { game: &mut game, assets: &assets }, c, town[0]);
                 assert_eq!(game.selected, c, "map {slot}, county {c}, frame {fw}");
                 s.animate(&mut Ctx { game: &mut game, assets: &assets });
@@ -182,7 +182,7 @@ fn scrolling_selects_the_same_counties_on_a_wide_frame() {
         assets.frame_w = fw;
         game.selected = 5;
         let mut s = MapScreen::new();
-        s.fit(fw);
+        s.fit(fw, Ratio::ONE);
         s.centre_on_tile(x as usize, y as usize);
         let mut seen = Vec::new();
         for (dir, n) in path {
