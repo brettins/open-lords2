@@ -14214,6 +14214,25 @@ Fixes go to the release branch alone and reach `main` in one merge commit after 
 The release is made by the same workflow, run on the branch once the maintainer says so. It is built again from the last candidate's commit, not renamed from it, because the file names and the title screen's build line carry the tag.
 Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
 
+**C431 — A box one player has open holds no other player. Ours.**
+In a network game the original stops the world under some screens: `FUN_004BB978` (`0x004BB978`) returns no
+ticks while `DAT_004E31B0[g_screenId]` is set, `0x12` and `0x13` among them `[V]`. It bounds both by time: `Battle_PromptTimedOut` (`0x004BBEA7`) declines the battle after 20 seconds, 30
+for a seat without the choice, and `Battle_ReportTimedOut` (`0x004BBF15`) closes the report after 5 `[V]`.
+Our letters held nobody already (`tick_gate::withheld`). The report did: every seat stood still until one that fought closed
+it, and that emptied the other's. The question had no limit.
+`[D]` A report now belongs to its seat (`Link::reports`, outside the digest and the save), and the world runs on
+under it. A seat that fought keeps it until it closes it; any other seat's closes after the original's 5
+seconds. It waits for an open letter and for any screen its reader has open. The question still stops the
+world, since the armies stand on one tile until it is answered, but declines after the original's 20 seconds. Each question
+has its own 20, counted under any box over it (`time_the_answer`), and takes one answer from its seat. The count stands
+still while the game waits for a dropped or silent player. `[D]` The 30 seconds run only for a battle whose sides
+have both left, and the first seat alone sends that answer. A report is its seat's own in any network game, with one player left too. Not reproduced: the report that closes at once with two sieges to come.
+Also here: the map was redrawn when a unit entered a tile, so a network game drew about one step in seven
+of a walk, 11 pictures in 80 ticks in a run of two copies. It is redrawn now for each part-tile step.
+Single player is unchanged.
+A fight being played still holds everyone.
+Protocol 24: an older copy would wait for the report. Tests: `net_game/open_boxes.rs`, `open_question.rs`, `screens/battle/answer_tests.rs`, each with its ablation.
+
 **C410 — The save and load screen is a list with the chosen save's map beside it; Classic keeps the original's. Ours (#310).**
 `Screen_SaveLoad` (`0x00414819`) and `FUN_004148E4` draw names alone, thirty to a page in three
 columns, delete nothing and write over a save unasked `[V]`. `Prefs::save_list` (Enhanced on, Classic
