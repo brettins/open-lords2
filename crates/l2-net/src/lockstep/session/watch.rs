@@ -33,15 +33,19 @@ impl Session {
     pub(super) fn too_far_behind(&self, slot: PlayerSlot) -> bool {
         self.local == self.authority
             && !self.absent.contains(&slot)
-            && self.owed.get(&slot.index()).is_some_and(|&t| self.tick.0 - t > self.config.watch_lag)
+            && self.behind(slot) > self.config.watch_lag
+    }
+
+    /// Ticks run since `slot`'s last packet.
+    fn behind(&self, slot: PlayerSlot) -> u32 {
+        self.owed.get(&slot.index()).map_or(0, |&t| self.tick.0 - t)
     }
 
     /// The excused seats so far behind that a host standing still is waiting for them: a joiner's guess, `lead_slack` short.
     pub fn lagging(&self) -> Vec<PlayerSlot> {
-        let far = |s: &PlayerSlot| {
-            self.owed.get(&s.index()).is_some_and(|&t| self.tick.0 - t + self.config.lead_slack > self.config.watch_lag)
-        };
-        self.slots.iter().copied().filter(|&s| self.is_excused(s)).filter(far).collect()
+        let here = |s: &PlayerSlot| self.is_excused(*s) && !self.is_retired(*s, self.tick);
+        let far = |s: &PlayerSlot| self.behind(*s) + self.config.lead_slack > self.config.watch_lag;
+        self.slots.iter().copied().filter(here).filter(far).collect()
     }
 
     /// The host runs up to `watch_lag` ahead of a seat it does not wait for; no seat runs ahead of the host.

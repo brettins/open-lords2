@@ -159,8 +159,8 @@ impl Live {
 
     /// Silent past [`QUIET`]: every seat names it (C262; a joiner names a silent host
     /// alone, whose forwarding stopped too). Past [`TIMEOUT`]: the host waits for that
-    /// seat as for a drop; a joiner stops when its host's packet is the one missing (C240).
-    /// C389: a joiner stops too when a stalled host has said nothing for [`TIMEOUT`],
+    /// seat as for a drop.
+    /// C389: a joiner stops when a stalled host has said nothing for [`TIMEOUT`],
     /// whoever's packet is missing: only the host can wait for that seat or retire it.
     pub(super) fn silent(&mut self, missing: &[PlayerSlot]) {
         self.hush += 1;
@@ -184,8 +184,9 @@ impl Live {
         if self.stalled >= QUIET {
             let host = self.session.authority();
             // C475: a host that still beats stands still for a seat too far behind a battle.
-            let behind = if self.is_host() { Vec::new() } else { self.session.lagging() };
-            let waits = self.hush < QUIET && !behind.is_empty();
+            let mut behind = self.session.lagging();
+            behind.retain(|s| !self.waiting.contains(s));
+            let waits = missing == [host] && self.hush < QUIET && !behind.is_empty();
             let missing = if waits { &behind } else { missing };
             let host_quiet = missing.contains(&host) || self.hush >= QUIET;
             self.quiet = match self.is_host() || !host_quiet {

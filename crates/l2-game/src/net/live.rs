@@ -372,7 +372,9 @@ impl Live {
         }
         let Some(r) = self.pending.take_if(|r| r.tick == at) else {
             self.stalled += 1;
-            if self.stalled >= TIMEOUT {
+            // As in `silent`: a host that beats is on its way to the barrier (C475).
+            self.hush += 1;
+            if self.hush >= TIMEOUT {
                 self.session.halt(HaltReason::Timeout);
             }
             return false;

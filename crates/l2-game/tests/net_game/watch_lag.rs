@@ -13,13 +13,13 @@ use l2_game::screens::leave::LeaveScreen;
 use l2_game::{turn, Game};
 use l2_net::Tick;
 
-/// Alike on every world: an army of realm 1 and one of realm 2 beside its town.
-fn armies(g: &mut Game) -> (usize, usize) {
+/// Alike on every world: an army of realm `r` and one of the next beside its town.
+fn armies(g: &mut Game, r: u8) -> (usize, usize) {
     g.kingdom.options.fight_humans_only_byte = 1;
     let k = &g.kingdom;
-    let c = k.county_ids().find(|&c| k.counties[c].owner == 1).expect("a county");
+    let c = k.county_ids().find(|&c| k.counties[c].owner == r).expect("a county");
     let (x, y) = (g.anchor_x[c], g.anchor_y[c]);
-    (army(g, 1, (x, y), 400), army(g, 2, (x + 1, y), 400))
+    (army(g, r, (x, y), 400), army(g, r + 1, (x + 1, y), 400))
 }
 
 fn on_field(s: &Slow) -> usize {
@@ -31,38 +31,42 @@ fn fight(assets: &Assets, one_way_ms: u64, far_ms: u64) -> Slow {
     fight_after(assets, one_way_ms, far_ms, 60)
 }
 
-/// The links are slow for `settle` frames of the campaign first.
 fn fight_after(assets: &Assets, one_way_ms: u64, far_ms: u64, settle: u32) -> Slow {
-    let mut t = slow_link::game(assets, 3, 0);
+    fight_of(assets, (3, 0), (one_way_ms, far_ms), settle)
+}
+
+/// `n` seats, `first` and the next of them fighting. The links are slow for `settle` frames of the campaign first.
+fn fight_of(assets: &Assets, (n, first): (u8, usize), (one_way_ms, far_ms): (u64, u64), settle: u32) -> Slow {
+    let mut t = slow_link::game(assets, n, 0);
     // Seated in the order they connected, which is the wire's.
     t.seats.sort_by_key(|s| s.game.net.me);
     while t.seats.iter().any(|s| s.tick() != t.seats[0].tick()) || t.seats[0].tick() < 5 {
         let least = t.seats.iter().map(|s| s.tick()).min().unwrap();
         t.frame(assets, &mut |_, s| s.tick() == least || s.tick() < 5);
     }
-    let all: Vec<_> = t.seats.iter_mut().map(|s| armies(&mut s.game)).collect();
+    let all: Vec<_> = t.seats.iter_mut().map(|s| armies(&mut s.game, first as u8 + 1)).collect();
     assert!(all.iter().all(|a| *a == all[0]));
     let (unit, foe) = all[0];
     // The town's own tiles push both armies off first.
     slow_link::set(&mut t, one_way_ms, far_ms);
     frames(&mut t, assets, settle);
-    let g = &mut t.seats[0].game;
+    let g = &mut t.seats[first].game;
     let dest = g.kingdom.campaign.units.get(foe).map(|u| (u.x, u.y)).expect("the other army");
     g.issue(cmd::MoveUnit { unit, dest, merge: 0 });
-    let mut asked = [false; 2];
+    let mut asked = vec![false; n as usize];
     for _ in 0..2_000 {
         t.frame(assets, &mut |i, s| {
-            if i < 2 && !asked[i] && turn::pending_question(&s.game).is_some() {
+            if (first..first + 2).contains(&i) && !asked[i] && turn::pending_question(&s.game).is_some() {
                 asked[i] = true;
                 s.game.issue(cmd::TakeTheField {});
             }
             true
         });
-        if on_field(&t) == 3 {
+        if on_field(&t) == n as usize {
             break;
         }
     }
-    assert_eq!(on_field(&t), 3, "the battle began");
+    assert_eq!(on_field(&t), n as usize, "the battle began");
     t
 }
 
@@ -241,6 +245,24 @@ fn the_computer_takes_only_the_seat_the_box_names() {
     frames(&mut t, &assets, 40);
     let human = |r: usize| t.seats[0].game.kingdom.realms[r].is_human;
     assert!(!human(2) && human(3), "{} {}", human(2), human(3));
+}
+
+/// A seat long gone is not the one a fighter waits for. Ablation: `missing == [host]` with `behind.retain` in
+/// `Live::silent` (no box comes).
+#[test]
+fn a_fighter_who_freezes_is_named_though_a_watcher_went_before() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let _scope = kit::scope("watch-gone");
+    let mut t = fight_of(&assets, (4, 1), (0, 0), 60);
+    let fighter = kit::name_of(&t.seats[2]);
+    drop(t.seats.pop());
+    went_on(&mut t, &assets);
+    for _ in 0..QUIET + 60 {
+        t.frame(&assets, &mut |i, _| i != 2);
+    }
+    for s in &t.seats[..2] {
+        assert_eq!(s.game.net.quiet, [fighter.clone()]);
+    }
 }
 
 fn frames(t: &mut Slow, assets: &Assets, n: u32) {

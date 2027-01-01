@@ -270,3 +270,15 @@ fn a_seat_that_comes_back_takes_another_watchers_late_packets() {
     let mut back = Session::rejoin(Config::battle(), &r, &t.seats[HOST].world);
     assert_eq!(back.receive(p), Ok(()));
 }
+
+/// Ablation: `is_retired` in `Session::lagging`.
+#[test]
+fn a_seat_that_has_gone_is_not_one_the_host_waits_for() {
+    let mut t = Star::new([0, 1]);
+    t.rounds(40, ALL);
+    t.rounds(LAG, &[0, 1]);
+    let (gone, s) = (PlayerSlot::new(2), &mut t.seats[1].session);
+    assert_eq!(s.lagging(), [gone]);
+    s.retire(gone, s.tick());
+    assert_eq!(s.lagging(), []);
+}
