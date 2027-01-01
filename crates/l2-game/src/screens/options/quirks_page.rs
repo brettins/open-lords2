@@ -29,7 +29,7 @@ pub const QUIRK_NOTE: [&str; 3] = [
 pub const QUIRK_NOTE_ONLINE: [&str; 3] = [
     "A tick means the original's bug is fixed. Point at a line to read what it does.",
     "Everyone in a network game plays with the host's choices.",
-    "You can still change the lines under Screen and sound. They are yours alone.",
+    "You can still change the lines that affect only your own screen and sound.",
 ];
 /// [D] #300: a network game carried on alone.
 pub const QUIRK_NOTE_ALONE: [&str; 3] = [
