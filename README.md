@@ -111,7 +111,7 @@ you remember, please open an issue. For code, start at [CONTRIBUTING.md](CONTRIB
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org). (Applied for, #62; until it is granted the
+[SignPath Foundation](https://signpath.org). (Not granted yet, #62; until it is, the
 Windows downloads are unsigned.)
 
 Only numbered releases are signed, each one after a manual approval. Nightlies are not
@@ -119,8 +119,11 @@ signed. No Mac download is signed by an Apple developer; [On a Mac](#on-a-mac) s
 to open it. Signed files will be built by [`release.yml`](.github/workflows/release.yml) on
 GitHub's runners from this repository's source; its signing steps follow approval.
 
-- Committers and reviewers: [brettins](https://github.com/brettins). Changes from anyone
-  else arrive as pull requests the maintainer reviews.
+- Committers: [brettins](https://github.com/brettins), the maintainer, and
+  [brettins-ai](https://github.com/brettins-ai), the maintainer's account for AI-assisted
+  work. It merges a pull request only after brettins approves it.
+- Reviewers: [brettins](https://github.com/brettins). Changes from anyone else arrive as pull
+  requests the maintainer reviews.
 - Approvers: [brettins](https://github.com/brettins).
 
 ## Privacy
