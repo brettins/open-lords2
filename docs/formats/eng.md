@@ -928,22 +928,22 @@ id, named in §5.4. **[I]** inferred from the strings; no code path reaches it.
 | 299 | 2 | `Low resolutions...` | Sub-640x480 desktop warning. | `Opt_ToggleFullScreen` [D] |
 | 300 | 1 | `English - DO NOT TRANSLATE THIS!!!!` | The language tag, `"English - DO NOT TRANSLATE THIS!!!!"` — the localiser's marker. | `FUN_0041a166` [V] |
 | 301 | 11 | `1268 AD` | The opening narration ("1268 AD", "The king is Dead"…). | `FUN_0041a166` [V] |
-| 302 | 2 | `Healthy eating.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 303 | 2 | `Mother nature.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 304 | 2 | `Weapons found.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 305 | 2 | `Donation.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 306 | 2 | `Treasure` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 307 | 2 | `Holy Relic.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 308 | 2 | `Witch !!` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 309 | 2 | `Stone found.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 310 | 2 | `Pests.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 311 | 2 | `Hags curse.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 312 | 2 | `Fraud.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 313 | 2 | `Corruption.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 314 | 2 | `No bull.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 315 | 2 | `Stop thief!.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 316 | 2 | `Pests.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
-| 317 | 3 | `No songs.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` added for the Windows release. | `Event_RollAll` deck [D] |
+| 302 | 2 | `Healthy eating.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 303 | 2 | `Mother nature.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 304 | 2 | `Weapons found.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 305 | 2 | `Donation.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 306 | 2 | `Treasure` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 307 | 2 | `Holy Relic.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 308 | 2 | `Witch !!` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 309 | 2 | `Stone found.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 310 | 2 | `Pests.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 311 | 2 | `Hags curse.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 312 | 2 | `Fraud.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 313 | 2 | `Corruption.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 314 | 2 | `No bull.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 315 | 2 | `Stop thief!.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 316 | 2 | `Pests.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
+| 317 | 3 | `No songs.` | Random county event, `g_eventTable` deck; one of the sixteen ids `0x12E`–`0x13D` not in the DOS file (C455). | `Event_RollAll` deck [D] |
 
 ---
 

@@ -25,6 +25,7 @@ pub(crate) fn furnished(seed: u64) -> Kingdom {
         fight_humans_only_byte: 1,
         exploration: true,
         time_limit: 120,
+        siege_pack_events: false,
         quirks: {
             let mut q = l2_kingdom::Quirks::FAITHFUL;
             q.set_reproduced(l2_kingdom::Quirk::AnyAleFillsATinyVillage, false);

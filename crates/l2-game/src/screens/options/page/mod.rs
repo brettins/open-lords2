@@ -61,6 +61,8 @@ pub enum Setting {
     /// displays *Yes* — and kept as the byte so the sense cannot drift from the
     /// binary's.
     FightHumansOnly,
+    /// [D] ours, C455: `Options::siege_pack_events`.
+    SiegePackEvents,
     /// `g_optMusic` (`0x0053F218`), `Opt_ToggleMusic` (`0x004349A4`).
     Music,
     /// `g_optSoundEffects` (`0x0053F214`), `Opt_ToggleSoundEffects`
@@ -209,37 +211,46 @@ const ADVANCED: &[Row] = &[
         setting: Setting::FightHumansOnly,
     },
     Row {
-        label: Label::Ours("Battle controls"),
+        label: Label::Ours("Siege Pack events"),
         label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H),
         state_x: 0x140,
         widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H),
+        kind: crate::arm!("ours/opt-siege-pack-events", Delayed),
+        words: Words::YesNo,
+        setting: Setting::SiegePackEvents,
+    },
+    Row {
+        label: Label::Ours("Battle controls"),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
+        state_x: 0x140,
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
         kind: crate::arm!("ours/opt-battle-controls", Delayed),
         words: Words::Controls,
         setting: Setting::BattleControls,
     },
     Row {
         label: Label::Ours("WASD scrolls map"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
         state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-wasd-pan", Delayed),
         words: Words::OnOff,
         setting: Setting::WasdPan,
     },
     Row {
         label: Label::Ours("Keep mouse in game"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
         state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),
         kind: crate::arm!("ours/opt-keep-pointer", Delayed),
         words: Words::YesNo,
         setting: Setting::KeepPointer,
     },
     Row {
         label: Label::Ours(crate::screens::options::quirks_page::TITLE),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
+        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 5),
         state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),
+        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 5),
         kind: crate::arm!("ours/opt-original-bugs", Delayed),
         words: Words::YesNo,
         setting: Setting::OriginalBugs,

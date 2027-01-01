@@ -38,7 +38,7 @@ sequence — and one of them, between the merchants and the muster, is an empty 
 |---:|---|---|
 | 1 | Clock | advance season; roll the year if Winter is beginning |
 | 1a | Ledger | photograph every realm's gold, ore, timber and weapons, so the panels can show a change |
-| 2 | Events | deal one random event per eligible county |
+| 2 | Events | deal one random event per eligible county; the original campaign leaves out the Siege Pack's sixteen unless switched on (C455) |
 | 3 | Weather | roll each county's weather for the season |
 | 4 | **Tax** | collect; write the tax happiness terms |
 | 5 | Wages | pay the army |

@@ -97,6 +97,8 @@ fn the_campaign_row_overrides_the_custom_options() {
     assert!(!game.kingdom.options.exploration, "Campaign_LoadEntry zeroes it");
     assert!(!game.kingdom.options.armies_eat, "Campaign_LoadEntry zeroes it");
     assert_eq!(game.kingdom.options.fight_humans_only_byte, 1, "and forces this one to 1");
+    // C455. Ablate `settings.siege_pack_events` in `start_campaign_row`.
+    assert!(!game.kingdom.options.siege_pack_events, "the original campaign leaves the Siege Pack's events out");
 
     let realms = (1..MAX_REALMS).filter(|&i| game.kingdom.realms[i].in_play).count();
     assert_eq!(realms, 2, "one person and one lord, from g_aiLordCount = 1");
@@ -116,6 +118,7 @@ fn the_second_campaign_starts_on_australia() {
     let (_screen, t) = walk_to_campaign(&assets, &mut game, true);
     assert_eq!(t, Transition::Push(ScreenId::Campaign));
     assert_eq!(game.map_slot, AUSTRALIA);
+    assert!(game.kingdom.options.siege_pack_events, "C455: the new campaign deals them");
     assert_eq!(game.campaign.track, l2_game::victory::Track::Second);
     assert_eq!(game.campaign.map, 2, "the second campaign is entered at row 2");
     assert_eq!(game.kingdom.county_count, counties_in(&assets, AUSTRALIA));

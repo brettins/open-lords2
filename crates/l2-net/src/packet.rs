@@ -10,6 +10,7 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` C431: 24, a battle's report is its seat's own. 16 to 23 and 25 are reserved.
 // `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step.
 // `[D]` C393: 27, since a seed gives other starting counties.
+// `[D]` C455: 27, `ToggleOption` carries a fifth option.
 pub const PROTOCOL_VERSION: u16 = 27;
 
 /// `[D]` ours; any free port serves.

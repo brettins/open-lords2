@@ -16,6 +16,12 @@ impl EventKind {
         EVENT_KINDS.iter().copied().find(|k| k.id() == id)
     }
 
+    /// [I] C455: the sixteen the Siege Pack added, `L2.eng` groups 302 to 317. The DOS `L2.ENG` stops at 299,
+    /// and the pack's manual announces "More random events".
+    pub fn is_siege_pack(self) -> bool {
+        self.id() >= EventKind::HealthyEating.id()
+    }
+
     /// `L2.eng` group index 0 — the headline the message box shows.
     pub fn name(self) -> &'static str {
         match self {
@@ -64,6 +70,7 @@ pub fn roll_all(
     season: Season,
     rng: &mut Pcg32,
     quirks: Quirks,
+    siege_pack: bool,
     map: &mut crate::map::CampaignMap,
     out: &mut Vec<Message>,
 ) {
@@ -100,6 +107,10 @@ pub fn roll_all(
             index = 0;
         }
         let Some(kind) = deck_slot(index) else { continue };
+        // [D] C455: `Event_RollAll` has no such test; the slot is spent, so the other eight keep their odds.
+        if kind.is_siege_pack() && !siege_pack {
+            continue;
+        }
         if !eligible(t, &counties[id], human_owner(counties[id].owner), year) {
             continue;
         }

@@ -98,6 +98,8 @@ impl SetupScreen {
             return Transition::Stay;
         };
         let mut settings = row.settings(ctx.game.own_quirks());
+        // C455: the campaign's default; `keep_rules` puts the last map's over it.
+        settings.siege_pack_events = crate::victory::siege_pack_events(crate::victory::GameType::Campaign, campaign.track);
         if let Some(played) = &played {
             settings.keep_rules(played);
         }

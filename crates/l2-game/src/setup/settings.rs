@@ -12,6 +12,7 @@ impl Settings {
             fight_humans_only_byte: self.fight_humans_only_byte,
             exploration: self.exploration,
             time_limit: self.time_limit,
+            siege_pack_events: self.siege_pack_events,
             quirks: self.quirks,
         }
     }
@@ -23,6 +24,7 @@ impl Settings {
         self.armies_eat = played.armies_eat;
         self.exploration = played.exploration;
         self.fight_humans_only_byte = played.fight_humans_only_byte;
+        self.siege_pack_events = played.siege_pack_events; // C455
     }
 
     /// **`FUN_0049BD99` over a world that is already built.**
