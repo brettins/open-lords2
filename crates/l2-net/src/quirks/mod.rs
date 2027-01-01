@@ -282,9 +282,9 @@ pub enum Quirk {
     /// `Battle_WriteBackCasualties` (`0x0047F474`), so the armies that marched on are settled `[V]`.
     AutocalcRevivesTheDead = 42,
 
-    /// **B381** — Autocalc in a running battle, `Battle_GiveUp` (`0x0043BE65`), settles by `Battle_AutoResolve`'s sum
+    /// **B381** — Autocalc, Retreat and Surrender end in `Battle_GiveUp` (`0x0043BE65`), which settles by `Battle_AutoResolve`'s sum
     /// (`0x004AAD07`): troop weights and a castle bonus, never the field `[V]`. Always fixed online ([`Quirk::fixed_online`]).
-    AutocalcIgnoresTheBattle = 43,
+    GivingUpIgnoresTheBattle = 43,
 }
 
 /// **Which of the original's defects this game reproduces.**

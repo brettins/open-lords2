@@ -130,7 +130,7 @@ pub fn take_the_field(game: &mut Game) -> bool {
 
 /// * **it ended** — `Battle_CheckOutcome` (`0x00477DFC`) —
 ///   the simulation produced are written back;
-/// * **the player retreated, or autocalculated with B76 and B381 kept** — `FUN_0043BE65`, which runs
+/// * **the player gave up with B381 kept, or autocalculated with B76 kept too** — `FUN_0043BE65`, which runs
 ///   `Battle_AutoResolve` and **never calls `Battle_WriteBackCasualties`**. So
 /// every man killed so far is unkilled,
 ///   armies as they walked on. Reproduced by dropping the runner on the floor

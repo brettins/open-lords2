@@ -166,17 +166,23 @@ impl Order for BattleOrder {
             return false;
         }
         // [D] C445, B381: until the opening pause ends, the same sum as before the battle.
-        if self.op == BattleOp::Autocalc && quirks.is_fixed(l2_net::Quirk::AutocalcIgnoresTheBattle) {
+        if self.op == BattleOp::Autocalc && quirks.is_fixed(l2_net::Quirk::GivingUpIgnoresTheBattle) {
             let Some(live) = game.battle.as_deref_mut() else { return false };
             if !live.skirmish && live.runner.tick > 0 && live.fight_out() {
                 return true;
             }
         }
+        // [D] C453, B381: FUN_0043BB68 and FUN_0043BAF9 end in Battle_GiveUp 0x0043BE65, whose sum clears `g_battleWithdrawal`.
+        if self.op == BattleOp::Retreat && quirks.is_fixed(l2_net::Quirk::GivingUpIgnoresTheBattle) {
+            let attacks = game.battle.as_deref().and_then(|b| side_owner(game, b, l2_sim::SIDE_B)) == Some(realm);
+            let Some(live) = game.battle.as_deref_mut() else { return false };
+            return live.give_up(if attacks { l2_sim::SIDE_B } else { l2_sim::SIDE_A });
+        }
         // FUN_0043BDCD 0x0043BDCD: `if (g_multiplayer != 0) Battle_WriteBackCasualties()` at the yes,
         // before command 0x3F's Battle_GiveUp (`00430000.c:6899-6907`) [V]. Ours does it in single player too, with B76 or B381 fixed. C417, C445.
         let keeps = game.multiplayer
             || quirks.is_fixed(l2_net::Quirk::AutocalcRevivesTheDead)
-            || quirks.is_fixed(l2_net::Quirk::AutocalcIgnoresTheBattle);
+            || quirks.is_fixed(l2_net::Quirk::GivingUpIgnoresTheBattle);
         if self.op == BattleOp::Autocalc && keeps {
             crate::turn::write_back(game);
         }

@@ -260,7 +260,7 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
 * **The 80-unit ceiling** (`docs/battle.md` §5.4) is under less pressure than in classic,
   which creates a unit with nearly every box.
 * **Left alone:** combat, movement, the pathfinder, the battle AI, every classic arm, and the
-  battle's rules: it starts paused, one charge, retreat is the autocalc (B76), the drawbridge.
+  battle's rules: it starts paused, one charge, retreat is the autocalc (B76) unless B381 is fixed (C453), the drawbridge.
 
 ## 8. Open questions
 

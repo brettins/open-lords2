@@ -1662,7 +1662,8 @@ written back. `[V]`
 > multiplayer arm calls **`Battle_WriteBackCasualties()` first** and then goes out over the
 > wire. So the same button means two different things depending on whether anyone else is
 > playing — `docs/bugs.md` B76. Ours writes back in both; only
-> single player can keep the drop. Enhanced and network games fight a running battle on (B381, C445).
+> single player can keep the drop. Enhanced and network games fight a running battle on (B381, C445),
+> and there Retreat and Surrender are a withdrawal and a lost castle (C453).
 >
 > This is *not* a hole in the campaign–battle seam, and it reads like one. A battle fought
 > to its end goes through `Battle_CheckOutcome`, which calls `Battle_WriteBackCasualties`

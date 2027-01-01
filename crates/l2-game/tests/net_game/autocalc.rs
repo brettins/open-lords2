@@ -21,7 +21,7 @@ fn settled(assets: &mut l2_game::game::Assets, network: bool, loaded: bool, kept
     }
     sim.game.multiplayer = network;
     sim.game.kingdom.options.quirks.set_reproduced(Quirk::AutocalcRevivesTheDead, kept);
-    sim.game.kingdom.options.quirks.set_reproduced(Quirk::AutocalcIgnoresTheBattle, true);
+    sim.game.kingdom.options.quirks.set_reproduced(Quirk::GivingUpIgnoresTheBattle, true);
     let b = sim.game.battle.as_deref_mut().unwrap();
     let (a, d) = (b.attacker, b.defender);
     for f in b.runner.fighters.iter().filter(|f| f.side == SIDE_B) {

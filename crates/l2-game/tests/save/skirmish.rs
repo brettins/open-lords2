@@ -110,3 +110,21 @@ fn a_loaded_skirmish_enters_its_score_in_a_full_table() {
     assert!(top.iter().any(|e| e.score == score(&back.battle_master.last).0));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// C453, B381: `FUN_0042C64F` (`00420000.c:4934`) gives the side that withdrew nothing. Ablation: `live.skirmish` in `side_owner`.
+#[test]
+fn a_retreat_from_a_skirmish_is_rated_as_a_withdrawal() {
+    for side in [SIDE_A, SIDE_B] {
+        let mut game = half_fought(side);
+        game.kingdom.options.quirks.set_reproduced(l2_net::Quirk::GivingUpIgnoresTheBattle, false);
+        assert!(game.issue(l2_game::command::BattleOrder { op: l2_game::battlefield::BattleOp::Retreat }));
+        let b = game.battle.as_deref_mut().unwrap();
+        assert!(!b.autocalc && b.conclusion.is_some_and(|c| c.winner != side));
+        b.skip_outcome();
+        game.prefs.animations = false;
+        let assets = Assets::placeholder();
+        let t = BattlefieldScreen::new().update(&mut Ctx { game: &mut game, assets: &assets });
+        assert_eq!(t, Transition::Replace(ScreenId::Ratings));
+        assert_eq!(score(&game.battle_master.last).0, 0, "side {side}");
+    }
+}

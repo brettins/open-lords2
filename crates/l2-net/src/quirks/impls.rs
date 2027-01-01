@@ -40,7 +40,7 @@ impl Quirk {
         Quirk::WaitingLetterLosesItsNumber,
         Quirk::EarlyTurnEndSpendsTheNext,
         Quirk::AutocalcRevivesTheDead,
-        Quirk::AutocalcIgnoresTheBattle,
+        Quirk::GivingUpIgnoresTheBattle,
     ];
 
     pub const fn bit(self) -> u32 {
@@ -86,7 +86,7 @@ impl Quirk {
             Quirk::WaitingLetterLosesItsNumber => "B104",
             Quirk::EarlyTurnEndSpendsTheNext => "B99",
             Quirk::AutocalcRevivesTheDead => "B76",
-            Quirk::AutocalcIgnoresTheBattle => "B381",
+            Quirk::GivingUpIgnoresTheBattle => "B381",
         }
     }
 
@@ -133,7 +133,7 @@ impl Quirk {
             Quirk::WaitingLetterLosesItsNumber => "WaitingLetterLosesItsNumber",
             Quirk::EarlyTurnEndSpendsTheNext => "EarlyTurnEndSpendsTheNext",
             Quirk::AutocalcRevivesTheDead => "AutocalcRevivesTheDead",
-            Quirk::AutocalcIgnoresTheBattle => "AutocalcIgnoresTheBattle",
+            Quirk::GivingUpIgnoresTheBattle => "GivingUpIgnoresTheBattle",
         }
     }
 
@@ -177,7 +177,7 @@ impl Quirk {
             // Turn_Tick 0x0049A010.
             Quirk::EarlyTurnEndSpendsTheNext => "With a time limit, ending a turn early can end your next one at once",
             Quirk::AutocalcRevivesTheDead => "Autocalc during a battle brings dead soldiers back",
-            Quirk::AutocalcIgnoresTheBattle => "Autocalc during a battle ignores where everyone is",
+            Quirk::GivingUpIgnoresTheBattle => "Autocalc, Retreat and Surrender ignore the battle so far",
         }
     }
 
@@ -212,7 +212,7 @@ impl Quirk {
             | Quirk::EngineMarksOutliveTheSiege
             | Quirk::FireWithNoSlotNeverDies
             | Quirk::AutocalcRevivesTheDead
-            | Quirk::AutocalcIgnoresTheBattle => Section::Battles,
+            | Quirk::GivingUpIgnoresTheBattle => Section::Battles,
             Quirk::EarlyTurnEndSpendsTheNext => Section::StuckOrLost,
             Quirk::EmptyGameIsWonBySlotZero
             | Quirk::DeadHumanCanStillWin
@@ -236,7 +236,7 @@ impl Quirk {
                 | Quirk::FullHealthBandsGood
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::AiRallyOutlivesBattle
-                | Quirk::AutocalcIgnoresTheBattle
+                | Quirk::GivingUpIgnoresTheBattle
         )
     }
 
@@ -256,7 +256,7 @@ impl Quirk {
                 | Quirk::UpgradeForgivesUnpaidCastle
                 | Quirk::MergeFreesMercenaryBand
                 | Quirk::BesiegedCastleTakesArmies
-                | Quirk::AutocalcIgnoresTheBattle
+                | Quirk::GivingUpIgnoresTheBattle
         )
     }
 }

@@ -14,7 +14,7 @@ const ENHANCED: [Quirk; 8] = [
     Quirk::EmpireTaxHappinessWraps,
     Quirk::UpgradeForgivesUnpaidCastle,
     Quirk::MercenaryBandOvershoots,
-    Quirk::AutocalcIgnoresTheBattle,
+    Quirk::GivingUpIgnoresTheBattle,
 ];
 
 /// C444: whether Enhanced turns this rule change on.

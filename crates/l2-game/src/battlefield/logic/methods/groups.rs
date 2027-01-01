@@ -118,6 +118,18 @@ impl LiveBattle {
     /// Unpauses: `machine/turns.rs` stops the banner's clock in a pause; `FUN_004782C5` (`004b0000.c:6705`) does not.
     pub(crate) fn fight_out(&mut self) -> bool {
         let Some(c) = crate::engagement::fight_out(&mut self.runner) else { return false };
+        self.end_now(c)
+    }
+
+    /// [D] C453, B381: Retreat and Surrender as `g_battleWithdrawal` (`0x0056D5C8`), which `Battle_CheckOutcome`
+    /// (`0x00477DFC`) tests first (`00470000.c:3332`).
+    pub(crate) fn give_up(&mut self, side: l2_sim::Side) -> bool {
+        self.runner.withdraw(side);
+        let Some(c) = self.runner.conclusion() else { return false };
+        self.end_now(c)
+    }
+
+    fn end_now(&mut self, c: Conclusion) -> bool {
         self.conclude(c);
         self.paused = false;
         self.redraw = true;

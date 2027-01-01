@@ -13,7 +13,7 @@ fn running(assets: &mut l2_game::game::Assets, ticks: u32, kept: bool) -> [NetGa
     let (a, b) = two_worlds(assets);
     [a, b].map(|world| {
         let mut sim = fighting(world, 1, 2);
-        sim.game.kingdom.options.quirks.set_reproduced(Quirk::AutocalcIgnoresTheBattle, kept);
+        sim.game.kingdom.options.quirks.set_reproduced(Quirk::GivingUpIgnoresTheBattle, kept);
         if ticks > 0 {
             order(&mut sim, BattleOp::Pause);
             (0..ticks).for_each(|t| sim.step(Tick(10_000 + t), &[]));
@@ -62,14 +62,14 @@ fn an_ended_battle_takes_no_autocalc_or_retreat_and_its_banner_runs() {
     let b = sim.game.battle.as_deref().unwrap();
     assert!(b.conclusion.is_some() && !b.paused, "`machine/turns.rs` stops the clock of a paused battle");
     for (op, kept) in [(BattleOp::Autocalc, false), (BattleOp::Autocalc, true), (BattleOp::Retreat, false), (BattleOp::Retreat, true)] {
-        sim.game.kingdom.options.quirks.set_reproduced(Quirk::AutocalcIgnoresTheBattle, kept);
+        sim.game.kingdom.options.quirks.set_reproduced(Quirk::GivingUpIgnoresTheBattle, kept);
         order(&mut sim, op);
         assert!(!sim.game.battle.as_deref().unwrap().autocalc, "{kept}");
     }
 }
 
 /// [D] In the opening pause nobody has moved: the same sum as the question's thumb down. And the bug kept.
-/// Ablations: `live.runner.tick > 0`; `is_fixed(Quirk::AutocalcIgnoresTheBattle)`.
+/// Ablations: `live.runner.tick > 0`; `is_fixed(Quirk::GivingUpIgnoresTheBattle)`.
 #[test]
 fn autocalc_before_the_clock_runs_or_with_the_bug_kept_is_the_sum() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
@@ -82,7 +82,7 @@ fn autocalc_before_the_clock_runs_or_with_the_bug_kept_is_the_sum() {
 }
 
 /// [D] C445: a battle that cannot end is settled by the sum, on the men still standing. Here nobody can take a step.
-/// Ablations: `is_fixed(Quirk::AutocalcIgnoresTheBattle)` in `keeps`; `fight_out` answering `true`; `lead_as_one`.
+/// Ablations: `is_fixed(Quirk::GivingUpIgnoresTheBattle)` in `keeps`; `fight_out` answering `true`; `lead_as_one`.
 #[test]
 fn a_battle_that_never_ends_is_summed_from_the_men_still_standing() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };

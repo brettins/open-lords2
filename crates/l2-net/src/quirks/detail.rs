@@ -149,9 +149,9 @@ impl Quirk {
             Quirk::AutocalcRevivesTheDead => {
                 "In single player, Autocalc during a battle also counts the soldiers who have died in it. Fixed: It counts only the soldiers still standing."
             }
-            // B381; l2-game engagement/fight/fight_out.rs.
-            Quirk::AutocalcIgnoresTheBattle => {
-                "Autocalc during a battle compares the armies and the castle, even with the enemy inside. Fixed: The computer fights the battle to its end."
+            // B381; l2-game command/battle.rs.
+            Quirk::GivingUpIgnoresTheBattle => {
+                "Each one compares both armies as if nobody had moved, so Surrender can save a castle. Fixed: Autocalc fights on, half a retreating army escapes, and Surrender gives up the castle."
             }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {

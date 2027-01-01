@@ -13842,8 +13842,23 @@ battles on a bare field from four starting moments and 720 on the 48 battlefield
 the sum with the men still standing. Seven of the 9 were sieges; in five the gate had held.
 **What it costs.** The computer is a plain general: who fights well by hand does better by hand.
 **Left out.** A skirmish's Autocalc still ends it with the men as they stand. An original save counts as running, one made in the opening pause too.
-An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat is otherwise unchanged.
-Tests: `net_game/autocalc.rs`, `net_game/fight_on.rs`, `seam/fight_out.rs`, each ablated.
+An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat and Surrender: C453.
+**Cost in time** `[D]`. 256 battles in a release build on a 2.1 GHz cloud machine: medians 26 to 90 ms, worst 247 ms. In a network game every seat waits for the slowest.
+Tests: `net_game/autocalc.rs`, `net_game/fight_on.rs`, `seam/fight_out.rs`, `seam/fight_out_pinned.rs` (no game files, so every CI platform runs it), each ablated.
+
+**C453 — Retreat gets half the army away, and Surrender gives up the castle. Ours.**
+Both ended in `Battle_AutoResolve`'s sum (B381), so Surrender could save a castle and Retreat could lose the army. With
+B381 fixed they end the battle where it stands and the other side wins (`LiveBattle::give_up`), in the opening pause too.
+**Retreat** is the original's own withdrawal, `g_battleWithdrawal` (`0x0056D5C8`), which only an all-knight computer besieger raised
+(C31): `Army_WithdrawCasualties` (`0x004AD8CC`) halves every troop type of 11 or more, loses the smaller ones and leaves the hired band whole; with
+under 50 left the army is gone and its lord gets group 288, *Retreating army lost.* `[V]`, not posted before.
+**Departures** `[D]`. A besieger with under 50 left is gone too, as the Readme says; `Battle_ReturnToCampaign` lets him off. That holds for the
+all-knight computer besieger while the switch is fixed. A garrison in its castle has nowhere to go: Surrender loses all of it. A winner whose march led onto
+the army that got away stops, or the two would fight again at once. A garrison that came out and retreats is an army in the open, its castle empty.
+**Saves.** A load clears a withdrawal (`00470000.c:3220`), but not under the banner, or loading there would undo the retreat.
+**A skirmish** counts a retreat as a withdrawal, which `FUN_0042C64F` scores 0.
+**One switch for three buttons.** B381's line on the bugs page was widened: the page is full, and the three share one cause.
+Tests: `net_game/give_up.rs`, `engagement/tests/tests/give_up.rs`, `save/skirmish.rs`, `battle/tests/retreat.rs`, each ablated.
 
 **C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**
 The maintainer, 2026-12-31: leaving a functional fix out of Classic is wrong, and players get "the option to have the
@@ -13873,7 +13888,7 @@ at an even window scale; at an odd one half a pixel is not a whole number of scr
 where centring would put it over the side panel (`Frame::ClearOfPanel`).
 **Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
 first start (C414's screen).
-**Not here.** Retreat (B76's other half) keeps the original's rule: a fix would change what retreating is worth.
+**Not here.** Retreat (B76's other half) changes what retreating is worth, so it is a rule change: B381, C453.
 
 **C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not

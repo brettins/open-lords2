@@ -31,6 +31,7 @@ mod custom_map_tcp;
 mod forged_seat;
 mod autocalc;
 mod fight_on;
+mod give_up;
 mod fight;
 mod bad_joiner;
 mod first_tick;

@@ -242,8 +242,10 @@ pub fn resume(game: &mut Game) {
         // `Battle_Start` seeds at `00470000.c:3092`, and the word is in no
         // block. A battle saved running comes back paused.
         battle.paused = true;
-        // `g_battleWithdrawal = 0` — `00470000.c:3220`.
-        battle.runner.clear_withdrawal();
+        // `g_battleWithdrawal = 0` — `00470000.c:3220`. [D] C453: not under the banner, or a reload undoes the retreat.
+        if battle.conclusion.is_none() {
+            battle.runner.clear_withdrawal();
+        }
     }
 }
 
