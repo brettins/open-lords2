@@ -94,6 +94,7 @@ impl Kingdom {
             season,
             &mut self.rng,
             quirks,
+            self.options.siege_pack_events,
             &mut self.campaign.map,
             &mut report.messages,
         );

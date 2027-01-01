@@ -110,6 +110,7 @@ impl CampaignMap {
             difficulty: self.difficulty,
             fight_humans_only_byte: 1,
             time_limit: 0,
+            siege_pack_events: true,
             quirks,
             gold: self.gold,
             castle_type: self.castle(),
@@ -195,6 +196,12 @@ pub enum GameType {
     Campaign = 1,
     Custom = 2,
     Skirmish = 3,
+}
+
+/// [D] C455, the maintainer's: Lords2.exe 2.03 deals the Siege Pack's events in every game (`Event_RollAll`
+/// 0x00448819 tests no game type); ours leaves them out of `L2.eng` 39.4's "Original campaign" until switched on.
+pub fn siege_pack_events(game: GameType, track: Track) -> bool {
+    (game, track) != (GameType::Campaign, Track::First)
 }
 
 impl GameType {

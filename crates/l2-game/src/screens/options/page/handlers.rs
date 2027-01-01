@@ -170,6 +170,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
         Setting::ArmyForaging => o.armies_eat,
         Setting::Exploration => o.exploration,
         Setting::FightHumansOnly => o.fight_humans_only_byte == 0,
+        Setting::SiegePackEvents => o.siege_pack_events,
         Setting::Music => ctx.game.prefs.music,
         Setting::SoundEffects => ctx.game.prefs.effects,
         Setting::Speech => ctx.game.prefs.speech,
@@ -196,6 +197,7 @@ pub fn value(setting: Setting, ctx: &Ctx) -> bool {
 /// | Army foraging | `l2_kingdom::ration`, `unit::starve`, the county panel's OK corner |
 /// | Exploration | **nothing**. Carried and saved; the fog is not built (`docs/mechanics.md`) |
 /// | Fight humans only? | `l2_kingdom::battle::settlement` |
+/// | Siege Pack events | `l2_kingdom::event::roll_all`, C455 |
 /// | Music, Sound effects, Speech | `audio::Director::listen`, every tick |
 /// | Animations | **nothing**. Five readers in the original, none built |
 /// | Tip screens, Tips once | `tip::Tips`, `tip::recall` |
@@ -220,6 +222,7 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::ArmyForaging => ctx.issue(rule(GameOption::ArmyForaging)),
         Setting::Exploration => ctx.issue(rule(GameOption::Exploration)),
         Setting::FightHumansOnly => ctx.issue(rule(GameOption::FightHumansOnly)),
+        Setting::SiegePackEvents => ctx.issue(rule(GameOption::SiegePackEvents)),
         Setting::Music => ctx.game.prefs.music = !on,
         Setting::SoundEffects => ctx.game.prefs.effects = !on,
         Setting::Speech => ctx.game.prefs.speech = !on,

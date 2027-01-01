@@ -153,6 +153,7 @@ impl ConquestScreen {
         let mut setup = SetupScreen::new(SetupPage::Title);
         setup.read_prefs(ctx);
         setup.track = campaign.track;
+        setup.siege_pack_events = Some(ctx.game.kingdom.options.siege_pack_events);
         setup.shield = usize::from(shield.clamp(1, 5)) - 1;
         let t = setup.start_campaign_row(ctx, campaign);
         self.autosave = setup.take_autosave();

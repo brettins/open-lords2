@@ -95,7 +95,11 @@ impl SetupScreen {
             self.failure = Some("the campaign has no first map".into());
             return Transition::Stay;
         };
-        let settings = row.settings(ctx.game.own_quirks());
+        let mut settings = row.settings(ctx.game.own_quirks());
+        // C455: the next map keeps what the last one was played with.
+        settings.siege_pack_events = self.siege_pack_events.unwrap_or_else(|| {
+            crate::victory::siege_pack_events(crate::victory::GameType::Campaign, campaign.track)
+        });
         self.unhonoured = settings.unhonoured();
         self.map = row.scenario;
         self.map_read = false;

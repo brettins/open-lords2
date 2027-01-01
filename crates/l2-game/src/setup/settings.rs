@@ -12,6 +12,7 @@ impl Settings {
             fight_humans_only_byte: self.fight_humans_only_byte,
             exploration: self.exploration,
             time_limit: self.time_limit,
+            siege_pack_events: self.siege_pack_events,
             quirks: self.quirks,
         }
     }

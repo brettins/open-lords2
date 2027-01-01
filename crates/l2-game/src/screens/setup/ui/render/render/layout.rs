@@ -26,6 +26,7 @@ impl SetupScreen {
             network: page == SetupPage::Shield,
             autosave: false,
             track: crate::victory::Track::First,
+            siege_pack_events: None,
             name: begin_name(text::DEFAULT_PLAYER_NAME),
             saved_name: text::DEFAULT_PLAYER_NAME.to_string(),
             prefs_read: false,

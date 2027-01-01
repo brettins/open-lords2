@@ -151,6 +151,7 @@ impl Order for ToggleOption {
             GameOption::AdvancedFarming => o.advanced_farming = !o.advanced_farming,
             GameOption::ArmyForaging => game.kingdom.toggle_army_foraging(),
             GameOption::Exploration => o.exploration = !o.exploration,
+            GameOption::SiegePackEvents => o.siege_pack_events = !o.siege_pack_events,
             GameOption::FightHumansOnly => {
                 o.fight_humans_only_byte = u8::from(o.fight_humans_only_byte == 0)
             }

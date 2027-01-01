@@ -14271,6 +14271,14 @@ are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the bo
 and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
 96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
 
+**C455 — The original campaign plays without the Siege Pack's events. Ours.**
+The maintainer's rule: the original campaign does not bring them by default, in Classic or Enhanced. The Siege Pack's campaign, custom games and network games keep all twenty-four.
+Lords2.exe 2.03 has no such rule `[V]`: `Event_RollAll` (`0x00448819`) tests the owner's `isHuman` and the year, and `g_eventTable` (`0x004D6108`) has no other reference in the image.
+The sixteen are `L2.eng` groups 302 to 317 `[I]`: the DOS `L2.ENG` stops at 299, none has a voice file, and the pack's manual has a section "More random events". No 1996 Windows copy was compared.
+`Options::siege_pack_events` is a rule in the digest, one row on Advanced options, kept from one campaign map to the next. The draw is unchanged and a pack slot deals nothing. An older save, and an original `.sav`, take their game type's default.
+World version 44, protocol 25.
+Tests: `event::tests` `without_the_siege_pack_only_the_first_eight_come_and_as_often_as_before`, `older_world` `a_save_before_44_leaves_the_siege_pack_events_out_of_the_original_campaign_only`, `newgame/campaign`, `ours_rows_tests`.
+
 **C442 — Huts and fire in a siege (#665).**
 Two differences from the original, fixed under both schemes. `FUN_004904EC` (`0x004904EC`), the side-step, asks `Cell_TryEnter` (`0x00490A44`) about each cell it tries, until one is free, and `Cell_TryEnter`'s first statement lights a hut (`00490000.c:274`) `[V]`; ours lit one only on a walking step. `FUN_00485675` (`0x00485675`) rebuilds no path map, so `Path_Search` (`0x0047095E`) goes round a burning hut `[V]`; ours routed through it. `[D]` Ours opens the cell to routes once the fire is out, the original when both maps are next rebuilt, even while it burns: a tower docks (`00490000.c:692`), a wall collapses (`00470000.c:5980`) or a drawbridge falls (`00490000.c:2734`).
 Under Modern controls, `[I]` ours: a besieger does not light the huts he walks past; an order at a hut sends the unit to the ground round it, and the first man beside it lights it, and every unit sent there stops. A siege engine lights none, as in the original (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. A charge or a merge ends the order. Nobody off the fire steps into it, and routes go round every fire. The original has no order at a hut: `Formation_SlotIsUsable` (`0x0048A672`) refuses ground more than one level below the cell clicked `[V]`. Arrows still light huts, engines still cross fire.

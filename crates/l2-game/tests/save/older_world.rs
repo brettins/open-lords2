@@ -1,5 +1,5 @@
-//! #160, C311, B295, #429, #515, C397: kingdom saves 38 to 43 only append `alliance_offers`, `merge_targets`,
-//! `ai_rally`, `dwellings`, `castle_ruins` and `castles_building`, so a version-37 save still loads.
+//! #160, C311, B295, #429, #515, C397, C455: kingdom saves 38 to 44 only append `alliance_offers`, `merge_targets`,
+//! `ai_rally`, `dwellings`, `castle_ruins`, `castles_building` and `siege_pack_events`, so a version-37 save still loads.
 
 use l2_game::message::{category, Record};
 use l2_game::{save, Game};
@@ -12,10 +12,10 @@ fn hash(body: &[u8]) -> [u8; 8] {
     c.finish().hash.to_le_bytes()
 }
 
-/// The bytes a version-37 build wrote for this save: the world without its last six sections,
+/// The bytes a version-37 build wrote for this save: the world without its last seven sections,
 /// `alliance_offers`, `merge_targets` (C311), `ai_rally` (B295, 9 bytes), `dwellings` (#429, 140
-/// bytes with no `savedFrame` plane), `castle_ruins` (#515, 4 bytes a county with none damaged) and
-/// `castles_building` (C397, one byte a realm).
+/// bytes with no `savedFrame` plane), `castle_ruins` (#515, 4 bytes a county with none damaged),
+/// `castles_building` (C397, one byte a realm) and `siege_pack_events` (C455, one byte).
 fn as_world_37(bytes: &[u8]) -> Vec<u8> {
     let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
     let (prefix_len, world_len) = (word(12), word(16));
@@ -24,7 +24,7 @@ fn as_world_37(bytes: &[u8]) -> Vec<u8> {
     let k = l2_kingdom::save::HEADER_LEN;
     let dwellings = l2_kingdom::county::MAX_COUNTIES * 8 + 4;
     let ruins = l2_kingdom::county::MAX_COUNTIES * 4;
-    let body = &world[k..world.len() - 8 - l2_kingdom::realm::MAX_REALMS - ruins - 36 - l2_kingdom::unit::MAX_UNITS - 9 - dwellings];
+    let body = &world[k..world.len() - 8 - 1 - l2_kingdom::realm::MAX_REALMS - ruins - 36 - l2_kingdom::unit::MAX_UNITS - 9 - dwellings];
     let mut old = world[..k].to_vec();
     old[8..12].copy_from_slice(&37u32.to_le_bytes());
     old[20..24].copy_from_slice(&(body.len() as u32).to_le_bytes());
@@ -73,6 +73,23 @@ fn a_save_before_43_counts_the_castles_its_lords_are_building() {
     assert_eq!(counts(&as_world_37(&bytes)), [0, 0, 2, 1, 0, 0]);
 }
 
+
+/// C455. Ablation: `before(44)` in `save::decode`.
+#[test]
+fn a_save_before_44_leaves_the_siege_pack_events_out_of_the_original_campaign_only() {
+    use l2_game::victory::{GameType, Track};
+    let dealt = |kind, track, old: bool| {
+        let mut game = Game::new(5);
+        (game.game_type, game.campaign.track) = (kind, track);
+        let bytes = save::encode(&game);
+        let bytes = if old { as_world_37(&bytes) } else { bytes };
+        save::decode(&bytes, Tables::DEFAULT).unwrap().kingdom.options.siege_pack_events
+    };
+    assert!(!dealt(GameType::Campaign, Track::First, true));
+    assert!(dealt(GameType::Campaign, Track::Second, true));
+    assert!(dealt(GameType::Custom, Track::First, true));
+    assert!(dealt(GameType::Campaign, Track::First, false), "44 keeps what it stored");
+}
 
 /// A stored save of the world version before this one loads; `docs/agents.md` *A save format
 /// bump* asks for the last release's (#326). Ablation: `MIN_READABLE` at `VERSION`.

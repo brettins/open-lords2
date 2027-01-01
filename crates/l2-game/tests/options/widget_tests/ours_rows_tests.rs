@@ -49,6 +49,19 @@ fn battle_controls_go_modern_and_back_without_touching_the_world() {
 }
 
 #[test]
+/// C455. Ablate the `Setting::SiegePackEvents` arm of `toggle`.
+fn the_siege_pack_row_turns_its_events_off_and_on() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Advanced);
+    let (x, y) = mid(row(Page::Advanced, Setting::SiegePackEvents).hit());
+    assert!(game.kingdom.options.siege_pack_events);
+    for on in [false, true] {
+        assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
+        assert_eq!(game.kingdom.options.siege_pack_events, on);
+    }
+}
+
+#[test]
 /// #155: on by default, and the row turns it off. Ablate the `Setting::WasdPan` arm of `toggle`.
 fn the_wasd_row_turns_map_panning_off_and_on() {
     let (mut game, assets) = world();

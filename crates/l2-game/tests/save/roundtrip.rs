@@ -16,6 +16,7 @@ pub(crate) fn furnished(seed: u64) -> Game {
         fight_humans_only_byte: 0,
         exploration: true,
         time_limit: 240,
+        siege_pack_events: false,
         quirks: l2_kingdom::Quirks::FIXED,
     };
     assert!(k.set_county_count(14));

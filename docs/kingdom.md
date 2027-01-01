@@ -1901,6 +1901,11 @@ closest pair of dealt slots is eight apart.
 1843: > draw behave exactly as they should. **[V]** — arithmetic over the dumped deck, checked
 > exhaustively across all 128 seeds.
 
+> **Ours, C455.** The sixteen ids from `0x12E` on are the Siege Pack's **[I]**: the DOS `L2.ENG` stops at
+> group 299, and the pack's manual announces "More random events". Lords2.exe 2.03 deals them in every game.
+> Ours leaves them out of the original campaign until *Siege Pack events* is switched on in Advanced options
+> (`Options::siege_pack_events`); a slot that held one deals nothing, so the other eight keep their odds.
+
 **The 24 handlers.** Each id is its own `L2.eng` group; the *name* column below is that
 group's index 0. Almost every handler is **guarded**, and a handler whose guard fails
 1848: clears `eventFired` and the stored id, so the player is told nothing. Four are seasonal —
