@@ -14092,7 +14092,7 @@ Tests: `runner/orders/tests_bodies.rs`, `ordered_target_tests.rs`, `dying_tests.
 
 **C462 — An order makes a soldier forget the moat cell he was filling (#695).**
 `Formation_SendFigure` (`0x00489B8D`, `00480000.c:3921-3923`) sets `+0x18F`, `+0x18E` and `+0x190` to 0 on every order `[V]`; ours kept `moat_cell`. A digger who left the moat for a fight or another order then shovelled wherever he stood when he was next sent to the moat, and his loads counted on the far cell.
-On load, a soldier set to fill a moat cell not beside him forgets it and walks to the moat `[D]`: older saves hold such soldiers. One who is chasing or idle keeps his cell until his next order, as in the battle that plays on, so a network resync changes nothing.
+On load, a soldier set to fill a moat cell not beside him forgets it and walks to the moat `[D]`: older saves hold such soldiers. A man in another state keeps his cell until his next order, so a network resync does not change the battle the host plays on.
 Tests: `movement/tests_digger.rs`, each ablated. `ram_home_tests.rs` fights seed 4 instead of 1: over seeds 1 to 8 at castle levels 3 and 4, the battle ends before the rams are home in 4 of 16 with this rule and in 4 others without it.
 
 **C406 — What C404 and C405 did to battles (#609).**

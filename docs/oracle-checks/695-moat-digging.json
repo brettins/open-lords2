@@ -1,0 +1,10 @@
+{ "reviewed": "5c90cc19438d5229009347c1600577f9620e84ff",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/orders/movement.rs", "line": 102,
+      "address": "0x00489B8D", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/runner/save.rs", "line": 362,
+      "address": "0x0048F1DD", "verdict": "departure",
+      "note": "[D] C462: on load a state-9 man forgets a moat cell not beside him; the original only ever latches the cell that refused his step" }
+  ] }
