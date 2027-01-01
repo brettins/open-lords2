@@ -325,7 +325,7 @@ impl Live {
                     if self.seeks() || self.is_host() {
                         return;
                     }
-                    self.told = Some(words::host_left(&name_of(game, self.session.authority())));
+                    self.told = Some(words::left(&name_of(game, self.session.authority())));
                 }
                 self.session.halt(reason);
             }
@@ -343,10 +343,6 @@ impl Live {
                 self.session.retire(slot, from);
                 self.waiting.retain(|&s| s != slot);
                 self.quiet.retain(|&s| s != slot);
-                let own = slot == self.session.local_slot();
-                if let Some(line) = words::handed_over(&name_of(game, slot), words::fallen(game, slot)).filter(|_| !own) {
-                    game.net.notice = Some((line, NOTICE));
-                }
             }
             Message::Away(slot) if !self.waiting.contains(&slot) => self.waiting.push(slot),
             Message::Back(slot) => {

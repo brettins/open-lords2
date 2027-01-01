@@ -68,7 +68,7 @@ fn the_host_leaves_and_the_others_play_on() {
         let mut rest = seats.split_off(1);
         rest.iter_mut().for_each(|s| s.game.net.asked = Some((QUESTION, 0, true)));
         kit::until(&mut rest, assets, "the game stands", |s| s.iter().any(|s| hosts(s) && s.game.net.awaits()));
-        let said = "Richard left. The computer now plays their realm.";
+        let said = "The Knight now plays Richard's realm.";
         for i in 0..3 {
             kit::until(&mut rest, assets, "told who left", |s| {
                 assert!(s.iter().all(|s| !s.game.net.names_missing()), "a box names a player who left");

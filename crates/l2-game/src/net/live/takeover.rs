@@ -235,12 +235,8 @@ impl Live {
             game.issue(ToComputer { realm });
         }
         eprintln!("network: {} is gone at tick {}; this seat hosts", name_of(game, old), self.session.tick().0);
-        if left {
-            let (waits, line) = super::seats::goodbye(game, old);
-            if !waits {
-                self.to_computer(game, old);
-            }
-            game.net.notice = Some((line, NOTICE));
+        if left && !super::seats::goodbye(game, old) {
+            self.to_computer(game, old);
         }
     }
 
@@ -259,7 +255,7 @@ impl Live {
         next.dump_dir = self.dump_dir.take();
         // By the new host's world, which decided it: this seat's own may be some ticks off.
         let given = r.retired.iter().any(|&(s, _)| s == old) && !words::fallen(game, old);
-        let goodbye = self.takeover.goodbye.then(|| words::left(&name_of(game, old), !given));
+        let goodbye = (self.takeover.goodbye && !given).then(|| words::left(&name_of(game, old)));
         next.takeover.settling = (old != r.authority).then_some((old, SETTLE));
         *self = next;
         game.net.hosting = false;

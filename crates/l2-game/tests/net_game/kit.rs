@@ -60,6 +60,7 @@ impl Seat {
     pub fn pump(&mut self, assets: &Assets) {
         if let Some(live) = self.live.as_mut() {
             live.pump(&mut self.game);
+            l2_game::net::tell_who_took(&mut self.game, assets);
             net::end_session(&mut self.live, &mut self.driver, &mut self.game);
             return;
         }

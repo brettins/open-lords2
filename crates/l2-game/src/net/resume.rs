@@ -4,6 +4,8 @@
 
 use crate::game::Game;
 use crate::scenario::Error;
+use crate::text::{PlayerName, PLAYER_NAME_LEN};
+use l2_kingdom::realm::LORD_HUMAN;
 use l2_kingdom::tables::Tables;
 use l2_net::{PlayerSlot, SavedRealm, Start};
 
@@ -65,7 +67,16 @@ pub fn build(assets: &crate::game::Assets, start: &Start, me: PlayerSlot, tables
     let seated = |r: u8| seats.iter().any(|&(_, s)| s == r);
     for (r, realm) in game.kingdom.realms.iter_mut().enumerate() {
         realm.is_human = seated(r as u8);
+        // #728: a player who sits down has the realm back from its lord.
+        if realm.is_human {
+            realm.lord = LORD_HUMAN;
+        }
     }
+    for p in start.roster.players.iter().filter(|p| p.realm != 0) {
+        let name: String = p.name.chars().take(PLAYER_NAME_LEN).collect();
+        game.player_names[p.realm as usize] = PlayerName::new(&name);
+    }
+    crate::turn::seat_lords(&mut game);
     for r in 0..game.kingdom.realms.len() as u8 {
         l2_kingdom::diplomacy::forget_offers(&mut game.kingdom.realms, r);
     }

@@ -181,7 +181,7 @@ fn a_stopped_game_waits_for_the_winner_to_read_the_fall() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
     let mut game = l2_game::Game::new(1);
     game.net.lockstep = true;
-    game.net.halted = Some("Richard left the game.".into());
+    game.net.halted = Some("Richard left.".into());
     let foe = game.player as usize + 1;
     game.kingdom.realms[foe].in_play = true;
     let mut m = Machine::new(ScreenId::Campaign);

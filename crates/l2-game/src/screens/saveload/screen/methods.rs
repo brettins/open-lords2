@@ -358,7 +358,7 @@ impl SaveLoadScreen {
         let Some(path) = self.path_of(&name) else {
             return Transition::Pop;
         };
-        let read = saves::read_path_with(&path, ctx.game.kingdom.tables, ctx.assets.custom_maps());
+        let read = saves::read_as_saved(&path, ctx.game.kingdom.tables, ctx.assets.custom_maps());
         match (read, std::fs::read(&path)) {
             (Ok(game), Ok(bytes)) => {
                 let mut resume = crate::net::Resume::of(&game, bytes);

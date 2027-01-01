@@ -117,7 +117,11 @@ impl Order for ToComputer {
         if game.seats.len() == before {
             return false;
         }
+        let who = crate::text::shown_name(&game.player_names[self.realm as usize].as_str()).to_string();
         turn::hand_over(game, &[self.realm]);
+        if game.kingdom.realms[self.realm as usize].in_play {
+            game.net.taken = Some((who, self.realm));
+        }
         // [D] the seats still here had all pressed End Turn: the season goes on.
         let open = game.kingdom.turn.players_turn_open && !turn::turn_in_flight(game);
         if open && turn::every_seat_ready(game) {

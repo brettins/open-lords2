@@ -31,10 +31,13 @@ pub(super) fn admit_sender(peers: &mut Vec<(PeerId, PlayerSlot)>, peer: PeerId, 
     true
 }
 
-/// `[D]` C388, C403: whether a player who says goodbye is waited for, and the line that says who left.
-pub(super) fn goodbye(game: &Game, slot: PlayerSlot) -> (bool, String) {
+/// `[D]` C388, C403: whether a player who goes is waited for. Who left is told here only if no lord takes the realm.
+pub(super) fn goodbye(game: &mut Game, slot: PlayerSlot) -> bool {
     let waits = game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r));
-    (waits, words::left(&name_of(game, slot), waits || words::fallen(game, slot)))
+    if waits || words::fallen(game, slot) {
+        game.net.notice = Some((words::left(&name_of(game, slot)), NOTICE));
+    }
+    waits
 }
 
 impl Live {
@@ -235,13 +238,11 @@ impl Live {
 
     pub(super) fn leaving(&mut self, game: &mut Game, peer: PeerId) {
         let Some(slot) = self.slot_of(peer) else { return };
-        let (waits, line) = goodbye(game, slot);
-        if waits {
+        if goodbye(game, slot) {
             self.hold(game, peer);
         } else {
             self.to_computer(game, slot);
         }
-        game.net.notice = Some((line, NOTICE));
     }
 
     /// `[D]` C260, C388: the seat is waited for, and the waiting box's *Let the computer play* alone
@@ -257,16 +258,13 @@ impl Live {
             self.transport.disconnect(peer);
             return;
         };
-        let fallen = words::fallen(game, slot);
-        if game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r)) {
+        if goodbye(game, slot) {
             self.hold(game, peer);
-            game.net.notice = Some((words::removed(&name_of(game, slot), true), NOTICE));
             return;
         }
         self.send(peer, &Message::NoSeat(NoSeat::Retired));
         let _ = self.transport.flush();
         self.to_computer(game, slot);
-        game.net.notice = Some((words::removed(&name_of(game, slot), fallen), NOTICE));
     }
 
     /// C260: the host stops expecting `slot` after what it has, tells the others, and
@@ -278,11 +276,7 @@ impl Live {
         self.waiting.retain(|&s| s != slot);
         self.quiet.retain(|&s| s != slot);
         if let Some(realm) = game.realm_of(slot) {
-            let fallen = words::fallen(game, slot);
             game.issue(ToComputer { realm });
-            if let Some(line) = words::handed_over(&name_of(game, slot), fallen) {
-                game.net.notice = Some((line, NOTICE));
-            }
         }
         // #359: a player back but not yet seated would play a retired seat.
         for (peer, _) in self.rejoining.clone().into_iter().filter(|&(_, s)| s == slot) {

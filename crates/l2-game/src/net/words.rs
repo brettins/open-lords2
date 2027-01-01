@@ -17,15 +17,10 @@ pub fn ended(host: &str) -> String {
     format!("{host} ended the game.")
 }
 
-/// `[D]` #359: why a joiner's game stopped when the host's goodbye is `Left`.
-pub fn host_left(host: &str) -> String {
-    format!("{host} left the game.")
-}
-
-/// `[D]` #241: the host's line when a joiner goes; a fallen realm has nothing for the computer to play,
-/// and one left in a battle waits (C388).
-pub fn left(who: &str, alone: bool) -> String {
-    if alone { format!("{who} left.") } else { format!("{who} left. The computer now plays their realm.") }
+/// `[D]` #241, #172, #359: a player is gone, by choice or removed, and no lord took the realm: it has fallen,
+/// a battle waits (C388), or nobody is left to host.
+pub fn left(who: &str) -> String {
+    format!("{who} left.")
 }
 
 /// `[D]` C342: the host's line when a joiner's own game is over and it stays for the room.
@@ -33,14 +28,9 @@ pub fn resting(who: &str) -> String {
     format!("{who} waits in the lobby.")
 }
 
-/// `[D]` #172: the host's line when a joiner's refused tick costs it its seat.
-pub fn removed(who: &str, fallen: bool) -> String {
-    if fallen { format!("{who} was removed.") } else { format!("{who} was removed. The computer now plays their realm.") }
-}
-
-/// `[D]` #241: the line when the computer takes a realm; none for one that has fallen.
-pub fn handed_over(who: &str, fallen: bool) -> Option<String> {
-    (!fallen).then(|| format!("The computer now plays {who}'s realm."))
+/// `[D]` #241, #728: the one line when a realm goes to the computer, whatever the cause; the wording is the maintainer's.
+pub fn handed_over(lord: &str, who: &str) -> String {
+    format!("{lord} now plays {who}'s realm.")
 }
 
 /// `[D]` #123: the joiner's words for a refusal; the host sent the list, so `ours` is the host's.
@@ -143,15 +133,6 @@ mod tests {
         let mods = LobbyError::Incompatible(vec![Mismatch::Ruleset { ours: 1, theirs: 2 }]);
         assert!(refusal(&mods).contains("different mods"));
         assert_eq!(refusal(&LobbyError::Incompatible(Vec::new())), "The host refused the join.");
-    }
-
-    /// #241. Ablation: the `fallen` arms of `left` and `handed_over`.
-    #[test]
-    fn a_fallen_realm_is_not_called_quit_or_handed_over() {
-        assert_eq!(left("Matilda", true), "Matilda left.");
-        assert_eq!(left("Matilda", false), "Matilda left. The computer now plays their realm.");
-        assert_eq!(handed_over("Matilda", true), None);
-        assert_eq!(handed_over("Matilda", false).as_deref(), Some("The computer now plays Matilda's realm."));
     }
 
     /// #241. Ablation: the `in_play` read in `fallen`.

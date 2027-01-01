@@ -8,6 +8,7 @@ use crate::shell::{font, Pen};
 use l2_view::Canvas;
 
 const BOX: (i32, i32, i32) = (160, 200, 20);
+
 /// C256's notice, clear of the menu bar and the centre box; it wraps to the box and grows. [D]
 const NOTICE_BOX: (i32, i32, i32) = (160, 40, 20);
 
@@ -22,6 +23,14 @@ pub const HEART_RIM: (i32, i32, i32, i32, u8) = (1, 475, 10, 5, 0x3F);
 /// `local_8 = 0xFA` when `DAT_0057C998` ("Gtime") moved, else `0xF9`. [V]
 pub const HEART_LIVE: u8 = 0xFA;
 pub const HEART_IDLE: u8 = 0xF9;
+
+/// `[D]` #728: a handed-over realm's line, with its lord's title from `L2.eng` group 7.
+pub fn tell_who_took(game: &mut crate::Game, assets: &crate::game::Assets) {
+    let Some((who, realm)) = game.net.taken.take() else { return };
+    let title = crate::shell::lord_title(&assets.shell, game.kingdom.realms[realm as usize].lord);
+    let lord = if title.is_empty() { "The computer" } else { &title };
+    game.net.notice = Some((super::words::handed_over(lord, &who), super::live::NOTICE));
+}
 
 /// `FUN_0041A844`'s statics: `DAT_004E59A0` the countdown, `DAT_004E59C0` the
 /// Gtime last seen. Per seat; never in the digest (C210).

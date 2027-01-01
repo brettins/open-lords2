@@ -24,7 +24,7 @@ pub use install::InstallId;
 pub use relay::{configure as configure_relay, DEFAULT_RELAY};
 pub use link::{continue_alone, lobby, restore_own, service, service_adopting, AfterHalt, Identity, Link, Phase, PortMap, Request};
 pub use live::{Live, Stepper, CATCH_UP, NOTICE, QUIET, STALL_GRACE, TIMEOUT};
-pub use status::{draw as draw_status, wrap, Beat};
+pub use status::{draw as draw_status, tell_who_took, wrap, Beat};
 pub use setup::Setup;
 
 pub use sim::{encode_state, frame, NetGame};

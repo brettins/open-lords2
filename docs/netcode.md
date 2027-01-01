@@ -1552,10 +1552,10 @@ seated as the lowest free number with its padding kept, and the joiner is told i
 `Message::Seated(slot)` ahead of the roster (protocol 13), since it can no longer find itself by
 the name it typed; any other held name, digits or not, is still `NoSeat::Name`. `[D]` #241: the end-of-game words are ours (`L2.eng` 224 and 258 carry
 only the letters). A joiner reads "<host> ended the game." when the host
-sends `Halt(Ended)` (a finished game), and "<host> left the game." when it sends
-`Halt(Left)` and no next host is known (C403); the host reads "<name> left." and, only when a realm is left for the
-computer, "The computer now plays their realm." `[D]` #172: a joiner removed for a refused tick reads
-"<name> was removed." with the same second line, and the removed joiner's stopped box says "That
+sends `Halt(Ended)` (a finished game), and "<host> left." when it sends
+`Halt(Left)` and no next host is known (C403). When a realm goes to the computer, by a leave, a removal (#172) or
+*Let the computer play*, every seat reads one line, "<lord> now plays <name>'s realm." (#728), as the order runs. The host
+reads "<name> left." only when no lord takes the realm: it has fallen, or a battle waits. A removed joiner's stopped box says "That
 game went on without you: the computer plays your realm now." (`NoSeat::Retired`).
 The id is not authentication (v1 has none, above). `[D]` #172: the id is not sent either. The
 room's roster, `Start` and `Rejoin` carry `SavedRealm::owner` as zeros, and the saves in `Start`,

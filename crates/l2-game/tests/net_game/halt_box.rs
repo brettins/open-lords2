@@ -47,7 +47,7 @@ fn stopped_box() {
     m.update(&mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::NetHalt), "the halt opens the box");
     let said = ctx.game.net.halted.clone().unwrap();
-    assert_eq!(said, "Richard left the game.");
+    assert_eq!(said, "Richard left.");
 
     let mut canvas = Canvas::screen();
     m.draw(&ctx, &mut canvas);
