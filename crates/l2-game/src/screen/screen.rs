@@ -193,7 +193,10 @@ impl Placement {
                 Frame::Wide => (origin, shown) = (side, (0, fw)),
                 Frame::Page => (origin, shown) = (page.0, page),
                 Frame::Centred => origin = page.0,
-                Frame::OnMap(middle) => origin = (page.0 + 240 - middle).max(0),
+                Frame::OnMap(middle) => {
+                    let (x, _, cols, ..) = crate::screens::options::Page::Advanced.window();
+                    origin = (page.0 + x + cols * 8 - middle).max(0);
+                }
                 Frame::Inherit => {}
             }
             origins.push(origin);
