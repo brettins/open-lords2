@@ -2,7 +2,7 @@
 //! Presentation only. `rgba_tests.rs` holds the per-pixel rule this replaced.
 
 use crate::canvas::Canvas;
-use crate::fine::FINE;
+use crate::fine::{Fine, FINE};
 use crate::sharp::{area, taps, SCALE};
 
 type Lut = [[u8; 4]; 256];
@@ -34,7 +34,8 @@ impl Canvas {
     /// The picture at `k` x the logical size. Art is each logical pixel `k` x `k`;
     /// a block that is `on` is its [`SCALE`] x [`SCALE`] patch of `hi`, or C291's
     /// [`FINE`] x `FINE` patch of the fine plane, averaged to `k` x `k`
-    /// by area (a copy when `k` is a multiple).
+    /// by area (a copy when `k` is a multiple). #639: [`Canvas::field`] is
+    /// sampled nearest, never averaged.
     pub fn to_rgba_at(&self, palette: &l2_formats::Palette, k: usize, rgba: &mut [u8]) {
         let k = k.max(1);
         let mut lut: Lut = [[0, 0, 0, 0xff]; 256];
@@ -60,6 +61,9 @@ impl Canvas {
         let (lw, w) = (self.width, self.width * k);
         let row = w * 4;
         let (sharp_taps, fine_taps) = (taps(SCALE, k), taps(FINE, k));
+        // #639: `field`'s column under each of the screen's.
+        let field = self.field.as_ref();
+        let cols: Vec<usize> = field.map_or(vec![], |f| (0..w).map(|x| Fine::at(f.ratio, f.phase.0, x, k)).collect());
         // A multiple of FINE copies the plane, `q` screen pixels a plane pixel.
         let q = if k % FINE == 0 { k / FINE } else { 0 };
         for (dy, band) in out.chunks_exact_mut(row * k).enumerate().take(self.height.saturating_sub(y0)) {
@@ -95,6 +99,14 @@ impl Canvas {
                 }
             }
             let at = |oy: usize, ox: usize, x: usize| (oy * w + x * k + ox) * 4;
+            if let Some(f) = field.filter(|f| f.on[line.clone()].contains(&true)) {
+                for oy in 0..k {
+                    let src = &f.plane.pixels[Fine::at(f.ratio, f.phase.1, y * k + oy, k) * f.plane.width..];
+                    for x in (0..lw).filter(|&x| f.on[line.start + x]) {
+                        (x * k..x * k + k).for_each(|sx| put(&mut band[oy * row..], sx, 1, lut[src[cols[sx]] as usize]));
+                    }
+                }
+            }
             if let Some(f) = fine.filter(|_| q == 0) {
                 let pw = f.plane.width;
                 for x in (0..lw).filter(|&x| f.on[line.start + x]) {

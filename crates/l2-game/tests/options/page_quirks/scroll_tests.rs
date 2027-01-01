@@ -99,3 +99,16 @@ fn the_second_column_begins_with_a_heading() {
     assert_eq!(hit(second).y, hit(0).y);
     assert!(matches!(items[second], options::QuirkItem::Heading(_)) && hit(1).y - hit(0).y >= 10);
 }
+
+/// #639: a half-size list at an odd scale would not be whole screen pixels. Ablation, run: fine from scale 2 up.
+#[test]
+fn at_an_odd_scale_the_list_is_the_plain_one() {
+    let (mut game, mut assets) = world();
+    for (scale, fine) in [(1, false), (2, true), (3, false), (4, true), (5, false)] {
+        assets.window_scale = scale;
+        let mut canvas = l2_view::Canvas::new(640, 480);
+        canvas.origin_y = Page::Quirks.lift();
+        OptionsScreen::new(Page::Quirks).draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+        assert_eq!(canvas.has_fine(), fine, "scale {scale}");
+    }
+}

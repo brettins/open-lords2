@@ -93,7 +93,7 @@ const PLAIN: QuirkLay =
 const FINE: QuirkLay = QuirkLay { y: 0x4C, pitch: 10, gap: 2, lines: QUIRK_ROWS_FINE, w: 0x10C, cols: &[QUIRK_BOX_X, 0x138] };
 /// [D] #276, #639: the list is drawn fine only where half a frame pixel is whole screen pixels.
 pub fn quirk_fine(assets: &crate::game::Assets) -> bool {
-    assets.window_scale > 0 && assets.window_scale % l2_view::fine::FINE as u32 == 0
+    l2_view::fine::Ratio::zoomed(assets.window_scale) == l2_view::fine::Ratio::FINE
 }
 
 pub fn quirk_lay(fine: bool) -> &'static QuirkLay {

@@ -13256,7 +13256,7 @@ window in their middle, so `cam`, `look_at`, group recall and the overview click
 goes into the plane through the unchanged renderer; `Canvas::fine_claim` marks the field's frame
 pixels to present from it, and anything drawn over them later (the drag band) turns them off, as
 C259's sharp text. The presenter fills the buffer at the window's whole scale while the plane shows
-(exact at 2x and 4x, area-averaged at 1x and 3x). Hit tests multiply the frame pixel by the scale and
+(exact at 2x and 4x, area-averaged at 1x and 3x until C424). Hit tests multiply the frame pixel by the scale and
 divide by 32, which is the original's `(px − origin) / 16` and its quarter-tile box rounding at 16
 `[V]` by test. Past a 1440 frame the zoomed-out view is wider than the 80 cells, and the clamp
 centres them. **The switch**: `Prefs::battle_zoomed_out` (`BattleZoomedOut=`, off), Z on the
@@ -13268,6 +13268,17 @@ Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a
 battle screen itself.
 *Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page. C414 took *Video scanlines*
 out, which leaves three. A fourth puts the box at y 480 and OK at y 432 (UX review of the main merge); never a fifth.
+
+**C424 — Zoomed out, an art pixel is a whole number of screen pixels at every window size (#639).**
+Amends C291, which area-averaged the field where 2 does not divide the window's scale. The maintainer, 2026-12-31: *"integer scaling at all times, non negotiable"*. `[D]` ours; the original's two callers pass tile size 32 only `[V]` (C291).
+At `window::scale` k a zoomed-out art pixel is k / 2 screen pixels, rounded up: 1 at 2, 2 at 3 and 4, 3 at 5 and 6. `fine::Ratio::zoomed` is the plane's size against the frame: 2 at an even k, and 3/2 at 3, 5/3 at 5. `Fine::phase` keeps the plane's 0 on the frame's when the frame's left edge falls inside a plane pixel, as at 853. Both presenters then copy the plane, `card::check` holds them to each other.
+What a player sees changes at an odd k: at 2560 x 1440, 32 x 21 cells where C291 showed 43 x 28.
+At k 1 (narrower than 1280 or shorter than 960) no smaller whole size exists: Z does nothing and a zoom chosen earlier shows at full size.
+In a zoomed-out network battle at an odd k of 3 or more, `window::drawn_scale` draws the whole picture at k - 1, with black borders: 1706 x 960 in a 2560 x 1440 window. That seat keeps 43 x 28 cells; a 1920 x 1080 seat sees 50 x 28. At k 1 a seat fights at full size whatever the host's zoom. One view for every seat is open.
+The plane at an odd k is `Canvas::field`, beside `Canvas::fine`, so a page drawn fine over a battle leaves the field sharp.
+The other two things drawn at half size follow the rule: at an odd k the bugs page's list (#276) is the plain one, 22 lines and not 31, and the pictures of the Classic or Enhanced box (C414) are made for the window's own k.
+Left alone: sharp text (C259) is still averaged where k is not a multiple of 3.
+Tests: `scene/wide.rs`, `rgba_tests.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/zoom.rs`, `input.rs`, `card_check.rs`, `options/experience_cards.rs`, `options/page_quirks/scroll_tests.rs`.
 
 **C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
 `Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).

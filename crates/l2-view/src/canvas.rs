@@ -118,6 +118,9 @@ pub struct Canvas {
     pub sharp: Option<Box<crate::sharp::Sharp>>,
     /// C291: `None` until a zoomed-out battlefield is drawn.
     pub fine: Option<Box<crate::fine::Fine>>,
+    /// #639: the plane for a [`crate::fine::Ratio`] other than `FINE`: the zoomed-out
+    /// battlefield, C414's pictures.
+    pub field: Option<Box<crate::fine::Fine>>,
     /// C282: the buffer column logical x 0 lands on. 0 at 640 wide; a wide frame
     /// moves it so a 640 x 480 screen draws in its own coordinates.
     pub origin: i32,
@@ -127,7 +130,7 @@ pub struct Canvas {
 
 impl Canvas {
     pub fn new(width: usize, height: usize) -> Self {
-        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None, fine: None, origin: 0, origin_y: 0 }
+        Canvas { width, height, pixels: vec![TRANSPARENT; width * height], sharp: None, fine: None, field: None, origin: 0, origin_y: 0 }
     }
 
     pub fn screen() -> Self {
@@ -139,7 +142,7 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.on.fill(false);
         }
-        if let Some(f) = self.fine.as_mut() {
+        for f in self.fine.iter_mut().chain(&mut self.field) {
             f.on.fill(false);
         }
     }
@@ -272,7 +275,7 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.hi.iter_mut().for_each(|p| *p = table[*p as usize]);
         }
-        if let Some(f) = self.fine.as_mut() {
+        for f in self.fine.iter_mut().chain(&mut self.field) {
             f.plane.remap(table);
         }
     }

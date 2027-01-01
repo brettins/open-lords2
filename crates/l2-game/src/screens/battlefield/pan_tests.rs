@@ -71,10 +71,10 @@ fn the_box_is_the_cells_the_view_draws_at_640_wide_and_zoomed() {
     let at = |fw: i32, far: bool, cam: (i32, i32)| {
         let mut g = game(BattleControls::Modern);
         let b = live(&mut g);
-        b.fit(fw, far);
+        b.fit(fw, l2_view::fine::Ratio::zoomed(1 + far as u32));
         b.cam = cam;
         b.clamp_cam();
-        view_box(b.camera_at(fw, far))
+        view_box(b.camera_at(fw, l2_view::fine::Ratio::zoomed(1 + far as u32)))
     };
     let (ox, oy) = (OVERVIEW.x, OVERVIEW.y);
     assert_eq!(at(640, false, (30, 30)), Rect::new(ox + 60, oy + 60, 30, 28), "15 x 14 cells");
@@ -85,11 +85,11 @@ fn the_box_is_the_cells_the_view_draws_at_640_wide_and_zoomed() {
     for (fw, far) in [(960, false), (640, true), (960, true)] {
         let mut g = game(BattleControls::Modern);
         let b = live(&mut g);
-        b.fit(fw, far);
+        b.fit(fw, l2_view::fine::Ratio::zoomed(1 + far as u32));
         b.pan = true;
         let (x, y) = px((40, 40));
         b.pan_to(x, y);
-        let r = view_box(b.camera_at(fw, far));
+        let r = view_box(b.camera_at(fw, l2_view::fine::Ratio::zoomed(1 + far as u32)));
         assert!((r.x + r.w / 2 - x).abs() <= 2 && (r.y + r.h / 2 - y).abs() <= 2, "{fw} {far}: {r:?} round ({x}, {y})");
     }
     let all = at(2560, true, (30, 30));
@@ -147,7 +147,7 @@ fn a_held_press_moves_the_view_with_the_pointer_and_past_the_panels_edge() {
     feed(&mut s, &mut g, &[to((50, 40))]);
     assert_eq!(live(&mut g).cam, (43, 33));
     let b = live(&mut g);
-    let r = view_box(b.camera_at(640, false));
+    let r = view_box(b.camera_at(640, l2_view::fine::Ratio::ONE));
     let (x, y) = px((50, 40));
     assert!((r.x + r.w / 2 - x).abs() <= 2 && (r.y + r.h / 2 - y).abs() <= 2, "the box's middle is under the pointer: {r:?}");
     feed(&mut s, &mut g, &[Event::Pointer { x: 100, y: 470 }]);
