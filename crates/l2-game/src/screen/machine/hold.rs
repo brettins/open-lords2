@@ -41,9 +41,11 @@ impl Machine {
         }
     }
 
-    /// `[D]` C465: whether a press at the pointer would reach the side panel, so that its tip may show.
-    /// `[V]` the original shows it over thirty-five screens, `DAT_004D6FB8`, and over every letter: none writes `g_screenId`.
-    /// That table holds `0x1E`, the box of *Retreat?* and *Autocalc battle?*, which so gets the campaign's tips in a battle.
+    /// `[D]` C465: whether a press at the pointer gets past an open box, so that the tip of what is there may show.
+    /// `[V]` the original's tips follow `DAT_004D6FB8` alone, which holds `0x1E`: *Retreat?* and *Autocalc battle?* get the
+    /// campaign's tips in a battle. `Msg_Pump` (`0x00472E46`) and `Msg_DrawWindow` (`0x0047309E`) write no `g_screenId`, so a
+    /// letter keeps the tips of what it covers; only `Tip_Show`'s (`0x00476DA9`) writes one, `0x27`.
+    /// The village passes the side panel's presses only while idle, `0x02`.
     pub(super) fn tips_reach(&self, ctx: &Ctx) -> bool {
         if !ctx.game.prefs.boxes_hold {
             return true;
@@ -53,7 +55,12 @@ impl Machine {
         if self.letter_holds(Event::Click { x, y }, &self.placed(ctx.assets.frame_w).origins, top, ctx) {
             return false;
         }
-        let under = self.stack.iter().rev().map(|s| s.id()).find(|&id| id != ScreenId::Message);
-        matches!(under, Some(ScreenId::Campaign | ScreenId::Village(_) | ScreenId::County(..) | ScreenId::Battlefield))
+        match self.stack.iter().rev().find(|s| s.id() != ScreenId::Message) {
+            Some(s) => match s.id() {
+                ScreenId::Village(_) => s.mode_screen_id() == Some(0x02),
+                id => matches!(id, ScreenId::Campaign | ScreenId::County(..) | ScreenId::Battlefield),
+            },
+            None => false,
+        }
     }
 }

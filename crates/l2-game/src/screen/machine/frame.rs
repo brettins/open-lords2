@@ -50,7 +50,7 @@ impl Machine {
         });
         let minimap = self.stack.iter().find_map(|s| s.minimap_mode()).unwrap_or(0);
         let reach = self.tips_reach(ctx);
-        // A letter opens under a still pointer.
+        // [D] C465: a letter opens under a still pointer; the original hides a tip on a mouse change (FUN_004770B8) or a repaint.
         if !reach && self.tooltips.drop_tip() {
             self.dirty = true;
         }

@@ -27,5 +27,19 @@
     { "file": "docs/decisions.md", "line": 14430,
       "address": "0x00476710", "verdict": "match", "note": "" },
     { "file": "docs/decisions.md", "line": 14431,
-      "address": "0x0043AC23", "verdict": "match", "note": "" }
+      "address": "0x0043AC23", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screen/machine/hold.rs", "line": 45,
+      "address": "0x004D6FB8", "verdict": "mismatch",
+      "note": "0096e22: the table claim holds (35 ones, [0x1E] = 1), but not 'every letter: none writes g_screenId': Tip_Show 0x00476DA9 writes 0x27 (00470000.c:2678) and the table gives 0x27 no tips" },
+    { "file": "crates/l2-game/src/screen/machine/hold.rs", "line": 46,
+      "address": "0x004D6FB8", "verdict": "match", "note": "read at 0096e22" },
+    { "file": "crates/l2-game/src/screen/machine/hold.rs", "line": 47,
+      "address": "0x004D6FB8", "verdict": "departure",
+      "note": "0096e22, [D] C465: ToolTip_PickId asks only the table (00470000.c:2876-2881), not whether a press would reach the panel" },
+    { "file": "crates/l2-game/src/screen/machine/frame.rs", "line": 54,
+      "address": "0x00476E95", "verdict": "departure",
+      "note": "0096e22, [D] C465: a letter takes a shown tip away; the original hides one only on mouse input or a repaint (00470000.c:2725-2730)" },
+    { "file": "crates/l2-game/src/screen/machine/frame.rs", "line": 58,
+      "address": "0x004D6FB8", "verdict": "departure",
+      "note": "0096e22, [D] C465: no ladder where tips_reach is false; with boxes_hold off the table alone decides, as in the original" }
   ] }

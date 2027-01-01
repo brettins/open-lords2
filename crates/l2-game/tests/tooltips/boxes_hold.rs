@@ -1,8 +1,9 @@
-//! C465: under `Prefs::boxes_hold` a tip shows only where a press would reach what it names.
+//! C465: under `Prefs::boxes_hold` no tip shows where an open box keeps the press.
 
 use super::*;
 use l2_game::message::{category, Record};
 use l2_game::screens::{confirm::Ask, county, info, options::Page};
+use l2_view::village as vill;
 
 /// The first tip over `m` in the 70 ticks after the pointer comes to rest at `at`.
 fn tip_at(m: &mut Machine, g: &mut Game, a: &Assets, at: (i32, i32)) -> Option<u8> {
@@ -12,9 +13,6 @@ fn tip_at(m: &mut Machine, g: &mut Game, a: &Assets, at: (i32, i32)) -> Option<u
         shown(m).map(|s| s.id)
     })
 }
-
-/// The Send supplies button, `FUN_00477320`'s id 13.
-const SUPPLIES: (i32, i32) = (0x230, 0x1B8);
 
 /// Ablation: `.filter(|_| reach)` in `run_tooltips`.
 #[test]
@@ -49,6 +47,19 @@ fn the_side_panels_own_pages_keep_its_tips() {
         }
         assert_eq!(tip_at(&mut m, &mut g, &a, SUPPLIES), Some(13), "{id:?}");
     }
+}
+
+/// Banding in the village, `0x05`, the side panel is dead (C59). Ablation: `tips_reach`'s `0x02`.
+#[test]
+fn a_band_in_the_village_shows_no_tip() {
+    let (mut g, a, mut m) = campaign();
+    g.prefs.boxes_hold = true;
+    m.push(ScreenId::Village(1));
+    let (x, y) = (vill::SCENE_X + 20, vill::SCENE_Y + 40);
+    send(&mut m, &mut g, &a, Event::Click { x, y });
+    point(&mut m, &mut g, &a, x + 60, y + 30);
+    assert_eq!(m.top_screen_byte(&g), Some(0x05));
+    assert_eq!(tip_at(&mut m, &mut g, &a, SUPPLIES), None);
 }
 
 /// *Retreat?* and *Autocalc battle?* over a battle. Ablation: `.filter(|_| reach)` in `run_tooltips`, and the original's
