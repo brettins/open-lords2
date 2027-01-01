@@ -170,7 +170,7 @@ fn run(arrival: l2_game::update::Arrival) -> Result<(), Box<dyn std::error::Erro
             machine.push(ScreenId::Lobby);
         }
         // C315: a new install is asked once, ahead of the intro.
-        None if launch::first_start(&game.prefs) => machine.push(ScreenId::Experience(true)),
+        None if launch::first_start(&game.prefs) => machine.push(ScreenId::Experience),
         // [D] C420: a restart the player asked for on the title page comes back to it.
         None if arrival != l2_game::update::Arrival::Usual => {}
         None => l2_game::movie::start_up(&mut machine),

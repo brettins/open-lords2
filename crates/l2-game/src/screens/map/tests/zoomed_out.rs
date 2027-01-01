@@ -250,3 +250,22 @@ fn the_far_map_ends_the_hold_and_a_fade_keeps_the_size() {
     s.refit(&game, &assets);
     assert_eq!(s.ratio, Ratio::ONE);
 }
+
+/// Out and in again is where it was, with the pointer on any column or row. Ablation, run: ties rounded
+/// the same way in both directions; `area` from `map_in_frame`.
+#[test]
+fn out_and_in_again_is_the_same_view_wherever_the_pointer_is() {
+    let (mut game, mut assets) = world!();
+    for w in WINDOWS.into_iter().filter(|w| w.0 < 1000) {
+        window(&mut assets, w);
+        for (x, y) in (0..120).map(|i| (200 + i, 200 + i)).chain([(PANEL_X + 50, 200), (200, 476)]) {
+            game.prefs.map_zoomed_out = false;
+            let mut s = at((50, 22), &mut game, &assets);
+            let was = s.view;
+            send(&mut s, Event::Pointer { x, y }, &mut game, &assets);
+            send(&mut s, Z, &mut game, &assets);
+            send(&mut s, Z, &mut game, &assets);
+            assert_eq!(s.view, was, "{w:?} at ({x}, {y})");
+        }
+    }
+}

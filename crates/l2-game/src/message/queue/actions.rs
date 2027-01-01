@@ -91,7 +91,8 @@ pub fn post_event(game: &mut Game) -> bool {
     let player = game.player;
     let Some(&posted) = game.event_posted.get(county) else { return false };
     let Some(c) = game.kingdom.counties.get(county) else { return false };
-    if !c.event_fired || posted {
+    // [D] C451: the scroll over the map is read first.
+    if !c.event_fired || posted || game.messages.season_scroll_due() {
         return false;
     }
     game.event_posted[county] = true;
@@ -99,17 +100,7 @@ pub fn post_event(game: &mut Game) -> bool {
     if c.owner != player {
         return false;
     }
-    let group = c.event_id;
-    let record = Record {
-        to: player,
-        from: 0,
-        group,
-        variant: 0,
-        category: category::EVENT,
-        county: county as u8,
-        spare: 0,
-        payload: 0,
-    };
+    let record = event_letter(player, county as u8, c.event_id);
     game.messages.enqueue(record, player)
 }
 

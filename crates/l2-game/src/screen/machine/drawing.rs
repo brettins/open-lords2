@@ -8,6 +8,9 @@ impl Machine {
         for i in from..self.stack.len() {
             canvas.origin = placed.origins[i];
             canvas.origin_y = self.stack[i].origin_y();
+            if self.stack[i].darkens() {
+                canvas.remap(&l2_view::dim::table(&self.set_palette(ctx.assets)));
+            }
             self.stack[i].draw(ctx, canvas);
             if i == from {
                 self.draw_chat(ctx, canvas);

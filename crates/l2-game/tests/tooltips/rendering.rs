@@ -143,7 +143,7 @@ fn the_campaign_ladder_names_every_part_of_the_sidebar() {
         ((600, 424), 22), // the castle
         ((500, 440), 11), // army
         ((520, 440), 12), // treasury
-        ((560, 440), 13), // supplies
+        (SUPPLIES, 13),
         ((600, 440), 32), // castle
         ((620, 440), 33), // diplomacy
         ((560, 470), 14), // End Turn

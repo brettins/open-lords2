@@ -84,6 +84,19 @@ fn a_press_on_the_overview_moves_the_view_and_the_box_stays() {
     }
 }
 
+/// C465. Ablation: the `boxes_hold` return in `minimap_press`.
+#[test]
+fn a_held_box_keeps_the_overviews_press() {
+    for over in PASS.into_iter().chain([ScreenId::Tip]) {
+        for right in [false, true] {
+            let (mut g, a) = battle(BattleControls::Classic, 960);
+            g.prefs.boxes_hold = true;
+            pick_the_men(&mut g);
+            assert_eq!(press(&mut g, &a, over, right), (Some(over), false, vec![]), "{over:?}, right {right}");
+        }
+    }
+}
+
 /// `BattleMap_Click`'s guard (`0x00432443`): the left press orders the picked men unless paused, and the right looks.
 /// Ablation: `press_under_a_box` passing `epilogue` a constant `right`; its `RightPress` arm gone.
 #[test]
@@ -135,7 +148,7 @@ fn a_modern_right_press_under_a_box_does_nothing() {
 /// Ablation: `passes_the_overview_press` answering true.
 #[test]
 fn a_screen_that_does_not_pass_the_press_keeps_it() {
-    let keeps = [ScreenId::MenuBar(0), ScreenId::Help, ScreenId::BattleKeys, ScreenId::Options(Page::Battlefield)];
+    let keeps = [ScreenId::MenuBar(0), ScreenId::Help, ScreenId::BattleKeys];
     for over in keeps {
         let (mut g, a) = battle(BattleControls::Classic, 640);
         let (_, moved, sent) = press(&mut g, &a, over, false);

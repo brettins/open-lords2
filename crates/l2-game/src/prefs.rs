@@ -77,6 +77,8 @@ const KEYS: &[(&str, &str)] = &[
     ("Wide", "ours"), // [D] ours: C282 widescreen.
     ("SaveList", "ours"), // [D] ours: C410 the save screen as a list.
     ("CastleOpens", "ours"), // [D] ours: C454 a click on your castle.
+    ("BoxesHold", "ours"), // [D] ours: C465 an open box holds the screen.
+    ("SeasonScroll", "ours"), // [D] ours: C451 the season's letters on one scroll.
     ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
     ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
@@ -97,6 +99,8 @@ const KEPT_BUGS_KEY: &str = "KeptBugs";
 const LEFT_OFF_KEY: &str = "LeftOff";
 /// [D] ours, C464: `Prefs::set_aside`'s rule changes.
 const SET_ASIDE_KEY: &str = "SetAside";
+/// [D] ours, C471: `Prefs::put_away`'s rule changes.
+const PUT_AWAY_KEY: &str = "PutAway";
 /// [D] ours, C315, #404: the card the rows read as when saved, or `Custom`.
 const EXPERIENCE_KEY: &str = "Experience";
 /// [D] ours, C315, #437: `Enhanced` when the fix list was Enhanced's when saved, whatever the card, or `Custom`.
@@ -224,6 +228,8 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "Wide" => i32::from(p.wide),
         "SaveList" => i32::from(p.save_list),
         "CastleOpens" => i32::from(p.castle_opens),
+        "BoxesHold" => i32::from(p.boxes_hold),
+        "SeasonScroll" => i32::from(p.season_scroll),
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
@@ -252,6 +258,8 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "Wide" => p.wide = v != 0,
         "SaveList" => p.save_list = v != 0,
         "CastleOpens" => p.castle_opens = v != 0,
+        "BoxesHold" => p.boxes_hold = v != 0,
+        "SeasonScroll" => p.season_scroll = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
@@ -259,7 +267,6 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "MapZoomedOut" => p.map_zoomed_out = v != 0,
         "ExperienceAsked" => p.experience_asked = v != 0,
         "LookForUpdates" => p.look_for_updates = v != 0,
-        "MinimapView" => p.minimap_view = Some(v != 0),
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
         "CampaignTrack" => p.kept.campaign_track = if v == 1 { crate::victory::Track::Second } else { crate::victory::Track::First },
         _ => {
@@ -286,16 +293,14 @@ pub fn encode(p: &Prefs) -> String {
     out.push_str(&format!("{FIXES_KEY}={}\t; ours, C315\n", crate::game::fixes::ids(p)));
     out.push_str(&format!("{KEPT_BUGS_KEY}={}\t; ours, C444\n", crate::game::fixes::kept(p)));
     out.push_str(&format!("{LEFT_OFF_KEY}={}\t; ours, C464\n", crate::game::fixes::left_off(p)));
-    let (fixes, screen_fixes) = p.set_aside;
-    let aside = crate::game::fixes::changes_taken(&Prefs { fixes, screen_fixes, ..*p });
-    out.push_str(&format!("{SET_ASIDE_KEY}={aside}\t; ours, C464\n"));
+    for (key, (fixes, screen_fixes), origin) in [(SET_ASIDE_KEY, p.set_aside, "C464"), (PUT_AWAY_KEY, p.put_away, "C471")] {
+        let taken = crate::game::fixes::changes_taken(&Prefs { fixes, screen_fixes, ..*p });
+        out.push_str(&format!("{key}={taken}\t; ours, {origin}\n"));
+    }
     let card = crate::game::Experience::of(p).map_or("Custom", |e| e.name());
     out.push_str(&format!("{EXPERIENCE_KEY}={card}\t; ours, C315\n"));
     let from = if crate::game::fixes_are_enhanced(p) { "Enhanced" } else { "Custom" };
     out.push_str(&format!("{FIXES_FROM_KEY}={from}\t; ours, C315\n"));
-    if let Some(on) = p.minimap_view {
-        out.push_str(&format!("MinimapView={}\t; ours, C307\n", i32::from(on)));
-    }
     encode_kept(&p.kept, &mut out);
     if !p.install.is_nil() {
         out.push_str(&format!("InstallId={}\n", p.install.to_hex()));
@@ -313,12 +318,12 @@ pub fn decode(text: &str) -> Prefs {
     // C444: a file from before the question, `ExperienceAsked` absent, is asked once.
     // The fixes start from none: `Fixes=` lists them, and `carry_forward` compares that list.
     let mut p = Prefs { fixes: l2_net::Quirks::FAITHFUL, screen_fixes: crate::game::Quirks::default(), ..Prefs::default() };
-    let mut aside = p;
+    let (mut aside, mut away) = (p, p);
     let mut magic = None;
     let mut card = crate::game::Written::Absent;
     let mut fixes_from = None;
     let (mut kept_bugs, mut left_off) = (None, None);
-    let (mut save_list, mut castle_opens) = (false, false);
+    let (mut save_list, mut castle_opens, mut boxes_hold, mut season_scroll) = (false, false, false, false);
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
@@ -346,6 +351,10 @@ pub fn decode(text: &str) -> Prefs {
             crate::game::fixes::read(&mut aside, before_comment(value));
             continue;
         }
+        if key == PUT_AWAY_KEY {
+            crate::game::fixes::read(&mut away, before_comment(value));
+            continue;
+        }
         if key == EXPERIENCE_KEY {
             card = crate::game::Written::parse(before_comment(value));
             continue;
@@ -365,10 +374,12 @@ pub fn decode(text: &str) -> Prefs {
         } else {
             save_list |= key == "SaveList";
             castle_opens |= key == "CastleOpens";
+            boxes_hold |= key == "BoxesHold";
+            season_scroll |= key == "SeasonScroll";
             set(&mut p, key, v);
         }
     }
-    // C410, C454: a file from before either key takes it unless it chose Classic.
+    // C410, C451, C454, C465: a file from before one of these keys takes it unless it chose Classic.
     let enhanced = card != crate::game::Written::Card(crate::game::Experience::Classic);
     if !save_list {
         p.save_list = enhanced;
@@ -376,11 +387,18 @@ pub fn decode(text: &str) -> Prefs {
     if !castle_opens {
         p.castle_opens = enhanced;
     }
+    if !boxes_hold {
+        p.boxes_hold = enhanced;
+    }
+    if !season_scroll {
+        p.season_scroll = enhanced;
+    }
     crate::game::carry_forward(&mut p, card, fixes_from);
     crate::game::fixes::fix_plain(&mut p, kept_bugs);
     crate::game::fixes::join_newer(&mut p, left_off);
     crate::game::fixes::join_newer(&mut aside, left_off);
     p.set_aside = (aside.fixes, aside.screen_fixes);
+    p.put_away = (away.fixes, away.screen_fixes);
     if magic == Some(MAGIC) { p } else { Prefs::default() }
 }
 

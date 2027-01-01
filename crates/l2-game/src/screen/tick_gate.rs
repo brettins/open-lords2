@@ -23,14 +23,24 @@ pub const PAUSES: [u8; 0x46] = [
 /// `g_screenId` (the message scroll is not a screen there); `None`, a screen
 /// the original does not have, withholds nothing [I].
 ///
+/// [D] C451: `letter` is [`holds_the_world`], so with `season_scroll` a plain letter holds nothing.
+///
 /// [D] netcode: a network game winds through `net::frame` whatever is on
 /// screen — one peer's screen cannot pause the world — so the original's
 /// multiplayer arms (the table's `1`s, `DAT_004E3240`) have no counterpart.
-pub fn withheld(byte: Option<u8>, message_open: bool, multiplayer: bool) -> bool {
+pub fn withheld(byte: Option<u8>, letter: bool, multiplayer: bool) -> bool {
     if multiplayer {
         return false;
     }
-    byte.is_some_and(|b| PAUSES.get(b as usize).is_some_and(|&p| p != 0)) || message_open
+    byte.is_some_and(|b| PAUSES.get(b as usize).is_some_and(|&p| p != 0)) || letter
+}
+
+/// Whether the open letter stops a single player's ticks: any does under `FUN_004BB978` (`0x004BB978`) [V].
+/// [D] C451: with `season_scroll`, only a yes or no question and the ending's.
+pub fn holds_the_world(game: &crate::Game) -> bool {
+    game.messages.open().is_some_and(|r| {
+        !game.prefs.season_scroll || r.answer_widgets().is_some() || r.category == crate::message::category::ENDING
+    })
 }
 
 /// `FUN_0043AD25` (`0x0043AD25`), run by `Turn_Tick` phase 7 before `Season_Advance`:

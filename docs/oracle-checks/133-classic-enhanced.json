@@ -78,13 +78,6 @@
       "address": "0x0040DA1E",
       "verdict": "match",
       "note": ""
-    },
-    {
-      "file": "crates/l2-game/src/screens/experience.rs",
-      "line": 142,
-      "address": "0x0040E7E4",
-      "verdict": "match",
-      "note": ""
     }
   ]
 }

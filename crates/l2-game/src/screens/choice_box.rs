@@ -7,7 +7,7 @@ use l2_view::Canvas;
 use crate::input::{Event, Rect};
 use crate::screen::Ctx;
 use crate::screens::diplomacy::{
-    menu_label_y, menu_widget, MENU_FRAME, MENU_INSET_W, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
+    menu_arrow_right, menu_label_y, menu_row_step, menu_widget, MENU_FRAME, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
 };
 use crate::shell::{font, Pen, BOX_SET};
 
@@ -17,7 +17,7 @@ const X: i32 = 0x40;
 const Y: i32 = 0x70;
 const HEAD_DY: i32 = 0x14;
 const TEXT_DY: i32 = 0x30;
-const INSET_DX: i32 = 0x18;
+pub const INSET_DX: i32 = 0x18;
 const GAP: i32 = 10;
 const NAME_PAD: i32 = 8;
 /// `[D]` the face has blank rows under its letters, so a name goes this much lower: midway between one with a descender and one without.
@@ -58,15 +58,13 @@ impl ChoiceBox {
     /// `[D]` 8 pixels past the last row, as `Diplo_DrawScreen`'s 0xD0 for four; its 0xA0 for three and
     /// 0x130 for six are literals 2 taller and 4 shorter.
     pub fn list(&self) -> Rect {
-        let step = menu_widget(1).y - menu_widget(0).y;
         let y = self.names_box().map_or(Y + TEXT_DY + self.text_h(), |b| b.y + b.h) + GAP;
-        Rect::new(X + INSET_DX, y, TEXT_W, self.rows as i32 * step + 8)
+        Rect::new(X + INSET_DX, y, TEXT_W, self.rows as i32 * menu_row_step() + 8)
     }
 
     fn arrow(&self, i: usize) -> Rect {
         let (w, inset) = (menu_widget(i), self.list());
-        let right = MENU_INSET_X + MENU_INSET_W - w.x;
-        Rect::new(inset.x + inset.w - right, inset.y + w.y - MENU_INSET_Y + ROW_DY, w.w, w.h)
+        Rect::new(inset.x + inset.w - menu_arrow_right(), inset.y + w.y - MENU_INSET_Y + ROW_DY, w.w, w.h)
     }
 
     pub fn window(&self) -> (i32, i32, i32, i32) {

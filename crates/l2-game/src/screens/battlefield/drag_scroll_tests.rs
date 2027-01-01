@@ -51,7 +51,7 @@ fn the_outcome_banner_held_at_the_edge_does_not_scroll_the_view() {
 }
 
 /// #132: `Screen_FrameInput`'s `0x29` arm (`00420000.c:7421`) runs `Map_EdgeScroll` after `Menu_OpenDropdown`
-/// (the bar's titles sit at y 6, never on an edge row) and an edge skips `Battle_DragSelect` and the rest.
+/// (the original's titles sit at y 6, off the edge rows) and an edge skips `Battle_DragSelect` and the rest.
 /// Ablation, run: drop the `Battlefield` arm of `Machine::edge_ends_input` and the x 0 press starts a box.
 #[test]
 fn a_press_on_the_west_edge_orders_nothing() {

@@ -1,11 +1,10 @@
-//! #169, C307 `[D]` ours: the view's outline on the overview, and a left press held on it
-//! moving the view. `Overview_DrawRows` 0x004BC51A outlines it in chequer instead (C192), and
-//! `BattleMap_Click` 0x00432443 answers one press, never a held button `[V]`.
+//! The cells the view draws, which `Overview_DrawRows` 0x004BC51A outlines (C192), and, `[D]` ours, #169, C307, a left
+//! press held on the overview moving the view: `BattleMap_Click` 0x00432443 answers one press, never a
+//! held button `[V]`.
 
 use super::super::*;
 use l2_sim::terrain::DIM;
 use l2_view::scene::Camera;
-use crate::input::Rect;
 
 /// The first and last column and row of the cells `cam` draws, a part-column counted, cut to the field.
 pub fn view_cells(cam: Camera) -> ((i32, i32), (i32, i32)) {
@@ -16,18 +15,11 @@ pub fn view_cells(cam: Camera) -> ((i32, i32), (i32, i32)) {
     (x, y)
 }
 
-/// The overview's pixels over [`view_cells`].
-pub fn view_box(cam: Camera) -> Rect {
-    let ((x0, x1), (y0, y1)) = view_cells(cam);
-    Rect::new(OVERVIEW.x + x0 * 2, OVERVIEW.y + y0 * 2, (x1 - x0 + 1) * 2, (y1 - y0 + 1) * 2)
-}
-
 impl LiveBattle {
-    /// A left press at `(x, y)` would look, not order: the one press a pan may follow.
-    /// Classic is `BattleMap_Click`'s else-arm; Modern's is `m_overview` unarmed.
-    pub fn overview_looks(&self, x: i32, y: i32) -> bool {
-        let orders = if self.is_modern() { self.is_armed() } else { self.overview_orders(false) };
-        self.mode == Mode::Field && OVERVIEW.contains(x, y) && !orders
+    /// A left press at `(x, y)` is held and moves the view: Modern's `m_overview` unarmed, [D] C307.
+    /// Classic has no drag, as the original [V] (C467).
+    pub fn overview_holds(&self, x: i32, y: i32) -> bool {
+        self.mode == Mode::Field && OVERVIEW.contains(x, y) && self.is_modern() && !self.is_armed()
     }
 
     /// The held pointer's cell goes where `look_at` puts a pressed one, so the outline's

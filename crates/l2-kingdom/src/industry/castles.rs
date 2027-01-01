@@ -249,6 +249,15 @@ pub fn refresh_castle(t: &Tables, county: &mut County) {
     county.labour_useful[crate::tables::JOB_CASTLE_BUILDING] = useful;
 }
 
+/// [D] ours, C450: whether `Labour_Allocate` (`0x0044F6E7`) would send builders once the bill is paid, by this season's people and split.
+/// It sends none with `+0x1B0` off, and can send none after a siege: `Castle_BuildTick` (`0x004508DE`) zeroes a finished castle's share `[V]`.
+pub fn paid_castle_gets_builders(t: &Tables, county: &County) -> bool {
+    let mut c = County { castle_wood_owed: 0, castle_stone_owed: 0, ..county.clone() };
+    refresh_castle(t, &mut c);
+    crate::labour::allocate(&mut c);
+    c.labour[crate::tables::JOB_CASTLE_BUILDING] > 0
+}
+
 /// County `+0x280`, `+0x284`, `+0x288` and `+0x28C` — **the four figures
 /// `Panel_JobIndustry` (`0x00412E6B`) prints beside an industry's forecast**,
 /// in that order: the wood and the iron next season's weapons will use (76/2
