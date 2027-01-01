@@ -1,5 +1,5 @@
 {
- "reviewed": "98392541d76369475b6c4d368d711c19f7803c23",
+ "reviewed": "da83d3e9411b09b8d562d009d9c596905b7908e1",
  "date": "2027-01-01",
  "behaviours": [
   {"file": "crates/l2-net/src/chat.rs", "line": 8, "address": "0x0043600C", "verdict": "departure", "note": "C472, B398: 200 characters in a game for 0x40"},
@@ -10,7 +10,7 @@
   {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 29, "address": "0x00420316", "verdict": "departure", "note": "C472: up to twelve rows of messages while this seat types"},
   {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 31, "address": "0x00420316", "verdict": "departure", "note": "C472: over a box that opened by itself the messages stay below its words"},
   {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 108, "address": "0x00420316", "verdict": "departure", "note": "C472: a newest message with no room over a box shows its start and dots"},
-  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 167, "address": "0x00420316", "verdict": "departure", "note": "C386, C472: Say:, an upright caret and a rule under the last typed row"},
+  {"file": "crates/l2-game/src/net/chat/draw.rs", "line": 171, "address": "0x00420316", "verdict": "departure", "note": "C386, C472: Say:, an upright caret and a rule under the last typed row"},
   {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 79, "address": "0x00420316", "verdict": "departure", "note": "C472: every message kept shows while this seat types; the original shows the last one heard"},
   {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 85, "address": "0x004360F2", "verdict": "departure", "note": "C472: End drops the typed line and hides the messages until the next Enter"},
   {"file": "crates/l2-game/src/net/chat/mod.rs", "line": 106, "address": "0x0043600C", "verdict": "departure", "note": "C472: Enter brings back a line whose time ran out; the original's Enter clears the edit buffer"},
