@@ -1,4 +1,4 @@
-//! C468: leaving a game for the main menu. `FUN_0043441C`'s yes ends the program [V]; `confirm_box.rs` has that side.
+//! C468: leaving a game for the main menu. `FUN_0043441C`'s yes ends the program, except on the old Sierra service [V]; `confirm_box.rs` has that side.
 
 use l2_game::game::Assets;
 use l2_game::input::{Event, Key, Rect};
@@ -43,6 +43,10 @@ impl Table {
     fn escape(&mut self) -> Option<ScreenId> {
         self.send(Event::KeyDown(Key::Escape));
         self.m.top_id()
+    }
+
+    fn close(&mut self) -> bool {
+        self.m.holds_close(&Ctx { game: &mut self.game, assets: &self.assets })
     }
 
     fn click(&mut self, r: Rect) {
@@ -148,4 +152,30 @@ fn the_box_speaks_the_exit_prompt() {
     t.escape();
     t.m.update(&mut Ctx { game: &mut t.game, assets: &t.assets });
     assert_eq!(t.game.spoken.1, l2_game::audio::names::speech::CONFIRM_PROMPT[0]);
+}
+
+/// C474. Ablations: `self.push` in `Machine::holds_close`; `asked` there.
+#[test]
+fn closing_the_window_asks_once() {
+    let Some(mut t) = Table::new("close") else { l2_testkit::skip!("no game install") };
+    assert!(t.close());
+    assert_eq!(t.m.top_id(), Some(ScreenId::ExitToMenu));
+    assert!(!t.close(), "a second close closes");
+    t.escape();
+    assert!(t.close(), "back in the game it asks again");
+}
+
+/// Ablations: `exit_to_menu`, `net.lockstep` and `is_map` in `Machine::holds_close`.
+#[test]
+fn the_window_closes_unasked_in_classic_and_on_the_title() {
+    let Some(mut t) = Table::new("close-classic") else { l2_testkit::skip!("no game install") };
+    t.game.prefs.exit_to_menu = false;
+    assert!(!t.close());
+    t.game.net.lockstep = true;
+    assert!(t.close(), "other people are playing");
+    assert_eq!(t.m.top_id(), Some(ScreenId::Leave));
+    t.game.net.lockstep = false;
+    t.game.prefs.exit_to_menu = true;
+    t.m = Machine::new(TITLE);
+    assert!(!t.close());
 }

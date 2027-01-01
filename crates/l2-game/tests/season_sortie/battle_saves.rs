@@ -7,7 +7,7 @@ use l2_kingdom::phase::Phase;
 use l2_kingdom::tables::Tables;
 
 /// [`world`] with both garrisons the computer's and both besiegers ready, at turn phase 2's start.
-fn sieges_due() -> (Game, Vec<(usize, usize)>) {
+pub(super) fn sieges_due() -> (Game, Vec<(usize, usize)>) {
     let (mut g, pairs) = world(true);
     for &(_, besieger) in &pairs {
         g.kingdom.campaign.units.get_mut(besieger).unwrap().siege_seasons_left = 1;
@@ -18,7 +18,7 @@ fn sieges_due() -> (Game, Vec<(usize, usize)>) {
 }
 
 /// The next siege asked, as `(attacker, defender)`; `None` once the player's turn has come.
-fn next_siege(g: &mut Game) -> Option<(usize, usize)> {
+pub(super) fn next_siege(g: &mut Game) -> Option<(usize, usize)> {
     for _ in 0..turn::MAX_TICKS {
         if let Some(q) = turn::pending_question(g) {
             return Some((q.attacker, q.defender));
@@ -31,7 +31,7 @@ fn next_siege(g: &mut Game) -> Option<(usize, usize)> {
     panic!("the opening never ended");
 }
 
-fn load(bytes: &[u8]) -> Game {
+pub(super) fn load(bytes: &[u8]) -> Game {
     let mut g = save::decode(bytes, Tables::DEFAULT).expect("the save loads");
     save::resume(&mut g);
     g
@@ -84,13 +84,11 @@ fn a_siege_still_building_loses_one_season_not_two() {
     }
 }
 
-/// A siege fought on the field, and a save made by hand under its question, which holds no sweep.
-/// Ablations: `keep_save` in `advance`; `between` in `sweep::encode`.
+/// Ablation: `keep_save` in `advance`.
 #[test]
 fn a_siege_fought_on_the_field_is_saved_as_it_ends() {
     let (mut g, _) = sieges_due();
     next_siege(&mut g).expect("the first siege");
-    assert!(!turn::turn_in_flight(&load(&save::encode(&g))), "the question is not in the save");
     assert!(turn::take_the_field(&mut g));
     let _ = turn::finish_battle(&mut g);
     let back = load(&g.after_battle.save.take().expect("a save"));
@@ -98,20 +96,8 @@ fn a_siege_fought_on_the_field_is_saved_as_it_ends() {
     assert_eq!(back.kingdom.campaign.units, g.kingdom.campaign.units);
 }
 
-/// C468: the exit box offers no save over a question, and does once the battle is on the field.
-/// Ablations: `p.question.is_none()` in `save_holds`; `game.battle.is_some()` in `save_keeps_all`.
-#[test]
-fn a_battle_question_is_the_one_thing_a_save_would_lose() {
-    let (mut g, _) = sieges_due();
-    assert!(turn::save_keeps_all(&g));
-    next_siege(&mut g).expect("the first siege");
-    assert!(!turn::save_keeps_all(&g));
-    assert!(turn::take_the_field(&mut g));
-    assert!(turn::save_keeps_all(&g));
-}
-
-/// A battle with another queued behind it is saved once the queue is empty: a save holds no queue.
-/// Ablation: `sorties.is_empty()` in `save_holds`.
+/// A battle with another queued behind it is autosaved once the queue is empty.
+/// Ablation: `sorties.is_empty()` in `between_battles`.
 #[test]
 fn a_battle_with_another_waiting_is_saved_after_the_last() {
     let (mut g, pairs) = world(true);
@@ -122,7 +108,7 @@ fn a_battle_with_another_waiting_is_saved_after_the_last() {
         .collect();
     turn::raise_sorties(&mut g, &sorties);
     let _ = turn::answer_battle(&mut g, Answer::Decline);
-    assert!(g.after_battle.save.is_none(), "the second would be lost");
+    assert!(g.after_battle.save.is_none(), "the second still waits");
     let _ = turn::dismiss_report(&mut g);
     let _ = turn::answer_battle(&mut g, Answer::Decline);
     assert!(g.after_battle.save.is_some());

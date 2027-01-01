@@ -87,6 +87,11 @@ impl<'a> Reader<'a> {
         Ok(Fixed::from_raw(self.i32()?))
     }
 
+    /// A number written by `Canonical::len32` that is not a length, so the bytes left do not bound it, as [`Self::len32`] does. C474.
+    pub fn index(&mut self) -> Result<usize, CodecError> {
+        Ok(self.u32()? as usize)
+    }
+
     pub fn len32(&mut self) -> Result<usize, CodecError> {
         let at = self.pos;
         let declared = self.u32()? as usize;

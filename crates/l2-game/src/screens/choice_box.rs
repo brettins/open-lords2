@@ -51,7 +51,7 @@ impl ChoiceBox {
         ChoiceBox { lines: names, names: true, even: false, step: NAME_STEP, rows }
     }
 
-    /// C468 `[D]`: even gaps round the heading; `text` when there is something to add.
+    /// C468 `[D]`: even gaps round the heading; `text` may be empty.
     pub fn question(ctx: &Ctx, text: &str, rows: usize) -> ChoiceBox {
         let text = ChoiceBox::new(ctx, text, rows);
         ChoiceBox { lines: text.lines.into_iter().filter(|l| !l.is_empty()).collect(), even: true, ..text }

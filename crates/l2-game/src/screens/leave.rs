@@ -125,11 +125,16 @@ impl Default for LeaveScreen {
     }
 }
 
+/// "Win 1268".
+pub(crate) fn season_and_year(game: &crate::Game) -> String {
+    let season: String = crate::screens::map::season_name(game.kingdom.season).chars().take(3).collect();
+    format!("{season} {}", game.kingdom.year)
+}
+
 /// `[D]` C262: "net", the season and the year, narrow enough for one column of the
 /// load list (`SaveLoad_DrawStatus` `0x004149EC`, columns `0x78` apart).
 pub fn save_name(game: &crate::Game) -> String {
-    let season: String = crate::screens::map::season_name(game.kingdom.season).chars().take(3).collect();
-    let name = format!("net {season} {}", game.kingdom.year);
+    let name = format!("net {}", season_and_year(game));
     if crate::saves::is_valid_name(&name) { name } else { "net game".into() }
 }
 

@@ -1,6 +1,7 @@
 
 mod battle;
 mod codec;
+mod held_turn;
 mod music;
 mod skirmish;
 mod sweep;
@@ -24,7 +25,7 @@ use crate::screens::setup::MAP_COUNT;
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
 /// 18 to 21 are taken by work not merged yet. C447.
-pub const VERSION: u32 = 22;
+pub const VERSION: u32 = 23;
 
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
@@ -147,6 +148,7 @@ fn seal(game: &Game, owners: &[(u8, crate::net::InstallId)], kingdom: Vec<u8>) -
     skirmish::encode(game, &mut prefix);
     music::encode(game, &mut prefix);
     sweep::encode(game, &mut prefix);
+    held_turn::encode(game, &mut prefix);
     let prefix = prefix.finish().bytes.expect("a recording encoder keeps its bytes");
 
     let mut out = Vec::with_capacity(HEADER_LEN + prefix.len() + kingdom.len() + 8);
@@ -185,6 +187,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
     skirmish::decode(&mut reader, &mut game, header.version)?;
     music::decode(&mut reader, &mut game, header.version)?;
     sweep::decode(&mut reader, &mut game, header.version)?;
+    held_turn::decode(&mut reader, &mut game, header.version)?;
     crate::message::from_the_save(&mut game);
     reader.finish()?;
     let before = |n| world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < n);
@@ -240,6 +243,7 @@ pub fn resume(game: &mut Game) {
     let options = &game.kingdom.options;
     game.turn_clock.resumed(options.time_limit, turn_restarts(game));
     game.kingdom.restart_ai_programs();
+    held_turn::reopen_players_turn(game);
     // The load's `Music_StartBattle` calls are `Audio`'s to make. C381
     game.battle_music_loaded = true;
     // [D] #423: a save from before the #392 fix, or a load over another game's stale g_moveCost (B108), can hold armies at sea.

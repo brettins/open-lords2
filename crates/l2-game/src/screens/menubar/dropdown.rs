@@ -46,7 +46,7 @@ impl DropdownScreen {
             //
             // arm: 0x0040DECA/file-quit left-press
             // [D] C468: with `exit_to_menu`, the way out to the main menu.
-            Item::Quit => Transition::Replace(crate::screens::exit_menu::ask(ctx.game, true)),
+            Item::Quit => Transition::Replace(crate::screens::exit_menu::ask(ctx.game)),
             // #687: `Menu_AdvancedOptions` (`0x004344F2`) opens when `g_multiplayer == 0 || g_netIsMaster != 0`, else posts 0xE3 and sets `DAT_0052afa4`.
             Item::Options(Page::Advanced) if ctx.game.net.is_joiner() => {
                 crate::message::tell_player(ctx.game, crate::message::group::NO_ACCESS);

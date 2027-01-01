@@ -216,7 +216,7 @@ fn a_file_without_the_magic_is_discarded_whole() {
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}"), "Magic=1")), Prefs::default());
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}\n"), "")), Prefs::default());
     assert_eq!(decode(""), Prefs::default());
-    // C444: a file from before the question is asked, so it differs from the defaults in the save list, the castle click, the held boxes and the season's scroll alone.
+    // C444: a file from before the question is asked, so it differs from the defaults in the save list, the castle click, the held boxes, the season's scroll and the way out alone.
     // C410: and takes the save list. Ablation: the `!save_list` block in `decode`.
     let kept = Prefs { save_list: true, castle_opens: true, boxes_hold: true, season_scroll: true, exit_to_menu: true, ..Prefs::default() };
     let old = "[Options]\nMagic=2028\nTipScreens=junk\n";

@@ -15,13 +15,13 @@
 //! g_setupPage = 1;` — out to the front end. Any other game counts `DAT_0053F644` up to three and,
 //! for each of the first three exits, shows `lom.256` on screen `0x45`
 //! (`FUN_004AF767`) before `g_quitRequest = 1`; the fourth is `g_quitRequest =
-//! 3` with no picture. **Screen `0x45` and its counter are not built** — ours
-//! quits on the yes, which is `g_quitRequest` without the send-off. Separately,
+//! 3` with no picture. **Screen `0x45` and its counter are not built** — Classic
+//! quits on the yes, which is `g_quitRequest` without the send-off; Enhanced goes to the main menu (C468). Separately,
 //! `ExitConfirm_Draw` (`0x00414790`) draws a second, three-line box — `L2.eng`
 //! group 48, *"Exit the game?"* / *"Save the game and exit ?"* / *"Return to
 //! the game ?"*, a `0x12 × 9` window at `(0x80, 0xA0)` with its lines at
 //! `x 0x90`, `y 0xB8/0xE0/0x108`. **No caller reaches it** in the xref, and
-//! neither quit path above leads to it; it is recorded here and left alone
+//! neither quit path above leads to it; `exit_menu` (C468) follows its three lines
 
 use l2_view::Canvas;
 
@@ -61,7 +61,8 @@ pub enum Ask {
     Quit,
     /// [D] C466: Quit from a setup page; App_WndProc 0x004B29BE sets g_quitRequest = 1 unasked. [V]
     QuitSetup,
-    /// [D] C468: Quit to the main menu, with nothing to save; the other box is `exit_menu`.
+    /// [D] C468: Quit to the main menu with no save offered, as there is nothing to save or the world would not load
+    /// (`link_check`); `exit_menu` is the box that offers one.
     ToMenu,
     /// `Menu_NewGame` → `FUN_00433DEB`.
     NewGame,
@@ -273,9 +274,9 @@ impl Screen for ConfirmScreen {
             if fixed {
                 return self.answer(ctx, false);
             }
-            // [V] `FUN_0043441C` leaves for setup or quits on Yes only. [D] ours, C257, C316, #355: the leave box
+            // [V] `FUN_0043441C` leaves for setup or quits on Yes only. [D] ours, C257, C316, #355: the leave box, or C468's,
             // goes over the question, where the original's exit box replaces it, so No comes back to it.
-            let out = crate::screens::exit_menu::ask(ctx.game, true);
+            let out = crate::screens::exit_menu::ask(ctx.game);
             if out != ScreenId::Confirm(Ask::Quit) && self.ask != Ask::Quit {
                 return Transition::Push(out);
             }
@@ -325,10 +326,10 @@ impl Screen for ConfirmScreen {
         // Screen_ConfirmBox 0x0040CCFA: `Eng_DrawString(10, g_confirmPrompt, …)` draws the group's bytes as
         // they are; the `to_uppercase` that stood here widened *"Exit the
         // game?"* past the box's own right edge at `0x90 + 14 * 16`.
-        let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
         if self.ask == Ask::ToMenu {
             p.body_centred(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y + PROMPT_INSET, CONFIRM_BOX.w, self.ask.ours(), font::TEXT);
         } else {
+            let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
             p.body(canvas, CONFIRM_BOX.x + PROMPT_INSET, CONFIRM_BOX.y + PROMPT_INSET, &s, font::TEXT);
         }
         // `g_confirmWidgets` (`0x004DD310`): frames 29 and 31.

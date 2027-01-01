@@ -127,8 +127,8 @@ const ALLOWED: &[Allowed] = &[
     Allowed {
         file: "screens/exit_menu.rs",
         pattern: "*ctx.game = ",
-        gate: "if game.net.lockstep {",
-        back: 30,
+        gate: "debug_assert!(!ctx.game.net.lockstep",
+        back: 12,
         why: "C468: a network game has the leave box instead",
     },
     Allowed {
