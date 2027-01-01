@@ -4,7 +4,7 @@
 
 use l2_view::Canvas;
 
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::screen::Ctx;
 use crate::screens::diplomacy::{
     menu_label_y, menu_widget, MENU_FRAME, MENU_INSET_W, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
@@ -20,34 +20,14 @@ const TEXT_DY: i32 = 0x30;
 const INSET_DX: i32 = 0x18;
 const GAP: i32 = 10;
 const NAME_PAD: i32 = 8;
+/// `[D]` the face's blank rows are under its letters; midway between a name with a descender and one without.
+const NAME_DY: i32 = 2;
 const NAME_STEP: i32 = 20;
 const FOOT: i32 = 0x18;
 const LABEL_DX: i32 = MENU_LABEL_X - MENU_INSET_X;
-/// `[D]` C359: the arrow of the row the keys are on stands this much nearer its words; `System.pl8` 65, its pressed
-/// frame, differs too little to show which row Enter answers.
-pub const STEP: i32 = 14;
+/// `[D]` C359: the diplomacy menu leaves more room under its last arrow than over its first; ours sit midway.
+const ROW_DY: i32 = 7;
 pub const TEXT_W: i32 = COLS * 16 - 2 * INSET_DX;
-
-/// `[D]` C359: the row the arrow keys are on. None until one is pressed, so Enter answers no unseen row
-/// (C386), and none again once the pointer moves: the original's menu marks no row `[I]`.
-#[derive(Debug, Default)]
-pub struct Pick(Option<usize>);
-
-impl Pick {
-    /// The row `event` answers.
-    pub fn answer(&mut self, event: Event, rows: &[Rect]) -> Option<usize> {
-        let n = rows.len();
-        match event {
-            Event::Click { x, y } => return rows.iter().position(|r| r.contains(x, y)),
-            Event::KeyDown(Key::Enter) => return self.0.filter(|&i| i < n),
-            Event::KeyDown(Key::Down) => self.0 = Some(self.0.map_or(0, |i| (i + 1) % n)),
-            Event::KeyDown(Key::Up) => self.0 = Some(self.0.map_or(n - 1, |i| (i + n - 1) % n)),
-            Event::Pointer { .. } => self.0 = None,
-            _ => {}
-        }
-        None
-    }
-}
 
 pub struct ChoiceBox {
     lines: Vec<String>,
@@ -86,7 +66,7 @@ impl ChoiceBox {
     fn arrow(&self, i: usize) -> Rect {
         let (w, inset) = (menu_widget(i), self.list());
         let right = MENU_INSET_X + MENU_INSET_W - w.x;
-        Rect::new(inset.x + inset.w - right, inset.y + w.y - MENU_INSET_Y, w.w, w.h)
+        Rect::new(inset.x + inset.w - right, inset.y + w.y - MENU_INSET_Y + ROW_DY, w.w, w.h)
     }
 
     pub fn window(&self) -> (i32, i32, i32, i32) {
@@ -101,7 +81,13 @@ impl ChoiceBox {
         (0..self.rows).map(|k| row(self.arrow(k))).collect()
     }
 
-    pub fn draw(&self, ctx: &Ctx, canvas: &mut Canvas, heading: &str, labels: &[&str], pick: &Pick) {
+    /// C359 `[V]`: a click alone answers; `App_WndProc` (`0x004B29BE`) has no key for a list or a question.
+    pub fn answer(&self, event: Event) -> Option<usize> {
+        let Event::Click { x, y } = event else { return None };
+        self.rects().iter().position(|r| r.contains(x, y))
+    }
+
+    pub fn draw(&self, ctx: &Ctx, canvas: &mut Canvas, heading: &str, labels: &[&str]) {
         let pen = Pen::for_screen(ctx);
         let (x, y, cols, rows) = self.window();
         pen.window(canvas, x, y, cols, rows, BOX_SET);
@@ -113,7 +99,7 @@ impl ChoiceBox {
         for (i, l) in self.lines.iter().enumerate() {
             let down = i as i32 * self.step;
             match names {
-                Some(b) => pen.player_name(canvas, b.x + LABEL_DX, b.y + NAME_PAD + down, l, b.w - 2 * LABEL_DX, font::TEXT),
+                Some(b) => pen.player_name(canvas, b.x + LABEL_DX, b.y + NAME_PAD + NAME_DY + down, l, b.w - 2 * LABEL_DX, font::TEXT),
                 None => {
                     pen.body(canvas, x + INSET_DX, y + TEXT_DY + down, l, font::TEXT);
                 }
@@ -123,11 +109,10 @@ impl ChoiceBox {
         pen.inset(canvas, list);
         for (i, label) in labels.iter().enumerate() {
             let a = self.arrow(i);
-            let a = Rect { x: a.x - if pick.0 == Some(i) { STEP } else { 0 }, ..a };
             if !pen.system_frame(canvas, MENU_FRAME, a.x, a.y) {
                 crate::widget::frame(canvas, a, ctx.assets.ink.border);
             }
-            pen.body(canvas, list.x + LABEL_DX, list.y + menu_label_y(i) - MENU_INSET_Y, label, font::TEXT);
+            pen.body(canvas, list.x + LABEL_DX, list.y + menu_label_y(i) - MENU_INSET_Y + ROW_DY, label, font::TEXT);
         }
     }
 }

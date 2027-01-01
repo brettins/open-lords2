@@ -10,7 +10,7 @@ use l2_view::Canvas;
 
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::choice_box::{ChoiceBox, Pick};
+use crate::screens::choice_box::ChoiceBox;
 use crate::screens::setup::SetupPage;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,13 +40,12 @@ impl Choice {
 }
 
 pub struct LeaveScreen {
-    pick: Pick,
     redraw: bool,
 }
 
 impl LeaveScreen {
     pub fn new() -> LeaveScreen {
-        LeaveScreen { pick: Pick::default(), redraw: true }
+        LeaveScreen { redraw: true }
     }
 
     pub fn choices(ctx: &Ctx) -> Vec<Choice> {
@@ -159,7 +158,7 @@ impl Screen for LeaveScreen {
         if let Event::KeyDown(Key::Escape) | Event::RightClick { .. } = event {
             return Transition::Pop;
         }
-        match self.pick.answer(event, &LeaveScreen::rects(ctx)) {
+        match LeaveScreen::layout(ctx).answer(event) {
             Some(i) => self.press(LeaveScreen::choices(ctx)[i], ctx),
             None => Transition::Stay,
         }
@@ -167,6 +166,6 @@ impl Screen for LeaveScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let labels: Vec<_> = LeaveScreen::choices(ctx).iter().map(|c| c.label()).collect();
-        LeaveScreen::layout(ctx).draw(ctx, canvas, LeaveScreen::lines(ctx)[0], &labels, &self.pick);
+        LeaveScreen::layout(ctx).draw(ctx, canvas, LeaveScreen::lines(ctx)[0], &labels);
     }
 }

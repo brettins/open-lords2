@@ -4,8 +4,8 @@ use crate::seats::assets;
 use l2_game::game::Game;
 use l2_game::input::{Event, Key, Rect};
 use l2_game::screen::{Ctx, Screen, Transition};
-use l2_game::screens::choice_box::{ChoiceBox, STEP};
-use l2_game::screens::{diplomacy::MENU_FRAME, leave::LeaveScreen, net_halt::NetHaltScreen, net_wait::NetWaitScreen};
+use l2_game::screens::choice_box::ChoiceBox;
+use l2_game::screens::{leave::LeaveScreen, net_halt::NetHaltScreen, net_wait::NetWaitScreen};
 use l2_game::shell::{font, Pen, BOX_SET};
 use l2_view::Canvas;
 
@@ -73,48 +73,38 @@ fn every_leave_label_stops_short_of_its_arrow() {
     }
 }
 
-/// C359: every row is a label and the diplomacy menu's arrow; the arrow keys move one, and the pointer puts it back.
-/// Ablations in `choice_box.rs`: `STEP` 0 in `draw`; the `Pointer` arm of `Pick::answer`; `Pick` opening on `Some(0)`.
+/// C359: in every box the rows are as far from the frame above as below, and no key answers one.
+/// Ablations in `choice_box.rs`: `ROW_DY` 0; `NAME_DY` 0; a `KeyDown(Key::Enter)` in `answer`.
 #[test]
-fn no_row_is_marked_until_an_arrow_key_is_pressed() {
+fn the_rows_sit_midway_in_their_frame_and_take_no_key() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
-    const ARROW_DX: i32 = 264;
-    type Box = (std::boxed::Box<dyn Screen>, fn(&Ctx) -> ChoiceBox);
-    let boxes: [Box; 3] = [
-        (std::boxed::Box::new(LeaveScreen::new()), LeaveScreen::layout),
-        (std::boxed::Box::new(NetWaitScreen::new()), NetWaitScreen::layout),
-        (std::boxed::Box::new(NetHaltScreen::new()), NetHaltScreen::layout),
-    ];
-    for (mut screen, layout) in boxes {
+    for (kind, hosting) in [(0, true), (0, false), (1, true), (1, false), (2, true)] {
         let mut game = Game::new(1);
-        (game.net.lockstep, game.net.hosting) = (true, true);
+        (game.net.lockstep, game.net.hosting) = (true, hosting);
         (game.net.waiting, game.net.halted) = (vec!["Matilda".into()], Some("Richard ended the game.".into()));
         let mut ctx = Ctx { game: &mut game, assets: &assets };
-        let who = screen.title(&ctx);
-        let rows = layout(&ctx).rects();
-        // How far each row's arrow stands from its place.
-        let arrows = |screen: &mut dyn Screen, ctx: &Ctx| {
-            let mut c = Canvas::screen();
-            screen.draw(ctx, &mut c);
-            let step = |r: &Rect| {
-                [0, STEP].into_iter().find(|by| {
-                    let mut with = c.clone();
-                    Pen::for_screen(ctx).system_frame(&mut with, MENU_FRAME, layout(ctx).list().x + ARROW_DX - by, r.y);
-                    with.pixels == c.pixels
-                })
-            };
-            rows.iter().map(step).collect::<Vec<_>>()
+        let (mut screen, layout): (Box<dyn Screen>, _) = match kind {
+            0 => (Box::new(LeaveScreen::new()), LeaveScreen::layout(&ctx)),
+            1 => (Box::new(NetWaitScreen::new()), NetWaitScreen::layout(&ctx)),
+            _ => (Box::new(NetHaltScreen::new()), NetHaltScreen::layout(&ctx)),
         };
-        let plain = vec![Some(0); rows.len()];
-        let on = |i: usize| (0..rows.len()).map(|k| Some(if k == i { STEP } else { 0 })).collect::<Vec<_>>();
-        assert_eq!(arrows(&mut *screen, &ctx), plain, "{who}: as it opens");
-        assert_eq!(screen.handle(Event::KeyDown(Key::Enter), &mut ctx), Transition::Stay, "{who}: Enter answers an unseen row");
-        screen.handle(Event::KeyDown(Key::Down), &mut ctx);
-        assert_eq!(arrows(&mut *screen, &ctx), on(0), "{who}: Down");
-        screen.handle(Event::KeyDown(Key::Up), &mut ctx);
-        assert_eq!(arrows(&mut *screen, &ctx), on(rows.len() - 1), "{who}: Up");
-        screen.handle(Event::Pointer { x: rows[0].x + 4, y: rows[0].y + 4 }, &mut ctx);
-        assert_eq!(arrows(&mut *screen, &ctx), plain, "{who}: the pointer marks a row");
-        assert!(ctx.game.leaving.is_none() && ctx.game.net.after_halt.is_none() && !ctx.game.net.computer_plays, "{who}: answered");
+        let who = format!("{}, hosting {hosting}", screen.title(&ctx));
+        let mut c = Canvas::screen();
+        screen.draw(&ctx, &mut c);
+        // Parchment is 0x14..=0x1F; the two columns inside the frame's own lines are left out.
+        let gaps = |b: Rect| {
+            let inked = |y: i32| (b.x + 2..b.x + b.w - 2).any(|x| !matches!(c.pixels[y as usize * c.width + x as usize], 0x14..=0x1F));
+            let ys: Vec<i32> = (b.y + 1..b.y + b.h - 1).filter(|&y| inked(y)).collect();
+            (ys[0] - b.y - 1, b.y + b.h - 2 - ys[ys.len() - 1])
+        };
+        let (above, below) = gaps(layout.list());
+        assert_eq!(above, below, "{who}: above and below the rows");
+        if let Some((above, below)) = layout.names_box().map(gaps) {
+            assert!((above - below).abs() <= 2, "{who}: {above} above the name, {below} below");
+        }
+        for key in [Key::Down, Key::Up, Key::Enter] {
+            assert_eq!(screen.handle(Event::KeyDown(key), &mut ctx), Transition::Stay, "{who}: {key:?}");
+        }
+        assert!(ctx.game.leaving.is_none() && ctx.game.net.after_halt.is_none() && !ctx.game.net.computer_plays, "{who}: a key answered");
     }
 }

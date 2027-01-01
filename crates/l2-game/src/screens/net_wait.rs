@@ -8,7 +8,7 @@ use l2_view::Canvas;
 
 use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::choice_box::{ChoiceBox, Pick};
+use crate::screens::choice_box::ChoiceBox;
 use crate::screens::leave::{carry_out, Choice};
 
 pub const COMPUTER: &str = "Let the computer play";
@@ -29,13 +29,11 @@ impl Answer {
 }
 
 #[derive(Default)]
-pub struct NetWaitScreen {
-    pick: Pick,
-}
+pub struct NetWaitScreen;
 
 impl NetWaitScreen {
     pub fn new() -> NetWaitScreen {
-        NetWaitScreen::default()
+        NetWaitScreen
     }
 
     /// `[D]` the host keeps the game or ends it; a joiner can only go.
@@ -96,7 +94,7 @@ impl Screen for NetWaitScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        match self.pick.answer(event, &NetWaitScreen::buttons(ctx)) {
+        match NetWaitScreen::layout(ctx).answer(event) {
             Some(i) => self.press(ctx, i),
             None => Transition::Stay,
         }
@@ -104,6 +102,6 @@ impl Screen for NetWaitScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let labels: Vec<_> = NetWaitScreen::answers(ctx).iter().map(|a| a.label()).collect();
-        NetWaitScreen::layout(ctx).draw(ctx, canvas, NetWaitScreen::heading(ctx), &labels, &self.pick);
+        NetWaitScreen::layout(ctx).draw(ctx, canvas, NetWaitScreen::heading(ctx), &labels);
     }
 }

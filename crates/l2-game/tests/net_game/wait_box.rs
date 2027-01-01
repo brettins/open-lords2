@@ -55,7 +55,7 @@ fn a_name_longer_than_the_field_is_cut_at_the_box() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
     let mut game = Game::new(1);
     game.net.waiting = vec!["W".repeat(32)];
-    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let ctx = Ctx { game: &mut game, assets: &assets };
     let layout = NetWaitScreen::layout(&ctx);
     keeps_its_words_and_list_apart(&mut NetWaitScreen::new(), &ctx, &layout, 1, "a long name");
 }
