@@ -110,10 +110,21 @@ impl BattleRunner {
     /// (`0x10`, `0x40`) and the level rule of `Cell_TryEnter` (`0x00490A44`), figures and engines' marks
     /// left out. `from` itself is 1.
     fn walk_from(&self, from: usize) -> Vec<u16> {
+        let level = |c: usize| self.field.cells[c].elevation as i32;
+        self.walk_to(&[from], u16::MAX, |cur, n| {
+            !self.blocked[n] && crate::movement::can_step_elevation(level(n), level(cur))
+        })
+    }
+
+    /// 1 on each of `to`, and one more a step on every cell a man can walk to one of them from, up to `most`; 0 elsewhere.
+    /// `may_step(to, from)` is one step of that walk. `[I]` ours, C430.
+    pub(super) fn walk_to(&self, to: &[usize], most: u16, may_step: impl Fn(usize, usize) -> bool) -> Vec<u16> {
         let mut steps = vec![0u16; self.field.cells.len()];
-        let mut queue = std::collections::VecDeque::from([from]);
-        steps[from] = 1;
-        while let Some(cur) = queue.pop_front() {
+        let mut queue: std::collections::VecDeque<usize> = to.iter().copied().collect();
+        for &c in to {
+            steps[c] = 1;
+        }
+        while let Some(cur) = queue.pop_front().filter(|&c| steps[c] < most) {
             let (cx, cy) = ((cur % DIM) as i32, (cur / DIM) as i32);
             for (dx, dy) in FACING_DELTA {
                 let (nx, ny) = (cx + dx, cy + dy);
@@ -121,11 +132,10 @@ impl BattleRunner {
                     continue;
                 }
                 let n = ny as usize * DIM + nx as usize;
-                let (a, b) = (self.field.cells[n].elevation as i32, self.field.cells[cur].elevation as i32);
-                if steps[n] != 0 || self.blocked[n] || !crate::movement::can_step_elevation(a, b) {
+                if steps[n] != 0 || !may_step(cur, n) {
                     continue;
                 }
-                steps[n] = steps[cur].saturating_add(1);
+                steps[n] = steps[cur] + 1;
                 queue.push_back(n);
             }
         }

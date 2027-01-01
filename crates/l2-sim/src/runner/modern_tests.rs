@@ -72,10 +72,10 @@ fn a_command_naming_another_realms_unit_is_refused_whole() {
     assert!(!r.modern.plays(ME));
 }
 
-/// Ablate `self.engages(unit)` in `join_melee`'s caller `engage` and the sword unit stands.
+/// The nearest men stand `gap - 3` cells apart (C430). Ablate `self.engages(unit)` in `join_melee`'s caller `engage` and the sword unit stands.
 #[test]
 fn an_idle_modern_unit_charges_an_enemy_unit_within_nine_cells_and_a_classic_one_stands() {
-    for (modern, gap, expect) in [(true, 8, true), (true, 12, false), (false, 8, false)] {
+    for (modern, gap, expect) in [(true, 8, true), (true, 12, true), (true, 13, false), (false, 8, false)] {
         let mut r = duel(&[(Troop::Swordsmen, 4)], &[(Troop::Peasants, 4)]);
         let (mine, foe) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Peasants));
         put(&mut r, mine, 20, 40);
