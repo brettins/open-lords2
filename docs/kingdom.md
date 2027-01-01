@@ -1529,7 +1529,7 @@ The shipped `Readme.txt` (§0.1) states the same mechanic in English from the ot
 adds what it is *for*: *"turning a blacksmith on will reduce the resources available to other
 blacksmiths and can change the labor allocation of counties that have already been adjusted
 that turn"*, and castle construction *"'off'"* as how you choose which castle gets materials
-first. That last is not implemented and is not documented anywhere else in this tree.
+first. The original does not do that last one: `Castle_DeliverMaterials` (`0x00450CCD`) never reads `+0x1B0` `[V]` (C454).
 Grain sowing reads record 0 (§7.1), which is *"Grain farming"*.
 
 **[V] The efficiency is not the base — it ramps.** `FUN_0044F248` is:
@@ -1712,20 +1712,19 @@ on the map as it goes up.
 1655: county's population** — so a motte and bailey upgraded to a Norman keep (150 archers each)
 yields nothing at all, and a small county gets nothing however big the castle.
 
-#### 7.5.2 You have to close the mines to build a castle  **[V]**
+#### 7.5.2 A castle with no labour share gets only the people left over  **[V]**
 
-Not a quirk of any fixture. `Labour_Allocate` serves the industry half as a round robin —
-wood, stone, iron, blacksmith, and **castle building only as the tail**, reached when all
-four of those sit at their ceilings. `Industry_LabourEstimate` gives wood, iron and stone a
-ceiling of **100,000** in any owned county that has the site (§7.4), so those four are never
-1664: full and the tail is never reached. A county with its industries running puts every spare
-hand down the mine and none on the walls, for ever.
+`Labour_Allocate` serves the industry half by quota first; the people the quotas leave over go one
+each to wood, stone, iron and the blacksmith and then one to **castle building**, on every pass
+(`0x0044FEF1`, §14.2 step 5). `Industry_LabourEstimate` gives wood, iron and stone a ceiling of
+**100,000** in any owned county that has the site (§7.4), so their quotas leave nobody over; the
+blacksmith's ceiling is finite, and his can. `Castle_Order` (`0x00436D02`) gives the castle a share
+of its own, `Labour_ToggleIndustryShare(county, 3, 1)`, so a castle can be built with the mines open.
 
-1667: That is what `AI_ChooseIndustry` is *for*: it switches iron and the blacksmith off outright
-the moment a lord orders a castle, and keeps wood and stone only while `+0x1D4` / `+0x1D0`
-are still above zero. Read on its own it looks like an odd strategic preference; read beside
-the allocator it is the only way an AI lord ever finishes anything. For a human the switch
-is a click on the building on the campaign map.
+`FUN_0049E77D` switches iron and the blacksmith off for an AI lord while a castle is being built, and
+keeps wood and stone only while `+0x1D4` / `+0x1D0` are still above zero, which leaves the builders
+more people. For a human the switch is a click on the building on the campaign map; in Enhanced a
+click on the castle does not switch it (C454).
 
 ### 7.6 The merchant, and what he will not sell you  **[V]**
 

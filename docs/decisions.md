@@ -13794,6 +13794,7 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 |---|---|---|
 | Wide screen (C282) | No | Yes |
 | Save screen as a list (C410) | No | Yes |
+| A click on your castle opens the information panel (C454) | No | Yes |
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Battle controls (C272) | Classic | Modern |
@@ -14386,6 +14387,13 @@ and the rows now cut to their width with three dots, and the bar behind a chosen
 `[D]` Ours clears `+0x17` at the roll, records the event's change in it, and leaves that change out of *"Last season"*.
 The happiness is the same; only `+0x0D` and `+0x17` differ from the original, for *Witch !!*, *Holy Relic* and *No songs*.
 Always on, with no switch: it corrects a report, never play. Tests: `event/tests/tests/happiness_row.rs`, ablated.
+
+**C454 — In Enhanced, a click on your castle opens the information panel on it. Ours.**
+`Map_Click` (`0x0043CE1A`) sends a left click on your castle to `Industry_ToggleFromMap` (`0x0043D309`), which flips county `+0x1B0`, *"Building on"* or *"Building off"* `[V]`. With `Prefs::castle_opens` (Enhanced on, Classic off; no row in the options, no line on the preset card) the click opens screen `0x04` on the castle, as the right button does, and flips nothing `[D]`: the maintainer clicks castles often and almost never switches building off. The county is still selected first, and the other industries keep their click.
+Enhanced has no control for the switch. Builders moved to another job in the village leave the castle's share at 0 (`Labour_RecomputeShares`, `0x00450000`) `[V]`. Only people the quotas leave over go back, one to the castle after one each to the other industries, on every pass (`Labour_Allocate`, `0x0044F6E7`) `[V]`. The switch stops that. Dropping people on the village's castle cluster turns the switch back on (`FUN_00439CC2`, `0x00439CC2`) `[V]`.
+The Readme says a castle switched off is given no wood or stone. `Castle_DeliverMaterials` (`0x00450CCD`) does not read the switch `[V]`.
+A `prefs.ini` from before `CastleOpens=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
+Tests: `screens/map/tests/castle_click.rs`, `prefs_tests.rs`, each with its ablation.
 
 **C428 — A letter waits for the season's fade.**
 `Msg_Pump` (`0x00472E46`, `00470000.c:1469`) pulls only on `g_screenId` `0`, `0x27`, `0x29` and `0x0F` with job 8 `[V]`. The season's fade is `0x23` and `0x24` `[V]`, so a letter raised then stays in the message ring.

@@ -214,7 +214,7 @@ fn a_zoom_in_released_on_a_tile_leaves_the_next_right_click_alone() {
     assert!(matches!(s.handle(Event::RightClick { x, y }, &mut ctx), Transition::Push(_)));
 }
 
-fn castle_world() -> crate::Game {
+pub(super) fn castle_world() -> crate::Game {
     use l2_kingdom::map::{flags, index};
     let mut game = crate::Game::new(1);
     game.kingdom.set_county_count(2);

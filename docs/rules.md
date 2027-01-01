@@ -377,7 +377,8 @@ own words — `L2.eng` groups 228–237, ten one-string groups the toggle picks 
 
 The shipped `Readme.txt` describes the same mechanic in English a third time, from the other
 end: *"turning a blacksmith on will reduce the resources available to other blacksmiths"*, and
-castle construction *"'off'"* as the way to choose which castle gets materials first.
+castle construction *"'off'"* as the way to choose which castle gets materials first. The original does not
+do that last one: `Castle_DeliverMaterials` (`0x00450CCD`) never reads the switch `[V]` (C454).
 
 ---
 
@@ -485,7 +486,8 @@ Two corollaries worth knowing:
   there drawn as idle figures for ever. That is the one case where a staffed site really is
   dead.
 * **Castle building has the same switch**, at a different address, and it is thrown the same
-  two ways: by clicking the castle on the map, and by dropping peasants on the castle cluster.
+  two ways: by clicking the castle on the map, and by dropping peasants on the castle cluster. In Enhanced
+  the click opens the information panel on the castle instead (`docs/decisions.md` C454).
 
 The tile panel — right-click a site on the map — says whether it is operational, which is a
 read-out of exactly this switch.

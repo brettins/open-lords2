@@ -76,6 +76,7 @@ const KEYS: &[(&str, &str)] = &[
     ("SharpText", "ours"), // [D] ours: C259 sharp text.
     ("Wide", "ours"), // [D] ours: C282 widescreen.
     ("SaveList", "ours"), // [D] ours: C410 the save screen as a list.
+    ("CastleOpens", "ours"), // [D] ours: C454 a click on your castle.
     ("TipsOnce", "ours"), // [D] ours: C301 each tip once; the tips read are `tip::kept`'s file.
     ("TipsRead", "ours"), // [D] #187: written for the builds that read it, never read here.
     ("WasdPan", "ours"), // [D] ours: #155 WASD panning.
@@ -217,6 +218,7 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "SharpText" => i32::from(p.sharp_text),
         "Wide" => i32::from(p.wide),
         "SaveList" => i32::from(p.save_list),
+        "CastleOpens" => i32::from(p.castle_opens),
         "TipsOnce" => i32::from(p.tips_once),
         "TipsRead" => p.tips_read as i32,
         "WasdPan" => i32::from(p.wasd_pan),
@@ -243,6 +245,7 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "SharpText" => p.sharp_text = v != 0,
         "Wide" => p.wide = v != 0,
         "SaveList" => p.save_list = v != 0,
+        "CastleOpens" => p.castle_opens = v != 0,
         "TipsOnce" => p.tips_once = v != 0,
         "WasdPan" => p.wasd_pan = v != 0,
         "KeepMouse" => p.keep_pointer = v != 0,
@@ -303,7 +306,7 @@ pub fn decode(text: &str) -> Prefs {
     let mut card = crate::game::Written::Absent;
     let mut fixes_from = None;
     let mut kept_bugs = None;
-    let mut save_list = false;
+    let (mut save_list, mut castle_opens) = (false, false);
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
@@ -341,12 +344,17 @@ pub fn decode(text: &str) -> Prefs {
             magic = Some(v);
         } else {
             save_list |= key == "SaveList";
+            castle_opens |= key == "CastleOpens";
             set(&mut p, key, v);
         }
     }
-    // C410: a file from before the key takes the list unless it chose Classic.
+    // C410, C454: a file from before either key takes it unless it chose Classic.
+    let enhanced = card != crate::game::Written::Card(crate::game::Experience::Classic);
     if !save_list {
-        p.save_list = card != crate::game::Written::Card(crate::game::Experience::Classic);
+        p.save_list = enhanced;
+    }
+    if !castle_opens {
+        p.castle_opens = enhanced;
     }
     crate::game::carry_forward(&mut p, card, fixes_from);
     crate::game::fixes::fix_plain(&mut p, kept_bugs);
