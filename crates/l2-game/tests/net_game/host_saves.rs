@@ -161,7 +161,7 @@ fn a_network_saves_name_fits_one_column_of_the_load_list() {
     let font = assets.shell.body.as_ref().expect("the body font");
     let room = l2_game::screens::saveload::COL_W - font.width(" ");
     let mut g = Game::new(1);
-    let mut names: Vec<String> = saves::NET_AUTOSAVES.iter().map(|s| s.to_string()).collect();
+    let mut names: Vec<String> = saves::NET_AUTOSAVES.iter().chain(&saves::NET_BATTLE_SAVES).chain(&saves::BATTLE_SAVES).map(|s| s.to_string()).collect();
     for year in 1268..1400 {
         for season in 1..=4 {
             (g.kingdom.season, g.kingdom.year) = (season, year);

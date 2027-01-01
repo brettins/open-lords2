@@ -1,5 +1,6 @@
 //! #41, #44, B325: the sorties a season's end hands up, driven through the interactive turn engine.
 
+mod battle_saves;
 mod over_the_map;
 
 use l2_game::turn::{self, TurnStep};

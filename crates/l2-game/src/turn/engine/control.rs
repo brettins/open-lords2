@@ -77,13 +77,9 @@ pub fn open_turn(game: &mut Game) -> TurnStep {
     advance(game, Resume::Start, true)
 }
 
-/// Phase 2 saved past its step 0: `Siege_StartPhase` has run, so the sweep goes on from the saved cursor.
+/// [`resume_sweep`] for an original save, which holds the cursor alone.
 pub fn resume_siege(game: &mut Game, at: usize) {
-    game.turn = Some(TurnProgress {
-        opening: true,
-        siege: Some(SiegePhase::resume(at)),
-        ..TurnProgress::default()
-    });
+    resume_sweep(game, SiegePhase::resume(at));
 }
 
 pub fn answer_battle(game: &mut Game, answer: Answer) -> TurnStep {
@@ -236,6 +232,9 @@ fn advance(game: &mut Game, resume: Resume, interactive: bool) -> TurnStep {
     let mut input = resume;
 
     loop {
+        if interactive {
+            after_battle::keep_save(game);
+        }
         if game.turn.as_ref().is_some_and(|p| p.unseen.is_some()) {
             if !interactive || input == Resume::Dismiss {
                 game.turn.as_mut().expect("checked").unseen = None;
@@ -343,6 +342,8 @@ fn finish_tick(game: &mut Game, interactive: bool) -> Option<TurnOutcome> {
 
     let report = tail.report?;
     game.turns_played += 1;
+    // The season's own autosave follows.
+    game.battle_save_due = false;
     crate::message::rearm_events(game, &report);
     game.last_report = Some(report.clone());
     game.rank_realms();

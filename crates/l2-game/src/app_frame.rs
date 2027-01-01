@@ -248,6 +248,9 @@ impl App {
         if let Some(Err(e)) = l2_game::saves::run_pending(&mut self.machine, &self.game) {
             eprintln!("autosave: {e}");
         }
+        if let Some(Err(e)) = l2_game::saves::write_battle(&mut self.game) {
+            eprintln!("battle autosave: {e}");
+        }
     }
 
     /// #100: the custom-game page's picked maps join the assets outside any tick, as the host's do.

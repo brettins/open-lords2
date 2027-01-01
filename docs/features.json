@@ -125,7 +125,7 @@
     {"id": "start-options", "area": "game", "name": "Starting gold, castle and army", "status": "done", "evidence": ["C44","C227","C229","crates/l2-game/tests/newgame/main.rs"], "gap": "", "rows": []},
     {"id": "turn-timer", "area": "game", "name": "Turn time limit", "status": "done", "evidence": ["C158"], "gap": "", "rows": []},
     {"id": "save-load", "area": "game", "name": "Saving and loading", "status": "done", "evidence": ["C30","C161","C162","crates/l2-game/tests/save/main.rs","C225","C229"], "gap": "", "rows": []},
-    {"id": "autosave", "area": "game", "name": "Autosave every turn", "status": "done", "evidence": ["C190","crates/l2-game/tests/save/main.rs","crates/l2-game/tests/newgame/main.rs"], "gap": "", "rows": []},
+    {"id": "autosave", "area": "game", "name": "Autosave every turn and after every battle a person is in", "status": "done", "evidence": ["C190","C447","crates/l2-game/tests/save/main.rs","crates/l2-game/tests/newgame/main.rs"], "gap": "", "rows": []},
     {"id": "victory", "area": "game", "name": "Winning and losing", "status": "done", "evidence": ["C32","crates/l2-game/tests/ending.rs"], "gap": "", "rows": []},
     {"id": "scoring", "area": "game", "name": "Scoring", "status": "done", "evidence": ["C33"], "gap": "", "rows": []},
     {"id": "campaign", "area": "game", "name": "The eight-map campaign", "status": "done", "evidence": ["crates/l2-kingdom/tests/campaign/main.rs"], "gap": "", "rows": []},

@@ -14187,6 +14187,14 @@ Changed `[D]`:
 Escape still opens the quit box over a line being typed, as in the original `[V]`.
 Tests: `l2-net/tests/lobby/chat.rs`, `l2-game/tests/net_game/chat.rs`, `chat_room.rs`, `chat_plate.rs`, `screen/machine/chat_tests.rs`.
 
+**C447 — The game saves after every battle as well as every season. Ours.**
+The original autosaves only when a game starts and when a season ends, `Save_RotateAndWrite` (`0x0049A453`) from `Game_NewGame` (`0x00497E2B`) and `Season_FinishFade` (`0x0049A3E6`) `[V]`. Ours did the same, so a crash lost every siege fought in the turn.
+Each battle that asks or reports to a person, fought or autocalculated, now leaves a save of the world as the battle ended, before its report is closed. The last three are kept as `lastbattle`, `old_battle` and `safebattle`, apart from the seasons' three, which still hold the last three turns. In a network game the host alone writes them, under `net-` names. A skirmish writes none.
+**When it waits.** A save holds no battle question, so a battle with another queued behind it is saved once the queue is empty. One that ends the season is not saved apart: the season's autosave follows.
+**Between two sieges.** Phase 2 sweeps the besieging armies from a cursor, `g_siegeCursor` (`0x0057CAD4`), which the original saves `[V]` and ours did not, so a load would have started the sweep again and taken a second season off every siege still building that the sweep had already passed. Game save version 22 holds the sweep; 12 to 21 still load.
+Not done: a save made by hand during a phase 2 battle still loses the sweep.
+Tests: `season_sortie/battle_saves.rs`, each with its ablation.
+
 **C419 — A version is finished on its own branch, with release candidates to play. Ours.**
 While v0.4.1 was being finished, every other merge had to wait or it would have slipped into the release. A version is now cut to `release/v<x.y.z>`, and `main` stays open for the next one. Each push there that has the version's notes publishes `v<x.y.z>-rc.<n>` as a pre-release (`release.yml`, `tools/run/candidate.sh`).
 Fixes go to the release branch alone and reach `main` in one merge commit after the release, so each needs one approval; fixing `main` first and copying each fix over would need two. That merge is not squashed, because the nightly's notes and the save-format rule find the last release with `git describe`, which needs its tag in `main`'s history; both skip the `-rc.` tags.

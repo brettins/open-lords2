@@ -361,6 +361,10 @@ pub struct Game {
     pub leaving: Option<crate::screens::leave::Leaving>,
     /// not-encoded: C257, the host's season autosave, encoded at the tick; the app writes it.
     pub season_save: Option<Vec<u8>>,
+    /// not-encoded: C447, the world after a battle, encoded by the turn engine; the app writes it.
+    pub battle_save: Option<Vec<u8>>,
+    /// not-encoded: C447, a battle has ended and [`Self::battle_save`] is still to be taken.
+    pub battle_save_due: bool,
     /// not-encoded: the Shift key as the window last reported it; a Modern battle reads it, C272.
     pub shift_held: bool,
     /// not-encoded: the Ctrl key likewise; a Modern battle's click reads it, issue 201.
