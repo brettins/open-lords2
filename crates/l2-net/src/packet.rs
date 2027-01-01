@@ -13,7 +13,7 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` C455: 27, `ToggleOption` carries a fifth option.
 // `[D]` 27 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
 // `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
-// `[D]` C452, C459, C462: 28, no message changed; Modern archers stand and aim by other rules, and a soldier sent back to the moat walks to it.
+// `[D]` C430, C452, C459, C462, C463: 28, no message changed; Modern archers, drawbridge orders and hit answers follow other rules, and a soldier sent back to the moat walks to it.
 pub const PROTOCOL_VERSION: u16 = 28;
 
 /// `[D]` ours; any free port serves.

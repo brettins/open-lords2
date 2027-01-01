@@ -61,6 +61,19 @@ fn men_sent_at_a_raised_drawbridge_stand_still_beside_it() {
     }
 }
 
+/// `A` and a click on a man at the gatehouse passes him (C459). Ablate `gone_at` for `target` in `command`.
+#[test]
+fn men_sent_with_attack_move_at_a_man_on_the_gatehouse_stop_beside_the_bridge() {
+    let mut r = gate(&[(Troop::Macemen, 6)]);
+    let foe = r.members(unit_of_troop(&r, Troop::Pikemen))[0];
+    crate::runner::movement::place(&mut r, foe, 39, 38);
+    r.settle();
+    let men: Vec<u8> = all(&r).into_iter().map(|m| m as u8).collect();
+    assert!(r.command(ME, &men, Verb::AttackMove, (39, 38), Some(foe), false).is_some());
+    let (x, y) = r.unit_dest(unit_of_troop(&r, Troop::Macemen));
+    assert!(y > 40 && !(37..=42).contains(&x), "({x}, {y})");
+}
+
 /// Ablate `+ apart(middle, ..)`: the men at the east end walk past the bridge to its west side.
 #[test]
 fn men_take_the_side_of_the_bridge_they_come_from() {

@@ -39,7 +39,7 @@ impl BattleRunner {
     }
 
     /// Some way, however long, leads to a man or engine of the unit that hit this one (`+0x0C`), by `foe_near`'s rules. `[I]` ours, C430: the original's
-    /// player units answer no hit; the computer's do, by any way or none (`UnitOrder_FieldFoot` `0x0048ACD2`) `[V]`.
+    /// player units answer no missile hit; the computer's in the field may march at the attacker (`UnitOrder_FieldFoot` `0x0048ACD2`), with no test for a way (`Order_OntoUnit` `0x0048C4BD`) `[V]`.
     pub(super) fn attacker_in_reach(&self, unit: usize) -> bool {
         let men = self.members(self.units.get(unit).last_attacker as usize);
         let foes: Vec<usize> = men.into_iter().map(|m| self.fighters[m].y as usize * DIM + self.fighters[m].x as usize).collect();

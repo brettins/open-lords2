@@ -154,9 +154,10 @@ impl BattleRunner {
             return Some(made);
         }
         let ids = self.units_of_men(realm, &men);
-        let mut dests = self.group_dests(&ids, at, target.filter(|&t| self.goes_at(verb, t)));
+        let gone_at = target.filter(|&t| self.goes_at(verb, t));
+        let mut dests = self.group_dests(&ids, at, gone_at);
         self.off_the_huts(at, &mut dests);
-        if target.is_none() && matches!(verb, Verb::Move | Verb::AttackMove) {
+        if gone_at.is_none() && matches!(verb, Verb::Move | Verb::AttackMove) {
             let bridge = self.bridge_dests(&ids, at);
             dests.iter_mut().zip(bridge).for_each(|(d, b)| *d = b.unwrap_or(*d));
         }
