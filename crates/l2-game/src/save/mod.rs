@@ -238,12 +238,13 @@ pub fn resume(game: &mut Game) {
             battle.castle_level = Some(level);
             battle.runner.siege.castle_level = level;
         }
-        // `DAT_0053F238 = 0xFFFFFFFF` — `00470000.c:3196`, the value
-        // `Battle_Start` seeds at `00470000.c:3092`, and the word is in no
+        // `DAT_0053F238 = 0xFFFFFFFF` — `00470000.c:3242`, the value
+        // `Battle_Start` seeds at `00470000.c:3136`, and the word is in no
         // block. A battle saved running comes back paused.
-        battle.paused = true;
-        // `g_battleWithdrawal = 0` — `00470000.c:3220`. [D] C453: not under the banner, or a reload undoes the retreat.
+        // `g_battleWithdrawal = 0` — `00470000.c:3266`.
+        // [D] C453: neither under the banner: a reload would undo the retreat, and a pause stops our banner's clock.
         if battle.conclusion.is_none() {
+            battle.paused = true;
             battle.runner.clear_withdrawal();
         }
     }

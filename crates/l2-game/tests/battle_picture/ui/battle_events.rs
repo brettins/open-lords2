@@ -121,7 +121,7 @@ fn saving_mid_battle_writes_it_and_loading_lands_back_on_the_field() {
 /// closes the file and calls `FUN_004976A1` (`004a0000.c:5952`), which restarts
 /// every live realm's turn program — `aiStep = 1` where `strength != 0`,
 /// `00490000.c:3077-3080` — and, through `FUN_00477C89`, clears the withdrawal
-/// (`00470000.c:3220`). Neither `g_battleWithdrawal` (`0x0056D5C8`) nor the side
+/// (`00470000.c:3266`). Neither `g_battleWithdrawal` (`0x0056D5C8`) nor the side
 /// that left (`0x005656F8`) is in `g_saveBlocks` (`0x004DE960`), so the original
 /// cannot bring one back even by accident. Ablation: drop the `save::resume`
 /// line from `saves::read_path` and both halves come back out of the file.

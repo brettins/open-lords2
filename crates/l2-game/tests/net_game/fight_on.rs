@@ -1,6 +1,6 @@
 //! C445, B381: Autocalc once a battle runs is fought from the field, in place of `Battle_AutoResolve`'s sum (`0x004AAD07`).
 
-use crate::fight::{fighting, host};
+use crate::fight::{fighting, host, order};
 use crate::seats::{assets, two_worlds};
 use l2_game::battlefield::{BattleOp, Mode};
 use l2_game::net::NetGame;
@@ -15,16 +15,12 @@ fn running(assets: &mut l2_game::game::Assets, ticks: u32, kept: bool) -> [NetGa
         let mut sim = fighting(world, 1, 2);
         sim.game.kingdom.options.quirks.set_reproduced(Quirk::GivingUpIgnoresTheBattle, kept);
         if ticks > 0 {
-            order(&mut sim, BattleOp::Pause);
+            order(&mut sim, host(), BattleOp::Pause);
             (0..ticks).for_each(|t| sim.step(Tick(10_000 + t), &[]));
             assert!(sim.game.battle.as_deref().unwrap().runner.tick > 0, "the clock runs");
         }
         sim
     })
-}
-
-fn order(sim: &mut NetGame, op: BattleOp) {
-    sim.game.apply(host(), &cmd::BattleOrder { op }.into());
 }
 
 /// Ablations: `live.fight_out()` in `BattleOrder::run`; `self.conclude(c)` in `LiveBattle::fight_out`.
@@ -34,7 +30,7 @@ fn autocalc_in_a_running_battle_fights_it_out_alike_on_both_machines() {
     let mut peers = running(&mut assets, 40, false);
     assert_eq!(state_hash(&peers[0]), state_hash(&peers[1]));
     for sim in &mut peers {
-        order(sim, BattleOp::Autocalc);
+        order(sim, host(), BattleOp::Autocalc);
         let b = sim.game.battle.as_deref().unwrap();
         assert!(!b.autocalc && b.mode == Mode::Outcome, "the banner stands");
         let c = b.conclusion.expect("an end");
@@ -45,7 +41,7 @@ fn autocalc_in_a_running_battle_fights_it_out_alike_on_both_machines() {
     let [mut sim, _] = peers;
     let b = sim.game.battle.as_deref().unwrap();
     let left = [SIDE_B, SIDE_A].map(|s| b.runner.men_of_side(s) as i32);
-    order(&mut sim, BattleOp::SkipOutcome);
+    order(&mut sim, host(), BattleOp::SkipOutcome);
     sim.game.apply(host(), &cmd::FinishBattle {}.into());
     let r = turn::pending_report(&sim.game).expect("a report");
     assert_eq!((r.attacker_men, r.defender_men), ((300, left[0]), (300, left[1])), "the men the field left");
@@ -57,13 +53,13 @@ fn autocalc_in_a_running_battle_fights_it_out_alike_on_both_machines() {
 fn an_ended_battle_takes_no_autocalc_or_retreat_and_its_banner_runs() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
     let [mut sim, _] = running(&mut assets, 40, false);
-    order(&mut sim, BattleOp::Pause);
-    order(&mut sim, BattleOp::Autocalc);
+    order(&mut sim, host(), BattleOp::Pause);
+    order(&mut sim, host(), BattleOp::Autocalc);
     let b = sim.game.battle.as_deref().unwrap();
     assert!(b.conclusion.is_some() && !b.paused, "`machine/turns.rs` stops the clock of a paused battle");
     for (op, kept) in [(BattleOp::Autocalc, false), (BattleOp::Autocalc, true), (BattleOp::Retreat, false), (BattleOp::Retreat, true)] {
         sim.game.kingdom.options.quirks.set_reproduced(Quirk::GivingUpIgnoresTheBattle, kept);
-        order(&mut sim, op);
+        order(&mut sim, host(), op);
         assert!(!sim.game.battle.as_deref().unwrap().autocalc, "{kept}");
     }
 }
@@ -75,7 +71,7 @@ fn autocalc_before_the_clock_runs_or_with_the_bug_kept_is_the_sum() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
     for (ticks, kept) in [(0, false), (40, true)] {
         let [mut sim, _] = running(&mut assets, ticks, kept);
-        order(&mut sim, BattleOp::Autocalc);
+        order(&mut sim, host(), BattleOp::Autocalc);
         let b = sim.game.battle.as_deref().unwrap();
         assert!(b.autocalc && b.conclusion.is_none(), "{ticks} {kept}");
     }
@@ -94,7 +90,7 @@ fn a_battle_that_never_ends_is_summed_from_the_men_still_standing() {
     for f in r.fighters.iter().filter(|f| f.side == SIDE_B) {
         r.sim.figures[f.sim].men = 1;
     }
-    order(&mut sim, BattleOp::Autocalc);
+    order(&mut sim, host(), BattleOp::Autocalc);
     let b = sim.game.battle.as_deref().unwrap();
     assert!(b.autocalc && b.conclusion.is_none());
     assert!(b.runner.tick > l2_game::engagement::FIGHT_OUT_TICKS);

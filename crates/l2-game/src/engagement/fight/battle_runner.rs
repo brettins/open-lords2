@@ -67,9 +67,7 @@ pub(crate) fn resolve_battle(
     let withdrawal = left && !(castle_level.is_some() && verdict.attacker_won);
     // [D] C453: the Readme's under 50 men for a besieger too; `Battle_ReturnToCampaign` lets him off while `+0x199` is set.
     if withdrawal && kingdom.options.quirks.is_fixed(l2_net::Quirk::GivingUpIgnoresTheBattle) {
-        if let Some(u) = kingdom.campaign.units.get_mut(verdict.loser()) {
-            u.besieging_county = 0;
-        }
+        l2_kingdom::siege::break_siege(&kingdom.counties, &mut kingdom.campaign.units, verdict.loser());
     }
 
     // `Siege_RecordCastleDamage` (`0x004784CA`) has exactly **one** caller and

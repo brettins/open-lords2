@@ -1,6 +1,6 @@
 //! C453, B381: Retreat leaves the field as it stands, in place of `Battle_GiveUp`'s sum (`0x0043BE65`).
 
-use crate::fight::fighting;
+use crate::fight::{fighting, order};
 use crate::seats::{assets, two_worlds};
 use l2_game::battlefield::{BattleOp, Mode};
 use l2_game::net::NetGame;
@@ -8,10 +8,6 @@ use l2_game::{command as cmd, turn};
 use l2_kingdom::tables::Tables;
 use l2_net::{state_hash, PlayerSlot, Quirk, Simulation, Tick};
 use l2_sim::{SIDE_A, SIDE_B};
-
-fn order(sim: &mut NetGame, slot: PlayerSlot, op: BattleOp) {
-    sim.game.apply(slot, &cmd::BattleOrder { op }.into());
-}
 
 /// The battle alone at one machine for the defender, the attacker a computer lord's: two people's battle is its attacker's to leave.
 fn alone_defending(sim: &mut NetGame) {
@@ -83,7 +79,7 @@ fn half_of_a_retreating_army_gets_away_alike_on_both_machines() {
                 let (slot, side) = left(&mut sim, ticks, None);
                 let b = sim.game.battle.as_deref().unwrap();
                 let men = [SIDE_B, SIDE_A].map(|s| b.runner.men_of_side(s) as i32);
-                assert_eq!(b.conclusion.map(|c| c.winner), Some(if side == SIDE_A { SIDE_B } else { SIDE_A }));
+                assert_eq!(b.conclusion.map(|c| c.winner), Some(l2_sim::runner::other_side(side)));
                 let (a, d) = settle(&mut sim, slot, false);
                 let (lost, won) = if side == SIDE_B { (0, 1) } else { (1, 0) };
                 assert_eq!([a, d][lost], Some(men[lost] / 2), "{defends} {ticks}");
@@ -106,7 +102,7 @@ fn under_fifty_left_the_army_is_gone_and_its_lord_is_told() {
     assert!(a.is_none() && d.is_some_and(|m| m > 200), "{a:?} {d:?}");
 }
 
-/// [D] A save made under the banner keeps the retreat. Ablation: the `conclusion` test in `save::resume`.
+/// [D] A save made under the banner keeps the retreat. Ablation: the `conclusion` test in `save::resume`, either line.
 #[test]
 fn a_reload_under_the_banner_does_not_undo_the_retreat() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
@@ -118,9 +114,8 @@ fn a_reload_under_the_banner_does_not_undo_the_retreat() {
     l2_game::saves::write("banner", &sim.game).expect("the test's own directory");
     let mut back = NetGame::new(l2_game::saves::read("banner", Tables::DEFAULT).expect("our own bytes"));
     back.game.seats = seats;
-    let b = back.game.battle.as_deref_mut().unwrap();
+    let b = back.game.battle.as_deref().unwrap();
     assert_eq!(b.runner.conclusion(), b.conclusion);
-    b.paused = false;
     let (a, d) = settle(&mut back, slot, false);
     assert!(a.is_some_and(|m| m <= 150) && d.is_some_and(|m| m > 150), "{a:?} {d:?}");
     let _ = std::fs::remove_dir_all(&dir);

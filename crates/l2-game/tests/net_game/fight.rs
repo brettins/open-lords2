@@ -1,6 +1,7 @@
 //! A battle between two seats of a network world, for the tests that settle one.
 
 use crate::script::army;
+use l2_game::battlefield::BattleOp;
 use l2_game::command as cmd;
 use l2_game::net::NetGame;
 use l2_game::{turn, Game};
@@ -8,6 +9,10 @@ use l2_net::{PlayerSlot, Simulation, Tick};
 
 pub fn host() -> PlayerSlot {
     PlayerSlot::new(0)
+}
+
+pub fn order(sim: &mut NetGame, slot: PlayerSlot, op: BattleOp) {
+    sim.game.apply(slot, &cmd::BattleOrder { op }.into());
 }
 
 /// `mover`'s army walks onto `stander`'s, and the world runs until the battle is asked.

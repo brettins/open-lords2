@@ -20,7 +20,7 @@ use crate::game::Game;
 pub(crate) fn record(game: &mut Game, report: Option<BattleReport>) {
     let Some(report) = report else { return };
     crate::arrival::post_captures(game, &report.aftermath.captures);
-    // `Battle_ReturnToCampaign` (`004a0000.c:4746`, `:4793`): `Msg_Enqueue(0, loser, 0x120, 0, 0, 0, 0, 0)` [V].
+    // `Battle_ReturnToCampaign` (`004a0000.c:4747`, `:4794`): `Msg_Enqueue(0, loser, 0x120, 0, 0, 0, 0, 0)` [V].
     if report.aftermath.withdrawal_casualties.is_some() && report.aftermath.loser_destroyed {
         let record = crate::message::Record { to: report.aftermath.loser_owner, group: 0x120, ..Default::default() };
         let player = game.local_realm();
