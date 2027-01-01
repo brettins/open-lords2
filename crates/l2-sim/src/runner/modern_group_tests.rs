@@ -56,7 +56,23 @@ fn stop_and_hold_leave_a_block_as_it_stands() {
     }
 }
 
-/// Ablate `reform_gate` in `place_kept`: the men still rest at the old place, and the block marches to the click.
+/// Ablate the `slots` test in `holds_its_place` (answer `false`): the one unit told twice leaves the block.
+#[test]
+fn stop_and_then_hold_at_once_leave_a_unit_in_its_block() {
+    let mut r = duel(&[(Troop::Archers, 36)], &[(Troop::Peasants, 1)]);
+    let mine = units_of(&r, ME);
+    send(&mut r, &mine, (40, 40));
+    r.run(1000);
+    let block = stand(&r, &mine);
+    for verb in [Verb::Stop, Verb::Hold] {
+        r.command(ME, &men(&r, &mine[..1]), verb, (0, 0), None, false);
+        r.run(1);
+    }
+    r.run(600);
+    assert_eq!(stand(&r, &mine), block);
+}
+
+/// Ablate `holds_its_place` in `place_kept`: the men still rest at the old place, and the block marches to the click.
 #[test]
 fn stop_right_after_a_move_keeps_the_block_from_leaving() {
     let mut r = duel(&[(Troop::Archers, 36)], &[(Troop::Peasants, 1)]);

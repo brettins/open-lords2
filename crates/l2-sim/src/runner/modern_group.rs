@@ -5,7 +5,7 @@ use super::*;
 use crate::formation::SLOTS;
 
 /// Units farther than this from the middle of the selection stop, hold and turn where they are. `[I]` ours, C437.
-const GATHER: i32 = 8;
+pub(super) const GATHER: i32 = 8;
 
 impl BattleRunner {
     /// One order's place for each of `ids`. Men are sent to `at` itself, where they form one block; siege engines, three
@@ -80,14 +80,25 @@ impl BattleRunner {
         let dest = self.unit_dest(unit);
         // [I] ours, C437: units sent to different places stop apart.
         let with = if halts { self.block_units(unit)? } else { ids.to_vec() };
-        // `reform_gate`: an order the men have not been sent on yet, so they still rest at the last one's place.
-        if halts && !self.units.get(unit).reform_gate && self.members(unit).iter().all(|&m| self.at_rest(m)) {
+        if halts && self.members(unit).iter().all(|&m| self.at_rest(m)) && self.holds_its_place(unit, &with) {
             return Some(dest);
         }
         let foot: Vec<usize> = ids.iter().copied().filter(|&u| self.is_foot(u) && with.contains(&u)).collect();
         // A block already there turns round its own centre, which its last row puts a cell from the mean.
         let there = foot.iter().all(|&u| self.unit_dest(u) == dest).then_some(dest);
         self.gather(unit, &foot, there)
+    }
+
+    /// Whether `unit`'s men at rest stand in the block `with` forms at its destination. With `reform_gate` set they have not been sent there
+    /// yet: after a move they rest at the last order's place, after a stop at this one's. `[I]` ours, C437.
+    fn holds_its_place(&self, unit: usize, with: &[usize]) -> bool {
+        if !self.units.get(unit).reform_gate {
+            return true;
+        }
+        let men = with.iter().map(|&u| self.members(u).len()).sum();
+        let slots = self.block_slots(with, self.unit_dest(unit), men).unwrap_or_default();
+        let target = |m: usize| (self.fighters[m].target.0 as i32, self.fighters[m].target.1 as i32);
+        self.members(unit).into_iter().all(|m| slots.contains(&target(m)))
     }
 
     /// The middle of `foot`'s men, or `there` when it is within 2 cells of that, if `unit` is near enough to join them and a man can stand on it.

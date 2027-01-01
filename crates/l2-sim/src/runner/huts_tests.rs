@@ -166,17 +166,17 @@ fn two_units_sent_at_one_hut_burn_it_and_both_stop() {
     assert!(r.members(mine[1]).iter().all(|&m| near(r.fighters[m].target)));
 }
 
-/// Ablate `self.gather(u, &foot, None)` in `burn_ordered_huts`: each unit stops round its own middle. Ablate `burns_men` in
-/// `block_slots`: a man's place is in the fire.
+/// Ablate `self.gather(u, &group, None)` in `stopping_places`: each unit stops round its own middle. Ablate `<= GATHER`
+/// there: the units far behind move the middle away from the rest. Ablate `burns_men` in `block_slots`: a man's place is in the fire.
 #[test]
 fn a_block_that_burns_a_hut_stops_as_one_block_out_of_the_fire() {
-    let mut r = duel(&[(Troop::Swordsmen, 24), (Troop::Macemen, 24)], &[(Troop::Pikemen, 4)]);
+    let mut r = duel(&[(Troop::Swordsmen, 48)], &[(Troop::Pikemen, 4)]);
     r.siege.is_siege = true;
     let mine: Vec<usize> = (1..=MAX_UNITS).filter(|&u| r.units.get(u).is_live() && r.units.get(u).owner == ME).collect();
     let foe = unit_of_troop(&r, Troop::Pikemen);
     put(&mut r, foe, 70, 5);
     for (k, &unit) in mine.iter().enumerate() {
-        put(&mut r, unit, 20, 36 + 3 * k as u8);
+        put(&mut r, unit, 20, if k < mine.len() / 2 { 36 + 3 * k as u8 } else { 75 });
         r.units.get_mut(unit).side = SIDE_B;
         for m in r.members(unit) {
             r.fighters[m].side = SIDE_B;
@@ -188,7 +188,9 @@ fn a_block_that_burns_a_hut_stops_as_one_block_out_of_the_fire() {
         r.step();
         assert!(r.tick < 1_200);
     }
-    assert!(mine.len() > 1 && mine.iter().all(|&u| r.unit_dest(u) == r.unit_dest(mine[0])));
+    let near = &mine[..mine.len() / 2];
+    assert!(near.len() > 1, "{}", mine.len());
+    assert!(near.iter().all(|&u| r.block_units(u).is_some()));
     (0..=crate::unit::REFORM_ON_ORDER).for_each(|_| r.step());
     for m in mine.iter().flat_map(|&u| r.members(u)) {
         let (x, y) = r.fighters[m].target;
