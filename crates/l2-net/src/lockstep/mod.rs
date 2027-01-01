@@ -14,6 +14,11 @@ pub trait Simulation {
     fn step(&mut self, tick: Tick, commands: &[Command]);
 
     fn encode_state(&self, out: &mut Canonical);
+
+    /// C475: whether the next tick waits for `slot`. Read from the hashed world alone, so every seat answers alike.
+    fn awaits(&self, _slot: PlayerSlot) -> bool {
+        true
+    }
 }
 
 pub fn state_digest(sim: &impl Simulation) -> Digest {
@@ -43,7 +48,13 @@ pub struct Config {
     pub record: bool,
 
     pub lead_slack: u32,
+
+    /// C475: ticks a seat not waited for may be behind before it is waited for after all.
+    pub watch_lag: u32,
 }
+
+/// `[D]` ours: ten seconds of 16 ms ticks.
+pub const WATCH_LAG: u32 = 625;
 
 impl Config {
     pub fn battle() -> Config {
@@ -53,6 +64,7 @@ impl Config {
             history: HISTORY,
             record: true,
             lead_slack: 64,
+            watch_lag: WATCH_LAG,
         }
     }
 
@@ -63,6 +75,7 @@ impl Config {
             history: HISTORY,
             record: true,
             lead_slack: 8,
+            watch_lag: WATCH_LAG,
         }
     }
 }

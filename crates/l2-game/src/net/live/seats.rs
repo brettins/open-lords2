@@ -148,6 +148,7 @@ impl Live {
             return;
         }
         self.waiting.push(slot);
+        self.session.dropped(slot);
         self.send_all(&Message::Away(slot));
     }
 
@@ -324,6 +325,7 @@ impl Live {
                 self.send(peer, &Message::Away(w));
             }
             self.rejoining.retain(|&(p, _)| p != peer);
+            self.session.returned(slot);
             self.waiting.retain(|&s| s != slot);
             self.send_but(peer, &Canonical::bytes_of(&Message::Back(slot)));
             self.peers.push((peer, slot));

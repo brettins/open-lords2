@@ -4,6 +4,7 @@ mod flow_tests;
 mod divergence_tests;
 mod seat_tests;
 mod delay_tests;
+mod watch_tests;
 
 #[path = "../common/mod.rs"]
 mod common;

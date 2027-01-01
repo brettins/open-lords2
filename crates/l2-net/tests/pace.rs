@@ -126,3 +126,43 @@ fn a_raise_not_after_a_step_down_sets_no_floor() {
     calm(&mut p, CALM);
     assert_eq!(p.delay(), 5);
 }
+
+/// C475: 250 ms at a time, `margin` ticks ahead for the seats still waited for.
+fn period(p: &mut Pace, margin: impl Fn(u32) -> u32) -> Option<u32> {
+    (0..PERIOD).filter_map(|_| {
+        p.arrived(100 + margin(p.delay()), 100);
+        pump(p, 1).1
+    }).last()
+}
+
+/// Ablations: the `rush` arm in `Pace::judge` (five seconds a step); `self.rush = false` in it (it falls through the
+/// fighters' own need); `Pace::resume`'s `before.delay > self.delay`.
+#[test]
+fn a_battle_finds_the_fighters_delay_at_once_and_the_campaigns_comes_back() {
+    let mut p = Pace::new(18);
+    let need = 6;
+    let margin = |d: u32| LOWER_AT + 2 * d.saturating_sub(need);
+    let before = p.fight(false);
+    period(&mut p, |d| margin(d) + 1);
+    assert_eq!(p.delay(), need - 1, "one period, by what was spare");
+    period(&mut p, |_| LOWER_AT - 1);
+    (0..5).for_each(|_| drop(period(&mut p, |_| LOWER_AT + 4)));
+    assert_eq!(p.delay(), need - 1, "then slowly again");
+    p.resume(before);
+    assert_eq!(p.delay(), 18);
+    let mut up = Pace::new(4);
+    let before = up.fight(false);
+    (0..4 * PERIOD).for_each(|i| drop(pump(&mut up, (i % 3 != 0) as u32)));
+    let worse = up.delay();
+    assert!(worse > 4);
+    up.resume(before);
+    assert_eq!(up.delay(), worse, "a fighter's link that worsened is not forgotten");
+}
+
+/// Ablation: `if alone { MIN_DELAY }` in `Pace::fight`: no packet says how much is spare.
+#[test]
+fn a_host_that_fights_the_computer_waits_for_nobody() {
+    let mut p = Pace::new(18);
+    p.fight(true);
+    assert_eq!(p.delay(), MIN_DELAY);
+}

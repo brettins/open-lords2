@@ -59,6 +59,9 @@ impl LeaveScreen {
     pub fn lines(ctx: &Ctx) -> [&'static str; 2] {
         if ctx.game.net.hosting {
             ["End the game?", "Everyone goes back to the lobby."]
+        } else if ctx.game.net.me.is_some_and(|me| !crate::net::awaits(ctx.game, me)) {
+            // C475: the battle does not, the campaign after it does.
+            ["Leave the game?", "The game will wait for you."]
         } else if crate::turn::battle_waits_for(ctx.game, ctx.game.player) {
             // C388.
             ["Leave the game?", "The battle will wait for you."]

@@ -767,6 +767,39 @@ Why the host alone can judge:
     joiners ran 106–107 % while they caught up at 2× to each new delay. After 600 frames it
     was 100 %.
 
+### A battle waits for its fighters (C475)
+
+Every seat runs every battle, so before C475 a seat with no side in one held it up: its packet was waited for each tick,
+and its link set the delay. The original counts only the two fighters' clocks while `g_battlePhase == 2`
+(`Net_MinPeerTickExcept`, `0x0043E330`), and with fewer than two people fighting it never stops hard
+(`Net_BattleFreeRun`, `0x0043E433`) `[V]`. Now (`Session`'s `watch.rs`) a tick asks the world it starts from whom it
+waits for (`Simulation::awaits`, `net::awaits`): the two sides' seats while a battle is on the field, every seat otherwise.
+- That answer comes from hashed state alone, so every seat leaves and rejoins the wait at the same tick and no message says so.
+- A seat not waited for gives no orders to those ticks, on any copy, whether its packet came or not. Its own copy keeps them, in order, and
+  seals them when it is waited for again, so each runs once.
+- It runs the same ticks as the packets reach it, at 2× at most when it has fallen behind (*Pacing*, rule 2).
+- Its packets come late and are still forwarded, and their hashes still compared. A mismatch is noticed when its hash arrives, or, for
+  a seat more than `HISTORY` = 256 ticks (4 s) behind, once it is nearer than that.
+- The host is always waited for `[D]`: every packet passes through it, and its orders hand seats over.
+- At `WATCH_LAG` = 625 ticks (10 s) behind, the host waits for it after all `[D]`. That bounds what it must buffer and the wait at the
+  battle's end, where everyone stands until it has caught up. A dropped seat holds nobody until the battle is over; then the waiting box comes.
+- The host paces the battle by the fighters: the delay falls by what their packets have to spare, every 256 ms until nothing is, and the
+  campaign's delay comes back with the campaign (`Pace::fight`, `Pace::resume`).
+
+Measured in a real battle over TCP in virtual time, the two fighters 16 ms away, 1,000 frames after 600
+(`cargo test -p l2-game --test net_game slow_third -- --ignored --nocapture`):
+
+| the third seat | order delay before | after | speed before | after |
+|---|---|---|---|---|
+| 16 ms away | 3 ticks | 3 | 100 % | 100 % |
+| 100 ms | 8 | 2 | 100 % | 100 % |
+| 150 ms | 11 | 2 | 100 % | 100 % |
+| 250 ms | 19 | 2 | 100 % | 100 % |
+| stops 12 frames in 250 | 7 | 3 | 100 % | 100 % |
+| stops 60 frames in 250 | 4 | 3 | 79 % | 100 % |
+
+A battle that ended with the third seat 250 ms away and 60 frames behind held the others for 40 frames (0.6 s); without `Pace::resume`, 137.
+
 ### Input delay, not rollback
 
 A command issued during tick `N` executes on tick `N + D`. D is the host's delay above:
@@ -1525,7 +1558,8 @@ stops after `TIMEOUT`, whoever's packet is missing: a stalled host sends its inp
 (`net::live::BEAT`) as a sign of life (C389).
 
 **In a battle a leaver is waited for too** (C388). While a battle is on the field or asked, whoever fights it
-(`turn::mid_battle`), `Leaving` and a refused tick are a lost connection: every seat freezes under the waiting box, the
+(`turn::mid_battle`), `Leaving` and a refused tick are a lost connection. Once the battle is on the field, a leaver with no side in it is
+waited for when it ends (C475). Otherwise every seat freezes under the waiting box, the
 player may come back, and only *Let the computer play* gives the realm away. A realm that has fallen is not waited for.
 
 **A battle in hand goes with the realm** (C388). `turn::settle_unseated` gives the men of a realm the

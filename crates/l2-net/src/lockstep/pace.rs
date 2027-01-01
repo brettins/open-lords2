@@ -40,6 +40,8 @@ pub struct Pace {
     floor: u32,
     since: u32,
     lowered: bool,
+    /// C475: a battle has begun that fewer seats are waited for in.
+    rush: bool,
 }
 
 impl Default for Pace {
@@ -50,11 +52,28 @@ impl Default for Pace {
 
 impl Pace {
     pub fn new(delay: u32) -> Pace {
-        Pace { owed: 0, delay: delay.clamp(MIN_DELAY, MAX_DELAY), stall: 0, late: 0, margin: None, pumps: 0, calm: 0, floor: MIN_DELAY, since: 0, lowered: false }
+        Pace { owed: 0, delay: delay.clamp(MIN_DELAY, MAX_DELAY), stall: 0, late: 0, margin: None, pumps: 0, calm: 0, floor: MIN_DELAY, since: 0, lowered: false, rush: false }
     }
 
     pub fn delay(&self) -> u32 {
         self.delay
+    }
+
+    /// C475: from here the delay is the fighters' own, found in a period or two and not in [`CALM`]s. `alone`: no
+    /// other seat is waited for. The pace before it comes back with [`Pace::resume`].
+    pub fn fight(&mut self, alone: bool) -> Pace {
+        let before = self.clone();
+        *self = Pace::new(if alone { MIN_DELAY } else { self.delay });
+        (self.owed, self.rush) = (before.owed, !alone);
+        before
+    }
+
+    /// `[D]` ours: the others' links are as they were, so their delay is not found again by stalling.
+    pub fn resume(&mut self, before: Pace) {
+        if before.delay > self.delay {
+            let owed = self.owed;
+            *self = Pace { owed, stall: 0, late: 0, margin: None, ..before };
+        }
     }
 
     pub fn owe(&mut self) -> u32 {
@@ -95,6 +114,9 @@ impl Pace {
         if self.since >= FORGET {
             self.floor = MIN_DELAY;
         }
+        if self.late > 0 || self.margin.is_some_and(|m| m < LOWER_AT) {
+            self.rush = false;
+        }
         if self.late > 0 {
             if self.lowered {
                 self.floor = (old + 1).min(MAX_DELAY);
@@ -105,7 +127,11 @@ impl Pace {
             self.calm = 0;
         } else if self.margin.is_some_and(|m| m >= LOWER_AT) {
             self.calm += 1;
-            if self.calm >= CALM && self.delay > self.floor {
+            if self.rush {
+                let spare = self.margin.map_or(0, |m| m - LOWER_AT);
+                self.delay = self.delay.saturating_sub(spare.div_ceil(2).max(1)).max(MIN_DELAY);
+                self.calm = 0;
+            } else if self.calm >= CALM && self.delay > self.floor {
                 self.delay = (self.delay - 1).max(MIN_DELAY);
                 self.lowered = true;
                 self.calm = 0;

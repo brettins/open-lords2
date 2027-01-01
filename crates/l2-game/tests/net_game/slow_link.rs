@@ -63,6 +63,7 @@ pub struct Wire {
     halves: Vec<Half>,
     now: u64,
     one_way: u64,
+    far: Option<u64>,
     jitter: u64,
     seed: u64,
 }
@@ -71,7 +72,7 @@ impl Wire {
     fn new(target: u16) -> Wire {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
         listener.set_nonblocking(true).expect("nonblocking");
-        Wire { listener, target, halves: Vec::new(), now: 0, one_way: 0, jitter: 0, seed: 0x2545_F491_4F6C_DD1D }
+        Wire { listener, target, halves: Vec::new(), now: 0, one_way: 0, far: None, jitter: 0, seed: 0x2545_F491_4F6C_DD1D }
     }
 
     pub fn port(&self) -> u16 {
@@ -87,8 +88,10 @@ impl Wire {
             self.halves.push(Half::new(c.try_clone().expect("a clone"), s.try_clone().expect("a clone")));
             self.halves.push(Half::new(s, c));
         }
-        for h in &mut self.halves {
-            h.step(self.now, self.one_way, self.jitter, &mut self.seed);
+        for (i, h) in self.halves.iter_mut().enumerate() {
+            // Two halves a connection; the second joiner's is the far one.
+            let one_way = if i / 2 == 1 { self.far.unwrap_or(self.one_way) } else { self.one_way };
+            h.step(self.now, one_way, self.jitter, &mut self.seed);
         }
     }
 
@@ -101,6 +104,21 @@ impl Slow {
     /// `[D]` each chunk is held a further `ms` on a fixed-seed coin flip, still in order.
     pub fn jitter(&mut self, ms: u64) {
         self.wire.jitter = ms;
+    }
+
+    pub fn port(&self) -> u16 {
+        self.wire.port()
+    }
+
+    /// One frame of every seat, `step` in place of `play`; false leaves that seat's program stopped.
+    pub fn frame(&mut self, assets: &Assets, step: &mut dyn FnMut(usize, &mut Seat) -> bool) {
+        for (i, s) in self.seats.iter_mut().enumerate() {
+            if step(i, s) {
+                s.pump(assets);
+            }
+            self.wire.step();
+        }
+        self.wire.frame();
     }
 }
 
@@ -157,4 +175,10 @@ pub fn frames(slow: &mut Slow, assets: &Assets, frames: u32) -> Run {
 
 pub fn delay(seat: &Seat) -> u32 {
     seat.live().session.config().input_delay
+}
+
+/// C475: every link `one_way_ms` from here on, the third seat's `far_ms`.
+pub fn set(slow: &mut Slow, one_way_ms: u64, far_ms: u64) {
+    slow.wire.one_way = one_way_ms;
+    slow.wire.far = Some(far_ms);
 }

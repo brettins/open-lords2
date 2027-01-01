@@ -58,7 +58,7 @@ pub(crate) struct Table {
     far: (u8, u8),
 }
 
-fn army(game: &mut Game, realm: u8, at: (u8, u8), men: i32) -> usize {
+pub(crate) fn army(game: &mut Game, realm: u8, at: (u8, u8), men: i32) -> usize {
     let mut u = Unit::new(UnitKind::Army, realm, at.0, at.1);
     (u.men, u.troops[0]) = (men, men);
     u.county = game.kingdom.campaign.map.county_at(at.0, at.1);

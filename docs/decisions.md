@@ -14503,6 +14503,17 @@ The original takes that seat to the battlefield: network command 0x3C reaches `N
 With the setting off the prompt stays, as ours had it; that departs from the original too `[D]`. Only this seat's screens read the setting; nothing of it is sent or in the digest.
 Tests: `l2-game/tests/net_game/others_fight.rs`, each ablated.
 
+**C475 — A battle between two players waits for nobody else.**
+A tick waited for every seat's packet, and the slowest link set everyone's input delay, in a battle too. So a player who was not fighting could slow or freeze two who were. In the original a battle counts only the two fighters' clocks (`Net_MinPeerTickExcept`, `0x0043E330`) `[V]`.
+Now a battle's ticks wait for the two sides' seats and the host. The others run the same ticks a little later and catch up. `netcode.md` §4 has the rules and the measurement: with a third player 250 ms away, an order in a battle took 304 ms to land, now 32 ms; with one whose game stops for a second every four, the battle ran at 79 % speed, now at 100 %.
+What it costs, all `[D]` ours:
+- A player who is behind when the battle ends is waited for then: at most ten seconds behind, caught up at twice the speed.
+- An order such a player gives in those ticks runs when the battle is over, not in it.
+- If the host is the slow one, the fighters still wait: every packet passes through it.
+- C388's stall is for the battle's own players. When another player leaves or drops, the battle goes on and the waiting box comes after it; that player's leave box reads "The game will wait for you."
+Protocol 38: no message changed, but an older build would run a watcher's order in the battle.
+Tests: `l2-net/tests/lockstep/watch_tests.rs`, `l2-net/tests/pace.rs`, `l2-game/tests/net_game/watch_lag.rs`, each ablated.
+
 **C371 — A castle switched off takes no builders.**
 `Labour_Allocate` (`0x0044F6E7`) zeroes the castle ceiling when `+0x1C3` is 0 or `+0x1B0` is 0 `[V]`: the original routine was run on generated counties and agreed with that rule, 464 of them reaching the switch. Ours gated on `+0x1C3` alone, so *"Building off"* moved the share and the builders stayed on the site.
 The gate had been left out because the switch seemed to have no computer writer. It has one: `FUN_0049E77D` turns it on for a computer realm's counties, and ours already does (`ai/economy/industry.rs`).

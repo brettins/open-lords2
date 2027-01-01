@@ -46,6 +46,7 @@ mod chat_plate;
 mod open_boxes;
 mod open_question;
 mod others_fight;
+mod watch_lag;
 
 use l2_game::net::NetGame;
 use l2_kingdom::tables::Tables;

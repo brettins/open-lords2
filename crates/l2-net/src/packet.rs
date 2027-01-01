@@ -14,7 +14,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` 27 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
 // `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
 // `[D]` C472: 37, `Chat` carries up to 200 characters. 28 to 36 are reserved.
-pub const PROTOCOL_VERSION: u16 = 37;
+// `[D]` C475: 38, no message changed; a battle's ticks take no order from a seat that neither fights nor hosts.
+pub const PROTOCOL_VERSION: u16 = 38;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

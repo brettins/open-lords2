@@ -28,6 +28,7 @@ pub use status::{draw as draw_status, wrap, Beat};
 pub use setup::Setup;
 
 pub use sim::{encode_state, frame, NetGame};
+pub(crate) use sim::awaits;
 #[cfg(test)]
 pub(crate) use sim::digest;
 pub use resume::Resume;

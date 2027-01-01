@@ -7,6 +7,7 @@ use crate::packet::{Ack, HaltReason, TickPacket, MAX_ACKS};
 use crate::replay::Replay;
 
 mod seats;
+mod watch;
 
 #[derive(Debug)]
 pub struct Session {
@@ -40,6 +41,14 @@ pub struct Session {
     floor: Option<Tick>,
     /// C260: a slot that sends nothing from this tick on.
     retired: BTreeMap<u8, u32>,
+    /// C475: the slots the next tick does not wait for.
+    excused: Vec<PlayerSlot>,
+    /// C475: per slot, the first tick run without its packet, which is still to come.
+    owed: BTreeMap<u8, u32>,
+    /// C475: the host's: dropped seats, whose lag holds nobody.
+    absent: Vec<PlayerSlot>,
+    /// C475: own orders sealed for a tick that took none, at the front of `staged`.
+    returned: usize,
 }
 
 impl Session {
@@ -59,6 +68,7 @@ impl Session {
         let replay = if config.record { Some(Replay::start(seed, &slots, sim)) } else { None };
         let history = History::new(config.history);
         let authority = slots[0];
+        let excused = watch::excused(&slots, sim);
         Session {
             config,
             local,
@@ -82,6 +92,10 @@ impl Session {
             barrier: None,
             floor: None,
             retired: BTreeMap::new(),
+            excused,
+            owed: BTreeMap::new(),
+            absent: Vec::new(),
+            returned: 0,
         }
     }
 
@@ -176,6 +190,7 @@ impl Session {
             self.barrier = None;
         }
         self.settle(at);
+        self.excused = watch::excused(&self.slots, sim);
         agrees
     }
 
@@ -203,7 +218,9 @@ impl Session {
     pub fn ready(&self) -> u32 {
         let mut t = self.tick.0;
         let have = |t: u32| {
-            self.slots.iter().all(|s| self.is_retired(*s, Tick(t)) || self.inbox.contains_key(&(t, s.index())))
+            self.slots.iter().all(|s| {
+                self.is_retired(*s, Tick(t)) || self.is_excused(*s) || self.inbox.contains_key(&(t, s.index()))
+            })
         };
         while have(t) {
             t += 1;
@@ -230,7 +247,8 @@ impl Session {
         let tick = Tick(self.next_seal);
         self.next_seal += 1;
 
-        let commands: Vec<Command> = if tick.0 == horizon {
+        let commands: Vec<Command> = if tick.0 == horizon && !self.is_excused(self.local) {
+            self.returned = 0;
             self.staged
                 .drain(..)
                 .map(|payload| {
@@ -302,10 +320,10 @@ impl Session {
         }
         if let Some(simulated) = self.simulated {
             if packet.tick <= simulated {
-                return Err(SessionError::AlreadySimulated { tick: packet.tick });
+                return self.late(packet);
             }
         }
-        let horizon = Tick(self.tick.0 + self.config.input_delay + self.config.lead_slack);
+        let horizon = Tick(self.tick.0 + self.config.input_delay + self.slack());
         if packet.tick > horizon {
             return Err(SessionError::TooFarAhead { tick: packet.tick, horizon });
         }
@@ -316,13 +334,7 @@ impl Session {
         }
         self.inbox.insert(key, packet.commands);
 
-        for ack in packet.acks {
-            self.claims.insert((ack.tick.0, from.index()), ack.state_hash);
-            self.check_claims(ack.tick);
-            if self.halt.is_some() {
-                break;
-            }
-        }
+        self.hear(from, packet.acks);
         Ok(())
     }
 
@@ -341,15 +353,18 @@ impl Session {
             .copied()
             .filter(|slot| !self.is_retired(*slot, tick))
             .filter(|slot| !self.inbox.contains_key(&(tick.0, slot.index())))
+            .filter(|slot| !self.is_excused(*slot) || self.too_far_behind(*slot))
             .collect();
         if !missing.is_empty() {
             return Advance::Waiting { tick, missing };
         }
 
         let mut commands = Vec::new();
-        for slot in &self.slots {
-            if let Some(from_slot) = self.inbox.remove(&(tick.0, slot.index())) {
-                commands.extend(from_slot);
+        for slot in self.slots.clone() {
+            let from_slot = self.inbox.remove(&(tick.0, slot.index()));
+            match self.is_excused(slot) {
+                true => self.pass_over(slot, from_slot),
+                false => commands.extend(from_slot.into_iter().flatten()),
             }
         }
         order_commands(&mut commands);
@@ -369,6 +384,7 @@ impl Session {
         }
         self.simulated = Some(tick);
         self.tick = tick.next();
+        self.excused = watch::excused(&self.slots, sim);
 
         self.check_claims(tick);
         if let Some(reason) = &self.halt {

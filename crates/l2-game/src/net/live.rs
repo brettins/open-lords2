@@ -4,6 +4,7 @@
 
 mod again;
 mod chat;
+mod pacing;
 mod seats;
 
 use super::replay::{self, Origin, Recording};
@@ -45,6 +46,9 @@ impl Simulation for Stepper<'_> {
     }
     fn encode_state(&self, out: &mut Canonical) {
         encode_net(self.game, *self.malformed, out);
+    }
+    fn awaits(&self, slot: PlayerSlot) -> bool {
+        super::sim::awaits(self.game, slot)
     }
 }
 
@@ -88,6 +92,8 @@ pub struct Live {
     told: Option<String>,
     /// `[D]` #26: the host's clock and delay; a joiner's goes unused.
     pace: Pace,
+    /// C475: the host's pace from before a battle some seat is not waited for in.
+    campaign: Option<Pace>,
 }
 
 impl Live {
@@ -148,6 +154,7 @@ impl Live {
             refused: Vec::new(),
             told: None,
             pace: Pace::default(),
+            campaign: None,
         }
     }
 
@@ -198,7 +205,9 @@ impl Live {
             self.diverged(game);
             self.admit(game);
         }
-        game.net.waiting = self.waiting.iter().map(|&s| name_of(game, s)).collect();
+        // C475: a battle goes on without a dropped seat that does not fight; the box comes with the wait.
+        let held = self.waiting.iter().filter(|&&s| !self.session.is_excused(s));
+        game.net.waiting = held.map(|&s| name_of(game, s)).collect();
         game.net.quiet = self.quiet.iter().map(|&s| name_of(game, s)).collect();
         if let Some((_, left)) = &mut game.net.notice {
             *left = left.saturating_sub(1);
@@ -271,7 +280,9 @@ impl Live {
                     }
                     return;
                 }
-                self.pace.arrived(packet.tick.0, self.session.tick().0);
+                if !self.session.is_excused(packet.from) {
+                    self.pace.arrived(packet.tick.0, self.session.tick().0);
+                }
                 let retired = self.session.is_retired(packet.from, packet.tick);
                 match self.session.receive(packet) {
                     Ok(()) if !retired => self.send_but(peer, bytes),
@@ -329,14 +340,6 @@ impl Live {
                 game.net.notice = Some((format!("{} is back.", name_of(game, slot)), NOTICE));
             }
             _ => {}
-        }
-    }
-
-    fn judge(&mut self, ran: u32) {
-        self.pace.pumped(ran);
-        if let Some(d) = self.pace.judge() {
-            self.session.set_input_delay(d);
-            self.send_all(&Message::Delay(d as u8));
         }
     }
 

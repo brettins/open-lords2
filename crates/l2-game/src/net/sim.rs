@@ -73,6 +73,15 @@ pub fn step_game(game: &mut Game, malformed: &mut u32, commands: &[Command]) {
     frame(game);
 }
 
+/// C475: a battle's ticks wait for its two sides' seats; `Net_MinPeerTickExcept` (`0x0043E330`) `[V]`.
+/// Not `battle_sides`: its fallback is this seat's own realm.
+pub(crate) fn awaits(game: &Game, slot: l2_net::PlayerSlot) -> bool {
+    let Some(b) = game.battle.as_deref().filter(|b| !b.skirmish) else { return true };
+    let owner = |u: usize| game.kingdom.campaign.units.get(u).map(|u| u.owner);
+    let (Some(a), Some(d)) = (owner(b.attacker), owner(b.defender)) else { return true };
+    game.realm_of(slot).is_none_or(|r| r == a || r == d)
+}
+
 pub fn encode_net(game: &Game, malformed: u32, out: &mut Canonical) {
     encode_state(game, out);
     out.section("net");
@@ -117,6 +126,10 @@ impl Simulation for NetGame {
 
     fn encode_state(&self, out: &mut Canonical) {
         encode_net(&self.game, self.malformed, out);
+    }
+
+    fn awaits(&self, slot: l2_net::PlayerSlot) -> bool {
+        awaits(&self.game, slot)
     }
 }
 
