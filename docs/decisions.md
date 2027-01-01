@@ -13297,6 +13297,20 @@ The switches for the original's faults are not in its saves; a loaded game takes
 The battle panel counted an engine's crew and an oil pot's men; `Battle_CountMenByType` (`00480000.c:713-720`) counts troop types 0 to 6 `[V]`.
 Tests: `tests/save/original_campaign.rs`, `tests/save/original_battle.rs`, `saveload/list/original_tests.rs`, each with its ablation. `tests/long_game/scenarios.rs` plays every original save on for ten turns.
 
+**C420 — A box under the main menu offers a newer version, and one click swaps it in. Ours (#632).**
+The original has no updater. The maintainer asked for one without a trip to a download page. All `[D]`; `crates/l2-update` does the work, `l2-game/src/update/` draws the box.
+**When.** Once per start, on a thread, against GitHub's `releases/latest`; a finished version is never offered a release candidate (C419, release candidates on a version's own branch). A candidate's build reads the whole list: it is offered the next candidate, and the finished version before any later candidate. The box shows, and a restart happens, only on the title page with no network game. A download goes on while the player is elsewhere.
+**Which builds.** `build.rs` writes the version only when release.yml sets `L2_UPDATES` and the commit has a version's tag. A nightly never asks: `main` moves on while a version is finished on its branch, so the newer release can be the older game. Nor does a build of one's own. `LookForUpdates=0` in `prefs.ini` or `updates=0` in `network.ini` (the setup's tick box) turns it off.
+**Genuine and whole.** HTTPS only, an address under this repository's releases, and the size and SHA-256 GitHub's API gives for the file. That proves it is the file the repository released; it does not protect against someone who can publish there. A signature of our own would need a key kept outside GitHub.
+**The swap.** The game replaces its own files and does not run the setup: `l2-game.exe` from the portable zip, the AppImage, or the Mac's `.app`. All work is in `.open-lords2-update-<pid>` beside the game, so a swap is a rename. Linux replaces the file in one rename; Windows and the Mac need two, with an instant between them when neither version is in place.
+**The way back.** The old process waits until the new one has shown its first picture. If that one ends with an error first, however late, the old file goes back and starts again. The restart skips the intro films (`App_WinMain` calls `Film_PlayOrSkip`, `0x004B3571`, on every start `[V]`) and comes back to the title page. If the old file cannot go back, a box names where it is. `OPEN_LORDS2_UPDATE_STARTED`, `OPEN_LORDS2_UPDATE_FAILED` and the file name `started` are read by the next version, so they keep their names.
+**Where the folder can't be written** (another user's install, or the game opened from the Mac's disk image), and after the system refused the swap once, the checked download goes to the Downloads folder and *Show me* opens it.
+**Beside the original game.** A player may keep our exe or AppImage in the original's folder. An update there touches only that one file and its own working folder; the notes and the licence are copied only where `PRIVACY.txt` is and `Lords2.exe` is not, since Windows takes our `README.txt` for the original's `Readme.txt`.
+**For tests.** `LORDS2_UPDATE_SERVER=http://127.0.0.1:<port>` puts a server on this machine in GitHub's place, in released builds too: whoever can set it can already run any program.
+**Dependencies.** `ureq`, `rustls` with `ring`, `sha2`, `serde_json` and `zip`, in `l2-update` alone: HTTPS is not something to write ourselves, unlike C252 and C254. Certificates are checked against the system's own list.
+Versions before this one have no updater; their players download once more by hand.
+Tests: `crates/l2-update/tests/`, `l2-game/src/update/desk_tests.rs`.
+
 **C301 — *Tips once* is a switch of ours, on by default against the original; and only the game's `main` opens the player's folder.**
 Issue #187: a player reopened the game and met the tip screens again. Nothing was lost. `[V]`
 `FUN_00476A5D` clears `g_tipShown` from `App_WinMain` (`00400000.c:8251`) and from
@@ -13992,6 +14006,13 @@ Ours drew every man and engine over the whole castle. The original draws the cel
 Our port of `Battlefield_BuildCastle` (`0x0047C4BA`) set the flag in all five castles, and nothing read it. C202 is right that the overlap pass tests byte `+2` bit `0x80`; byte `+1` bit `0x04` belongs to the arch pass.
 As in the original, the arch is also drawn over the head of a man standing just outside it, and over missiles.
 Test: `arches::a_gates_arch_covers_whoever_is_under_it`, ablated.
+
+**C441 — A Modern archer who is struck fights hand to hand, and shoots again when the fight ends (#661).**
+In the original an archer or crossbowman may shoot with an enemy beside him `[V]`: neither `BattleMan_FireMissile` (`0x00483337`, a man at rest) nor `BattleMan_StateCloseToAttack` (`0x00484BF9`, a man sent to shoot, with his target in range; C377) looks beside him. The arrow hits the first enemy in its line (`Missile_Step` `0x00492C8B`) `[V]`. Once struck he is in state 4, and `BattleMan_StateMelee` (`0x004831D8`) does not shoot `[V]`. Classic does the same.
+Modern's `engage` gives a bow unit `Order_ShootAtUnit` (`0x0048C974`) when none of its men is shooting. That sets state 17 on each man it finds a target for `[V]`, so with every man left in the unit struck, each left his fight on every other tick, shot, and was struck again. The men in a fight stay in it; the rest shoot.
+`BattleMan_StateMelee` sends a man whose enemy is dead on a chase (state 8) `[V]`. While a comrade was shooting, a Modern archer stayed in that chase or stood idle. `[I]` ours: he shoots again as soon as an enemy is in range, except while his unit is shooting at the ground (`targetCell`).
+`[I]` ours: a Modern archer with no order shoots at one enemy until he is dead or out of range. In the original an archer at rest with no ordered target picks the nearest before each shot (`00480000.c:1457`), an engine counting as 35 cells farther `[V]`, so he turns on an enemy who comes up beside him.
+Tests: `runner/modern_split_tests.rs`, each ablated.
 
 **C404 — Soldiers who have lost men hit less hard, and an army's size sets what "full" means (#609).**
 `BattleMan_RecomputeStrength` (`0x00481ABB`, `00480000.c:664`) sets a soldier's melee attack from his strength band, and `Melee_Tick` (`0x00494908`, `00490000.c:1798`) adds that `[V]`. Ours always struck at band 0: a swordsman down to his last men hit for 15 where the original hits for 6. The original sets the band on the striker's own tick; ours reads it at the blow, so a man he lost since then already counts `[D]`.

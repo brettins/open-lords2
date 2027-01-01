@@ -90,6 +90,10 @@ impl ApplicationHandler for App {
             self.tick();
             self.end_session();
         }
+        if owed > 0 && self.serve_updates() {
+            event_loop.exit();
+            return;
+        }
         if owed > 0 {
             if self.game.net.after_halt == Some(l2_game::net::AfterHalt::Alone) {
                 // `[D]` the halt box answered: the replay is written as `Live` drops.
