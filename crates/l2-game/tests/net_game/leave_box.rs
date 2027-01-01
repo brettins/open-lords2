@@ -121,7 +121,6 @@ fn the_rows_sit_midway_in_their_frame_and_take_no_key() {
 #[test]
 fn the_takeover_line_sits_midway_in_its_scroll() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
-    let mut widths = Vec::new();
     for two in [false, true] {
         let mut game = Game::new(1);
         for (r, shield, who) in [(2, 5, "Maximilian Woods"), (3, 2, "Ann")].into_iter().take(1 + usize::from(two)) {
@@ -150,11 +149,12 @@ fn the_takeover_line_sits_midway_in_its_scroll() {
         let ink = bare.diff_pixels(&full);
         let end = |f: fn(&(i32, i32)) -> i32| (ink.iter().map(f).min().unwrap(), ink.iter().map(f).max().unwrap() + 1);
         let ((l, r), (t, b)) = (end(|p| p.0), end(|p| p.1));
-        widths.push(r - l);
+        let pen = Pen::for_screen(&ctx);
+        let wide = said.lines().flat_map(|s| pen.wrap(s, 288)).map(|s| pen.width_in(l2_game::shell::Face::Body, &s)).max().unwrap();
+        assert!((wide - (r - l)).abs() <= 3, "two {two}: {} px of text, {wide} a line for each realm", r - l);
         // The rolls' edge lines, as above.
         let (above, below) = (t - y0 - 15, y1 - 16 - b);
         assert!((above - below).abs() <= 1 && (8..=12).contains(&above), "two {two}: {above} above, {below} below");
         assert!(((l - x0) - (x1 - r)).abs() <= 3, "two {two}: {} left, {} right", l - x0, x1 - r);
     }
-    assert_eq!(widths[0], widths[1], "the second realm's line runs on from the first");
 }
