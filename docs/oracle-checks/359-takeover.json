@@ -1,4 +1,4 @@
-{ "reviewed": "e3fb222241f16683a58802de8845acd4eeb79d98",
+{ "reviewed": "f8108777a2ccebec377d750886f2f34547c6587b",
   "date": "2027-01-01",
   "behaviours": [
     { "file": "crates/l2-game/src/net/live/takeover.rs", "line": 4, "address": "0x004B8C3A", "verdict": "departure",
@@ -38,5 +38,9 @@
     { "file": "crates/l2-game/src/command/admit.rs", "line": 135, "address": "0x004344F2", "verdict": "departure",
       "note": "[D] #719: in a network game the original opens 0x39 for g_netIsMaster alone, as cited, and gives the others message 0xE3; ours opens the page on every seat and refuses the order. Siege Pack events is ours." },
     { "file": "crates/l2-game/src/turn/engine/control.rs", "line": 239, "address": "0x004BBF15", "verdict": "departure",
-      "note": "[D] C431, C403: each seat closes its own report and the world runs on; a battle met again after a takeover is not queued twice. The original closes the report after 5 s." }
+      "note": "[D] C431, C403: each seat closes its own report and the world runs on; a battle met again after a takeover is not queued twice. The original closes the report after 5 s." },
+    { "file": "crates/l2-game/src/screens/choice_box.rs", "line": 2, "address": "0x00416CF3", "verdict": "departure",
+      "note": "[D] C345, C359, #359: the heading over one inset of labels and arrows is the original's; the text, size, and the spare height halved over the heading and under the list are ours, where the original's are literals." },
+    { "file": "crates/l2-game/src/screens/choice_box.rs", "line": 19, "address": "0x00402637", "verdict": "match",
+      "note": "" }
   ] }
