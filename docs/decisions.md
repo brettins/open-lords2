@@ -13871,12 +13871,12 @@ player's garrison goes at the nearest enemy every 200 ticks, C186's stand-in, on
 no human both armies hold back, and 300 peasants against 300 stood still for 40,000 ticks. After 1,000 ticks without a wound
 both armies are told to charge; after 2,000 every unit goes at the nearest enemy until blood is drawn.
 **Measured** `[D]`. Equal armies (peasants, mixed, bows) on the 48 battlefields, the player attacking and defending: 139 of 288
-won, 76 attacking and 63 defending. C186's stand-in for the player's men alone won 38. Over 1,076 sieges and
-battles on a bare field from four starting moments and 720 on the 48 battlefields, 9 did not end within 40,000 ticks; those are settled by
-the sum with the men still standing. Seven of the 9 were sieges; in five the gate had held.
+won, 76 attacking and 63 defending. C186's stand-in for the player's men alone won 38. Over 1,078 sieges and
+battles on a bare field from four starting moments and 720 on the 48 battlefields, 8 did not end within 40,000 ticks; those are settled by
+the sum with the men still standing. Six of the 8 were sieges.
 **What it costs.** The computer is a plain general: who fights well by hand does better by hand.
 **Left out.** A skirmish's Autocalc still ends it with the men as they stand. An original save counts as running, one made in the opening pause too.
-An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat and Surrender: C453.
+An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 29. Retreat and Surrender: C453.
 **Cost in time** `[D]`. 256 battles in a release build on a 2.1 GHz cloud machine: medians 26 to 90 ms, worst 247 ms. In a network game every seat waits for the slowest.
 Tests: `net_game/autocalc.rs`, `net_game/fight_on.rs`, `seam/fight_out.rs`, `seam/fight_out_pinned.rs` (no game files, so every CI platform runs it), each ablated.
 

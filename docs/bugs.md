@@ -395,7 +395,7 @@ which settles by `Battle_AutoResolve` (`0x004AAD07`): each side's men by troop w
 cent by castle level. Nothing it reads says where anybody stands, which walls are down or whether the besiegers are
 inside. Its first statement clears `g_battleWithdrawal` (`0x0056D5C8`), so neither Retreat nor Surrender is one. **[V]**
 
-**Why it is a bug.** A garrison being cut down in its own yard is still multiplied by its walls. Over 119 measured sieges with
+**Why it is a bug.** A garrison being cut down in its own yard is still multiplied by its walls. Over 117 measured sieges with
 the player's garrison down to half its men, the sum saved the castle in 48; fought on, in none. So Surrender can save the castle it
 gives up, and Retreat can destroy the army that was leaving. The manual (p. 82) has a retreating army lose men and escape, and the
 v1.03 Readme eliminates one with under 50 left; `Battle_ReturnToCampaign` (`0x004AB383`) holds that rule, which the button never reaches. **[I]** on
