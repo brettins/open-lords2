@@ -4,7 +4,7 @@
 
 use l2_view::Canvas;
 
-use crate::input::Rect;
+use crate::input::{Event, Key, Rect};
 use crate::screen::Ctx;
 use crate::screens::diplomacy::{
     menu_label_y, menu_widget, MENU_FRAME, MENU_INSET_W, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
@@ -23,18 +23,31 @@ const NAME_PAD: i32 = 8;
 const NAME_STEP: i32 = 20;
 const FOOT: i32 = 0x18;
 const LABEL_DX: i32 = MENU_LABEL_X - MENU_INSET_X;
-/// `[D]` C359: the chosen row's parchment (`[V]` 0x14..=0x1F), darkened to 0x12..=0x14.
-fn pressed() -> [u8; 256] {
-    std::array::from_fn(|i| match i {
-        0x14..=0x15 => 0x12,
-        0x16..=0x19 => 0x13,
-        0x1A..=0x1F => 0x14,
-        _ => i as u8,
-    })
-}
-/// `[D]` the words of a pressed row go down and right by this.
-const PRESSED_BY: i32 = 1;
+/// `[D]` C359: the arrow of the row the keys are on stands this much nearer its words; `System.pl8` 65, its pressed
+/// frame, differs too little to show which row Enter answers.
+pub const STEP: i32 = 14;
 pub const TEXT_W: i32 = COLS * 16 - 2 * INSET_DX;
+
+/// `[D]` C359: the row the arrow keys are on. None until one is pressed, so Enter answers no unseen row
+/// (C386), and none again once the pointer moves: the original's menu marks no row `[I]`.
+#[derive(Debug, Default)]
+pub struct Pick(Option<usize>);
+
+impl Pick {
+    /// The row `event` answers.
+    pub fn answer(&mut self, event: Event, rows: &[Rect]) -> Option<usize> {
+        let n = rows.len();
+        match event {
+            Event::Click { x, y } => return rows.iter().position(|r| r.contains(x, y)),
+            Event::KeyDown(Key::Enter) => return self.0.filter(|&i| i < n),
+            Event::KeyDown(Key::Down) => self.0 = Some(self.0.map_or(0, |i| (i + 1) % n)),
+            Event::KeyDown(Key::Up) => self.0 = Some(self.0.map_or(n - 1, |i| (i + n - 1) % n)),
+            Event::Pointer { .. } => self.0 = None,
+            _ => {}
+        }
+        None
+    }
+}
 
 pub struct ChoiceBox {
     lines: Vec<String>,
@@ -88,13 +101,7 @@ impl ChoiceBox {
         (0..self.rows).map(|k| row(self.arrow(k))).collect()
     }
 
-    /// `[D]` what is pressed in: the row with a margin.
-    pub fn row(&self, i: usize) -> Rect {
-        let (l, a) = (self.list(), self.arrow(i));
-        Rect::new(l.x + 4, a.y - 3, l.w - 8, a.h + 6)
-    }
-
-    pub fn draw(&self, ctx: &Ctx, canvas: &mut Canvas, heading: &str, labels: &[&str], selected: usize) {
+    pub fn draw(&self, ctx: &Ctx, canvas: &mut Canvas, heading: &str, labels: &[&str], pick: &Pick) {
         let pen = Pen::for_screen(ctx);
         let (x, y, cols, rows) = self.window();
         pen.window(canvas, x, y, cols, rows, BOX_SET);
@@ -116,19 +123,11 @@ impl ChoiceBox {
         pen.inset(canvas, list);
         for (i, label) in labels.iter().enumerate() {
             let a = self.arrow(i);
+            let a = Rect { x: a.x - if pick.0 == Some(i) { STEP } else { 0 }, ..a };
             if !pen.system_frame(canvas, MENU_FRAME, a.x, a.y) {
                 crate::widget::frame(canvas, a, ctx.assets.ink.border);
             }
-            // C359 `[D]`: the chosen row is pressed in. Drawn after the arrow, whose frame has parchment of its own.
-            let by = if i == selected {
-                let r = self.row(i);
-                canvas.remap_rect(&pressed(), r.x, r.y, r.w, r.h);
-                pen.inset(canvas, r);
-                PRESSED_BY
-            } else {
-                0
-            };
-            pen.body(canvas, list.x + LABEL_DX + by, list.y + menu_label_y(i) - MENU_INSET_Y + by, label, font::TEXT);
+            pen.body(canvas, list.x + LABEL_DX, list.y + menu_label_y(i) - MENU_INSET_Y, label, font::TEXT);
         }
     }
 }

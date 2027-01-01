@@ -77,6 +77,7 @@ fn the_hosts_save_then_end_writes_a_save_and_ends_the_game_for_everyone() {
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     assert_eq!(LeaveScreen::choices(&ctx), vec![Choice::SaveAndEnd, Choice::EndWithoutSaving, Choice::Back]);
     let mut leave = LeaveScreen::new();
+    leave.handle(Event::KeyDown(crate::input::Key::Down), &mut ctx);
     let t = leave.handle(Event::KeyDown(crate::input::Key::Enter), &mut ctx);
     assert_eq!(t, Transition::OverTitle(ScreenId::Lobby));
     assert_eq!(ctx.game.leaving, Some(Leaving::ToRoom));

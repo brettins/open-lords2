@@ -108,7 +108,7 @@ fn enter_opens_no_line_while_an_army_is_picked_up() {
 }
 
 /// The waiting box opens in mid-line, and its choices leave the game or give a realm away.
-/// Ablations: `NetWait` and `NetHalt` in `chat_has_keys`; `typing.is_none()` in `chat_frame`; `selected` as `Some(0)` in `NetWaitScreen::new`.
+/// Ablations: `NetWait` and `NetHalt` in `chat_has_keys`; `typing.is_none()` in `chat_frame`; `Pick` opening on `Some(0)`.
 #[test]
 fn a_box_that_opens_by_itself_does_not_take_the_enter_of_a_line_being_typed() {
     for over in [ScreenId::NetWait, ScreenId::NetHalt] {

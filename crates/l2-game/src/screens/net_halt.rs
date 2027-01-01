@@ -5,10 +5,10 @@
 
 use l2_view::Canvas;
 
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::net::AfterHalt;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::choice_box::ChoiceBox;
+use crate::screens::choice_box::{ChoiceBox, Pick};
 
 const HEADING: &str = "The game has stopped";
 pub const ALONE: &str = "Continue alone";
@@ -18,7 +18,7 @@ pub const ROOM: &str = "To the lobby";
 
 #[derive(Default)]
 pub struct NetHaltScreen {
-    selected: usize,
+    pick: Pick,
 }
 
 impl NetHaltScreen {
@@ -68,28 +68,14 @@ impl Screen for NetHaltScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        match event {
-            Event::Click { x, y } => match NetHaltScreen::buttons(ctx).iter().position(|r| r.contains(x, y)) {
-                Some(i) => self.answer(ctx, i),
-                None => Transition::Stay,
-            },
-            Event::Pointer { x, y } => {
-                if let Some(i) = NetHaltScreen::buttons(ctx).iter().position(|r| r.contains(x, y)) {
-                    self.selected = i;
-                }
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Up) | Event::KeyDown(Key::Down) => {
-                self.selected ^= 1;
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Enter) => self.answer(ctx, self.selected),
-            _ => Transition::Stay,
+        match self.pick.answer(event, &NetHaltScreen::buttons(ctx)) {
+            Some(i) => self.answer(ctx, i),
+            None => Transition::Stay,
         }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let go = if ctx.game.net.room { ROOM } else { LEAVE };
-        NetHaltScreen::layout(ctx).draw(ctx, canvas, HEADING, &[ALONE, go], self.selected);
+        NetHaltScreen::layout(ctx).draw(ctx, canvas, HEADING, &[ALONE, go], &self.pick);
     }
 }

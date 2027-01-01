@@ -10,7 +10,7 @@ use l2_view::Canvas;
 
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
-use crate::screens::choice_box::ChoiceBox;
+use crate::screens::choice_box::{ChoiceBox, Pick};
 use crate::screens::setup::SetupPage;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,13 +40,13 @@ impl Choice {
 }
 
 pub struct LeaveScreen {
-    selected: usize,
+    pick: Pick,
     redraw: bool,
 }
 
 impl LeaveScreen {
     pub fn new() -> LeaveScreen {
-        LeaveScreen { selected: 0, redraw: true }
+        LeaveScreen { pick: Pick::default(), redraw: true }
     }
 
     pub fn choices(ctx: &Ctx) -> Vec<Choice> {
@@ -155,36 +155,18 @@ impl Screen for LeaveScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        let choices = LeaveScreen::choices(ctx);
-        let n = choices.len();
         self.redraw = true;
-        match event {
-            Event::KeyDown(Key::Escape) | Event::RightClick { .. } => Transition::Pop,
-            Event::KeyDown(Key::Up) => {
-                self.selected = (self.selected + n - 1) % n;
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Down) => {
-                self.selected = (self.selected + 1) % n;
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Enter) => self.press(choices[self.selected.min(n - 1)], ctx),
-            Event::Pointer { x, y } => {
-                if let Some(i) = LeaveScreen::rects(ctx).iter().position(|r| r.contains(x, y)) {
-                    self.selected = i;
-                }
-                Transition::Stay
-            }
-            Event::Click { x, y } => match LeaveScreen::rects(ctx).iter().position(|r| r.contains(x, y)) {
-                Some(i) => self.press(choices[i], ctx),
-                None => Transition::Stay,
-            },
-            _ => Transition::Stay,
+        if let Event::KeyDown(Key::Escape) | Event::RightClick { .. } = event {
+            return Transition::Pop;
+        }
+        match self.pick.answer(event, &LeaveScreen::rects(ctx)) {
+            Some(i) => self.press(LeaveScreen::choices(ctx)[i], ctx),
+            None => Transition::Stay,
         }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let labels: Vec<_> = LeaveScreen::choices(ctx).iter().map(|c| c.label()).collect();
-        LeaveScreen::layout(ctx).draw(ctx, canvas, LeaveScreen::lines(ctx)[0], &labels, self.selected);
+        LeaveScreen::layout(ctx).draw(ctx, canvas, LeaveScreen::lines(ctx)[0], &labels, &self.pick);
     }
 }
