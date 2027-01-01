@@ -73,7 +73,7 @@ fn a_heading_is_a_line_and_not_a_box() {
 }
 
 /// #276, C444: in every scroll position the last line in view is inside the window, clear of the arrows, the choices and OK.
-/// Ablation: `QUIRK_ROWS_FINE` 36; `QUIRK_ROWS` 23, which ends the first page on a heading; the quirks OK on the bottom frame.
+/// Ablation: `QUIRK_ROWS_FINE` 36; `QUIRK_ROWS` 24, which ends the first page on a heading; the quirks OK on the bottom frame.
 #[test]
 fn the_quirks_list_arrows_and_ok_sit_inside_the_window_and_apart() {
     let (x, y, cols, rows, _) = Page::Quirks.window();
