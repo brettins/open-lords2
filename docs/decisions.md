@@ -14473,6 +14473,12 @@ Outside a game `App_WndProc` (`0x004B29BE`, `004b0000.c:1914`) sets `g_quitReque
 Left alone: the title's *Exit* button and the window's close button, both of which end the program unasked as in the original (`FUN_00432B05`; `App_WndProc` on `WM_CLOSE`, `g_quitRequest = 3`) `[V]`; Escape during the start-up films, which skips the film; and Escape in the network lobby, which is *Back* or *Leave*.
 Tests: `tests/setup/quit_question_tests.rs`, each with its ablation.
 
+**C470 — A menu word answers across its whole block (#709).**
+`bugs.md` B395, the original's. `[D]` Ours: the bar's whole height is live, and the space between two words is split evenly, from the screen's left edge. In an open menu the rows meet and run the plate's width.
+`Machine::edge_ends_input` lets a press on a word through on the screen's top row and left column. On the campaign map the original tests `Map_EdgeScroll` before `Menu_OpenDropdown` (`00420000.c:6791`) `[V]`, and the original's words never reach an edge. While a move order is being given it opens no menu (`:7325`) `[V]`; ours does, as before. The pointer there still scrolls the map.
+`[D]` No switch, Classic included: the in-game bug list has no room for a line.
+Tests: `screens/menubar/click_tests.rs`, each ablated.
+
 **C460 — The route marks count every field at 6, as the march does.**
 `bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so what a march costs is unchanged.
 `Kingdom::march` and `MapScreen::begin_move_selection` price the route with `CampaignMap::army_cost_map`. A player's route now goes round bare fields where that is cheaper, and a castle, town, village, field or army past the true range gets a plain march order with no question or refusal, as `Map_HoverUnitTarget` (`0x004A8E0B`) does out of range `[V]`.

@@ -10,7 +10,7 @@ use l2_sim::{runner::Army, Troop};
 
 const ME: u8 = 1;
 
-pub(super) fn game(controls: BattleControls) -> Game {
+pub(crate) fn game(controls: BattleControls) -> Game {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
     let runner = l2_sim::runner::BattleRunner::deploy_armies(
         field,

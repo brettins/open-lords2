@@ -51,8 +51,7 @@ mod tests {
         let p = plate_rect_of(&t, 2, MENUS[2].originals().len());
         assert_eq!((p.x, p.y, p.w, p.h), (154, 6 + 0x12, 192, 11 * 16));
         assert_eq!(HIGHLIGHT_W, 176);
-        assert_eq!(ITEM_W, 144);
-        assert!(HIGHLIGHT_W < p.w && ITEM_W < HIGHLIGHT_W);
+        assert!(HIGHLIGHT_W < p.w);
         for i in 0..MENUS[2].originals().len() {
             let x = p.x + CAPTION_DX;
             let y = BAR_Y + MENUS[2].items[i].0 + CAPTION_DY;
@@ -147,17 +146,4 @@ mod tests {
         let fallback = title_boxes(&captions, l2_view::text::width);
         assert_ne!(fallback[1].w, boxes[1].w, "the 5 x 7 font must not measure Fntl2_14's widths");
     }
-
-    /// Every item row is 144 wide and 15 tall in a 20-pixel pitch, and the first
-    /// is 31 pixels below the title's baseline. Read off `FUN_0040E099`.
-    #[test]
-    fn the_item_rows_are_the_hit_tests_geometry() {
-        let t = [Rect::new(10, 6, 30, 12), Rect::new(72, 6, 50, 12), Rect::new(154, 6, 30, 12)];
-        let first = item_rect(&t, 1, 0);
-        assert_eq!((first.x, first.y, first.w, first.h), (72, 6 + 0x1F, 0x90, 0x0F));
-        let second = item_rect(&t, 1, 1);
-        assert_eq!(second.y - first.y, ITEM_PITCH, "20-pixel pitch");
-        assert!(second.y > first.y + first.h, "the five pixels between rows are dead");
-    }
 }
-

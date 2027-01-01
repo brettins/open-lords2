@@ -1299,6 +1299,16 @@ keeps the four, and our Siege Pack choice (C455). A new campaign still starts at
 `CampaignMap::settings` (`crates/l2-game/src/victory.rs`), and `start_campaign_row` for the Siege Pack choice.
 `decisions.md` C456.
 
+### B395 — The menu bar answers on its words alone
+
+`Menu_HitTitle` (`0x0040E00A`) tests each title from its own x to the x after its last glyph, and 12 rows from y 6 of a
+24-row bar. So *File*, *Options* and *Help* (`L2.eng` groups 1 to 3) have no room on the left, 4 pixels on the right, and
+32 dead pixels between them. In an open menu `FUN_0040E099` (`0x0040E099`) answers on 144 x 15 of each row of a 192-wide
+plate at a 20-row pitch, so a press between two rows, or right of the 144, closes the menu. **[V]** on the code, **[D]** on
+calling it a mistake.
+
+**Fixed** for every player, with no switch. `decisions.md` C470. Issue #709.
+
 ### B329 — At the far zoom, the click that should close a letter zooms in and leaves it up
 
 `Map_Click` (`0x0043CE1A`) closes an open letter (`Msg_DismissUnlessQuestion`). `Screen_FrameInput`
