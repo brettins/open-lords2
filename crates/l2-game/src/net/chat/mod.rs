@@ -6,7 +6,9 @@
 //! `Chat_Frame` (`0x00420316`) counts and draws. [V]
 
 mod draw;
-pub use draw::{draw_lines, edged, last, rows, swatch, Plain, Row, CREAM, FOOT, PAUSED_FOOT, ROW, ROWS, TYPED_W, WIDTH};
+pub use draw::{draw_lines, edged, last, newest_from_its_start, rows, swatch, Place, Plain, Row, CREAM, FOOT, OPEN_ROWS, OVER_BOX, PAUSED_FOOT, ROW, ROWS, TYPED_W, WIDTH};
+mod typed;
+pub use typed::{typed_rows, Typed};
 
 use super::{Driver, Link};
 use crate::game::Game;
@@ -20,6 +22,8 @@ pub const TYPING_LIFE: u32 = 5000;
 pub const HEARD_LIFE: u32 = 2000;
 /// `Chat_Toggle` (`0x0043600C`): `Edit_Begin(…, 0x40, 0x1D6, 0)`. [V]
 pub const MAX_PIXELS: i32 = 0x1D6;
+/// The same call's `0x40`. [V] `[D]` C472: ours is the room's limit; a game's is `MAX_CHAT`.
+pub const ROOM_MAX: usize = 0x40;
 /// `DAT_0055CD80` wraps after 7: the ring of the setup pages' chat, `NetCmd_WriteChatLine` (`0x00441D2A`). [V]
 pub const RING: usize = 8;
 
@@ -34,7 +38,7 @@ pub struct Line {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Heard {
     pub line: Line,
-    /// `DAT_0057A0CC`, `[D]` one for each line.
+    /// `DAT_0057A0CC`, `[D]` one for each line; at 0 it shows only while this seat types (C472).
     pub left: u32,
 }
 
@@ -50,28 +54,37 @@ pub struct Talk {
     pub typing: Option<TextField>,
     /// `DAT_0057A0CC` for the line typed.
     pub left: u32,
+    /// `[D]` C472: a line whose time ran out unsent. The original's stays in its edit buffer, `DAT_005CD550`. [V]
+    pub draft: Option<TextField>,
     /// `heard` changed since the last frame.
     fresh: bool,
 }
 
 pub fn field() -> TextField {
-    TextField::begin("", MAX_CHAT, MAX_PIXELS, Kind::Text)
+    TextField::begin("", ROOM_MAX, MAX_PIXELS, Kind::Text)
 }
 
+/// `[D]` C472: no pixel limit, the line wraps.
 pub fn game_field() -> TextField {
-    TextField::begin("", MAX_CHAT, TYPED_W, Kind::Text)
+    TextField::begin("", MAX_CHAT, i32::MAX, Kind::Text)
 }
 
 impl Talk {
     pub fn is_up(&self) -> bool {
-        self.typing.is_some() || !self.heard.is_empty()
+        self.typing.is_some() || self.heard.iter().any(|h| h.left > 0)
     }
 
-    /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` ours clears every line: the original's last
-    /// line heard comes back when Enter next opens the chat, its draft when a line next arrives.
+    /// The messages on screen: `[D]` C472, every one while this seat types. In the original the last line heard
+    /// comes back when Enter opens the chat. [V]
+    pub fn shown(&self) -> impl Iterator<Item = &Line> {
+        self.heard.iter().filter(|h| h.left > 0 || self.typing.is_some()).map(|h| &h.line)
+    }
+
+    /// `Chat_Close` (`0x004360F2`) clears `DAT_0057A0CC`. [V] `[D]` the typed line is dropped; the original's
+    /// draft comes back when a line next arrives.
     pub fn close(&mut self) {
-        (self.typing, self.left) = (None, 0);
-        self.heard.clear();
+        (self.typing, self.draft, self.left) = (None, None, 0);
+        self.heard.iter_mut().for_each(|h| h.left = 0);
     }
 
     /// `[D]` a blank line is not sent; `Chat_Toggle` (`0x0043600C`) sends its seed, `0x004D5790`, one space.
@@ -90,7 +103,7 @@ impl Talk {
             // `[D]` #155: over a line just heard, Enter answers it. The original's field is open from the
             // moment one arrives, and its Enter sends; ours would take W, A, S and D from the map unasked.
             None => {
-                self.typing = Some(game_field());
+                self.typing = Some(self.draft.take().unwrap_or_else(game_field));
                 self.left = TYPING_LIFE;
             }
         }
@@ -130,12 +143,13 @@ impl Talk {
         if !self.is_up() {
             return false;
         }
-        let up = (self.heard.len(), self.typing.is_some());
-        self.heard.iter_mut().for_each(|h| h.left -= 1);
-        self.heard.retain(|h| h.left > 0);
+        let up = (self.shown().count(), self.typing.is_some());
+        self.heard.iter_mut().for_each(|h| h.left = h.left.saturating_sub(1));
         self.left = self.left.saturating_sub(1);
-        self.typing.take_if(|_| self.left == 0);
-        std::mem::take(&mut self.fresh) | (up != (self.heard.len(), self.typing.is_some()))
+        if let Some(field) = self.typing.take_if(|_| self.left == 0) {
+            self.draft = Some(field).filter(|f| Chat::trimmed(&f.text()).is_some());
+        }
+        std::mem::take(&mut self.fresh) | (up != (self.shown().count(), self.typing.is_some()))
     }
 
     /// `NetCmd_ReadChatLine` (`0x00441E1F`) outside screen 0x1F: the line and its frames. [V]

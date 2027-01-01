@@ -4,8 +4,8 @@
 use crate::canonical::{Canonical, CodecError, Decode, Encode, Reader};
 use crate::command::PlayerSlot;
 
-/// `Chat_Toggle` (`0x0043600C`) opens the field with `Edit_Begin(…, 0x40, 0x1D6, 0)`. [V]
-pub const MAX_CHAT: usize = 0x40;
+/// `[D]` C472, B398. `Chat_Toggle` (`0x0043600C`) opens the field with `Edit_Begin(…, 0x40, 0x1D6, 0)`: 64. [V]
+pub const MAX_CHAT: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chat {
@@ -14,7 +14,7 @@ pub struct Chat {
     pub text: String,
 }
 
-/// `[D]` #28: no blank line, none longer than the field takes, no control character. The font drops what it
+/// `[D]` #28: no blank line, none longer than a game's field takes, no control character. The font drops what it
 /// has no glyph for.
 fn typed(text: &str) -> bool {
     text.chars().any(|c| c != ' ') && text.chars().count() <= MAX_CHAT && !text.chars().any(|c| (c as u32) < 0x20)

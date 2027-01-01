@@ -10,6 +10,7 @@ use l2_game::screens::lobby::{LobbyScreen, CHAT_SHOWN, CHAT_WINDOW};
 use l2_game::shell::{Face, Pen};
 use l2_game::text::{FontMetrics, Metrics};
 use l2_game::Game;
+use l2_net::MAX_CHAT;
 
 pub const LONG: &str = crate::wait_box::LONG[0];
 /// Within a letter or two of the 470 pixels the field takes.
@@ -110,13 +111,13 @@ fn no_line_a_peer_can_send_runs_down_the_map() {
         [(&FontMetrics(body), [449, 569]), (&FontMetrics(small), [449, 569]), (&plain, [chat::WIDTH - 11; 2])];
     for (m, widths) in faces {
         for c in ('!'..='\u{ff}').filter(|c| !c.is_whitespace()) {
-            for (text, n) in [(c.to_string().repeat(64), 64), (format!("x{}{}", " ".repeat(30), c.to_string().repeat(33)), 33)] {
+            for (text, n) in [(c.to_string().repeat(MAX_CHAT), MAX_CHAT), (format!("x{}{}", " ".repeat(30), c.to_string().repeat(33)), 33)] {
                 for width in widths {
                     let line = chat::Line { name: "\u{1}".into(), shield: 1, text: text.clone() };
                     let rows = chat::rows(m, &line, width);
                     let shown = rows.iter().map(|r| r.text.matches(c).count()).sum::<usize>();
                     let own = [':', 'x'].iter().filter(|&&o| o == c && (o == ':' || n == 33)).count();
-                    assert!(rows.len() <= 5 && shown == n + own, "{c:?} {width}: {shown} in {} rows", rows.len());
+                    assert!(rows.len() <= 12 && shown == n + own, "{c:?} {width}: {shown} in {} rows", rows.len());
                 }
             }
         }

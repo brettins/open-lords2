@@ -1590,7 +1590,7 @@ one frame (`MAX_FRAME` is 1 MiB). `PROTOCOL_VERSION` 5.
 
 ### Chat (C386)
 
-`Message::Chat` (protocol 15) carries one line: the sender's seat and 1 to 64 characters. A joiner
+`Message::Chat` (protocol 15) carries one line: the sender's seat and 1 to 200 characters (64 before protocol 37, C472). A joiner
 sends its line to the host; the host puts the connection's own seat on it, whatever the message
 says, and passes it to the others, in the room and in a game alike. A blank line, a longer one or
 one with a control character is refused on decode. A line is

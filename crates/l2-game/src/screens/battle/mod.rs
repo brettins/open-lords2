@@ -187,7 +187,7 @@ const COL_B_ICON: i32 = 0x3E + 0xF5; // 307
 const COL_B_AFTER: i32 = 0x3E + 0x118; // 342
 const COL_B_BEFORE: i32 = 0x3E + 0x146; // 388, and this module had 390
 const TROOP_ICON_FRAME0: usize = 0x2F;
-const TOTAL_Y: i32 = 404;
+pub(crate) const TOTAL_Y: i32 = 404;
 const TOTAL_A_X: i32 = 82;
 const TOTAL_B_X: i32 = 282;
 

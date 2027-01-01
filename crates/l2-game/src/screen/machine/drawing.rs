@@ -5,13 +5,17 @@ impl Machine {
     pub fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let from = self.base();
         let placed = self.placed(canvas.width as i32);
+        let under = self.under_a_box(ctx.game);
         for i in from..self.stack.len() {
             canvas.origin = placed.origins[i];
             canvas.origin_y = self.stack[i].origin_y();
             self.stack[i].draw(ctx, canvas);
-            if i == from {
+            if i == from && !under {
                 self.draw_chat(ctx, canvas);
             }
+        }
+        if under {
+            self.draw_chat(ctx, canvas);
         }
         canvas.origin_y = 0;
         let (timer, net, left) = self.marks(canvas.width as i32);

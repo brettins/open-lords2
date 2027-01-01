@@ -11,3 +11,5 @@ mod escape_tests;
 mod ending_tests;
 #[cfg(test)]
 mod chat_tests;
+#[cfg(test)]
+mod chat_box_tests;

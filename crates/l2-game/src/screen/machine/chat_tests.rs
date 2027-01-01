@@ -5,33 +5,33 @@ use crate::input::{Event, Key};
 use crate::net::chat::{Line, HEARD_LIFE, TYPING_LIFE};
 use crate::screen::{Ctx, Machine, ScreenId};
 
-const ENTER: Event = Event::KeyDown(Key::Enter);
+pub(super) const ENTER: Event = Event::KeyDown(Key::Enter);
 
-struct Desk {
-    m: Machine,
-    game: Game,
-    assets: Assets,
+pub(super) struct Desk {
+    pub m: Machine,
+    pub game: Game,
+    pub assets: Assets,
 }
 
 impl Desk {
-    fn new(root: ScreenId) -> Desk {
+    pub fn new(root: ScreenId) -> Desk {
         let mut game = Game::new(1);
         game.net.lockstep = true;
         Desk { m: Machine::new(root), game, assets: Assets::placeholder() }
     }
-    fn send(&mut self, e: Event) {
+    pub fn send(&mut self, e: Event) {
         self.m.handle(e, &mut Ctx { game: &mut self.game, assets: &self.assets });
     }
-    fn text(&mut self, s: &str) {
+    pub fn text(&mut self, s: &str) {
         for c in s.chars() {
             self.send(Event::KeyDown(Key::letter(c)));
             self.send(Event::Text(c));
         }
     }
-    fn typing(&self) -> Option<String> {
+    pub fn typing(&self) -> Option<String> {
         self.game.net.chat.typing.as_ref().map(|f| f.text())
     }
-    fn heard(&mut self) {
+    pub fn heard(&mut self) {
         self.game.net.chat.hear(Line { name: "Matilda".into(), shield: 2, text: "Hello".into() });
     }
 }
@@ -146,7 +146,7 @@ fn end_closes_the_chat_under_a_box_too() {
     assert!(!d.game.net.chat.is_up(), "VK_END is Chat_Close on every screen");
 }
 
-/// Ablations: `h.left -= 1`; `h.left > 0`; `typing.take_if`; `self.left = TYPING_LIFE` on a character; `map_shown` in `chat_frame`; its `is_map`;
+/// Ablations: `h.left -= 1`; `h.left > 0`; `typing.take_if`; `h.left > 0` in `shown`; `self.left = TYPING_LIFE` on a character; `map_shown` in `chat_frame`; its `is_map`;
 /// `self.typing.take()` in `toggle`
 /// as `self.close()`.
 #[test]
@@ -163,11 +163,11 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     d.heard();
     d.send(ENTER);
     frames(&mut d, 500);
-    assert_eq!(d.game.net.chat.heard.len(), 1, "the older goes first");
+    assert_eq!(d.game.net.chat.heard.iter().map(|h| h.left > 0).collect::<Vec<_>>(), [false, false, true], "the older goes first");
     d.text("a");
     assert_eq!(d.game.net.chat.left, TYPING_LIFE);
     d.send(ENTER);
-    assert_eq!(d.game.net.chat.heard.len(), 1, "sending leaves the messages");
+    assert_eq!(d.game.net.chat.shown().count(), 1, "sending leaves the messages");
     d.game.net.chat.close();
     d.send(ENTER);
     frames(&mut d, TYPING_LIFE - 1);
@@ -184,7 +184,7 @@ fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     }
 }
 
-/// Ablations: `paused` in `draw_chat`; its `map_shown`; `&& outcome`'s whole test; the last `map_shown` in `chat_has_keys`.
+/// Ablations: `paused` in `draw_chat`; its `map_shown`.
 #[test]
 fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
     use crate::battlefield::Mode;
@@ -199,7 +199,7 @@ fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
         d.send(ENTER);
         d.game.battle.as_mut().unwrap().mode = mode;
         d.send(Event::Text('x'));
-        assert_eq!(d.typing().as_deref(), Some(if mode == Mode::Outcome { "" } else { "x" }));
+        assert_eq!(d.typing().as_deref(), Some("x"), "{mode:?}");
         let mut c = l2_view::Canvas::screen();
         c.clear(0);
         d.m.draw_chat(&Ctx { game: &mut d.game, assets: &d.assets }, &mut c);
@@ -209,7 +209,7 @@ fn the_lines_stand_above_battle_paused_and_at_the_foot_of_the_map() {
     assert_eq!(lowest(ScreenId::Battlefield, true, Mode::Field), Some(crate::screens::battlefield::PAUSED_Y as usize - 7));
     assert_eq!(lowest(ScreenId::Battlefield, false, Mode::Field), Some(crate::net::chat::FOOT as usize - 3));
     assert_eq!(lowest(ScreenId::Campaign, true, Mode::Field), Some(crate::net::chat::FOOT as usize - 3), "no heading over the map");
-    assert_eq!(lowest(ScreenId::Battlefield, false, Mode::Outcome), None, "the window's words stand there");
+    assert_eq!(lowest(ScreenId::Battlefield, false, Mode::Outcome), Some(crate::net::chat::FOOT as usize - 3), "C472");
 }
 
 /// Ablations: `is_none()` in `draw_chat`; `map_shown` in `chat_has_keys`; `draw_chat` after the loop in `Machine::draw`.

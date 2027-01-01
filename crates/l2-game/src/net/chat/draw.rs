@@ -1,8 +1,8 @@
 //! The chat lines of `Chat_Frame` (`0x00420316`), and the rows the room's log shares with them.
 
-use super::{Line, Talk};
+use super::{typed_rows, Line, Talk, Typed};
 use crate::shell::{Face, Pen, ShellAssets};
-use crate::text::{Metrics, TextField};
+use crate::text::Metrics;
 use l2_view::campaign::NEAR;
 use l2_view::Canvas;
 
@@ -25,6 +25,10 @@ pub const WIDTH: i32 = crate::turn_clock::FRAME_X - LEFT - 2;
 pub const ROW: i32 = 12;
 /// `[D]` rows of messages, the newest lowest.
 pub const ROWS: usize = 8;
+/// `[D]` C472: while this seat types.
+pub const OPEN_ROWS: usize = 12;
+/// `[D]` C472: under the totals of the battle boxes, `battle::TOTAL_Y`; over a paused battle as much higher as `PAUSED_FOOT` is.
+pub const OVER_BOX: i32 = crate::screens::battle::TOTAL_Y + 18;
 const SWATCH: i32 = 7;
 const GAP: i32 = 4;
 /// `[D]` ours, no `L2.eng` group has it.
@@ -34,7 +38,7 @@ const SAY_W: i32 = 26;
 const RULE: i32 = 11;
 const APART: i32 = 7;
 const CARET_H: i32 = 11;
-/// `[D]` what a typed line may take; `Chat_Toggle` (`0x0043600C`)'s 0x1D6 is of `g_fontBody`. The last letter may pass it.
+/// `[D]` a typed row; `Chat_Toggle` (`0x0043600C`)'s 0x1D6 is of `g_fontBody`.
 pub const TYPED_W: i32 = WIDTH - SAY_W - 12;
 
 /// `[D]` `Fnt_8.pl8`, or `Fntl2_9.pl8` for a character only it can draw; the original's is `g_fontBody`.
@@ -100,6 +104,14 @@ pub fn last(rows: &[Row], most: usize) -> &[Row] {
     &last[last.iter().position(|r| r.shield.is_some()).unwrap_or(0)..]
 }
 
+/// `[D]` C472: where a box leaves no room for the whole newest line, its start with the sender, and dots.
+pub fn newest_from_its_start(said: &[Row], most: usize) -> Option<Vec<Row>> {
+    let newest = &said[said.iter().rposition(|r| r.shield.is_some())?..];
+    let mut shown = newest.get(..most).filter(|s| s.len() < newest.len())?.to_vec();
+    shown.last_mut()?.text.push_str("...");
+    Some(shown)
+}
+
 pub fn swatch(canvas: &mut Canvas, pen: &Pen, shield: Option<u8>, (x, y, side): (i32, i32, i32), ink: u8) {
     if let Some(shield) = shield.and_then(l2_view::chrome::realm_pen) {
         canvas.fill_rect(x, y, side, side, if ink == EDGE { EDGE } else { shield });
@@ -112,15 +124,32 @@ pub fn edged(ink: u8, mut draw: impl FnMut((i32, i32), u8)) {
     draw((0, 0), ink);
 }
 
-/// From `left`, the map's left edge, up from `foot`. The typed line's place stays when nobody types, as the
-/// original's second line does [V].
-pub fn draw_lines(canvas: &mut Canvas, pen: &Pen, talk: &Talk, ink: u8, (left, foot): (i32, i32)) {
+/// Where the lines stand.
+#[derive(Debug, Clone, Copy)]
+pub struct Place {
+    /// The map's left edge.
+    pub left: i32,
+    pub foot: i32,
+    /// `[D]` C472: a box that opened by itself is under them, so the messages stay below its words.
+    pub over_box: bool,
+}
+
+/// Up from `foot`. The typed line's place stays when nobody types, as the original's second line does [V].
+pub fn draw_lines(canvas: &mut Canvas, pen: &Pen, talk: &Talk, ink: u8, place: Place) {
     // `Chat_Frame` sets `DAT_005AEA40`: no emboss. [V]
-    let (pen, plain, x) = (&pen.flat(), Plain(pen.assets), left + LEFT);
-    let typed = foot - RULE - 3;
-    let said: Vec<Row> = talk.heard.iter().flat_map(|h| rows(&plain, &h.line, WIDTH - SWATCH - GAP)).collect();
-    let shown = last(&said, ROWS);
-    let top = typed - APART - ROW * shown.len() as i32;
+    let (pen, plain, x) = (&pen.flat(), Plain(pen.assets), place.left + LEFT);
+    let typed = talk.typing.as_ref().map(|f| (f.inserting(), typed_rows(&plain, &f.text(), f.caret(), TYPED_W)));
+    let more = typed.as_ref().map_or(0, |t| t.1.rows.len() as i32 - 1);
+    let typed_y = place.foot - RULE - 3 - ROW * more;
+    let said: Vec<Row> = talk.shown().flat_map(|l| rows(&plain, l, WIDTH - SWATCH - GAP)).collect();
+    let most = match (place.over_box, &typed) {
+        (true, _) => ((typed_y - APART - OVER_BOX + FOOT - place.foot) / ROW).max(0) as usize,
+        (false, Some(_)) => OPEN_ROWS,
+        (false, None) => ROWS,
+    };
+    let cut = if place.over_box { newest_from_its_start(&said, most) } else { None };
+    let shown = cut.as_deref().unwrap_or_else(|| last(&said, most));
+    let top = typed_y - APART - ROW * shown.len() as i32;
     for (i, row) in shown.iter().enumerate() {
         let y = top + ROW * i as i32;
         edged(ink, |(dx, dy), ink| {
@@ -128,17 +157,19 @@ pub fn draw_lines(canvas: &mut Canvas, pen: &Pen, talk: &Talk, ink: u8, (left, f
             plain.draw(canvas, pen, (x + dx + SWATCH + GAP, y + dy), &row.text, ink);
         });
     }
-    if let Some(field) = &talk.typing {
-        edged(ink, |(dx, dy), ink| draw_typed(canvas, pen, &plain, field, (x + dx, typed + dy), ink));
+    if let Some((insert, typed)) = &typed {
+        edged(ink, |(dx, dy), ink| draw_typed(canvas, pen, &plain, typed, *insert, (x + dx, typed_y + dy), ink));
     }
 }
 
 /// `[D]` `Chat_Frame` draws the text alone. The bar is ours, 2 wide in overwrite and 1 in insert;
 /// it does not blink, so an empty line always shows it.
-fn draw_typed(canvas: &mut Canvas, pen: &Pen, plain: &Plain, field: &TextField, (x, y): (i32, i32), ink: u8) {
+fn draw_typed(canvas: &mut Canvas, pen: &Pen, plain: &Plain, typed: &Typed, insert: bool, (x, y): (i32, i32), ink: u8) {
     plain.draw(canvas, pen, (x, y), SAY, ink);
-    canvas.fill_rect(x, y + RULE, WIDTH, 1, ink);
-    let x = x + SAY_W;
-    plain.draw(canvas, pen, (x, y), &field.text(), ink);
-    canvas.fill_rect(x + field.caret_x(plain), y - 2, 2 - field.inserting() as i32, CARET_H, ink);
+    for (i, row) in typed.rows.iter().enumerate() {
+        plain.draw(canvas, pen, (x + SAY_W, y + ROW * i as i32), row, ink);
+    }
+    canvas.fill_rect(x, y + ROW * (typed.rows.len() as i32 - 1) + RULE, WIDTH, 1, ink);
+    let (row, at) = typed.caret;
+    canvas.fill_rect(x + SAY_W + at, y + ROW * row as i32 - 2, 2 - insert as i32, CARET_H, ink);
 }

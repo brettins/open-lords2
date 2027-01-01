@@ -18,7 +18,7 @@ pub const SHOWN: usize = 3;
 const X: i32 = WINDOW.0 + 0x0C;
 const W: i32 = WINDOW.2 * 16 - 0x18;
 const LOG_Y: i32 = WINDOW.1 + 0x0F;
-/// `[D]` `Fntl2_9.pl8`, 14 high. In `g_fontBody` a line of `MAX_CHAT` takes two of the log's three rows.
+/// `[D]` `Fntl2_9.pl8`, 14 high. In `g_fontBody` a line of `ROOM_MAX` takes two of the log's three rows.
 const FACE: Face = Face::Small;
 const ROW: i32 = 14;
 const SWATCH: i32 = 10;
@@ -62,7 +62,7 @@ impl Talking {
 
     /// `Edit_Confirm` (`0x00401C5B`) on page 8 or 11: `Net_SendCommand(6, 0)` (00420000.c:7485-7492). [V]
     pub(super) fn send(&mut self, link: &mut Link) {
-        link.chat.send(&self.field.commit(l2_net::MAX_CHAT));
+        link.chat.send(&self.field.commit(chat::ROOM_MAX));
         self.field = chat::field();
     }
 
