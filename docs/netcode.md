@@ -1522,7 +1522,7 @@ silent on an open connection (a laptop asleep, a frozen process) is named in the
 after five seconds (`net::QUIET`, C262), and the box goes when it answers; past `TIMEOUT` the host drops the connection
 and waits for a rejoin as above. A joiner whose host is the silent one names the host alone, and
 stops after `TIMEOUT`, whoever's packet is missing: a stalled host sends its input delay every second
-(`net::live::BEAT`) as a sign of life (C389, protocol 16).
+(`net::live::BEAT`) as a sign of life (C389).
 
 **In a battle a leaver is waited for too** (C388). While a battle is on the field or asked, whoever fights it
 (`turn::mid_battle`), `Leaving` and a refused tick are a lost connection: every seat freezes under the waiting box, the

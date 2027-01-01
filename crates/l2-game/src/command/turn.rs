@@ -88,7 +88,7 @@ impl Order for DismissReport {
 /// In single player `DismissReport` ends it: a battle settled for a person leaves a report first [I]. In a network game no
 /// report waits (C431) and `AnswerBattle` or `FinishBattle` ends it. The original has no
 /// such season, its fade covers the prompt: B325, with `Quirk::SeasonSortieIsNeverAsked` fixed.
-/// `settle_unseated` leaves no report and ends one too (C388).
+/// `settle_unseated` ends one too (C388).
 pub(crate) fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
     if let TurnStep::Done(outcome) = &step {
         game.net.done = Some(outcome.clone());

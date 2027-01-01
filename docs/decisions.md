@@ -13863,7 +13863,7 @@ the bugs page is `all`, and *Fix the bugs* undoes it.
 word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
 its other bits stand. The world version does not move.
 **Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
-them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The presentation
+them, but those a player can use against another are fixed in every network game (`Quirk::fixed_online`). The presentation
 rows (`game::Quirks`) are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
 **The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. The groups
 and the rows in them run from what hurts a player most to what hurts least (`WORST_FIRST`), replacing #108's display and
@@ -14253,11 +14253,11 @@ Tests: `net_game/battle_handover.rs`, `net_game/battle_leave.rs`, each ablated.
 
 **C389 — A joiner notices a silent host whoever's packet is missing.**
 A joiner stopped after `TIMEOUT` only when the host's own packet was the missing one. A host that froze after sending its packet but before passing on another joiner's, or while the game already waited for a dropped player, left the joiner waiting for ever, with the wrong player named.
-A stalled host now sends its input delay again every second (`BEAT`; `Message::Delay` changes nothing when it repeats), and a stalled joiner that hears nothing names the host after `QUIET` and stops after `TIMEOUT`. `[D]` ours. Protocol 16, with C390: an older host sends no sign of life, so a joiner on this build would leave it.
+A stalled host now sends its input delay again every second (`BEAT`; `Message::Delay` changes nothing when it repeats), and a stalled joiner that hears nothing names the host after `QUIET` and stops after `TIMEOUT`. `[D]` ours. An older host sends no sign of life, so a newer joiner would leave it.
 Tests: `net_game/host_silent.rs`, each ablated.
 
 **C390 — A network game deals its lords from `g_lordChoice` group 0, on every map.**
-`Realms_AssignLords` (`0x0049CAAA`, `00490000.c:5860-5872`) reads group 0 when `g_multiplayer != 0`, as in the campaign (C269), and `g_scenarioIndex & 3` only in a custom game `[V]`. Ours dealt a network game by map, so three maps in four put other lords behind the shields. A peer on an older build deals other lords, one reason for protocol 16. The host's setup page (`FUN_0041F77A` calls `FUN_0041FBCB`) deals its lord cards the same way `[V]`.
+`Realms_AssignLords` (`0x0049CAAA`, `00490000.c:5860-5872`) reads group 0 when `g_multiplayer != 0`, as in the campaign (C269), and `g_scenarioIndex & 3` only in a custom game `[V]`. Ours dealt a network game by map, so three maps in four put other lords behind the shields. A peer on an older build deals other lords. The host's setup page (`FUN_0041F77A` calls `FUN_0041FBCB`) deals its lord cards the same way `[V]`.
 Tests: `net_game/seats.rs` `a_network_game_deals_the_same_lords_on_every_map` and `setup/custom_page_tests.rs` `a_hosts_setup_page_deals_scotland_from_group_zero`, each ablated.
 
 **C397 — Eight rules of the computer lords' turn, their armies and their letters follow the original (#589).**

@@ -20,7 +20,7 @@ const TEXT_DY: i32 = 0x30;
 const INSET_DX: i32 = 0x18;
 const GAP: i32 = 10;
 const NAME_PAD: i32 = 8;
-/// `[D]` the face's blank rows are under its letters; midway between a name with a descender and one without.
+/// `[D]` the face has blank rows under its letters, so a name goes this much lower: midway between one with a descender and one without.
 const NAME_DY: i32 = 2;
 const NAME_STEP: i32 = 20;
 const FOOT: i32 = 0x18;
