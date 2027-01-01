@@ -221,11 +221,12 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         // [D] C257: in a network game the host set it in the room; here it only shows.
         Setting::AdvancedFarming if ctx.game.net.lockstep => {}
         Setting::AdvancedFarming => ctx.issue(rule(GameOption::AdvancedFarming)),
+        // #687, and [D] C455 for Siege Pack events: the host's, as `Menu_AdvancedOptions` (0x004344F2) keeps the original's four rules for the master.
+        Setting::ArmyForaging | Setting::Exploration | Setting::FightHumansOnly | Setting::SiegePackEvents
+            if ctx.game.net.is_joiner() => {}
         Setting::ArmyForaging => ctx.issue(rule(GameOption::ArmyForaging)),
         Setting::Exploration => ctx.issue(rule(GameOption::Exploration)),
         Setting::FightHumansOnly => ctx.issue(rule(GameOption::FightHumansOnly)),
-        // [D] C455: the host's, as `Menu_AdvancedOptions` (0x004344F2) keeps the original's four rules for the master.
-        Setting::SiegePackEvents if ctx.game.net.lockstep && !ctx.game.net.hosting => {}
         Setting::SiegePackEvents => ctx.issue(rule(GameOption::SiegePackEvents)),
         Setting::Music => ctx.game.prefs.music = !on,
         Setting::SoundEffects => ctx.game.prefs.effects = !on,

@@ -130,6 +130,8 @@ pub mod group {
     pub const NOWHERE_TO_STAND: u16 = 0xDD;
     /// `0x11A` — `L2.eng` 282; `Army_SplitConfirm` 0x00437AFB, over the garrison cap.
     pub const GARRISON_FULL: u16 = 0x11A;
+    /// `0xE3` — `L2.eng` 227, *"No access"*; `Menu_AdvancedOptions` 0x004344F2.
+    pub const NO_ACCESS: u16 = 0xE3;
 }
 
 /// Msg_Enqueue 0x00472BC5: `Msg_Enqueue(0, g_localPlayer, group, 0, '\0', '\0', '\0', 0)`.

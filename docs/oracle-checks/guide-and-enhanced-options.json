@@ -1,5 +1,5 @@
 {
-  "reviewed": "aab806400205e47b7c9dea7713f4b65b7efa7e41",
+  "reviewed": "40c1eadbfcdaf02e5d6a51ef89d960dc179e45a6",
   "date": "2027-01-01",
   "behaviours": [
     {
@@ -90,6 +90,34 @@
       "file": "crates/l2-game/src/screens/experience.rs",
       "line": 64,
       "address": "0x004B3571",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/menubar/dropdown.rs",
+      "line": 50,
+      "address": "0x004344F2",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/message/mod.rs",
+      "line": 132,
+      "address": "0x004344F2",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/screens/options/page/handlers.rs",
+      "line": 233,
+      "address": "0x004344F2",
+      "verdict": "departure",
+      "note": "C455 [D] for Siege Pack events; for the three rules the original tests the master at the menu only, the one way to 0x39, and its Opt_Toggle handlers test g_multiplayer alone: same result"
+    },
+    {
+      "file": "crates/l2-game/src/net/link.rs",
+      "line": 136,
+      "address": "0x004344F2",
       "verdict": "match",
       "note": ""
     }

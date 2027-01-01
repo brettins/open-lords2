@@ -17,7 +17,7 @@ pub(super) fn keep_save(game: &mut Game) {
         return;
     }
     game.after_battle.due = false;
-    if game.net.lockstep && !game.net.hosting {
+    if game.net.is_joiner() {
         return;
     }
     // C311: a world `decode` would refuse is not written.

@@ -3,6 +3,7 @@ use l2_view::{text, Canvas};
 use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::confirm;
+use crate::screens::options::Page;
 use crate::screens::saveload::Mode;
 use crate::shell::font;
 
@@ -45,6 +46,12 @@ impl DropdownScreen {
             //
             // arm: 0x0040DECA/file-quit left-press
             Item::Quit => Transition::Replace(ScreenId::Confirm(confirm::Ask::Quit)),
+            // #687: `Menu_AdvancedOptions` (`0x004344F2`) opens when `g_multiplayer == 0 || g_netIsMaster != 0`, else posts 0xE3 and sets `DAT_0052afa4`.
+            Item::Options(Page::Advanced) if ctx.game.net.is_joiner() => {
+                crate::message::tell_player(ctx.game, crate::message::group::NO_ACCESS);
+                ctx.game.map_click_latch = true;
+                Transition::Pop
+            }
             // arm: 0x0040DECA/options-and-help-pages left-press
             // C471: `Menu_OpenDropdown` has no sixth or seventh Options record; those two are ours.
             // arm: ours/options-menu-ours left-press

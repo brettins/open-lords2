@@ -175,7 +175,7 @@ mod tests {
         assert!(touched.iter().all(|&x| x <= r.x + r.w), "to {:?}, column ends {}", touched.iter().max(), r.x + r.w);
     }
 
-    /// C257. Ablation: the `lockstep && !hosting` gate in `confirm`'s Save arm.
+    /// C257. Ablation: the `is_joiner` gate in `confirm`'s Save arm.
     #[test]
     fn a_joiner_writes_no_save_and_the_host_does() {
         let dir = std::env::temp_dir().join(format!("l2-netsave-{}", std::process::id()));
