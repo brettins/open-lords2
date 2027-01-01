@@ -4,6 +4,7 @@ use crate::screens::saveload::list::{Answer, Place, SaveList};
 use crate::input::{Event, Rect};
 use crate::press::Press;
 use crate::saves::{self, Entry};
+use l2_net::Quirk;
 use crate::screen::{Ctx, Landing, Transition};
 
 impl SaveLoadScreen {
@@ -114,6 +115,10 @@ impl SaveLoadScreen {
     pub fn row(&self, i: usize) -> Rect {
         let r = Self::row_rect(i);
         Rect::new(r.x + self.shift.0, r.y + self.shift.1, r.w, r.h)
+    }
+
+    pub(crate) fn let_go(&mut self) {
+        self.press.release();
     }
 
     pub fn mode(&self) -> Mode {
@@ -277,8 +282,13 @@ impl SaveLoadScreen {
                         if !original_saves::is_original(&path) {
                             game.kingdom.campaign.battle_county = ctx.game.kingdom.campaign.battle_county;
                         }
+                        // [D] C427: B108's switch is the player's own, not the save's.
+                        let kept = prefs.fixes.reproduces(Quirk::LoadKeepsLastMoveCosts);
                         // g_moveCost 0x004F4080 is .bss and in no Save_Write block: a load keeps the last game's [V].
-                        game.kingdom.campaign.move_cost = ctx.game.kingdom.campaign.move_cost.clone();
+                        let last = &ctx.game.kingdom.campaign.move_cost;
+                        // `Move_BuildCostMap` (`0x0046FF43`).
+                        let rebuilt = || game.kingdom.campaign.map.cost_map();
+                        game.kingdom.campaign.move_cost = if kept { last.clone() } else { rebuilt() };
                         let worlds = ctx.game.next_world();
                         *ctx.game = game;
                         ctx.game.worlds = worlds;
@@ -286,6 +296,9 @@ impl SaveLoadScreen {
                         ctx.game.chosen_gold = chosen;
                         ctx.game.music_cues = cues;
                         ctx.game.keep_prefs(prefs);
+                        crate::save::take_the_players_fixes(ctx.game);
+                        // C468: the fixes go in by an order, which is none of the player's.
+                        ctx.game.unsaved = false;
                         Self::landing(ctx)
                     }
                     // [D] C239: a version mismatch keeps the in-game box up too.
@@ -308,7 +321,7 @@ impl SaveLoadScreen {
                 // dump, so the battle goes into it. `crate::save::battle` now
                 // writes it, and the refusal that stood here is gone.
                 // [D] C257: the host's save is the game's; a joiner keeps no copy.
-                if ctx.game.net.lockstep && !ctx.game.net.hosting {
+                if ctx.game.net.is_joiner() {
                     self.status = Status::NetworkGame;
                     return Transition::Stay;
                 }
@@ -323,6 +336,9 @@ impl SaveLoadScreen {
                     if let (Err(e), true) = (&wrote, self.list.is_some()) {
                         self.status = Status::Failed(e.to_string());
                         return Transition::Stay;
+                    }
+                    if wrote.is_ok() {
+                        ctx.game.unsaved = false;
                     }
                 }
                 Transition::Pop

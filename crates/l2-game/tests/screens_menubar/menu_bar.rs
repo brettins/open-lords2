@@ -13,7 +13,7 @@ use l2_view::Canvas;
 /// Install-gated by `world!`, so the widths are the shipped `Fntl2_14.pl8`'s
 /// Through the shipped `L2.eng`'s own captions.
 #[test]
-fn the_menu_bar_titles_are_their_own_words_wide_with_a_dead_gap_between_them() {
+fn the_menu_bar_titles_are_their_own_words_wide_and_answer_on_their_whole_blocks() {
     let (mut game, assets) = world!();
     let ctx = Ctx { game: &mut game, assets: &assets };
     let t = menubar::titles(&ctx);
@@ -27,10 +27,12 @@ fn the_menu_bar_titles_are_their_own_words_wide_with_a_dead_gap_between_them() {
     assert_eq!(t[1].x - (t[0].x + t[0].w), 32, "g_penAdvance += 0x20");
     assert_eq!(t[2].x - (t[1].x + t[1].w), 32);
 
-    let gap = t[0].x + t[0].w + 8;
-    assert!(menubar::title_at(&ctx, gap, 10).is_none(), "the gap hits nothing");
-    assert_eq!(menubar::title_at(&ctx, t[1].x + 1, 10), Some(1));
-    assert!(menubar::title_at(&ctx, t[1].x + 1, 18).is_none(), "y 18 is past 6 + 12");
+    // C470, B395. Ablation, run: `titles` for `title_blocks` in `title_at`.
+    assert_eq!(menubar::title_at(&ctx, t[0].x + t[0].w + 8, 10), Some(0), "the File half of the gap");
+    assert_eq!(menubar::title_at(&ctx, t[1].x - 8, 10), Some(1), "the Options half");
+    for (y, hit) in [(0, Some(1)), (18, Some(1)), (23, Some(1)), (24, None)] {
+        assert_eq!(menubar::title_at(&ctx, t[1].x + 1, y), hit, "y {y} of a 24-row bar");
+    }
 }
 
 #[test]
@@ -57,14 +59,13 @@ fn the_menu_bar_opens_a_dropdown_and_its_items_reach_their_screens() {
     assert_eq!(m.top_id(), Some(ScreenId::SaveLoad(SaveLoadMode::Load)), "File / Load");
     assert_eq!(m.depth(), 2, "and it landed where the drop-down was, over the map");
 
-    // FUN_0040DF62: a press that is on no row closes and does nothing else, and
-    // the five pixels between two rows belong to nothing at all.
+    // FUN_0040DF62: a press that is on no row closes and does nothing else.
     let mut m = Machine::new(ScreenId::Campaign);
     send_stack(&mut m, &mut game, &assets, Event::Click { x: titles[1].x + 2, y: 10 });
     assert_eq!(m.top_id(), Some(ScreenId::MenuBar(1)));
-    let dead = menubar::item_rect(&titles, 1, 0);
-    send_stack(&mut m, &mut game, &assets, Event::Click { x: dead.x + 4, y: dead.y + dead.h + 2 });
-    assert_eq!(m.top_id(), Some(ScreenId::Campaign), "a press between two rows closes the menu");
+    let row = menubar::item_rect(&titles, 1, 0);
+    send_stack(&mut m, &mut game, &assets, Event::Click { x: row.x + row.w, y: row.y + 4 });
+    assert_eq!(m.top_id(), Some(ScreenId::Campaign), "a press beside the rows closes the menu");
 
     let mut m = Machine::new(ScreenId::Campaign);
     send_stack(&mut m, &mut game, &assets, Event::Click { x: titles[1].x + 2, y: 10 });

@@ -80,7 +80,13 @@ impl SuppliesScreen {
         let order = crate::command::SendSupplies { from: self.from, to: self.to, grain, cattle };
         self.outcome = match ctx.issue(order) {
             l2_kingdom::supply::Sent::Unit(_) => Dispatch::Sent(grain, cattle),
-            l2_kingdom::supply::Sent::Nowhere => Dispatch::Nowhere,
+            l2_kingdom::supply::Sent::Nowhere => {
+                // B81 fixed: `Transport_Spawn` (`0x004292AF`).
+                if ctx.game.presentation_quirks.lost_shipment_is_told {
+                    crate::message::tell_player(ctx.game, crate::arrival::group::NO_ROOM_FOR_THE_CART);
+                }
+                Dispatch::Nowhere
+            }
         };
         Transition::Pop
     }

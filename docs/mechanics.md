@@ -429,7 +429,7 @@ is `FUN_0046826C`, keyed on the castle's level and build percentage
 committed and a plot on the ground.
 
 ### The wider game
-433: - ✅ Random events: a 256-slot deck, 24 distinct, and the bug that exempts even-numbered counties
+433: - ✅ Random events: a 256-slot deck, 24 distinct (sixteen of them off in the original campaign, C455), and the bug that exempts even-numbered counties
 - 📖 The AI's fourteen-step turn, its four personalities and tax ladders
 435: - 📖 **The four lords are the Knight, the Baron, the Countess and the Bishop** — `L2.eng`
   436: group 7, and the `Kt`/`Bn`/`Ct`/`Bp` prefixes on 448 shipped voice files. Four
@@ -610,12 +610,14 @@ like optional content and it holds the button that creates the army. C61.
 - ✅ **The original's fonts** — `Fntl2_9/14/22.pl8` and `Font_10.pl8`, with `Glyph_Draw`'s
   raised characters. C163, C175.
 - ✅ **Escape asks to exit** over any screen in a game, the battlefield included: `Menu_Quit`
-  (`0x004343F8`) raises the confirm box `0x1E`. C234.
+  (`0x004343F8`) raises the confirm box `0x1E`. C234. With B300 fixed, the default, it first closes an
+  open menu, box or panel (C444).
 - ✅ **A march asks first.** *Slaughter villagers?*, *Destroy field?*, *Besiege castle?* and
   *Garrison castle?* from `Map_ConfirmMoveOrder` (`0x004A9252`), with its refusals.
 - ✅ **The turn stops under the original's pausing screens and an open letter** —
   `FUN_004BB978`'s table (battle prompt and result, conquest, menus, options, save/load,
-  films), and not under the confirm box. C197, amended.
+  films), and not under the confirm box. C197, amended. In Enhanced the only letters that stop it are a
+  yes or no question and the ending's (C451).
 - ✅ **The season turn closes every screen above the map** (`FUN_0043AD25`, `g_screenId = 0`),
   a film included, and ends move mode.
 - ✅ **The mouse pointer changes shape**: the seven `RT_GROUP_CURSOR` resources are read from

@@ -12,6 +12,8 @@ mod tests_extract;
 #[cfg(test)]
 mod tests_marks;
 #[cfg(test)]
+mod tests_rim;
+#[cfg(test)]
 mod tests_walk;
 
 pub use crate::terrain::{CELLS, DIM};
@@ -23,6 +25,17 @@ pub const MAX_WAYPOINTS: usize = 150;
 
 const NEIGHBOURS: [(i32, i32); 8] =
     [(0, -1), (-1, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (1, 1), (0, 1)];
+
+/// [`NEIGHBOURS`] as cells, for a cell off the border.
+const STEPS: [isize; 8] = {
+    let mut steps = [0; 8];
+    let mut k = 0;
+    while k < 8 {
+        steps[k] = NEIGHBOURS[k].1 as isize * DIM as isize + NEIGHBOURS[k].0 as isize;
+        k += 1;
+    }
+    steps
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Pos {

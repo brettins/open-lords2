@@ -6,6 +6,8 @@ pub struct LevyOrder {
     /// `g_levyPercent` (`0x0056D65C`) — **where the player put the slider**,
     /// which is not necessarily what the county gave up.
     pub percent: i32,
+    /// [D] B13 fixed: where the player put it, when `percent` shows less; the next county opens from here.
+    pub asked: i32,
     /// `g_levyMen` (`0x00543FD8`) and `g_levyHappinessCost` (`0x00565400`),
     /// both written by `Levy_SetPercent` and by nothing else.
     pub men: i32,

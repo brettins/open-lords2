@@ -63,6 +63,12 @@ pub fn offset_y(footprint: i32, rows: i32, i: i32, side: Side) -> i32 {
     (i % rows.clamp(1, 5)) * sign * footprint
 }
 
+/// The rows and columns a slot may have: `Formation_RectIsClear` (`0x00489F9D`), `Formation_FindNearbySlot` (`0x0048A38E`). **[V]**
+pub const SLOTS: std::ops::RangeInclusive<i32> = 1..=0x4E;
+
+/// How many rings `Formation_FindNearbySlot` (`0x0048A38E`, `00480000.c:4084`) searches. **[V]**
+pub const RINGS: i32 = 20;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
     pub origin_x: i32,
@@ -78,6 +84,11 @@ impl Rect {
             (i % self.cols) * self.footprint + self.origin_x,
             (i / self.cols) * self.footprint + self.origin_y,
         )
+    }
+
+    /// Rows that `figures` fill.
+    pub fn rows(&self, figures: usize) -> i32 {
+        (figures.max(1) as i32 - 1) / self.cols + 1
     }
 }
 

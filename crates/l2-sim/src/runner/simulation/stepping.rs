@@ -6,14 +6,22 @@ impl BattleRunner {
         self.units.rebuild_from_figures(&mut self.sim.figures);
         // Battle_Frame runs Battle_CountMenByType 0x00481B9A every frame, 004b0000.c:6703 [V]
         self.ai.count_men(&self.sim.figures);
+        if let Some(second) = &mut self.second_ai {
+            second.count_men(&self.sim.figures);
+        }
         if self.siege.is_siege {
             self.recount_siege();
             self.assault_repulsed();
         }
 
         let reform = {
-            let BattleRunner { units, sim, positions, ai_field, ai, .. } = self;
-            ai::update_all_units(units, &mut sim.figures, positions, ai_field, ai)
+            let BattleRunner { units, sim, positions, ai_field, ai, second_ai, .. } = self;
+            let reform = ai::update_all_units(units, &mut sim.figures, positions, ai_field, ai, second_ai.as_mut());
+            if let Some(second) = second_ai {
+                ai.orders.append(&mut second.orders);
+                ai.charged.append(&mut second.charged);
+            }
+            reform
         };
         // Siege_LowerDrawbridge 0x00496B9F writes nothing when no cell holds 0x40 (00490000.c:2696-2712) [V]
         if std::mem::take(&mut self.ai.sally) {
@@ -31,6 +39,9 @@ impl BattleRunner {
         // [D] before the men, where the original's `Battle_UpdateAllUnits` follows them (`004b0000.c:6947`-`6951`):
         // men ordered between frames set off on the 20th frame, not the 21st.
         for u in reform {
+            if self.keeps_its_places(u) {
+                continue;
+            }
             // [I] ours, C376: the 500-frame reform leaves a Modern unit's men at the engine they attack; a player's order does not
             let stay = self.is_modern(u) && !self.units.get(u).reform_gate;
             let at_engines = if stay { self.men_at_engines(u) } else { Vec::new() };

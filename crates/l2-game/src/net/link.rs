@@ -99,6 +99,10 @@ pub struct Link {
     pub notice: Option<(String, u32)>,
     /// The season `net::frame` finished, or a battle's order in either kind of game (#493), for the campaign screen to show.
     pub done: Option<Box<crate::turn::TurnOutcome>>,
+    /// `[D]` C431: battles decided and not yet read here, oldest first; the world does not wait for them.
+    pub reports: Vec<crate::engagement::BattleReport>,
+    /// `[D]` C431: the battle question up here, the frames since it rose or was answered, and whether this seat has answered it.
+    pub asked: Option<(crate::turn::Question, u32, bool)>,
     /// `FUN_0041A844`'s heartbeat, per seat.
     pub beat: super::status::Beat,
     /// C260: each seat's install, known to the host from the lobby's `Join`s.
@@ -117,7 +121,7 @@ pub struct Link {
     /// C263: the save the host's next `Request::Host` continues.
     pub resume: Option<Box<super::Resume>>,
     /// #300: this player's own rule fixes while the world plays a host's; [`restore_own`] writes
-    /// them back when the player leaves, and after `continue_alone` they wait for the next game.
+    /// them back when the player leaves.
     pub own_fixes: Option<l2_kingdom::Quirks>,
     /// C386: this seat's chat.
     pub chat: super::chat::Talk,
@@ -126,6 +130,16 @@ pub struct Link {
 impl Link {
     pub fn default_address() -> String {
         format!("127.0.0.1:{DEFAULT_PORT}")
+    }
+
+    /// `g_multiplayer != 0 && g_netIsMaster == 0` (`Menu_AdvancedOptions`, `0x004344F2`).
+    pub fn is_joiner(&self) -> bool {
+        self.lockstep && !self.hosting
+    }
+
+    /// C260, C262: the game waits for a dropped or a silent player.
+    pub fn awaits(&self) -> bool {
+        !self.waiting.is_empty() || !self.quiet.is_empty()
     }
 }
 
@@ -186,6 +200,7 @@ fn started(
                 Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, ..game.net.clone() };
             // `NetCmd_ReadStartGame` (`0x004419F9`) clears both chat buffers. [V]
             world.net.chat = Default::default();
+            world.net.reports.clear();
             world.keep_prefs(game.prefs);
             world.tips = game.tips;
             Some(world)
@@ -211,6 +226,7 @@ fn rejoined(driver: &mut Option<Driver>, game: &mut Game, assets: &Assets, table
             let own_fixes = Some(game.own_quirks());
             world.net =
                 Link { phase: Phase::Started, requests: Vec::new(), roster, rejoin: Some(r), own_fixes, ..game.net.clone() };
+            world.net.reports.clear();
             world.keep_prefs(game.prefs);
             world.tips = game.tips;
             world.tips.resume();
@@ -348,10 +364,19 @@ pub fn restore_own(game: &mut Game) {
 }
 
 /// `[D]` the session is over: this world is single-player from here (C240).
-/// #300: the game keeps the fixes it was played with, as a loaded save does; the player's
-/// own stay in `own_fixes` for their next game (`Game::own_quirks`).
+/// #300, C464: from here it plays by the player's own fixes, as a save they load does.
 pub fn continue_alone(game: &mut Game) {
-    let (identity, own_fixes) = (game.net.identity.take(), game.net.own_fixes);
-    game.net = Link { identity, own_fixes, ..Link::default() };
+    let identity = game.net.identity.take();
+    let reports = std::mem::take(&mut game.net.reports);
+    game.net = Link { identity, reports, ..Link::default() };
     game.multiplayer = false;
+    // C468: a network save is the host's, so this player has none.
+    game.unsaved = true;
+    // C388: `Live` no longer carries this seat's clicks, so the battle's screen steps it again.
+    if let Some(b) = game.battle.as_deref_mut() {
+        b.deferred = false;
+        b.outbox.clear();
+        b.awaiting.clear();
+    }
+    crate::screens::options::quirks_follow_prefs(game);
 }

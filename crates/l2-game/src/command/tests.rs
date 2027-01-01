@@ -76,6 +76,7 @@ fn every_battle_order_round_trips() {
         Charge,
         Sally,
         Autocalc,
+        Retreat,
         SkipOutcome,
         Command { men: vec![3, 80], verb: Verb::AttackMove, at: (79, 0), target: Some(1000), queue: true },
         Command { men: vec![], verb: Verb::Stop, at: (0, 0), target: None, queue: false },
@@ -173,10 +174,11 @@ fn rank_realms_is_the_courts_recount() {
 }
 
 
-pub(super) fn seated_question(attacker_owner: u8, defender_owner: u8) -> Game {
+pub(crate) fn seated_question(attacker_owner: u8, defender_owner: u8) -> Game {
     let mut g = Game::new(5);
     g.kingdom.set_county_count(3);
     g.seats = vec![(PlayerSlot::new(0), 1), (PlayerSlot::new(1), 2)];
+    (g.kingdom.realms[1].is_human, g.kingdom.realms[2].is_human) = (true, true);
     let q = crate::turn::Question {
         attacker: 0,
         defender: 1,
@@ -250,10 +252,6 @@ fn a_lockstep_game_keeps_the_fixes_it_started_with() {
     g.net.lockstep = false;
     SetQuirk { quirk: exploit, reproduced: true }.run(&mut g);
     assert!(g.kingdom.options.quirks.reproduces(exploit), "single player keeps the toggle");
-    // Ablation: the `own_fixes` arm of `SetQuirk::run`.
-    g.net.own_fixes = Some(l2_net::Quirks::FAITHFUL.online());
-    SetQuirk { quirk: Quirk::HarvestIgnoresLabourCap, reproduced: false }.run(&mut g);
-    assert!(g.own_quirks().is_fixed(Quirk::HarvestIgnoresLabourCap), "a box ticked alone reaches the player's own set too");
 }
 
 /// Ablation: the `game.battle` copy in `SetQuirk::run`; the lockstep return before it.

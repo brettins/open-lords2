@@ -1,0 +1,22 @@
+{ "reviewed": "d072e8974ec8df774847c0f8b0790e431fbab0e6",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/menubar/items.rs", "line": 195,
+      "address": "0x0040E00A", "verdict": "departure",
+      "note": "[D] C470, B395: blocks fill the bar's 24 rows and split the gaps; the original tests x to items[1] by 12 rows from y 6" },
+    { "file": "crates/l2-game/src/screens/menubar/dropdown.rs", "line": 121,
+      "address": "0x0040DD92", "verdict": "departure",
+      "note": "[D] C470: the button-up slide between titles uses the same enlarged blocks; order (title, then item) matches" },
+    { "file": "crates/l2-game/src/screens/menubar/items.rs", "line": 218,
+      "address": "0x0040E099", "verdict": "departure",
+      "note": "[D] C470, B395: 192 x 20 rows that meet; the original's are 144 x 15 from y + 0x1F" },
+    { "file": "crates/l2-game/src/screen/machine/edge.rs", "line": 40,
+      "address": "0x0042FF10", "verdict": "departure",
+      "note": "[D] C470: on screen 0 a press on a word passes the edge test; the original runs Map_EdgeScroll first (00420000.c:6791)" },
+    { "file": "crates/l2-game/src/screen/machine/edge.rs", "line": 40,
+      "address": "0x0042FF10", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-game/src/screen/machine/edge.rs", "line": 40,
+      "address": "0x0042FF10", "verdict": "departure",
+      "note": "[D] C470: under a move order (0x10) a press on a word at the edge opens a menu; the original's arm ends input there and never calls Menu_OpenDropdown (00420000.c:7325)" }
+  ] }

@@ -119,42 +119,18 @@ impl Chrome {
                     r > 0 && r < rows - 1 && c > 0 && c < cols - 1
                 };
                 if interior {
-                    let tr = if open_top { r as usize } else { r as usize - 1 };
-                    let frame = panels::TEXTURE
-                        + (c as usize - 1) % panels::TEXTURE_DIM
-                        + (tr % panels::TEXTURE_DIM) * panels::TEXTURE_DIM;
+                    let frame = panels::texture(if open_top { r } else { r - 1 }, c - 1);
                     self.draw_panel_frame(canvas, frame, px, py);
                     continue;
                 }
-                let frame = if r == 0 && c == 0 {
-                    if open_top {
-                        panels::EDGE_LEFT
-                    } else {
-                        panels::CORNER_TL
-                    }
-                } else if r == 0 && c == cols - 1 {
-                    if open_top {
-                        panels::EDGE_RIGHT
-                    } else {
-                        panels::CORNER_TR
-                    }
-                } else if r == rows - 1 && c == 0 {
-                    panels::CORNER_BL
-                } else if r == rows - 1 && c == cols - 1 {
-                    panels::CORNER_BR
-                } else if r == 0 {
-                    if open_top {
-                        continue;
-                    }
-                    panels::EDGE_TOP + (c as usize - 1) % panels::EDGE_LEN
-                } else if r == rows - 1 {
-                    panels::EDGE_BOTTOM + (c as usize - 1) % panels::EDGE_LEN
-                } else if c == 0 {
-                    panels::EDGE_LEFT + (r as usize - 1) % panels::EDGE_LEN
-                } else if c == cols - 1 {
-                    panels::EDGE_RIGHT + (r as usize - 1) % panels::EDGE_LEN
-                } else {
-                    continue;
+                let frame = match (open_top && r == 0, c) {
+                    (true, 0) => panels::EDGE_LEFT,
+                    (true, c) if c == cols - 1 => panels::EDGE_RIGHT,
+                    (true, _) => continue,
+                    (false, _) => match panels::border(r, c, rows, cols) {
+                        Some(frame) => frame,
+                        None => continue,
+                    },
                 };
                 self.draw_panel_frame(canvas, frame + base, px, py);
             }
@@ -183,8 +159,8 @@ impl Chrome {
         drawn
     }
 
-    pub fn draw_banner(&self, canvas: &mut Canvas, slot: i32, colour: u8) -> bool {
-        self.draw_misc(canvas, misc_cty::BANNER + colour as usize, 270 + slot * 16, 4)
+    pub fn draw_banner(&self, canvas: &mut Canvas, slot: i32, colour: u8, dx: i32) -> bool {
+        self.draw_misc(canvas, misc_cty::BANNER + colour as usize, 270 + slot * 16 + dx, 4)
     }
 
     pub fn draw_minimap_side(&self, canvas: &mut Canvas, mode: MinimapMode) -> bool {

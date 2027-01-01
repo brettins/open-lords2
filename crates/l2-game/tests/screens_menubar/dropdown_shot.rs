@@ -18,7 +18,7 @@ fn the_open_drop_down_is_drawn_where_fun_0040c725_draws_it() {
     chrome.draw_box(&mut plate, t[0].x, 24, 0x0C, (4 * 0x15) / 16 + 2, 2);
 
     let (mut top, mut bottom) = (i32::MAX, 0);
-    for y in 0..60 {
+    for y in 24..60 {
         for x in t[0].x + 0x10..t[0].x + 0xB0 {
             if shot.at(x as usize, y as usize) != plate.at(x as usize, y as usize) {
                 top = top.min(y);

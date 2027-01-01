@@ -26,7 +26,7 @@ impl Machine {
             || (net.lockstep && l2_kingdom::victory::opponents_in_play(&game.kingdom.realms, game.player) == 0);
         let stopped = net.halted.is_some() && net.after_halt.is_none();
         let halt = stopped && !over;
-        let awaited = !net.waiting.is_empty() || !net.quiet.is_empty();
+        let awaited = net.awaits();
         let wait = !stopped && !over && net.lockstep && awaited && game.leaving.is_none();
         self.keep_on_top(ScreenId::NetWait, wait);
         self.keep_on_top(ScreenId::NetHalt, halt);
@@ -59,7 +59,7 @@ impl Machine {
         // FUN_00476E21 0x00476E21 restored g_screenId at the dismissal, before this gate [V].
         self.seat_tip_host(ctx.game);
         let withheld = self.ticks_withheld(ctx.game);
-        let net = ctx.game.multiplayer || ctx.game.net.lockstep;
+        let net = ctx.game.networked();
         let speed = ctx.game.prefs.game_speed;
         // FUN_004BB978 004b0000.c:7638 g_optGameSpeed [V]; [D] netcode: one seat's speed cannot pace a shared world.
         // 004b0000.c:7640 `if (DAT_0053f238 == 0)`: the battle's pause word withholds, unstamped [V].
@@ -76,7 +76,8 @@ impl Machine {
         // Turn_Tick 0x0049A010 00490000.c:4787 counts DAT_005440C8 down inside the tick [V].
         // A network game's clock is `net::frame`'s, on the session's tick.
         if !ctx.game.net.lockstep {
-            self.run_turn_clock(ctx, withheld);
+            // [D] C451: with `season_scroll` the map moves behind a letter; the turn's time limit does not run under one.
+            self.run_turn_clock(ctx, withheld || (ctx.game.messages.is_open() && !ctx.game.multiplayer));
         } else {
             // Screen_FrameInput 0x0042FF10 force_close, per seat off the shared clock [I]
             if let Some(closed) = crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen) {
@@ -199,7 +200,7 @@ impl Machine {
         let byte = self.stack.iter().rev().find(|s| s.id() != ScreenId::Message).and_then(|s| {
             s.mode_screen_id().or_else(|| crate::turn_clock::screen_byte(s.id()))
         });
-        tick_gate::withheld(byte, game.messages.is_open(), game.multiplayer)
+        tick_gate::withheld(byte, tick_gate::holds_the_world(game), game.multiplayer)
     }
 
     fn wind_turn(&mut self, ctx: &mut Ctx, withheld: bool) -> bool {
@@ -245,6 +246,10 @@ impl Machine {
         self.autosave |= self.stack[depth].take_autosave();
         if let Transition::Push(id) = t {
             if self.stack.iter().any(|s| s.id() == id) {
+                return false;
+            }
+            // [D] C431: a report the world does not wait for closes no screen this seat has open.
+            if id == ScreenId::BattleResult && ctx.game.net.lockstep && depth + 1 < self.stack.len() {
                 return false;
             }
         }

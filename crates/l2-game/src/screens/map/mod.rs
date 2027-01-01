@@ -22,7 +22,7 @@
 //! 1. your army, not besieging → move-order mode (`Panel_MoveButton` `0x004371CE`)
 //! 2. your army, besieging → the siege screen `0x1D`
 //! 3. a merchant in your county → the merchant `0x08`; elsewhere, `Msg_Enqueue` 0x70
-//! 4. flag `0x80`, your county → select, recentre, `Industry_ToggleFromMap` `0x0043D309`
+//! 4. flag `0x80`, your county → select, recentre, `Industry_ToggleFromMap` `0x0043D309`; your castle in Enhanced, the information panel `0x04` (C454)
 //! 5. flag `0x40`, your county → select, recentre, the village `0x02`
 //! 6. flag `0x20`, your county → the field brush `0x04`
 //!
@@ -75,6 +75,7 @@ use l2_kingdom::industry;
 use l2_formats::maps::Plane;
 use l2_view::campaign::{self, Dir, Lattice, Viewport, Zoom, FAR, NEAR, PANEL_W, PANEL_X};
 use l2_view::chrome::{self, Minimap, MinimapMode, MinimapTint};
+use l2_view::fine::Ratio;
 use l2_view::{text, Canvas, Clip, Ink, Tags};
 
 use crate::input::{Event, Rect};
@@ -213,6 +214,12 @@ pub struct MapScreen {
     saved: Viewport,
     /// C314: the original's `g_mapStartCol` under a widened view; [`MapScreen::original_view`].
     orig_col: i32,
+    /// C422: the original's `g_mapStartRow`, held while the view is far or zoomed out.
+    orig_row: i32,
+    /// C422: the near view's plane pixels to the frame's; [`Ratio::ONE`] zoomed in.
+    ratio: Ratio,
+    /// C422: a zoom keeps the selected county until the view next moves.
+    keep_county: bool,
     base: Canvas,
     tags: Tags,
     /// #232: what `base` and `tags` show.
@@ -233,6 +240,8 @@ pub struct MapScreen {
     status: String,
     pointer: (i32, i32),
     scrolled: bool,
+    /// Where the walking units stood when last drawn, C431.
+    walkers: Vec<(u8, u8, u8)>,
     opened: bool,
     /// [`Game::worlds`] last seen; a load from inside a game moves it, #346.
     world: u32,
@@ -303,6 +312,7 @@ mod pick;
 pub use pick::Pick;
 mod click;
 mod wide;
+mod reduced;
 pub(crate) mod garrison;
 
 #[cfg(test)]

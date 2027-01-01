@@ -66,7 +66,7 @@ impl App {
             let xy = || Some((w.get(1)?.parse::<i32>().ok()?, w.get(2)?.parse::<i32>().ok()?));
             match (w.first().copied(), xy()) {
                 (Some("click"), Some((x, y))) => {
-                    self.last_cursor = (x, y);
+                    (self.last_cursor, self.window_cursor) = ((x, y), None);
                     self.deliver(GameEvent::Pointer { x, y });
                     let e = self.left.pressed(x, y);
                     self.deliver(e);
@@ -102,12 +102,12 @@ impl App {
                 (Some("text"), _) => line[5..].chars().for_each(|c| self.deliver(GameEvent::Text(c))),
                 // #223: a drag, one line a pointer move.
                 (Some("move"), Some((x, y))) => {
-                    self.last_cursor = (x, y);
+                    (self.last_cursor, self.window_cursor) = ((x, y), None);
                     self.frame_log.moved();
                     self.deliver(GameEvent::Pointer { x, y });
                 }
                 (Some("press"), Some((x, y))) => {
-                    self.last_cursor = (x, y);
+                    (self.last_cursor, self.window_cursor) = ((x, y), None);
                     self.deliver(GameEvent::Pointer { x, y });
                     let e = self.left.pressed(x, y);
                     self.deliver(e);
@@ -142,7 +142,7 @@ impl App {
         machine.draw(&Ctx { game, assets }, &mut canvas);
         super::perf_box::over(self.frame_log.perf.as_ref(), &self.machine, &self.assets, &mut canvas);
         if k == 1 && canvas.has_fine() {
-            k = l2_view::fine::FINE;
+            k = canvas.fine_scale();
         }
         let mut rgba = vec![0u8; fw * HEIGHT * 4 * k * k];
         self.machine.present(&self.assets, &canvas, &mut rgba);

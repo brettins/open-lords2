@@ -60,11 +60,15 @@ pub(crate) fn resolve_battle(
     let defender_after = before(kingdom, defender);
     let (a_after, d_after) = (roster(kingdom, attacker), roster(kingdom, defender));
 
-    // `g_battleWithdrawal` is raised in exactly one place in the original —
-    // `UnitOrder_SiegeAttKnight` — and `l2-sim` reports it the same way, as the
-    // cause of the conclusion. Nothing else can set it, which is the whole
-    // point of C31.
-    let withdrawal = matches!(resolution, Resolution::Fought { cause: End::Withdrawal, .. });
+    // `g_battleWithdrawal` is raised in one place in the original, `UnitOrder_SiegeAttKnight` (C31);
+    // ours also by Retreat and Surrender with B381 fixed (C453).
+    let left = matches!(resolution, Resolution::Fought { cause: End::Withdrawal, .. });
+    // [D] C453: a garrison's is a Surrender (`Battle_RetreatButton` 0x0043BA29), and none of it gets away.
+    let withdrawal = left && !(castle_level.is_some() && verdict.attacker_won);
+    // [D] C453: the Readme's under 50 men for a besieger too; `Battle_ReturnToCampaign` lets him off while `+0x199` is set.
+    if withdrawal && kingdom.options.quirks.is_fixed(l2_net::Quirk::GivingUpIgnoresTheBattle) {
+        l2_kingdom::siege::break_siege(&kingdom.counties, &mut kingdom.campaign.units, verdict.loser());
+    }
 
     // `Siege_RecordCastleDamage` (`0x004784CA`) has exactly **one** caller and
     // it is not `Battle_ReturnToCampaign`, whatever `docs/symbols.md` says —
@@ -79,10 +83,11 @@ pub(crate) fn resolve_battle(
     // }
     // ```
     if let Some(level) = castle_level {
+        let quirks = kingdom.options.quirks;
         if let Some(c) = kingdom.counties.get_mut(county as usize) {
             // `Siege_RecordCastleDamage`'s last statement is `Castle_SaveRuins(g_battleCounty)` (`00470000.c:3587`). [V]
             // [D] C361: a network game records both too, without the `!multiplayer` above.
-            if l2_kingdom::siege::record_castle_damage(c, level, to_scars(castle_damage)) {
+            if l2_kingdom::siege::record_castle_damage(c, level, to_scars(castle_damage), quirks) {
                 c.castle_ruins = ruins;
             }
         }
@@ -126,7 +131,7 @@ pub(crate) fn resolve_battle(
     // than applies.
 
     let (attacker_after, defender_after, a_after, d_after) =
-        if aftermath.withdrawal_casualties.is_some() && aftermath.loser_siege_lifted {
+        if left {
             (
                 before(kingdom, attacker),
                 before(kingdom, defender),

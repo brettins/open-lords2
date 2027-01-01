@@ -1,8 +1,10 @@
 
 mod battle;
 mod codec;
+mod held_turn;
 mod music;
 mod skirmish;
+mod sweep;
 use codec::*;
 pub(crate) use codec::{decode_report, encode_report};
 
@@ -22,7 +24,8 @@ use crate::screens::setup::MAP_COUNT;
 
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
-pub const VERSION: u32 = 17;
+/// 18 to 21 are taken by work not merged yet. C447.
+pub const VERSION: u32 = 23;
 
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
@@ -144,6 +147,8 @@ fn seal(game: &Game, owners: &[(u8, crate::net::InstallId)], kingdom: Vec<u8>) -
     encode_prefix(game, owners, &mut prefix);
     skirmish::encode(game, &mut prefix);
     music::encode(game, &mut prefix);
+    sweep::encode(game, &mut prefix);
+    held_turn::encode(game, &mut prefix);
     let prefix = prefix.finish().bytes.expect("a recording encoder keeps its bytes");
 
     let mut out = Vec::with_capacity(HEADER_LEN + prefix.len() + kingdom.len() + 8);
@@ -181,9 +186,16 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
     let mut game = decode_prefix(&mut reader, kingdom, header.version)?;
     skirmish::decode(&mut reader, &mut game, header.version)?;
     music::decode(&mut reader, &mut game, header.version)?;
+    sweep::decode(&mut reader, &mut game, header.version)?;
+    held_turn::decode(&mut reader, &mut game, header.version)?;
+    crate::message::from_the_save(&mut game);
     reader.finish()?;
-    if world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < 38) {
+    let before = |n| world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < n);
+    if before(38) {
         offers_from_the_queue(&mut game);
+    }
+    if before(44) {
+        game.kingdom.options.siege_pack_events = crate::victory::siege_pack_events(game.game_type, game.campaign.track);
     }
     Ok(game)
 }
@@ -195,6 +207,18 @@ fn offers_from_the_queue(game: &mut Game) {
     for r in queued.filter(|r| r.answer_widgets() == Some(crate::message::Prompt::AcceptAlliance)) {
         l2_kingdom::diplomacy::offer_alliance(&mut game.kingdom.realms, r.from, r.to);
     }
+}
+
+/// [D] B99 fixed: a save written before the player's phase has yet to get its turn's limit.
+fn turn_restarts(game: &Game) -> bool {
+    game.kingdom.options.quirks.is_fixed(l2_net::Quirk::EarlyTurnEndSpendsTheNext) && crate::turn::before_players_phase(game)
+}
+
+/// [D] C464: a game one player loads takes the fixes `prefs` holds, as an original `.sav` does, and not the save's own.
+pub fn take_the_players_fixes(game: &mut Game) {
+    crate::screens::options::quirks_follow_prefs(game);
+    let restarts = turn_restarts(game);
+    game.turn_clock.restart_after_load(restarts);
 }
 
 /// **`FUN_004976A1` (`0x004976A1`)** — what `Save_Read` (`0x004ADFE6`) runs once
@@ -216,8 +240,10 @@ fn offers_from_the_queue(game: &mut Game) {
 pub fn resume(game: &mut Game) {
     // `DAT_0055403C = 0; DAT_005440C8 += 10; _DAT_00568D9C = …` —
     // `00490000.c:3110-3112`, the load's ten-second grace on the turn clock.
-    game.turn_clock.resumed(game.kingdom.options.time_limit);
+    let options = &game.kingdom.options;
+    game.turn_clock.resumed(options.time_limit, turn_restarts(game));
     game.kingdom.restart_ai_programs();
+    held_turn::reopen_players_turn(game);
     // The load's `Music_StartBattle` calls are `Audio`'s to make. C381
     game.battle_music_loaded = true;
     // [D] #423: a save from before the #392 fix, or a load over another game's stale g_moveCost (B108), can hold armies at sea.
@@ -236,12 +262,15 @@ pub fn resume(game: &mut Game) {
             battle.castle_level = Some(level);
             battle.runner.siege.castle_level = level;
         }
-        // `DAT_0053F238 = 0xFFFFFFFF` — `00470000.c:3196`, the value
-        // `Battle_Start` seeds at `00470000.c:3092`, and the word is in no
+        // `DAT_0053F238 = 0xFFFFFFFF` — `00470000.c:3242`, the value
+        // `Battle_Start` seeds at `00470000.c:3136`, and the word is in no
         // block. A battle saved running comes back paused.
-        battle.paused = true;
-        // `g_battleWithdrawal = 0` — `00470000.c:3220`.
-        battle.runner.clear_withdrawal();
+        // `g_battleWithdrawal = 0` — `00470000.c:3266`.
+        // [D] C453: neither under the banner: a reload would undo the retreat, and a pause stops our banner's clock.
+        if battle.conclusion.is_none() {
+            battle.paused = true;
+            battle.runner.clear_withdrawal();
+        }
     }
 }
 
@@ -300,6 +329,7 @@ mod tests {
         report.message(Message::Event { county: 3, kind: EventKind::Plague });
         report.message(Message::CastleBuilt { county: 4, castle_type: 2 });
         report.message(Message::ArmyStarving { realm: 2, unit: 40, county: 1, stage: 5 });
+        game.season = crate::message::SeasonLetters::loaded(&report, game.player, &game.kingdom.counties);
         game.last_report = Some(report);
 
         let back = decode(&encode(&game), Tables::DEFAULT).expect("our own bytes");

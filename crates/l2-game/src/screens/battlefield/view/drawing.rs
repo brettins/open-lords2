@@ -270,11 +270,11 @@ pub(super) fn draw_field(canvas: &mut Canvas, cam: Camera, paint: impl FnOnce(&m
         return paint(canvas);
     }
     let clip = cam.wide.clip();
-    let plane = canvas.fine_plane();
+    let plane = canvas.fine_plane_at(cam.wide.scale);
     plane.fill_rect(clip.x0, clip.y0, clip.width(), clip.height(), 0);
     paint(plane);
-    let s = cam.wide.scale;
-    canvas.fine_claim(l2_view::canvas::Clip::new(clip.x0 / s, clip.y0 / s, clip.x1 / s, clip.y1 / s));
+    let [x0, y0, x1, y1] = [clip.x0, clip.y0, clip.x1, clip.y1].map(|v| cam.wide.scale.to_frame(v));
+    canvas.fine_claim_at(cam.wide.scale, l2_view::canvas::Clip::new(x0, y0, x1, y1));
 }
 
 pub(super) fn draw_banners(canvas: &mut Canvas, live: &LiveBattle, ink: &l2_view::Ink) {

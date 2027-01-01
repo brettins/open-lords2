@@ -34,11 +34,7 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
 /// release's format needs the maintainer's OK before the merge.
-/// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer; 39 appends
-/// `merge_targets` and mends the castle link (C311); 40 appends `ai_rally`, which an older save reads as none;
-/// 41 appends `dwellings`, which an older save finds again from the map's plot bits (#429); 42 appends
-/// `castle_ruins`, which an older save reads as none (#515); 43 appends `castles_building`, which an older
-/// save counts from its counties (C397).
+/// What each later version appends, and what an older save reads for it: `VERSION`'s list.
 pub const MIN_READABLE: u32 = 37;
 
 pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
@@ -125,6 +121,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
         }
     }
     decode_castles_building(&mut kingdom, &mut reader, version)?;
+    kingdom.options.siege_pack_events = version < 44 || reader.bool()?;
     reader.finish()?;
     kingdom.tables = tables;
     if version < 39 {
@@ -232,6 +229,8 @@ impl Encode for Kingdom {
             out.raw(&county.castle_ruins);
         }
         encode_castles_building(self, out);
+        out.section("siege_pack_events"); // version 44, last for the same reason
+        out.bool(self.options.siege_pack_events);
     }
 }
 
@@ -467,6 +466,7 @@ fn decode_kingdom(input: &mut Reader<'_>, tables: Tables) -> Result<Kingdom, Loa
         fight_humans_only_byte: input.u8()?,
         exploration: input.bool()?,
         time_limit: input.i32()?,
+        siege_pack_events: true,
         quirks: input.decode()?,
     };
     k.rng = input.decode()?;

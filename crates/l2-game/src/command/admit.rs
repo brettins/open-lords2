@@ -74,7 +74,7 @@ impl Game {
 
     /// As `concerns`: single player, and a battle with no seated side, are unguarded.
     fn chooses(&self, choice: u8, (a, d): (u8, u8)) -> bool {
-        !self.seated() || !(self.has_seat(a) || self.has_seat(d)) || choice == 1
+        !self.seated() || self.unseated(a, d) || choice == 1
     }
 
     /// The first claim the sender may not make; `player` is the sender.
@@ -169,7 +169,9 @@ claims! {
         BattleOp::Order { target: Some(t), .. } => vec![EnemyFigure(t)],
         BattleOp::Formation { unit, .. } => vec![OwnBattleUnit(unit)],
         BattleOp::Sally => vec![Garrison],
-        BattleOp::Autocalc => vec![BattleChooser],
+        // `g_battleChoiceOwner == 1`: Battle_AutocalcButton 0x0043BD67, Battle_RetreatButton 0x0043BA29 [V].
+        // Both also refuse a network skirmish's defender (`DAT_0057A0F0`, `DAT_0053EF5C`), and ours has no network skirmish.
+        BattleOp::Autocalc | BattleOp::Retreat => vec![BattleChooser],
         _ => vec![],
     };
     SendLetter |o| vec![Realm(o.to), NotNegative(o.gold)];

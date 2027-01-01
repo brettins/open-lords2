@@ -76,7 +76,7 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.on[i] = false;
         }
-        if let Some(f) = self.fine.as_mut() {
+        for f in self.fine.iter_mut().chain(&mut self.field) {
             f.on[i] = false;
         }
     }
@@ -86,8 +86,19 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.on[i..i + n].fill(false);
         }
-        if let Some(f) = self.fine.as_mut() {
+        for f in self.fine.iter_mut().chain(&mut self.field) {
             f.on[i..i + n].fill(false);
+        }
+    }
+
+    /// [`Canvas::touch`] for the pixels from `i` that `opaque` marks.
+    pub(crate) fn touch_masked(&mut self, i: usize, opaque: &[bool]) {
+        let off = |on: &mut [bool]| on[i..i + opaque.len()].iter_mut().zip(opaque).for_each(|(on, &o)| *on &= !o);
+        if let Some(s) = self.sharp.as_mut() {
+            off(&mut s.on);
+        }
+        for f in self.fine.iter_mut().chain(&mut self.field) {
+            off(&mut f.on);
         }
     }
 
@@ -97,7 +108,7 @@ impl Canvas {
         if let Some(s) = self.sharp.as_mut() {
             s.on.fill(false);
         }
-        if let Some(f) = self.fine.as_mut() {
+        for f in self.fine.iter_mut().chain(&mut self.field) {
             f.on.fill(false);
         }
     }

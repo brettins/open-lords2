@@ -44,3 +44,35 @@ fn a_castle_still_counts_as_building_in_the_season_it_is_finished() {
     k.castle_build_tick(&mut SeasonReport::default());
     assert_eq!(counts(&k), (0, 1));
 }
+
+/// `LAB_00450cb7` (`00450000.c:304-305`, `:367`): the season that brings the last wood opens the builders' ceiling, and
+/// `Labour_AllocateAll` after it deals them. [V] Red when ablated: `refresh_castle` in `castle_build_tick`.
+#[test]
+fn the_season_that_pays_a_siege_repair_puts_builders_on_it() {
+    let mut k = Kingdom::new(1);
+    k.county_count = 1;
+    k.realms[1].in_play = true;
+    k.realms[1].wood = 1_025;
+    let c = &mut k.counties[1];
+    (c.owner, c.castle_type, c.castle_switch) = (1, 2, true);
+    (c.population, c.industry_share) = (1_000, 50);
+    let scars = crate::siege::SiegeScars { wall_damage: 2, ..Default::default() };
+    assert!(crate::siege::record_castle_damage(c, 1, scars, crate::Quirks::FAITHFUL));
+    let season = |k: &mut Kingdom| {
+        k.castle_build_tick(&mut SeasonReport::default());
+        k.labour_allocate_all();
+        let c = &k.counties[1];
+        (k.realms[1].wood, c.castle_wood_owed, c.castle_work_left, c.labour[JOB_CASTLE_BUILDING])
+    };
+    assert_eq!(season(&mut k), (1_005, 0, 30, 30));
+    assert_eq!(season(&mut k), (1_005, 0, 0, 0));
+    let c = &k.counties[1];
+    assert_eq!((c.castle_degraded, c.labour_useful[JOB_CASTLE_BUILDING]), (0, 0));
+
+    // `00450000.c:309`, `to != 0`: an unowned castle under work never reaches `LAB_00450cb7`. Red when ablated: the `if` round `refresh_castle`.
+    let c = &mut k.counties[1];
+    assert!(crate::siege::record_castle_damage(c, 1, scars, crate::Quirks::FAITHFUL));
+    (c.owner, c.castle_wood_owed, c.labour_useful[JOB_CASTLE_BUILDING]) = (0, 0, 7);
+    k.castle_build_tick(&mut SeasonReport::default());
+    assert_eq!(k.counties[1].labour_useful[JOB_CASTLE_BUILDING], 7);
+}

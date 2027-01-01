@@ -29,11 +29,12 @@
     <a class="b" href="https://github.com/brettins/open-lords2">GitHub</a>
   </nav>
   <p>If something in Lords of the Realm II ever struck you as odd, it may well have been a bug, and you may find it here. We came across these while we were learning how the original works, and each one says what happens when you meet it.</p>
-  <p>Some people want the old game with all its oddities and others would rather have them fixed, so we leave that to you where we can. Classic keeps the original’s bugs wherever we copied them, Enhanced fixes {{count_enhanced}} of them for you, and you can turn {{count_switch}} fixes on or off one at a time. In network games {{count_online}} of them are always fixed, whichever fixes the host has chosen.</p>
+  <!--plain--><p>Many of them are plain faults, such as a wrong number or a click that is ignored, and {{count_classic}} of those are fixed whether you choose Classic or Enhanced. Enhanced fixes another {{count_more}} that change how the game plays, which not everybody wants gone. You can turn {{count_switch}} fixes on or off one at a time, or choose Keep every original bug to have nearly all of the old bugs back.<!--or--><p>Some people want the old game with all its oddities and others would rather have them fixed, so we leave that to you where we can. Classic keeps the original’s bugs wherever we copied them, Enhanced fixes {{count_enhanced}} of them for you, and you can turn {{count_switch}} fixes on or off one at a time.<!--end--> In network games {{count_online}} of them are always fixed, whichever fixes the host has chosen.</p>
   <div id="tools" hidden>
     <div id="views" role="group" aria-label="Which bugs to show">
       <button class="b" data-view="online"><b>{{count_online}}</b> always fixed in network games</button>
-      <button class="b" data-view="enhanced"><b>{{count_enhanced}}</b> fixed in Enhanced</button>
+      <!--plain--><button class="b" data-view="classic"><b>{{count_classic}}</b> fixed in Classic</button>
+      <!--or--><!--end--><button class="b" data-view="enhanced"><b>{{count_enhanced}}</b> fixed in Enhanced</button>
       <button class="b" data-view="switch"><b>{{count_switch}}</b> you can turn on or off</button>
       <button class="b" data-view="kept"><b>{{count_kept}}</b> kept as they were</button>
       <button class="b" data-view="all"><b>{{count_all}}</b> all bugs</button>
@@ -53,10 +54,10 @@
   <section class="key">
     <h2>How to read this</h2>
     <p class="marks"><span class="s f">Fixed</span><span class="s k">Kept</span><span class="s">A player chooses</span><span class="s x">No effect</span></p>
-    <p>Where it says <b>Host’s choice</b>, everybody in a network game plays with the fixes that the host has turned on. Where it says <b>Your own choice</b>, the fix only changes what you see, what you hear or how your controls work, so each player can decide separately. One fix is about the game speed setting, which network games do not use, and that is why it says <b>No effect</b>.</p>
-    <p>The original has {{count_never}} more bugs that you will never meet in Open Lords 2, because they came from the way its program was written and we wrote ours differently. They are not in this list, but <a href="https://github.com/brettins/open-lords2/blob/main/docs/bugs.md">our technical notes</a> describe them.</p>
-    <p>To choose fixes in the game, open Options and then Original bugs fixed.</p>
-    <p>{{version}}</p>
+    <p>Where it says <b>Host’s choice</b>, everybody in a network game plays with the fixes that the host has turned on. Where it says <b>Your own choice</b>, the fix <!--plain-->does not change the game you share<!--or-->only changes what you see, what you hear or how your controls work<!--end-->, so each player can decide separately. One fix is about the game speed setting, which network games do not use, and that is why it says <b>No effect</b>.</p>
+    <p>The original has {{count_never}} more bugs that you will never meet in Open Lords 2, because we wrote those parts of the program differently. They are not in this list, but <a href="https://github.com/brettins/open-lords2/blob/main/docs/bugs.md">our technical notes</a> describe them.</p>
+    <p>To choose fixes in the game, open Options and then <!--plain-->Original bugs<!--or-->Original bugs fixed<!--end-->.</p>
+    <p>This list is about {{release}}, the newest numbered version. The Nightly test version on the download page may already be different.</p>
     <p>We are more certain of some of these than of others, and the technical notes say how we know each one. If you remember a bug that is not here, we would like to hear about it, and you can <a href="https://github.com/brettins/open-lords2/issues/new/choose">tell us on GitHub</a>.</p>
   </section>
 </main>

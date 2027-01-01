@@ -164,7 +164,7 @@ impl SetupScreen {
         }
         if page == SetupPage::Shield && self.page != SetupPage::Shield {
             // arm: 0x00432B05/name-field-open left-release
-            self.name = begin_name(&self.saved_name);
+            self.open_name();
         }
         if page == SetupPage::Load && self.page != SetupPage::Load {
             // FUN_004335F0 0x004335F0 00430000.c:975, FUN_00432CC8 :632 `DAT_00553e5c = g_setupPage`. [V]

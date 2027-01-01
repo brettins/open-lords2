@@ -83,7 +83,9 @@ impl BattleRunner {
     /// Marked `[I]`; the mechanism it drives is `[V]` throughout.
     pub(super) fn fire_tick(&mut self, i: usize) {
         // `:1444` `if (troopType < 7)` holds the whole body: a catapult shoots in state 12 only [V]
-        if self.fighters[i].troop.is_siege() {
+        // `BattleMan_StateIdle` (`0x004832EA`, `:1417`) and `BattleMan_StateDelay` (`0x00482F91`, `:1305`) call `BattleMan_FireMissile` on `weaponClass != 0` only [V]
+        let troop = self.fighters[i].troop;
+        if troop.is_siege() || WEAPON_CLASS[troop.index()] == 0 {
             return;
         }
         self.reload_tick(i);
@@ -98,6 +100,12 @@ impl BattleRunner {
     fn aim_at_ordered(&mut self, sim: usize) {
         let unit = self.sim.figures[sim].unit as usize;
         let Some(t) = self.units.ordered_by(unit) else { return };
+        // [I] ours, C459: a Modern archer shoots his picked enemy in range only
+        if self.picked_enemy(unit).is_some() && self.fighters.iter().position(|f| f.sim == sim).is_some_and(|m| !self.is_in_range(m, t)) {
+            let target = &mut self.sim.figures[sim].target;
+            *target = target.filter(|&held| held != t);
+            return;
+        }
         match self.sim.figures.get(t) {
             Some(f) if f.owner != 0 => self.sim.figures[sim].target = Some(t),
             _ => self.units.get_mut(unit).ordered_target = None,
@@ -119,7 +127,7 @@ impl BattleRunner {
             f.reload_counter
         };
 
-        if counter + missile::ACQUIRE_LEAD == stats.reload {
+        if stats.aims_at(counter) {
             match self.missile_target(i, stats.range as i32) {
                 Some(t) => {
                     self.sim.figures[sim].target = Some(t);
@@ -136,7 +144,8 @@ impl BattleRunner {
                     f.reload_counter = missile::NO_TARGET_RESET;
                     // `00480000.c:1463` [V]
                     let unit = f.unit as usize;
-                    if unit <= MAX_UNITS {
+                    // [I] ours, C459: a Modern unit's other men may still be on their way to the picked enemy
+                    if unit <= MAX_UNITS && self.picked_enemy(unit).is_none() {
                         self.units.get_mut(unit).ordered_target = None;
                     }
                 }

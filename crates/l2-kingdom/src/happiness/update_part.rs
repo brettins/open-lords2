@@ -12,7 +12,8 @@ pub fn decay_levy_surcharge(county: &mut County) {
 
 pub fn update(county: &mut County, owner_is_human: bool, turn_count: u32, quirks: Quirks) {
     decay_levy_surcharge(county);
-    county.happiness_last = county.happiness;
+    // `[D]` B388: `0x0044BAEA` copies `+0x0C` with the event already in it, then zeroes `+0x17`.
+    county.happiness_last = county.happiness - county.shown_events;
     county.happiness += county.d_hap_tax + county.d_hap_health + county.d_hap_ration;
     if quirks.reproduces(Quirk::EmpireTaxHappinessWraps) {
         // B4: `+0x0C` is a signed byte at each of the three adds, `0x0044BB4E`, `0x0044BB79`, `0x0044BBA4`. `[V]`
@@ -23,7 +24,6 @@ pub fn update(county: &mut County, owner_is_human: bool, turn_count: u32, quirks
     county.shown_health = county.d_hap_health;
     county.shown_ration = county.d_hap_ration;
     county.shown_army = 0;
-    county.shown_events = 0;
     county.shown_ale = 0;
     // **And the ale allowance itself.** `Happiness_UpdateAll` clears `+0x219`
     // in the same breath as the display field beside it, which makes the five

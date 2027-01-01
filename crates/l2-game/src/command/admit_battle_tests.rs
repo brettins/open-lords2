@@ -22,6 +22,7 @@ fn battle() -> Game {
     let mut g = Game::new(5);
     g.kingdom.set_county_count(3);
     g.seats = vec![(PlayerSlot::new(0), 1), (PlayerSlot::new(1), 2)];
+    (g.kingdom.realms[1].is_human, g.kingdom.realms[2].is_human) = (true, true);
     let mut spawn = |owner| g.kingdom.campaign.units.spawn(Unit::new(UnitKind::Army, owner, 10, 10)).unwrap();
     let (attacker, defender) = (spawn(1), spawn(2));
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
@@ -67,6 +68,7 @@ pub(super) fn rows() -> Vec<Row> {
         row(question, 1, AnswerBattle { answer: Answer::Decline }.into()),
         row(battle, 1, FinishBattle {}.into()),
         row(battle, 1, op(BattleOp::Autocalc)),
+        row(battle, 1, op(BattleOp::Retreat)),
         row(battle, 0, op(BattleOp::Sally)),
         row(low_castle, 1, op(BattleOp::Sally)),
         row(battle, 1, order(60_000)),
@@ -93,6 +95,7 @@ fn each_seat_may_play_its_own_part() {
     let mut g = battle();
     let own = [
         (1, op(BattleOp::Autocalc)),
+        (1, op(BattleOp::Retreat)),
         (2, op(BattleOp::Sally)),
         (2, order(figure_of(&g, 1))),
         (2, op(BattleOp::Formation { unit: unit_of(&g, 2), formation: Formation::Line })),
@@ -122,4 +125,13 @@ fn only_the_choosing_seat_has_the_battles_choice() {
     assert_eq!(crate::command::battle_choice(&g, 1), 1, "the attacker's seat chooses");
     assert_eq!(crate::command::battle_choice(&g, 2), 2, "the defender's seat");
     assert_eq!(crate::command::battle_choice(&g, 3), 0, "a bystander");
+}
+
+/// C431: the question stands while its battle is fought. Ablation: `game.battle.is_none()` in `AnswerBattle`.
+#[test]
+fn an_answer_that_arrives_during_the_battle_settles_nothing() {
+    let mut g = battle();
+    crate::turn::suspend_on(&mut g, crate::turn::pending_question(&question()).expect("asked"));
+    g.apply(PlayerSlot::new(0), &AnswerBattle { answer: Answer::Decline }.into());
+    assert!(crate::turn::pending_question(&g).is_some());
 }

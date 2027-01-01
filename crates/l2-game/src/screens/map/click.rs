@@ -44,6 +44,10 @@ impl MapScreen {
                 self.centre_on_tile(tx as usize, ty as usize);
             }
             match industry::map_toggle_for_graphic(p.graphic) {
+                // [D] C454, ours: the panel `Screen_FrameInput` (`0x0042FF10`, `00420000.c:6816`) opens on a right release, in place of the switch.
+                Some(industry::MapToggle::Castle) if ctx.game.prefs.castle_opens => {
+                    return Transition::Push(ScreenId::Info(crate::screens::info::Target::Tile(p.tile)));
+                }
                 Some(what) => {
                     let county = p.county as usize;
                     let on = ctx.issue(crate::command::ToggleIndustry { county, what });

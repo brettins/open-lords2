@@ -1,0 +1,10 @@
+{ "reviewed": "688475e5ad28036b3831c3261c58a0e75999c37b",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 158, "address": "0x00497879", "verdict": "departure", "note": "[D] C456, B387 fixed only: the finished map's options go to the next row, won or lost; no address or mark beside the line" },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 159, "address": "0x0042FF10", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 85, "address": "0x00499E5D", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 100, "address": "0x00499E5D", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 102, "address": "0x00499E5D", "verdict": "departure", "note": "[D] C456, B387 fixed only: the last map's rules are written over the row's" },
+    { "file": "crates/l2-game/src/setup/settings.rs", "line": 22, "address": "0x00499E5D", "verdict": "departure", "note": "[D] C456, B387 fixed only: the four options Campaign_LoadEntry resets are kept; it is the same four, time limit and row columns left alone" }
+  ] }

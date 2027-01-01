@@ -64,6 +64,7 @@ pub mod help;
 pub mod index;
 pub mod info;
 pub mod job;
+pub mod exit_menu;
 pub mod leave;
 pub mod experience;
 pub mod lobby;

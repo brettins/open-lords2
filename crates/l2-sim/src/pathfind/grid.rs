@@ -9,6 +9,11 @@ pub fn chebyshev(a: Pos, b: Pos) -> u32 {
     dx.max(dy)
 }
 
+/// The rule of [`Grid::step_allowed`] on two levels: `Path_Extract` (`0x00472392`, `00470000.c:1074`). `[V]`
+pub(crate) fn levels_allow(from: u8, to: u8) -> bool {
+    from.abs_diff(to) <= 1
+}
+
 impl Grid {
     pub fn open() -> Self {
         Grid {
@@ -42,9 +47,8 @@ impl Grid {
 
     /// `g_pathBlockedTemplate` (999) with `Path_BuildBlockedMap`'s 998 written over it.
     pub(super) fn cost_template(&self) -> Vec<u16> {
-        (0..CELLS)
-            .map(|i| if self.occupied[i] { OCCUPIED } else if self.blocked[i] { IMPASSABLE } else { 0 })
-            .collect()
+        let cells = self.occupied.iter().zip(&self.blocked);
+        cells.map(|(&o, &b)| if o { OCCUPIED } else if b { IMPASSABLE } else { 0 }).collect()
     }
 
     pub fn set_cost(&mut self, p: Pos, cost: u8) {
@@ -67,8 +71,13 @@ impl Grid {
             (4 * DIM - 1, 4),
         ];
         let mut cost = vec![0u8; CELLS];
+        // C473: with no wall, drawbridge or stone castle every step costs 0.
+        let wall = |c: &Cell| c.flags & (FLAG_WALL | FLAG_DRAWBRIDGE) != 0;
+        if !stone && !cells.iter().fold(false, |any, c| any | wall(c)) {
+            return cost;
+        }
         for (c, cell) in cells.iter().enumerate() {
-            if cell.flags & (FLAG_WALL | FLAG_DRAWBRIDGE) != 0 {
+            if wall(cell) {
                 cost[c] = 100;
                 for (south, charge) in SOUTH {
                     if let Some(v) = cost.get_mut(c + south) {
@@ -97,7 +106,7 @@ impl Grid {
     /// `Path_Search` (`0x0047095E`), `Path_LineIsClear` (`0x004710F2`) and `Path_Extract` (`0x00472392`, `00470000.c:1074`)
     /// take one level either way. Level 5 from any height is `Cell_TryEnter`'s alone, [`crate::movement::can_step_elevation`]. `[V]`
     pub(super) fn step_allowed(&self, from: usize, to: usize) -> bool {
-        self.elevation[from].abs_diff(self.elevation[to]) <= 1
+        levels_allow(self.elevation[from], self.elevation[to])
     }
 
 /// **`Path_LineIsClear` (`0x004710F2`) as the original writes it**

@@ -9,7 +9,7 @@ fn end_turn_works_through_an_open_county_panel() {
     let mut m = Machine::new(ScreenId::Campaign);
     {
         let mut ctx = Ctx { game: &mut g, assets: &a };
-        m.handle(Event::Click { x: 0, y: 0 }, &mut ctx); // build the map's planes
+        m.handle(Event::Click { x: 0, y: 200 }, &mut ctx); // build the map's planes
     }
     m.push(ScreenId::County(1, county::Panel::Tax));
     assert_eq!(m.top_id(), Some(ScreenId::County(1, county::Panel::Tax)));

@@ -1,0 +1,9 @@
+{ "reviewed": "da162c0a5d6b4670180babcac90785cd930142f6",
+  "date": "2027-01-01",
+  "behaviours": [
+    {"file":"crates/l2-game/src/screens/setup/ui/screen.rs","line":72,"address":"0x004B29BE","verdict":"departure","note":"[D] C466: Escape on a setup page asks; the original's case 0x1b sets g_quitRequest = 1 outside g_appPhase 3 (004b0000.c:1914-1921)"},
+    {"file":"crates/l2-game/src/screens/confirm.rs","line":58,"address":"0x004B29BE","verdict":"departure","note":"[D] C466: Ask::QuitSetup is ours; prompt is L2.eng 10/0, the index Menu_Quit 0x004343F8 passes"},
+    {"file":"crates/l2-game/src/screens/confirm.rs","line":149,"address":"0x004148E4","verdict":"departure","note":"[D] C466: our box on the load page's stone, with the hands Widget_Draw 0x0040CFD2 draws at 004b0000.c:7067"},
+    {"file":"crates/l2-game/src/screens/saveload/helpers.rs","line":37,"address":"0x0040CFD2","verdict":"match","note":""},
+    {"file":"crates/l2-view/src/dim.rs","line":8,"address":"0x004B1310","verdict":"departure","note":"[D] C466: 40 percent of the page's brightness is ours; the original remaps to grey at about the same brightness, behind a battle outcome, a capture and an ending (00420000.c:994, 00470000.c:1923, 1971)"}
+  ] }

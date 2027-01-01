@@ -22,8 +22,8 @@ fn a_save_keeps_the_near_view_and_the_zoom() {
 fn a_version_12_save_loads_with_no_view() {
     let game = Game::new(5);
     // `view`: an empty option and a bool; the `skirmish` section after it (#457): an empty option;
-    // `music` (C381): two bytes.
-    let old = crate::older_prefix::as_version(&save::encode(&game), 12, 2 + 1 + 2);
+    // `music` (C381): two bytes; `siege-sweep` (C447): an empty option.
+    let old = crate::older_prefix::as_version(&save::encode(&game), 12, 2 + 1 + 2 + 1 + 1);
     let loaded = save::decode(&old, Tables::DEFAULT).expect("12 loads");
     assert_eq!((loaded.loaded_view, loaded.loaded_far, loaded.map_near_view), (None, false, None));
 }

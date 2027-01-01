@@ -1,0 +1,18 @@
+{ "reviewed": "9f2ddcc3950a2d07266f7ffc00cd89be5c30d3d5",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-view/src/scene/render.rs", "line": 443,
+      "address": "0x004BD07F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-view/src/scene/arches.rs", "line": 8,
+      "address": "0x004BD07F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/castle/builder.rs", "line": 87,
+      "address": "0x0047C4BA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/castle/builder.rs", "line": 105,
+      "address": "0x0047C4BA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/castle/builder.rs", "line": 122,
+      "address": "0x0047C4BA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/castle/builder.rs", "line": 126,
+      "address": "0x0047C4BA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/castle/builder.rs", "line": 130,
+      "address": "0x0047C4BA", "verdict": "match", "note": "" }
+  ] }

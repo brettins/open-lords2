@@ -104,6 +104,22 @@ fn only_the_host_writes_the_seasons_autosave_and_it_records_the_hosts_install() 
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// C447: a battle save still waiting as the host ends the game goes under the network's name.
+/// Ablation: `write_battle` in `end_session`.
+#[test]
+fn a_battle_save_is_written_before_the_link_goes() {
+    let Some(mut seats) = seats() else { l2_testkit::skip!("no install") };
+    let dir = scratch("battle");
+    let _scope = saves::scoped_dir(&dir);
+    let host = &mut seats[0];
+    host.game.after_battle.save = Some(l2_game::save::encode(&host.game));
+    host.game.leaving = Some(Leaving::ToRoom);
+    host.pass();
+    let names: Vec<String> = saves::list().into_iter().map(|e| e.name).collect();
+    assert_eq!(names, vec![saves::NET_BATTLE_SAVE.to_string()]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// *Leave game*: the joiner says goodbye, and the host hands its realm to the computer
 /// and plays on (C260). Ablation: the `game.leaving` check in `end_session` (nothing leaves).
 #[test]
@@ -161,7 +177,7 @@ fn a_network_saves_name_fits_one_column_of_the_load_list() {
     let font = assets.shell.body.as_ref().expect("the body font");
     let room = l2_game::screens::saveload::COL_W - font.width(" ");
     let mut g = Game::new(1);
-    let mut names: Vec<String> = saves::NET_AUTOSAVES.iter().map(|s| s.to_string()).collect();
+    let mut names: Vec<String> = saves::NET_AUTOSAVES.iter().chain(&[saves::NET_BATTLE_SAVE, saves::BATTLE_SAVE]).map(|s| s.to_string()).collect();
     for year in 1268..1400 {
         for season in 1..=4 {
             (g.kingdom.season, g.kingdom.year) = (season, year);

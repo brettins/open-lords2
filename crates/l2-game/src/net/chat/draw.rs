@@ -107,7 +107,7 @@ pub fn swatch(canvas: &mut Canvas, pen: &Pen, shield: Option<u8>, (x, y, side): 
     }
 }
 
-fn edged(ink: u8, mut draw: impl FnMut((i32, i32), u8)) {
+pub fn edged(ink: u8, mut draw: impl FnMut((i32, i32), u8)) {
     EDGES.into_iter().for_each(|by| draw(by, EDGE));
     draw((0, 0), ink);
 }

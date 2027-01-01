@@ -78,6 +78,20 @@ fn the_same_army_ordering_rams_waits_three_seasons() {
     assert!(build_tick(&mut units, army));
 }
 
+/// `+0x19C` is a byte: `(char)(work / men)` at `0x004A80DB` and `0x004A8507`. C393. Its ablation:
+/// `.clamp(0, 255)` at either write.
+#[test]
+fn three_hundred_seasons_of_work_read_as_forty_four() {
+    let (counties, realms, mut units) = besieged_county();
+    let army = besieger(&mut units, 4);
+    begin_siege(T, &counties, &realms, &mut units, army, 4, 1).unwrap();
+    units.get_mut(army).unwrap().engines[2].ordered = 3;
+    recompute_build_time(&mut units, army);
+    assert_eq!(units.get(army).unwrap().siege_seasons_left, 44, "1200 over 4, less 256");
+    assert!(!build_tick(&mut units, army));
+    assert_eq!(units.get(army).unwrap().siege_seasons_left, 43);
+}
+
 #[test]
 fn work_spills_from_a_finished_engine_onto_an_unfinished_one() {
     let (counties, realms, mut units) = besieged_county();

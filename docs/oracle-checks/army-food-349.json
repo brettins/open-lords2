@@ -1,0 +1,14 @@
+{
+  "reviewed": "890d94cf1488aa6d448296dce3985fb7743d5920",
+  "date": "2026-12-31",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/unit/army/starvation.rs", "line": 17, "address": "0x004ACE5E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/unit/army/starvation.rs", "line": 56, "address": "0x004ACE5E", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/info/painters/unit.rs", "line": 137, "address": "0x0041B19D", "verdict": "departure",
+      "note": "[D] C429, B349: UnitPanel_Draw picks 31/23..25 from the owners and never reads the county's food; with the switch on ours tests county_feeds for the player's own army" },
+    { "file": "crates/l2-game/src/screens/info/painters/unit.rs", "line": 140, "address": "0x0041B19D", "verdict": "departure",
+      "note": "[D] C429: the original draws local_18 in 0x3F always; ours draws its own words in 0xF9, the starvation line's red, when the food is short" },
+    { "file": "crates/l2-game/src/screens/info/constants/mod.rs", "line": 73, "address": "0x0041B19D", "verdict": "departure",
+      "note": "[D] C429: the words are ours; the original's food line is always an L2.eng group 31 string" }
+  ]
+}

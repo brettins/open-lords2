@@ -9,7 +9,7 @@ mod orders;
 mod run;
 mod turn;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 mod seat_tests;
 #[cfg(test)]
@@ -34,7 +34,7 @@ pub use orders::*;
 pub use run::Castled;
 pub(crate) use battle::{battle_choice, battle_sides, holds_garrison, side_owner};
 pub(crate) use garrison::{castle_county, garrison_refusal};
-pub(crate) use turn::{concerns, time_up};
+pub(crate) use turn::{concerns, hand_to_map, time_up};
 
 use crate::game::Game;
 use crate::screen::Ctx;
@@ -159,6 +159,11 @@ impl Game {
         self.seats.len() > 1
     }
 
+    /// No seat plays either side.
+    pub(crate) fn unseated(&self, a: u8, d: u8) -> bool {
+        !self.has_seat(a) && !self.has_seat(d)
+    }
+
     /// A seat plays `realm`.
     pub fn has_seat(&self, realm: u8) -> bool {
         self.seats.iter().any(|&(_, r)| r == realm)
@@ -171,10 +176,22 @@ impl Game {
         l2_net::trace!("order", 0, "GameCommand", slot = format!("{slot:?}"), cmd = format!("{command:?}"));
         let me = std::mem::replace(&mut self.player, realm);
         match self.refusal(command) {
-            None => command.clone().run(self),
+            None => {
+                self.unsaved = true;
+                command.clone().run(self)
+            }
             Some(claim) => self.log_refusal(slot, command, claim),
         }
         self.player = me;
+    }
+
+    /// [`Game::issue`] with no reply, so a network game does not run the order on a copy first (C445).
+    pub fn send<O: Order>(&mut self, order: O) {
+        if self.net.lockstep {
+            self.net.outbox.push(order.into());
+        } else {
+            self.issue(order);
+        }
     }
 
     /// Single player applies at once; the reply is what the screen reads.
@@ -183,6 +200,7 @@ impl Game {
     pub fn issue<O: Order>(&mut self, order: O) -> O::Reply {
         if !self.net.lockstep {
             l2_net::trace!("order", 0, "GameCommand", slot = -1, cmd = format!("{:?}", Into::<GameCommand>::into(order.clone())));
+            self.unsaved = true;
             return order.run(self);
         }
         self.net.outbox.push(order.clone().into());

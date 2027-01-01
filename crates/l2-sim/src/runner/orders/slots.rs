@@ -3,20 +3,23 @@ use super::super::*;
 impl BattleRunner {
     pub(in crate::runner) fn unit_dest(&self, unit: usize) -> (i16, i16) {
         let u = self.units.get(unit);
-        (u.target_x.clamp(1, 78), u.target_y.clamp(1, 78))
+        let inside = |v: i16| v.clamp(*formation::SLOTS.start() as i16, *formation::SLOTS.end() as i16);
+        (inside(u.target_x), inside(u.target_y))
     }
 
     /// `BattleUnit_Reform` (`0x0048970E`): re-issue every figure a destination,
     /// from the formation rectangle if it is clear and by search if it is not.
     pub(crate) fn reform_unit(&mut self, unit: usize) {
         let members = self.members(unit);
-        if members.is_empty() {
+        if members.is_empty() || self.reform_block(unit) {
             return;
         }
         let (footprint, cols) = self.unit_geometry(unit, &members);
         let target = self.unit_dest(unit);
         let dest_is_water = self.dest_is_water(target);
-        if self.rect_is_clear(unit, target, members.len(), footprint, cols) {
+        let one_cell = self.units.get(unit).category == 6 && self.ai.approach_score > 6;
+        let rams = self.rams_at_bridge(unit);
+        if !rams && self.rect_is_clear(unit, target, members.len(), footprint, cols) {
             let rect = formation::compute_rect(target, members.len(), footprint, cols);
             let mut assigned = vec![false; members.len()];
             for i in 0..members.len() {
@@ -27,8 +30,8 @@ impl BattleRunner {
                 assigned[k] = true;
                 self.send_figure(unit, members[k], x, y, dest_is_water);
             }
-        } else if self.units.get(unit).category == 6 && self.ai.approach_score > 6 {
-            // `Formation_AssignAllToTarget` 0x00489981: a tower goes at the wall cell itself [V]
+        } else if rams || one_cell {
+            // `Formation_AssignAllToTarget` 0x00489981: a tower goes at the wall cell itself [V]; Modern rams at a raised bridge too [I], C463
             let mut assigned = vec![false; members.len()];
             let (x, y) = (target.0 as i32, target.1 as i32);
             while let Some(k) = self.nearest_free_figure(&members, &assigned, x, y) {
@@ -42,11 +45,28 @@ impl BattleRunner {
     }
 
     /// `DAT_00553FE4`: this unit was ordered onto water.
-    fn dest_is_water(&self, dest: (i16, i16)) -> bool {
+    pub(in crate::runner) fn dest_is_water(&self, dest: (i16, i16)) -> bool {
         self.field.at(dest.0 as usize, dest.1 as usize).surface == crate::siege::SURFACE_WATER
     }
 
-    /// `[I]` ours, C379: one man goes back to his unit, to a cell no comrade is sent to, found as `reform_unit` finds one: the
+    /// The cells the rest of `men` are sent to. `[I]` ours, C379.
+    pub(in crate::runner) fn claimed_by_others(&self, i: usize, men: &[usize]) -> Vec<(i32, i32)> {
+        let others = men.iter().filter(|&&m| m != i).map(|&m| self.fighters[m].target);
+        others.map(|(x, y)| (x as i32, y as i32)).collect()
+    }
+
+    /// `[I]` ours, C379.
+    pub(in crate::runner) fn nearest_unclaimed(
+        &self,
+        i: usize,
+        slots: impl IntoIterator<Item = (i32, i32)>,
+        claimed: &[(i32, i32)],
+    ) -> Option<(i32, i32)> {
+        let (x, y) = (self.fighters[i].x as i32, self.fighters[i].y as i32);
+        slots.into_iter().filter(|s| !claimed.contains(s)).min_by_key(|s| (s.0 - x).abs() + (s.1 - y).abs())
+    }
+
+    /// `[I]` ours, C379: one man goes back to his unit, to a cell no comrade is sent to, found as `reform_unit` finds one: his block (C437), else the
     /// formation, else the search (`0x00489798`), which refuses a garrison open ground. His stored cell can be an enemy's old one (`retarget`).
     pub(crate) fn rejoin(&mut self, i: usize) {
         let unit = self.unit_of(i);
@@ -57,12 +77,13 @@ impl BattleRunner {
         // Where `send_figure` leaves him alone (a knight at the moat) or no cell is free, he stays.
         self.sim.figures[self.fighters[i].sim].state = State::Idle;
         self.fighters[i].target = (x, y);
-        let others = members.iter().filter(|&&m| m != i).map(|&m| self.fighters[m].target);
-        let claimed: Vec<(i32, i32)> = others.map(|(x, y)| (x as i32, y as i32)).collect();
-        let slot = if self.rect_is_clear(unit, dest, members.len(), footprint, cols) {
+        let claimed = self.claimed_by_others(i, &members);
+        let block = self.block_slot_of(i);
+        let slot = if block.is_some() {
+            block
+        } else if self.rect_is_clear(unit, dest, members.len(), footprint, cols) {
             let rect = formation::compute_rect(dest, members.len(), footprint, cols);
-            let free = (0..members.len()).map(|k| rect.slot(k)).filter(|s| !claimed.contains(s));
-            free.min_by_key(|s| (s.0 - x as i32).abs() + (s.1 - y as i32).abs())
+            self.nearest_unclaimed(i, (0..members.len()).map(|k| rect.slot(k)), &claimed)
         } else {
             self.find_nearby_slot(unit, dest, &claimed)
         };
@@ -86,13 +107,14 @@ impl BattleRunner {
             return false;
         }
         let rect = formation::compute_rect(target, figures, footprint, cols);
+        let inside = self.places_kept_in(unit, target); // [I] ours, C458
         for i in 0..figures {
             let (x, y) = rect.slot(i);
-            if !(1..=0x4E).contains(&x) || !(1..=0x4E).contains(&y) {
+            if !formation::SLOTS.contains(&x) || !formation::SLOTS.contains(&y) {
                 return false;
             }
             let cell = self.field.at(x as usize, y as usize);
-            if cell.elevation != dest.elevation {
+            if cell.elevation != dest.elevation || inside && !self.in_castle(y as usize * DIM + x as usize) {
                 return false;
             }
             if let Some(o) = self.occupant[y as usize * DIM + x as usize] {
@@ -171,6 +193,7 @@ impl BattleRunner {
         claimed: &[(i32, i32)],
     ) -> Option<(i32, i32)> {
         let dest = self.field.at(target.0 as usize, target.1 as usize);
+        let inside = self.places_kept_in(unit, target); // [I] ours, C458
         // `if (surface == 2) { origin = target; return 1; }` — `00480000.c:4077`,
         // the **first** short-circuit, ahead of the catapult arm at `:4082`.
         // Every figure of a unit ordered onto the moat is sent to the moat cell
@@ -187,7 +210,9 @@ impl BattleRunner {
         if dest.surface == crate::siege::SURFACE_RAMPART_WALK && self.units.get(unit).category == 5 {
             return Some((target.0 as i32, target.1 as i32));
         }
-        for radius in 0..20i32 {
+        // [I] ours, C442: a unit sent to burn a hut stands on the ground round it.
+        let level = if self.ordered_hut(unit).is_some() { 0 } else { dest.elevation };
+        for radius in 0..formation::RINGS {
             let x0 = (target.0 as i32 - radius).max(0);
             let y0 = (target.1 as i32 - radius).max(0);
             let x1 = (target.0 as i32 + radius + 1).min(DIM as i32);
@@ -198,13 +223,13 @@ impl BattleRunner {
                     // local_10 < 0x4f` — `:4112-4113`, ahead of the
                     // `Formation_SlotIsUsable` call in the same `if`: the search
                     // never answers with a cell on the map's border ring.
-                    if !(1..0x4f).contains(&x) || !(1..0x4f).contains(&y) {
+                    if !formation::SLOTS.contains(&x) || !formation::SLOTS.contains(&y) {
                         continue;
                     }
-                    if claimed.contains(&(x, y)) {
+                    if claimed.contains(&(x, y)) || inside && !self.in_castle(y as usize * DIM + x as usize) {
                         continue;
                     }
-                    if self.slot_is_usable(unit, x, y, dest.surface, dest.elevation) {
+                    if self.slot_is_usable(unit, x, y, dest.surface, level) {
                         return Some((x, y));
                     }
                 }
@@ -232,7 +257,7 @@ impl BattleRunner {
         if occupant.is_none()
             && self.units.get(unit).side == crate::SIDE_A
             && self.siege.is_siege
-            && cell.surface < crate::siege::SURFACE_RAMPART_WALK
+            && !self.in_castle(y as usize * DIM + x as usize)
         {
             return false;
         }

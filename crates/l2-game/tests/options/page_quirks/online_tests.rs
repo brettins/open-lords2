@@ -24,20 +24,23 @@ fn a_network_game_holds_the_rule_rows_and_leaves_the_presentation_rows() {
     let said = game.net.notice.take().map(|(text, _)| text);
     assert_eq!(said.as_deref(), Some(options::QUIRK_HELD), "a held row says why");
     assert_eq!(game.kingdom.options.quirks, played);
-    options::set_all_quirks(true, &mut game);
+    // C464. Ablation: `quirk_locked` out of `moves` in `set_quirk_choice`.
+    l2_game::game::Experience::Enhanced.apply(&mut game.prefs);
+    options::quirks_follow_prefs(&mut game);
+    options::set_quirk_choice(1, &mut game);
+    options::set_quirk_choice(0, &mut game);
     assert_eq!(game.kingdom.options.quirks, played);
+    assert_eq!(l2_game::game::Experience::of(&game.prefs), Some(l2_game::game::Experience::Enhanced), "the page lost a rule change online");
+    assert_eq!(game.prefs.set_aside, l2_game::game::Prefs::default().set_aside);
     for q in Quirk::ALL {
         l2_game::command::Order::run(l2_game::command::SetQuirk { quirk: *q, reproduced: false }, &mut game);
     }
     assert_eq!(game.kingdom.options.quirks, played, "no seat changes the rules under the others");
-    assert_eq!(options::quirk_note(&game), options::QUIRK_NOTE_ONLINE);
     game.net.lockstep = false;
-    assert_eq!(options::quirk_note(&game), options::QUIRK_NOTE);
-    // Ablations: the `Some(_)` arm of `quirk_note`; `restore_own` in `leave::to_front_end`.
+    // Ablation: `restore_own` in `leave::to_front_end`.
     let own = Quirks::FAITHFUL;
     game.net.own_fixes = Some(own);
     game.kingdom.options.quirks = own.online();
-    assert_eq!(options::quirk_note(&game), options::QUIRK_NOTE_ALONE);
     l2_game::screens::leave::to_front_end(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!((game.kingdom.options.quirks, game.net.own_fixes), (own, None), "at the front end the page is the player's own");
 }

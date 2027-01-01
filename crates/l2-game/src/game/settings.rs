@@ -109,16 +109,29 @@ pub struct Prefs {
     /// C410, `[D]` ours, #310: saves as one list with maps; off is `Screen_SaveLoad` (`0x00414819`) as drawn. Off by default:
     /// a new install answers *Classic or Enhanced*, and `prefs::decode` turns it on for a file from before the key.
     pub save_list: bool,
+    /// C454, `[D]` ours: a click on your castle opens the information panel, `0x04`; off is `Map_Click`'s (`0x0043CE1A`) building switch.
+    pub castle_opens: bool,
+    /// C465, `[D]` ours: an open box takes the presses that `Screen_FrameInput` (`0x0042FF10`) lets past it; off is the original's.
+    pub boxes_hold: bool,
+    /// C451, `[D]` ours: a season's letters about your counties as one scroll, the county named on each, and the map moving
+    /// behind a letter; off is `Msg_Pump` (`0x00472E46`) and `FUN_004BB978` (`0x004BB978`).
+    pub season_scroll: bool,
+    /// C468, `[D]` ours: in a game, Escape and File, Quit lead to the main menu; off is `Menu_Quit`'s (`0x004343F8`) end of the program.
+    pub exit_to_menu: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
-    /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
-    pub minimap_view: Option<bool>,
+    /// C422, `[D]` ours: the county map zoomed out. Off by default, and no row of a Classic or Enhanced card.
+    pub map_zoomed_out: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// C315, `[D]` ours: the bugs page's choices, kept between runs; `Fixes=` in `prefs.ini`.
-    /// A new game takes `fixes`; a save keeps its own in `Options::quirks`.
+    /// A new game and a loaded one take `fixes` (C464); a network game's are its host's, in `Options::quirks`.
     pub fixes: l2_net::Quirks,
     pub screen_fixes: crate::game::Quirks,
+    /// C464, `[D]` ours: the rule changes *Keep every original bug* took off and *Fix the bugs* ticks again; `SetAside=` in `prefs.ini`.
+    pub set_aside: (l2_net::Quirks, crate::game::Quirks),
+    /// C471, `[D]` ours: the player's own rule changes that Classic took off and Enhanced ticks again; `PutAway=` in `prefs.ini`.
+    pub put_away: (l2_net::Quirks, crate::game::Quirks),
     /// C301, `[D]` ours: each tip screen once, ever. On by default, the maintainer's choice against
     /// the original. Off is the original: `App_WinMain` calls `FUN_00476A5D` (`00400000.c:8251`)
     /// and `g_tipShown` is outside `g_options`.
@@ -129,6 +142,8 @@ pub struct Prefs {
     pub wasd_pan: bool,
     /// [D] ours, #192: the window holds the pointer while it has focus. On by default.
     pub keep_pointer: bool,
+    /// [D] ours, C420: ask GitHub for a newer version at the start.
+    pub look_for_updates: bool,
     /// C315, `[D]` ours, #133: the first-start question was answered; `ExperienceAsked=` in `prefs.ini`.
     pub experience_asked: bool,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
@@ -179,15 +194,22 @@ impl Default for Prefs {
             sharp_text: false,
             wide: true,
             save_list: false,
+            castle_opens: false,
+            boxes_hold: false,
+            season_scroll: false,
+            exit_to_menu: false,
             battle_zoomed_out: false,
-            minimap_view: None,
+            map_zoomed_out: false,
             battle_controls: BattleControls::Classic,
-            fixes: l2_net::Quirks::FAITHFUL,
-            screen_fixes: crate::game::Quirks::default(),
+            fixes: l2_net::Quirks::PLAIN,
+            screen_fixes: crate::game::Quirks::plain(),
+            set_aside: (l2_net::Quirks::FAITHFUL, crate::game::Quirks::default()),
+            put_away: (l2_net::Quirks::FAITHFUL, crate::game::Quirks::default()),
             tips_once: true,
             tips_read: 0,
             wasd_pan: true,
             keep_pointer: true,
+            look_for_updates: true,
             experience_asked: false,
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,
@@ -196,11 +218,6 @@ impl Default for Prefs {
 }
 
 impl Prefs {
-    /// C307: the player's own choice, or on with Modern battle controls.
-    pub fn minimap_view_on(&self) -> bool {
-        self.minimap_view.unwrap_or(self.battle_controls == BattleControls::Modern)
-    }
-
     /// The eleven settings both speed spinners step through.
     pub const SPEED_STEP: i32 = 10;
     pub const SPEED_MIN: i32 = 0;

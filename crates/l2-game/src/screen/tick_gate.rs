@@ -23,14 +23,24 @@ pub const PAUSES: [u8; 0x46] = [
 /// `g_screenId` (the message scroll is not a screen there); `None`, a screen
 /// the original does not have, withholds nothing [I].
 ///
+/// [D] C451: `letter` is [`holds_the_world`], so with `season_scroll` a plain letter holds nothing.
+///
 /// [D] netcode: a network game winds through `net::frame` whatever is on
 /// screen — one peer's screen cannot pause the world — so the original's
 /// multiplayer arms (the table's `1`s, `DAT_004E3240`) have no counterpart.
-pub fn withheld(byte: Option<u8>, message_open: bool, multiplayer: bool) -> bool {
+pub fn withheld(byte: Option<u8>, letter: bool, multiplayer: bool) -> bool {
     if multiplayer {
         return false;
     }
-    byte.is_some_and(|b| PAUSES.get(b as usize).is_some_and(|&p| p != 0)) || message_open
+    byte.is_some_and(|b| PAUSES.get(b as usize).is_some_and(|&p| p != 0)) || letter
+}
+
+/// Whether the open letter stops a single player's ticks: any does under `FUN_004BB978` (`0x004BB978`) [V].
+/// [D] C451: with `season_scroll`, only a yes or no question and the ending's.
+pub fn holds_the_world(game: &crate::Game) -> bool {
+    game.messages.open().is_some_and(|r| {
+        !game.prefs.season_scroll || r.answer_widgets().is_some() || r.category == crate::message::category::ENDING
+    })
 }
 
 /// `FUN_0043AD25` (`0x0043AD25`), run by `Turn_Tick` phase 7 before `Season_Advance`:
@@ -64,7 +74,9 @@ pub fn ends_the_game(id: super::ScreenId) -> bool {
 /// Screen_FrameInput 0x0042FF10's force_close: pops what `closed_by_turn_end` names while
 /// `DAT_0055403C` stands. Presentation only, no world state.
 pub(super) fn close_on_turn_end(stack: &mut Vec<Box<dyn super::Screen>>, game: &crate::game::Game) -> bool {
-    if !game.turn_clock.force_close(game.multiplayer || game.net.lockstep) {
+    // [D] C249: a network game closes nothing in phases 1 to 3, where `map_input_shut` lets every seat act.
+    let opening = game.networked() && crate::turn::before_players_phase(game);
+    if opening || !game.turn_clock.force_close(game.networked()) {
         return false;
     }
     let in_battle = game.battle.is_some();

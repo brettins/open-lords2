@@ -103,11 +103,37 @@ impl LiveBattle {
         self.redraw = true;
         if self.conclusion.is_none() {
             if let Some(c) = self.runner.conclusion() {
-                self.conclusion = Some(c);
-                self.mode = Mode::Outcome;
-                self.outcome_ticks = 0;
+                self.conclude(c);
             }
         }
+    }
+
+    fn conclude(&mut self, c: Conclusion) {
+        self.conclusion = Some(c);
+        self.mode = Mode::Outcome;
+        self.outcome_ticks = 0;
+    }
+
+    /// [D] C445, B381: Autocalc once the clock has run. `false` when it does not end within `FIGHT_OUT_TICKS`.
+    /// Unpauses: `machine/turns.rs` stops the banner's clock in a pause; `FUN_004782C5` (`004b0000.c:6705`) does not.
+    pub(crate) fn fight_out(&mut self) -> bool {
+        let Some(c) = crate::engagement::fight_out(&mut self.runner) else { return false };
+        self.end_now(c)
+    }
+
+    /// [D] C453, B381: Retreat and Surrender as `g_battleWithdrawal` (`0x0056D5C8`), which `Battle_CheckOutcome`
+    /// (`0x00477DFC`) tests first (`00470000.c:3332`).
+    pub(crate) fn give_up(&mut self, side: l2_sim::Side) -> bool {
+        self.runner.withdraw(side);
+        let Some(c) = self.runner.conclusion() else { return false };
+        self.end_now(c)
+    }
+
+    fn end_now(&mut self, c: Conclusion) -> bool {
+        self.conclude(c);
+        self.paused = false;
+        self.redraw = true;
+        true
     }
 
     pub fn take_redraw(&mut self) -> bool {

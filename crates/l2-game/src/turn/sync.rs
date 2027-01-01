@@ -35,7 +35,7 @@ pub fn decode(input: &mut Reader<'_>) -> Result<TurnProgress, CodecError> {
     let idle = input.bool()?;
     let opening = input.bool()?;
     let ticks = input.u32()?;
-    let steps = input.len32()?;
+    let steps = input.index()?;
     let contacts = input.seq(get_contact)?;
     let pending_battles = input.seq(get_encounter)?;
     let sorties = input.seq(get_encounter)?;
@@ -86,7 +86,7 @@ fn put_encounter(out: &mut Canonical, e: &Encounter) {
 }
 
 fn get_encounter(input: &mut Reader<'_>) -> Result<Encounter, CodecError> {
-    Ok(Encounter { mover: input.len32()?, occupant: input.len32()?, county: input.u8()? })
+    Ok(Encounter { mover: input.index()?, occupant: input.index()?, county: input.u8()? })
 }
 
 fn put_contact(out: &mut Canonical, c: &Contact) {
@@ -132,12 +132,12 @@ fn get_contact(input: &mut Reader<'_>) -> Result<Contact, CodecError> {
     let at = input.position();
     Ok(match input.u8()? {
         0 => Contact::Battle(get_encounter(input)?),
-        1 => Contact::Castle { unit: input.len32()?, county: input.u8()?, outcome: get_attack(input)? },
+        1 => Contact::Castle { unit: input.index()?, county: input.u8()?, outcome: get_attack(input)? },
         2 => {
-            let (unit, county) = (input.len32()?, input.u8()?);
+            let (unit, county) = (input.index()?, input.u8()?);
             let at = input.position();
             let arrival = match input.u8()? {
-                0 => CastleArrival::Garrisoned(input.len32()?),
+                0 => CastleArrival::Garrisoned(input.index()?),
                 1 => CastleArrival::GarrisonFull,
                 2 => CastleArrival::Siege(Ok(())),
                 3 => {
@@ -157,7 +157,7 @@ fn get_contact(input: &mut Reader<'_>) -> Result<Contact, CodecError> {
             };
             Contact::CastleBuilding { unit, county, arrival }
         }
-        3 => Contact::Merged { mover: input.len32()?, into: input.len32()? },
+        3 => Contact::Merged { mover: input.index()?, into: input.index()? },
         // 4: `Contact::Blocked`, retired by C311.
         t => return Err(bad(t, "contact", at)),
     })
@@ -180,8 +180,8 @@ fn put_question(out: &mut Canonical, q: &Question) {
 
 fn get_question(input: &mut Reader<'_>) -> Result<Question, CodecError> {
     Ok(Question {
-        attacker: input.len32()?,
-        defender: input.len32()?,
+        attacker: input.index()?,
+        defender: input.index()?,
         county: input.u8()?,
         is_siege: input.bool()?,
         attacker_owner: input.u8()?,
@@ -211,7 +211,7 @@ fn put_assault(out: &mut Canonical, a: &Assault) {
 fn get_assault(input: &mut Reader<'_>) -> Result<Assault, CodecError> {
     let at = input.position();
     Ok(match input.u8()? {
-        0 => Assault::Battle { attacker: input.len32()?, defender: input.len32()?, castle_level: input.u8()? },
+        0 => Assault::Battle { attacker: input.index()?, defender: input.index()?, castle_level: input.u8()? },
         1 => Assault::NoEngines,
         2 => Assault::NoSiege,
         t => return Err(bad(t, "assault", at)),

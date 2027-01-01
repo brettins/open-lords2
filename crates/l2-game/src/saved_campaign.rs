@@ -82,6 +82,7 @@ fn which_game(save: &Save, game: &mut Game) -> Result<(), Error> {
     let value = save.i32_at(CAMPAIGN_MAP)?;
     let map = usize::try_from(value).ok().filter(|&m| m <= CAMPAIGN_LENGTH);
     game.campaign.map = map.ok_or(Error::Value { what: "campaign map", value })?;
+    game.kingdom.options.siege_pack_events = crate::victory::siege_pack_events(game.game_type, game.campaign.track);
     Ok(())
 }
 

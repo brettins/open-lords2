@@ -1,0 +1,23 @@
+{ "reviewed": "eac802a26576c7db132cbb953bc3a61b8b5f666e",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/event/deck.rs", "line": 103,
+      "address": "0x00448819", "verdict": "departure",
+      "note": "[D] B388 with C455: +0x17 is cleared before the Siege Pack test, so a skipped slot leaves the row blank; Event_RollAll clears four other fields" },
+    { "file": "crates/l2-kingdom/src/event/deck.rs", "line": 111,
+      "address": "0x00448819", "verdict": "departure",
+      "note": "[D] C455 with B388: the original has no such test; the one draw and the step per county are unchanged" },
+    { "file": "crates/l2-scenario/src/newgame/fields.rs", "line": 164,
+      "address": "0x0049BC5F", "verdict": "match", "note": "" },
+    { "file": "crates/l2-scenario/src/newgame/setup.rs", "line": 41,
+      "address": "0x0049CAAA", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/setup/settings.rs", "line": 27,
+      "address": "0x00499E5D", "verdict": "departure",
+      "note": "[D] C456 with C455: the Siege Pack choice is kept with the four rules Campaign_LoadEntry resets" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 183,
+      "address": "0x0048B386", "verdict": "departure",
+      "note": "[I] C458 with C437: a garrison unit told to stop, hold or turn whose middle is outside stands at the man of its block inside nearest that middle; Order_HoldPosition takes the unit middle wherever it is" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 438,
+      "address": "0x0048C8AF", "verdict": "departure",
+      "note": "[I] C458: the same for a lone unit at the end of a fight, from its own men; Order_ChargeNearest keeps no place to return to" }
+  ] }

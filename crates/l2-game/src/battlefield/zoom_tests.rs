@@ -1,6 +1,7 @@
 //! C291: the zoomed-out battlefield's camera and hit tests.
 
 use super::*;
+use l2_view::fine::Ratio;
 use l2_sim::terrain::DIM;
 
 fn battle() -> LiveBattle {
@@ -12,13 +13,13 @@ fn battle() -> LiveBattle {
 
 /// `FUN_004BC2A5` / `FUN_004BC2C5` at `DAT_004E656C == 0x10`: `(px − origin) / 16`
 /// from the frame pixel the camera's cell starts at.
-/// Ablation, run: `cell_at` without `* self.wide.scale` reads 32-pixel cells.
+/// Ablation, run: `cell_at` without `scale.to_plane` reads 32-pixel cells.
 #[test]
 fn zoomed_out_a_click_finds_its_cell_by_the_originals_16_pixel_division() {
     for fw in [640, 853] {
         let mut b = battle();
         b.cam = (30, 30);
-        b.fit(fw, true);
+        b.fit(fw, Ratio::FINE);
         let w = b.wide;
         let (ox, oy) = (w.x(0) / 2, w.y(0) / 2);
         for y in (w.top / 2..(w.top + w.rows * 32) / 2).step_by(3) {
@@ -38,7 +39,7 @@ fn zoomed_out_a_click_finds_its_cell_by_the_originals_16_pixel_division() {
 fn zoomed_out_a_drag_box_snaps_with_a_quarter_of_a_16_pixel_cell() {
     let mut b = battle();
     b.cam = (30, 30);
-    b.fit(640, true);
+    b.fit(640, Ratio::FINE);
     let (ox, oy) = (b.wide.x(0) / 2, b.wide.y(0) / 2);
     let cell = |x: i32, y: i32| (b.cam.0 + x, b.cam.1 + y);
     let corners = |a: (i32, i32), z: (i32, i32)| {
@@ -56,9 +57,9 @@ fn zoomed_out_a_drag_box_snaps_with_a_quarter_of_a_16_pixel_cell() {
 fn zooming_out_keeps_the_middle_cell_in_the_middle() {
     let mut b = battle();
     b.cam = (30, 30);
-    b.fit(640, false);
+    b.fit(640, Ratio::ONE);
     let middle = b.cell_at(240, 24 + 224);
-    b.fit(640, true);
+    b.fit(640, Ratio::FINE);
     assert_eq!(b.cam, (30, 30));
     let w = b.wide;
     let centre = ((w.left + w.right) / 4, (w.top + w.rows * 16) / 2);
@@ -73,13 +74,13 @@ fn zooming_out_keeps_the_middle_cell_in_the_middle() {
 fn zoomed_out_the_view_stays_on_the_map() {
     let mut b = battle();
     b.cam = (0, 0);
-    b.fit(640, true);
+    b.fit(640, Ratio::FINE);
     assert_eq!(b.cam.1 + b.wide.first_row(), 0);
     assert_eq!(b.cam.0 as i32 + b.wide.first_whole(), 0);
     b.cam = (99, 99);
     b.clamp_cam();
     assert_eq!(b.cam.1 + b.wide.last_row(), DIM as i32 - 1);
-    b.fit(640, false);
+    b.fit(640, Ratio::ONE);
     assert!(b.cam.1 + 13 < DIM as i32);
 }
 
@@ -88,11 +89,11 @@ fn zoomed_out_the_view_stays_on_the_map() {
 #[test]
 fn zooming_keeps_the_pointer_and_drops_a_drag() {
     let mut b = battle();
-    b.fit(640, false);
+    b.fit(640, Ratio::ONE);
     (b.pointer, b.pointer_in) = ((200, 200), true);
     b.mode = Mode::Drag;
     b.drag = Some(Drag { anchor_cell: (3, 3), anchor_px: (100, 100), px: (200, 200) });
-    b.fit(640, true);
+    b.fit(640, Ratio::FINE);
     assert!(b.pointer_in);
     assert_eq!((b.mode, b.drag.is_none()), (Mode::Field, true));
 }
@@ -103,7 +104,7 @@ fn zooming_keeps_the_pointer_and_drops_a_drag() {
 #[test]
 fn zoomed_out_past_the_map_the_bare_columns_are_not_field() {
     let mut b = battle();
-    b.fit(1706, true);
+    b.fit(1706, Ratio::FINE);
     let v = b.view();
     assert!(v.x > b.wide.frame_left() && v.x + v.w < 480, "{v:?}");
     assert_eq!(b.cell_at(v.x, 300).0, 0);
@@ -111,7 +112,7 @@ fn zoomed_out_past_the_map_the_bare_columns_are_not_field() {
     (b.pointer, b.pointer_in) = ((v.x - 4, 300), true);
     b.update_hover();
     assert!(!b.hover.on_field);
-    b.fit(1706, false);
+    b.fit(1706, Ratio::ONE);
     assert_eq!(b.view().x, b.wide.frame_left(), "zoomed in the field is all cells");
 }
 
@@ -122,14 +123,14 @@ fn zoomed_out_past_the_map_the_bare_columns_are_not_field() {
 fn a_zoom_keeps_the_field_edge_the_view_showed() {
     let mut b = battle();
     b.cam = (30, 0);
-    b.fit(640, false);
-    b.fit(640, true);
+    b.fit(640, Ratio::ONE);
+    b.fit(640, Ratio::FINE);
     assert_eq!(b.cam, (30, 7));
-    b.fit(640, false);
+    b.fit(640, Ratio::ONE);
     assert_eq!(b.cam, (30, 0));
-    b.fit(640, true);
+    b.fit(640, Ratio::FINE);
     b.cam.0 += 1;
-    b.fit(640, false);
+    b.fit(640, Ratio::ONE);
     assert_eq!(b.cam, (31, 0), "moved across, still at the top edge");
 }
 
@@ -141,14 +142,14 @@ fn a_zoom_keeps_the_cell_under_the_pointer() {
     for cam in [(30, 30), (30, 7)] {
         let mut b = battle();
         b.cam = cam;
-        b.fit(640, true);
+        b.fit(640, Ratio::FINE);
         let w = b.wide;
         let p = ((w.x(0) + 32 * 4) / 2 + 3, (w.y(13) + 5) / 2);
         (b.pointer, b.pointer_in) = (p, true);
         let cell = b.cell_at(p.0, p.1);
-        b.fit(640, false);
+        b.fit(640, Ratio::ONE);
         assert_eq!(b.cell_at(p.0, p.1), cell, "{cam:?}: in");
-        b.fit(640, true);
+        b.fit(640, Ratio::FINE);
         assert_eq!(b.cell_at(p.0, p.1), cell, "{cam:?}: out again");
     }
 }
@@ -159,7 +160,27 @@ fn a_zoom_keeps_the_cell_under_the_pointer() {
 fn zoomed_out_an_edge_scroll_step_is_two_cells() {
     let mut b = battle();
     b.cam = (30, 30);
-    b.fit(640, true);
+    b.fit(640, Ratio::FINE);
     assert!(b.edge_scroll(Some(l2_view::campaign::Dir::N), 100));
     assert_eq!(b.cam, (30, 28));
+}
+
+/// #639: at 3 screen pixels to the frame's one a cell is 64 of the screen's, and a frame pixel
+/// is in the cell its first screen pixel shows.
+/// Ablation, run: `cell_at` multiplying by `num` alone.
+#[test]
+fn at_three_to_one_a_click_finds_the_cell_drawn_under_it() {
+    let mut b = battle();
+    b.cam = (30, 30);
+    b.fit(853, Ratio::zoomed(3));
+    let w = b.wide;
+    for y in 24..470 {
+        for x in (w.frame_left()..480).step_by(3) {
+            let got = b.cell_at(x, y);
+            let (sx, sy) = (w.x(got.0 as i32 - b.cam.0) * 2, w.y(got.1 as i32 - b.cam.1) * 2);
+            assert!((sx..sx + 64).contains(&(x * 3)) && (sy..sy + 64).contains(&(y * 3)), "({x}, {y}): {got:?}");
+        }
+    }
+    b.edge_scroll(Some(l2_view::campaign::Dir::E), 100);
+    assert_eq!(b.cam, (32, 30), "an edge step is two cells");
 }

@@ -1,0 +1,14 @@
+{
+  "reviewed": "eec8fecbf714640e09ed1de0df944f65f077a930",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 2, "address": "0x00490A44", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 3, "address": "0x00490FA2", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 4, "address": "0x004904EC", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 20, "address": "0x00490A44", "verdict": "departure", "note": "C463 [I]: Modern men sent at a raised bridge form up beside it, clear of comrades' places, moat orders excepted; the original has no such redirect" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 39, "address": "0x0048A1C9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_bridge.rs", "line": 42, "address": "0x0048A1C9", "verdict": "departure", "note": "C463 [I]: a Modern unit of rams alone at a raised bridge goes at one cell, not at rectangle slots" },
+    { "file": "crates/l2-sim/src/runner/modern_block.rs", "line": 138, "address": "0x0048A672", "verdict": "departure", "note": "C437 [D]: only a cell a comrade stays on or is sent to is refused; the original refuses any cell another own unit's man is on" },
+    { "file": "crates/l2-sim/src/runner/orders/slots.rs", "line": 33, "address": "0x00489981", "verdict": "match", "note": "" }
+  ]
+}

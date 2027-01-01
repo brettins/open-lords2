@@ -57,6 +57,7 @@ macro_rules! fixture_world {
 mod job_popups;
 mod events_and_letters;
 mod tile_panel;
+mod castle_paid;
 
 fn draw_job(game: &mut Game, assets: &Assets, county: usize, job: usize) -> Canvas {
     let mut screen = JobScreen::new(county as u8, job);

@@ -61,6 +61,8 @@ pub enum Setting {
     /// displays *Yes* — and kept as the byte so the sense cannot drift from the
     /// binary's.
     FightHumansOnly,
+    /// [D] ours, C455: `Options::siege_pack_events`.
+    SiegePackEvents,
     /// `g_optMusic` (`0x0053F218`), `Opt_ToggleMusic` (`0x004349A4`).
     Music,
     /// `g_optSoundEffects` (`0x0053F214`), `Opt_ToggleSoundEffects`
@@ -88,10 +90,8 @@ pub enum Setting {
     SharpText,
     /// [D] ours, C291: `Prefs::battle_zoomed_out`, the same switch as Z in a battle.
     BattleZoom,
-    /// [D] ours, C307: a button that opens [`Page::Battlefield`].
-    BattleView,
-    /// [D] ours, #169 / C307: `Prefs::minimap_view_on`.
-    MinimapView,
+    /// [D] ours, C422: `Prefs::map_zoomed_out`, the same switch as Z on the county map.
+    MapZoom,
     /// [D] ours, C272 / C283: `Prefs::battle_controls`, on when Modern.
     BattleControls,
     /// [D] ours, C301: `Prefs::tips_once`, Yes by default.
@@ -100,8 +100,8 @@ pub enum Setting {
     WasdPan,
     /// [D] ours, #192: `Prefs::keep_pointer`.
     KeepPointer,
-    /// [D] ours, C62 / C283: a button that opens [`Page::Quirks`].
-    OriginalBugs,
+    /// [D] ours, C471: `Experience::of`; Custom when it is neither.
+    Mode,
 }
 
 /// A row's label: an index into the page's `L2.eng` group, or ours where the
@@ -143,9 +143,8 @@ impl Row {
         matches!(self.label, Label::Ours(_))
     }
 
-    /// #153, #267: of the three buttons, `OriginalBugs` and `BattleView` draw a count word.
     pub fn is_button(&self) -> bool {
-        matches!(self.setting, Setting::StartGameHelp | Setting::OriginalBugs | Setting::BattleView)
+        self.setting == Setting::StartGameHelp
     }
 }
 
@@ -159,10 +158,10 @@ pub const WIDGET_FRAME: usize = 25;
 /// [D] C241: the help viewer's arrows, the save box's (`SaveLoad_Scroll` `0x00434346`), right of the
 /// heading and clear of every row.
 pub const QUIRK_SCROLL: [(i32, i32, usize); 2] = [(0x248, 0x38, system::SCROLL_UP), (0x248, 0x58, system::SCROLL_DOWN)];
-/// [D] #276: the lines of `Fntl2_9.pl8` that fit between the "Bugs fixed" line and the explanation strip.
-pub const QUIRK_ROWS: usize = 22;
-/// [D] #276, #371: the lines in view drawn fine, `quirk_lay`; the arrows scroll the rest.
-pub const QUIRK_ROWS_FINE: usize = 31;
+/// [D] #276, C444: the lines of `Fntl2_9.pl8` in view, the first page not ending on a heading.
+pub const QUIRK_ROWS: usize = 24;
+/// [D] #276, #371, C444: a column's lines drawn fine, `quirk_lay`. The page is `NEAR`'s whole height, so no more fit.
+pub const QUIRK_ROWS_FINE: usize = 38;
 
 /// Screen `0x39` — `Screen_AdvancedOptions` (`0x00414F68`), `L2.eng` group 50.
 ///
@@ -170,7 +169,7 @@ pub const QUIRK_ROWS_FINE: usize = 31;
 /// table `g_advancedOptWidgets` holds **four** records. *"Fight humans only?"*
 /// is the fourth, it is on this panel, and it changes a rule
 /// (`FUN_004A6A30` auto-resolves a battle the local player is not in when the
-/// byte is 0). `[V]`, both counts. The two rows after them are ours, C283.
+/// byte is 0). `[V]`, both counts.
 const ADVANCED: &[Row] = &[
     Row {
         label: Label::Eng(1),
@@ -208,41 +207,60 @@ const ADVANCED: &[Row] = &[
         words: Words::YesNo,
         setting: Setting::FightHumansOnly,
     },
+];
+
+/// [D] ours, C471: named and laid out as `Screen_AdvancedOptions` (`0x00414F68`), four rows there and five here. No painter, no group.
+/// `Screen_AdvancedOptions` has its heading 4 pixels under the roll and its last row 18 above the other; here both are 19.
+pub const ENHANCED_DOWN: i32 = 15;
+pub const ENHANCED_HEADING: &str = "Enhanced options.";
+const fn enhanced_row(first: (i32, i32), n: i32) -> (i32, i32) {
+    (first.0, first.1 + ENHANCED_DOWN + OURS_ROW_H * n)
+}
+const ENHANCED: &[Row] = &[
+    Row {
+        label: Label::Ours("Mode"),
+        label_at: enhanced_row(ADVANCED[0].label_at, 0),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 0),
+        kind: crate::arm!("ours/opt-mode", Delayed),
+        words: Words::Controls,
+        setting: Setting::Mode,
+    },
     Row {
         label: Label::Ours("Battle controls"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H),
+        label_at: enhanced_row(ADVANCED[0].label_at, 1),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 1),
         kind: crate::arm!("ours/opt-battle-controls", Delayed),
         words: Words::Controls,
         setting: Setting::BattleControls,
     },
     Row {
-        label: Label::Ours("WASD scrolls map"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 2),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 2),
-        kind: crate::arm!("ours/opt-wasd-pan", Delayed),
-        words: Words::OnOff,
-        setting: Setting::WasdPan,
+        label: Label::Ours("Siege Pack events"),
+        label_at: enhanced_row(ADVANCED[0].label_at, 2),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 2),
+        kind: crate::arm!("ours/opt-siege-pack-events", Delayed),
+        words: Words::YesNo,
+        setting: Setting::SiegePackEvents,
     },
     Row {
         label: Label::Ours("Keep mouse in game"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 3),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 3),
+        label_at: enhanced_row(ADVANCED[0].label_at, 3),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 3),
         kind: crate::arm!("ours/opt-keep-pointer", Delayed),
         words: Words::YesNo,
         setting: Setting::KeepPointer,
     },
     Row {
-        label: Label::Ours("Original bugs fixed"),
-        label_at: (0x60, 0x100 + DIVIDER_H + OURS_ROW_H * 4),
-        state_x: 0x140,
-        widget_at: (280, 252 + DIVIDER_H + OURS_ROW_H * 4),
-        kind: crate::arm!("ours/opt-original-bugs", Delayed),
-        words: Words::YesNo,
-        setting: Setting::OriginalBugs,
+        label: Label::Ours("WASD scrolls map"),
+        label_at: enhanced_row(ADVANCED[0].label_at, 4),
+        state_x: ADVANCED[0].state_x,
+        widget_at: enhanced_row(ADVANCED[0].widget_at, 4),
+        kind: crate::arm!("ours/opt-wasd-pan", Delayed),
+        words: Words::OnOff,
+        setting: Setting::WasdPan,
     },
 ];
 
@@ -331,36 +349,22 @@ const DISPLAY: &[Row] = &[
         setting: Setting::SharpText,
     },
     Row {
-        label: Label::Ours("Battlefield view"),
+        label: Label::Ours("Map zoom-out (Z)"),
         label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 2),
         state_x: 0x140,
         widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 2),
-        kind: crate::arm!("ours/opt-battlefield-view", Delayed),
+        kind: crate::arm!("ours/opt-map-zoom", Delayed),
         words: Words::YesNo,
-        setting: Setting::BattleView,
+        setting: Setting::MapZoom,
     },
-];
-
-/// [D] ours, C307: Display's fold, over Display's box at its two original rows' places. No painter, no group.
-pub const BATTLEFIELD_HEADING: &str = "Battlefield";
-const BATTLEFIELD: &[Row] = &[
     Row {
-        label: Label::Ours("Zoom out (Z)"),
-        label_at: DISPLAY[0].label_at,
+        label: Label::Ours("Battle zoom-out (Z)"),
+        label_at: (0x60, DISPLAY_OURS_Y + OURS_ROW_H * 3),
         state_x: 0x140,
-        widget_at: DISPLAY[0].widget_at,
+        widget_at: (280, DISPLAY_OURS_Y - 4 + OURS_ROW_H * 3),
         kind: crate::arm!("ours/opt-battle-zoom", Delayed),
         words: Words::YesNo,
         setting: Setting::BattleZoom,
-    },
-    Row {
-        label: Label::Ours("Minimap box, drag"),
-        label_at: DISPLAY[1].label_at,
-        state_x: 0x140,
-        widget_at: DISPLAY[1].widget_at,
-        kind: crate::arm!("ours/opt-minimap-view", Delayed),
-        words: Words::OnOff,
-        setting: Setting::MinimapView,
     },
 ];
 
