@@ -192,7 +192,7 @@ const WORST_FIRST: &[&str] = &[
     // Battles.
     "B278", "B340", "B277", "B325", "B358", "B102", "B267", "B295", "B322",
     // Stuck or lost.
-    "B300", "B357", "B99", "B343", "B81", "B360", "B94", "B63", "B329", "B299", "B101",
+    "B300", "B357", "B99", "B108", "B343", "B81", "B360", "B94", "B63", "B329", "B299", "B101",
     // Winning.
     "B53", "B302", "B347", "B359", "B52", "B51",
     // Counties.
@@ -202,7 +202,7 @@ const WORST_FIRST: &[&str] = &[
     // Drawing and sound.
     "B298", "B294", "B324", "B62", "B293", "B344", "B107", "B64",
     // Rule changes.
-    "B309", "B276", "B279", "B109", "B1", "B2", "B280", "B4", "B17", "B42", "B3", "B10",
+    "B309", "B276", "B279", "B109", "B1", "B2", "B280", "B349", "B4", "B17", "B42", "B3", "B10",
 ];
 
 /// [D] #153: by group, in `Section::ALL`'s order, then by [`WORST_FIRST`].
@@ -413,7 +413,7 @@ pub fn quirk_why(row: QuirkRow) -> Option<String> {
     }
     let (enhanced, online) = match row.home {
         Home::Behavioural(q) => (crate::game::enhanced_changes(q), q.fixed_online()),
-        Home::Presentation(_) => (false, false),
+        Home::Presentation(field) => (crate::game::enhanced_changes_screen(field), false),
     };
     let on = if enhanced { "Fixed in Enhanced only." } else { "Not fixed in Classic or Enhanced." };
     Some(format!("{on}{}", if online { " Always fixed in network games." } else { "" }))

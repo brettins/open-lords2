@@ -1,6 +1,6 @@
 use super::*;
 
-use l2_game::game::{Prefs, PRESENTATION};
+use l2_game::game::PRESENTATION;
 use l2_game::screen::{Ctx, ScreenId, Transition};
 use l2_game::screens::options::{self, OptionsScreen, Page, Setting};
 use l2_game::Game;
@@ -93,6 +93,7 @@ fn start_game_help_opens_the_help_viewer_twenty_frames_later() {
 #[test]
 fn toggling_sound_or_animations_does_not_touch_the_world() {
     let (mut game, assets) = world();
+    let prefs = game.prefs;
     let before = l2_kingdom::save::checksum(&game.kingdom);
     for page in [Page::Sound, Page::Display, Page::Help] {
         let mut screen = OptionsScreen::new(page);
@@ -101,7 +102,7 @@ fn toggling_sound_or_animations_does_not_touch_the_world() {
             press_and_wait(&mut screen, &mut game, &assets, x, y);
         }
     }
-    assert_ne!(game.prefs, Prefs::default(), "something moved, or this proves nothing");
+    assert_ne!(game.prefs, prefs, "something moved, or this proves nothing");
     assert_eq!(
         l2_kingdom::save::checksum(&game.kingdom),
         before,

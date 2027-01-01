@@ -1245,6 +1245,18 @@ answered with the moat cry, wherever it sends the men. **[V]** on the code, **[D
 controls; a Modern order reads the cell it is sent to. **Switchable**, a presentation switch
 (`Quirks::overview_order_forgets_the_moat`): fixed, the plain order cry. Fixed unless the player keeps it (C444). `decisions.md` C357.
 
+### B349 — An army's panel says it is fed in a county with no food
+
+With *Army foraging* on, `UnitPanel_Draw` (`0x0041B19D`) picks the food line, *"Fed in your county."* or
+*"Foraging in other lands."* (`L2.eng` 31/23, 31/24), from the army's owner and the county's, and never reads the county's food.
+The line below, *"These troops are healthy."* (31/27), is picked by `+0x155`, which only `Army_Starve` (`0x004ACE5E`) changes, when the season
+turns. So an army outside a castle in an empty county reads as healthy until `Army_Starve` finds `menTotal >= Food_Available(county)`
+and leaves it unfed. **[V]** on the code, **[D]** on calling it a mistake. Issue #647.
+
+**Reproduced**, in `draw_unit` (`crates/l2-game/src/screens/info/painters/unit.rs`). **Switchable**, a presentation switch
+(`Quirks::army_panel_says_when_food_is_short`): fixed, the food line of the player's own army reads *"Not enough food here this
+season."* in red when `Army_Starve`'s test would leave it unfed. Enhanced turns it on. `decisions.md` C429.
+
 ### B329 — At the far zoom, the click that should close a letter zooms in and leaves it up
 
 `Map_Click` (`0x0043CE1A`) closes an open letter (`Msg_DismissUnlessQuestion`). `Screen_FrameInput`

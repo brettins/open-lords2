@@ -14254,6 +14254,13 @@ Fixes go to the release branch alone and reach `main` in one merge commit after 
 The release is made by the same workflow, run on the branch once the maintainer says so. It is built again from the last candidate's commit, not renamed from it, because the file names and the title screen's build line carry the tag.
 Tests: `tools/run/candidate.test.js`, `tools/review/push-gate-check.js`, each ablated. The change to `issue-status.js` has none, and the workflow had not run when this was written.
 
+**C429 — In Enhanced an army's panel says when the county cannot feed it.** (#647)
+`bugs.md` B349. The panel asks `county_feeds`, the test `starve` uses. `[D]` The words and the red are the maintainer's choice; `L2.eng` has no such line. It is an addition, not a plain bug's fix, so Classic stays without it (`Quirks::changes_play`, C444).
+It shows for the player's own armies in any county. In another lord's county it tells the player that the food there is no more than the army's men can eat, which no other screen shows `[I]`.
+What happens before the season turns can still change the answer: a purchase from a merchant, a computer lord's trade, a march, a split, a supply cart sent out of the county, a trampled pasture. A cart sent into the county does not move until phase 3 of the next turn, after `Army_Starve` `[V]` (`Turn_AdvancePhase`, `0x0049CE51`, wraps phase 7 to 1).
+Grain kept for sowing does not count, and which season's sowing is kept back depends on the last recount: an army or mob crossing a border anywhere makes `Army_RecountCountyTroops` (`0x004AD6C0`, `004a0000.c:5650`) re-run `Ration_Apply` for every county with `g_seasonNext` `[V]`. So in winter a red line can go away, and in autumn one can appear, with the store unchanged. `Army_Starve` reads the same figure, so ours keeps it.
+Tests: `crates/l2-game/tests/screens_info/army_food.rs`, ablated.
+
 **C431 — A box one player has open holds no other player. Ours.**
 In a network game the original stops the world under some screens: `FUN_004BB978` (`0x004BB978`) returns no
 ticks while `DAT_004E31B0[g_screenId]` is set, `0x12` and `0x13` among them `[V]`. It bounds both by time: `Battle_PromptTimedOut` (`0x004BBEA7`) declines the battle after 20 seconds, 30

@@ -16,9 +16,17 @@ const ENHANCED: [Quirk; 7] = [
     Quirk::MercenaryBandOvershoots,
 ];
 
+/// [D] C429: [`ENHANCED`] for the screen's half. B349.
+const SCREEN_ENHANCED: [&str; 1] = ["army_panel_says_when_food_is_short"];
+
 /// C444: whether Enhanced turns this rule change on.
 pub fn enhanced_changes(q: Quirk) -> bool {
     ENHANCED.contains(&q)
+}
+
+/// C444: [`enhanced_changes`] for a field of `game::Quirks`.
+pub fn enhanced_changes_screen(field: &str) -> bool {
+    SCREEN_ENHANCED.contains(&field)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -95,16 +103,17 @@ impl Experience {
         };
         let mut lines = own.map(String::from);
         if self == Experience::Enhanced {
-            lines[5] = format!("Bugs fixed, {} rules changed", ENHANCED.len());
+            lines[5] = format!("Bugs fixed, {} rules changed", ENHANCED.len() + SCREEN_ENHANCED.len());
         }
         lines
     }
 
     fn rows(self) -> Rows {
         let on = self == Experience::Enhanced;
-        let (mut fixes, screen_fixes) = (l2_net::Quirks::PLAIN, Quirks::plain());
+        let (mut fixes, mut screen_fixes) = (l2_net::Quirks::PLAIN, Quirks::plain());
         if on {
             ENHANCED.iter().for_each(|q| fixes.set_reproduced(*q, false));
+            SCREEN_ENHANCED.iter().for_each(|f| screen_fixes.set_fixed(f, true));
         }
         Rows {
             wide: on,
@@ -250,15 +259,15 @@ mod tests {
         }
     }
 
-    /// The maintainer's list on #133, and C444. Ablation: drop an entry of `ENHANCED`, or add B1 to it; add B267 to `Quirk::changes_play`.
+    /// The maintainer's list on #133, and C444. Ablation: drop an entry of `ENHANCED` or `SCREEN_ENHANCED`, or add B1 to it; add B267 to `Quirk::changes_play`.
     #[test]
-    fn both_fix_the_plain_bugs_and_enhanced_seven_rules_more() {
+    fn both_fix_the_plain_bugs_and_enhanced_eight_rules_more() {
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B357,B359,B360"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B349,B357,B359,B360"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);
