@@ -1,5 +1,5 @@
 {
-  "reviewed": "93bdc6ab839a7a05a4d6b26e3384e96871689281",
+  "reviewed": "7eb5fe0d9189278454604a0f4a26a98243d81e17",
   "date": "2027-01-01",
   "behaviours": [
     {
@@ -53,17 +53,17 @@
     },
     {
       "file": "crates/l2-game/src/turn_clock/clock.rs",
-      "line": 152,
+      "line": 157,
       "address": "0x0049A010",
-      "verdict": "mismatch",
-      "note": "B99 fixed side: the restart still fires before phase 1, on the frame with no turn in flight (TurnState::Players); the original restarts in phase 4 only (00490000.c:4799)"
+      "verdict": "departure",
+      "note": "B99, C444: restart before the count, in phase 4; reproduced side counts first"
     },
     {
       "file": "crates/l2-game/src/turn_clock/clock.rs",
-      "line": 104,
+      "line": 105,
       "address": "0x0049A010",
-      "verdict": "mismatch",
-      "note": "B99 kept side: the restart has already run before phase 1, so the phase-2 clear (00490000.c:4749) finds nothing to clear and the turn gets its limit back"
+      "verdict": "departure",
+      "note": "B99, C444: an assault leaves the restart; reproduced side clears it in phase 2, before any restart, as 00490000.c:4749"
     },
     {
       "file": "crates/l2-game/src/screen/machine/frame.rs",
@@ -197,6 +197,27 @@
       "address": "0x0042FF10",
       "verdict": "departure",
       "note": "B63, C444: pushed over the village; reproduced side replaces it"
+    },
+    {
+      "file": "crates/l2-game/src/turn_clock/clock.rs",
+      "line": 153,
+      "address": "0x0049A010",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-game/src/turn_clock/clock.rs",
+      "line": 47,
+      "address": "0x004976A1",
+      "verdict": "departure",
+      "note": "[D] B99: a file from phases 1 to 3 restarts in phase 4; reproduced side clears the restart as the load does"
+    },
+    {
+      "file": "crates/l2-game/src/screen/tick_gate.rs",
+      "line": 67,
+      "address": "0x0042FF10",
+      "verdict": "departure",
+      "note": "[D] C249: a network game closes no screen in phases 1 to 3"
     }
   ]
 }

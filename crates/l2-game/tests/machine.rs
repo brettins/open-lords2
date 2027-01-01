@@ -272,6 +272,7 @@ fn a_network_seats_panel_closes_when_the_shared_turn_ends() {
     use l2_game::turn_clock::{Frame, TurnState};
     let (mut game, assets) = world();
     game.net.lockstep = true;
+    game.kingdom.turn.phase = l2_kingdom::phase::Phase::PlayersTurn;
     let mut m = Machine::new(ScreenId::Campaign);
     m.push(ScreenId::Court);
     m.update(&mut Ctx { game: &mut game, assets: &assets });

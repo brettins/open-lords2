@@ -57,15 +57,13 @@
 //! bugs.md` B99); a fought battle's `+10`
 //! (`Battle_Start` saves `DAT_005440C8 + 10` into `DAT_0053E994`,
 //! `Battle_ReturnToCampaign(1)` rebases the start on it); a siege assault
-//! zeroing `DAT_0055403C` so that the next turn does not restart the count; and
+//! zeroing `DAT_0055403C` so that the next turn does not restart the count; the timer
+//! hiding in phases 1 to 3 (`FUN_0041A639`, [`TurnClock::value`]); and
 //! an in-game load's own `+10` — [`TurnClock::resumed`].
 //!
 //! * the count carrying on through the rest of phase 4 after End Turn while the
 //!   AI realms finish stepping — ours freezes it at the click, because our
 //! phase 4 comes after 1, 2 and 3;
-//! * the timer hiding during phases 1 … 3 (where `Turn_BeginPlayersTurn` has
-//!   cleared the person's counter and `DAT_0055403C` is still 2) — the same
-//!   rotation puts those phases first in ours;
 //! * the network game's 2.5-second restart delay and its ten-second `Turn_End`
 //!   resend. `g_multiplayer` is never set in this workspace, and a multiplayer
 //!   clock is `docs/netcode.md`'s to design, not this module's to port.
