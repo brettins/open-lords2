@@ -52,7 +52,7 @@ pub fn adopt(game: &mut Game, malformed: &mut u32, bytes: &[u8]) -> Result<(), S
     // `[D]` C403: a false host's seats would index past the lords' names.
     let twice = |i: usize| seats[..i].iter().any(|&(s, r)| s == seats[i].0 || r == seats[i].1);
     if (0..seats.len()).any(|i| usize::from(seats[i].1) >= l2_kingdom::realm::MAX_REALMS || twice(i)) {
-        return Err("its seats are wrong".into());
+        return Err(l2_net::DAMAGED.into());
     }
     game.kingdom = host.kingdom;
     // [V] `FUN_0049B973` resyncs through `Save_Read` (`0x004ADFE6`), which plays no bank slot. Issue #285.

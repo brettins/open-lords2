@@ -1,11 +1,11 @@
 //! C403: what a broken line, an old key, an eager click or a false host could do to a game changing hosts.
 
-use crate::battle_handover::{commanded, facing, resumed, saved_in_battle};
+use crate::battle_handover::{asked, commanded, facing, resumed, saved_in_battle};
 use crate::kit;
-use crate::seats::assets;
+use crate::seats::{assets, two_worlds};
 use crate::takeover::{hosts, play_on_together, service, with_seats};
 use l2_kingdom::victory::Outcome;
-use l2_game::command::MoveUnit;
+use l2_game::command::{Answer, AnswerBattle, MoveUnit};
 use l2_game::game::Assets;
 use l2_game::net::{own_seat, resync, Live, QUIET, TIMEOUT};
 use l2_game::{turn, Game};
@@ -195,6 +195,23 @@ fn a_fallen_host_who_leaves_does_not_stop_a_battle() {
     });
 }
 
+/// A seat set back a few ticks by the new host meets its last battle again. Ablation: `contains` in `advance`.
+#[test]
+fn a_battle_met_twice_is_reported_once() {
+    let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
+    let game = asked(two_worlds(&mut assets).0, 2, 1).game;
+    let chooser = game.seats.iter().find(|s| turn::pending_question(&game).unwrap().choice_for(&game, s.1) == 1).unwrap().0;
+    let decided = |mut g: Game| {
+        g.apply(chooser, &AnswerBattle { answer: Answer::Decline }.into());
+        g.net.reports
+    };
+    let once = decided(game.clone());
+    assert_eq!(once.len(), 1);
+    let mut again = game;
+    again.net.reports = once.clone();
+    assert_eq!(decided(again), once);
+}
+
 fn hosts_all(s: &[kit::Seat]) -> bool {
     s.iter().all(hosts)
 }
@@ -233,6 +250,6 @@ fn a_rejoin_that_makes_no_sense_is_refused() {
         let mut r = rejoin();
         spoil(&mut r, us, far);
         let why = Live::rejoin(TcpTransport::empty(), &mut Game::new(1), &r).err().expect("refused");
-        assert!(why.starts_with("its "), "{why}");
+        assert!(why == l2_net::DAMAGED, "{why}");
     }
 }

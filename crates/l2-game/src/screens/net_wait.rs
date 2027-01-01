@@ -36,7 +36,7 @@ impl NetWaitScreen {
         NetWaitScreen
     }
 
-    /// `[D]` #359: any seat may stop waiting, or go. While the host is the one awaited a joiner can only go.
+    /// `[D]` #359: any seat may stop waiting, or go. While `Link::host_silent`, a seat can only go.
     pub fn answers(ctx: &Ctx) -> Vec<Answer> {
         let go = Answer::Then(Choice::Leave);
         if ctx.game.net.host_silent { vec![go] } else { vec![Answer::ComputerPlays, go] }

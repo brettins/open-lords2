@@ -4,8 +4,24 @@ use crate::kit::{self, Seat};
 use crate::seats::assets;
 use l2_game::game::Assets;
 use l2_game::screens::leave::Leaving;
+use l2_game::turn::Question;
 use l2_kingdom::victory::Outcome;
 use l2_net::PlayerSlot;
+
+const QUESTION: Question = Question {
+    attacker: 1,
+    defender: 2,
+    county: 1,
+    is_siege: false,
+    attacker_owner: 2,
+    defender_owner: 1,
+    attacker_men: 1,
+    defender_men: 1,
+    attacker_roster: [0; 7],
+    defender_roster: [0; 7],
+    choice_owner: 2,
+    castle_level: None,
+};
 
 pub fn hosts(s: &Seat) -> bool {
     s.live.is_some() && s.game.net.hosting
@@ -40,7 +56,7 @@ pub fn with_seats(tag: &'static str, n: u8, go: impl FnOnce(Vec<Seat>, &Assets) 
 
 /// Ablations: `take_over` on a goodbye in `lose_host` (the others wait for a host that left); the
 /// `Ways` in `name_heir` (they stop); `net.host` in `take_over` (the leaver's realm stays unplayed);
-/// `goodbye` in `move_to` ("Connected again."); the test in `welcome`.
+/// `goodbye` in `move_to` ("Connected again."); the test in `welcome`; `asked` in `move_to`.
 #[test]
 fn the_host_leaves_and_the_others_play_on() {
     with_seats("takeover-leaves", 4, |mut seats, assets| {
@@ -49,6 +65,7 @@ fn the_host_leaves_and_the_others_play_on() {
         seats[0].pump(assets);
         assert!(seats[0].live.is_none());
         let mut rest = seats.split_off(1);
+        rest.iter_mut().for_each(|s| s.game.net.asked = Some((QUESTION, 0, true)));
         let said = "Richard left. The computer now plays their realm.";
         for i in 0..3 {
             kit::until(&mut rest, assets, "told who left", |s| s[i].game.net.notice.as_ref().is_some_and(|n| n.0 == said));
@@ -57,6 +74,7 @@ fn the_host_leaves_and_the_others_play_on() {
             assert!(s.iter().all(|s| s.game.net.notice.as_ref().is_none_or(|n| !n.0.contains("is back"))));
             s.iter().all(|s| s.game.net.waiting.is_empty() && !s.game.net.host_silent)
         });
+        assert!(rest.iter().filter(|s| !hosts(s)).all(|s| s.game.net.asked.is_none()), "an answer the old host never passed on locks the box");
         play_on_together(&mut rest, assets);
         assert_eq!(rest[host_at(&rest)].game.net.me, Some(PlayerSlot::new(1)), "the next in line");
         assert!(rest.iter().all(|s| !s.game.kingdom.realms[realm].is_human), "the computer has the leaver's realm");

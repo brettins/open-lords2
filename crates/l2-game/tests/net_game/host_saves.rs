@@ -75,7 +75,7 @@ fn scratch(tag: &str) -> std::path::PathBuf {
 }
 
 /// Ablations: `game.net.hosting` in `keep_season_save` (the joiner holds
-/// one too); `write_season` in `end_session` (nothing on disk); `own_seat` (the save
+/// one too); `write_season` in `save_due` (nothing on disk); `own_seat` (the save
 /// names no install); `alone` in `saves::read_path` (realm 2 waits for nobody).
 #[test]
 fn only_the_host_writes_the_seasons_autosave_and_it_records_the_hosts_install() {
@@ -105,7 +105,7 @@ fn only_the_host_writes_the_seasons_autosave_and_it_records_the_hosts_install() 
 }
 
 /// C447: a battle save still waiting as the host ends the game goes under the network's name.
-/// Ablation: `write_battle` in `end_session`.
+/// Ablation: `write_battle` in `save_due`.
 #[test]
 fn a_battle_save_is_written_before_the_link_goes() {
     let Some(mut seats) = seats() else { l2_testkit::skip!("no install") };
@@ -121,7 +121,7 @@ fn a_battle_save_is_written_before_the_link_goes() {
 }
 
 /// *Leave game*: the joiner says goodbye, and the host hands its realm to the computer
-/// and plays on (C260). Ablation: the `game.leaving` check in `end_session` (nothing leaves).
+/// and plays on (C260). Ablation: the `game.leaving` check in `save_due` (nothing leaves).
 #[test]
 fn leave_game_closes_the_joiners_session_and_the_computer_takes_its_realm() {
     let Some(mut seats) = seats() else { l2_testkit::skip!("no install") };

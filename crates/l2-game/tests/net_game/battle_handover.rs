@@ -2,11 +2,9 @@
 
 use crate::kit::{self, Seat};
 use crate::seats::{assets, two_worlds};
-use l2_game::command as cmd;
 use l2_game::net::{self, NetGame, Request, Resume};
-use l2_game::{turn, Game};
-use l2_kingdom::tables::Tables;
-use l2_kingdom::unit::{Unit, UnitKind};
+use l2_game::{command as cmd, turn, Game};
+use l2_kingdom::{tables::Tables, unit::{Unit, UnitKind}};
 use l2_net::{PlayerSlot, Simulation, Tick};
 use l2_sim::{Side, SIDE_A, SIDE_B};
 use std::time::{Duration, Instant};
@@ -20,7 +18,7 @@ pub fn army(g: &mut Game, realm: u8, at: (u8, u8), men: i32) -> usize {
     (u.men, u.troops[0]) = (men, men);
     u.county = g.kingdom.campaign.map.county_at(at.0, at.1);
     u.home_county = u.county;
-    u.moving = false;
+    (u.moving, u.player_driven) = (false, true);
     u.owner_is_human = g.kingdom.realms[realm as usize].is_human;
     g.kingdom.campaign.units.spawn(u).expect("a free slot")
 }
@@ -39,7 +37,7 @@ pub fn facing(game: &mut Game, mover: u8, stander: u8) -> cmd::MoveUnit {
 }
 
 /// The world runs until the battle is asked.
-fn asked(mut game: Game, mover: u8, stander: u8) -> NetGame {
+pub fn asked(mut game: Game, mover: u8, stander: u8) -> NetGame {
     let march = facing(&mut game, mover, stander);
     let slot = game.seats.iter().find(|&&(_, r)| r == mover).expect("a player moves").0;
     let mut sim = NetGame::new(game);

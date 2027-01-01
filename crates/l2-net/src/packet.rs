@@ -368,7 +368,6 @@ const TAG_RESYNC: u8 = 10;
 const TAG_DELAY: u8 = 17;
 const TAG_SEATED: u8 = 18;
 const TAG_FINISHED: u8 = 19;
-// `[D]` 20 and 21 are left for protocols 15 and 16.
 const TAG_COMPUTER_PLAYS: u8 = 22;
 const TAG_CHAT: u8 = 20;
 

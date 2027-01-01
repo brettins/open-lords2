@@ -1,7 +1,7 @@
 //! C257: between ticks, the app carries out what this seat asked of its network
-//! game: the season's save on the host, and a leave. `[D]` ours closes the
-//! connections through `Live::leave` (C260): a joiner's realm goes to the computer.
-//! C342: a game that is over, or that the host ends, goes to the room instead.
+//! game: the saves due on the host, and a leave. `[D]` ours closes the
+//! connections through `Live::leave` (C260, C403): the realm goes to the computer.
+//! C342: a game that is over goes to the room instead.
 
 use super::{Driver, Identity, Live, Phase, Setup};
 use crate::game::Game;

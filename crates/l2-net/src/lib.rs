@@ -105,7 +105,7 @@ pub use packet::{
 pub use quirks::{Group, Quirk, Quirks, Section};
 pub use replay::{Replay, ReplayMismatch, REPLAY_MAGIC, REPLAY_VERSION};
 pub use rng::{Pcg32, DEFAULT_STREAM};
-pub use seat::{NoSeat, Rejoin};
+pub use seat::{NoSeat, Rejoin, DAMAGED};
 pub use mark::mark;
 pub use takeover::{Heir, Pass, Way};
 pub use tcp::{TcpTransport, MAX_OUTBOX};

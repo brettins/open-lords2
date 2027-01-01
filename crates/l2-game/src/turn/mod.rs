@@ -29,7 +29,7 @@ mod ai_part;
 pub use ai_part::*;
 pub mod sync;
 #[cfg(test)]
-pub(crate) mod sync_tests;
+mod sync_tests;
 #[cfg(test)]
 mod sortie_order_tests;
 mod tests;

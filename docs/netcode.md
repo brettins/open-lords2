@@ -1492,7 +1492,7 @@ have enabled.
 
 ### Saves (C257, C403)
 
-**The host's save is the game's.** Any player may save (C403), and the host autosaves
+**Any player may save (C403); only the host autosaves,**
 every season: `net/sim.rs` encodes the world at the tick the season ends, and the app writes it
 between ticks (`saves::NET_AUTOSAVES`). One local write is a consistent snapshot because under
 lockstep every seat's world at a tick is the same world, which the digest checks every tick;
@@ -1589,14 +1589,13 @@ world to `Driver::behind`, and `net::play_on` pumps it once a tick, since the ho
 The host sees the room page with only *Leave*. When the last joiner's connection has finished, left or
 dropped, `Live::into_room` reopens the room as C342 does. Leaving the page early sends `Halt(Left)`, and the
 next host takes over (below). The host's seat keeps its slot, since `Claim::Host` reads
-its realm (`Link::host`); the realm is out of play, so no turn waits for it, and `Live::clear_report` dismisses its unread
-report of a battle that no other player still in the game fought in.
+its realm (`Link::host`); the realm is out of play, so no turn waits for it.
 
 ### The next host (C403)
 
 **Named beforehand.** During the game the host sends the lowest connected slot `Heir`: a mark of every
 seat's install id (`l2_net::mark`, SHA-256 of it with the game's own random salt, cut to 16 bytes) and, with a join
-code, the relay's key (protocol 19). The marks let it recognise a player who comes back and not pose as one. That seat, if it plays by address, opens a port on the
+code, the relay's key. The marks let it recognise a player who comes back and not pose as one. That seat, if it plays by address, opens a port on the
 interface it plays through and answers `Open(address)`; one that plays by code opens none, since Windows
 may ask the player to allow it. Everyone hears `Ways`: that address, the code, or both. When the seat,
 its connection or the code changes the host does it again, withdraws the old naming with an empty `Heir`, and asks the relay for a new key (`KEY`), so the one that seat holds is dead.
@@ -1617,7 +1616,7 @@ For 15 s, while anyone but the old host is awaited, no box has *Let the computer
 
 **Two hosts.** A host with no player connected asks at the other's: the next host's after 15 s, or, for one that took
 over, the old host's after 5 s. Whoever is answered plays there. So a player cut off alone returns to the game, and
-a host that was only silent returns as a player. The room after such a game seats the new host in slot 0, and the old one in its slot.
+a host that was only silent returns as a player. The room after such a game seats the new host in slot 0, and whoever had slot 0 in the slot the new host played.
 
 ### Continuing a saved game (C263)
 
@@ -1630,7 +1629,7 @@ waits until everyone is seated (`LobbyError::Unseated`). On `Start` every seat r
 `net::resume::build`: `save::decode` and `save::resume` as a single-player load, then every
 seated realm is a person's and every other the computer's, and the cost map the save leaves
 out is rebuilt (B108). The original's resume was net command `0x1D`, each seat reading its own
-copy (`NetCmd_Read_1D` `0x00443143`); here only the host holds one. A save of about 70 KB fits
+copy (`NetCmd_Read_1D` `0x00443143`); here every seat gets the host's. A save of about 70 KB fits
 one frame (`MAX_FRAME` is 1 MiB). `PROTOCOL_VERSION` 5.
 
 ### Chat (C386)

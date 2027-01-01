@@ -90,7 +90,6 @@ pub struct Live {
     host_at: Option<std::net::SocketAddr>,
     takeover: takeover::Takeover,
     /// C402: `DismissReport` is on its way for the report now pending.
-    dismissing: bool,
     /// [D] #172: the host's own words for why it closed this seat, shown in place of a lost connection.
     told: Option<String>,
     /// `[D]` #26: the host's clock and delay; a joiner's goes unused.
@@ -157,7 +156,6 @@ impl Live {
             refused: Vec::new(),
             host_at,
             takeover: Default::default(),
-            dismissing: false,
             told: None,
             pace: Pace::default(),
         }
@@ -187,7 +185,6 @@ impl Live {
     /// One pass: orders out, packets both ways, up to [`CATCH_UP`] ticks run.
     pub fn pump(&mut self, game: &mut Game) {
         self.control(game);
-        self.clear_report(game);
         self.say(game);
         if !self.session.is_halted() && !self.seek(game) {
             self.name_heir(game);

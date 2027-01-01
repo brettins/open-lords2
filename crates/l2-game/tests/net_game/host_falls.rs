@@ -110,9 +110,7 @@ fn a_joiner_stops_waiting_for_a_dropped_player_when_the_host_is_out() {
         let mut ctx = Ctx { game: &mut seats[1].game, assets: &assets };
         assert_eq!(NetWaitScreen::answers(&ctx)[0], Answer::ComputerPlays);
         kit::shot(&mut screens[1], &ctx, "joiner-chooses");
-        for key in [Key::Down, Key::Enter] {
-            screens[1].handle(Event::KeyDown(key), &mut ctx);
-        }
+        screens[1].handle(NetWaitScreen::buttons(&ctx)[0].click(), &mut ctx);
         let at = seats[1].tick();
         frames_until(&mut seats, &mut screens, &assets, "the game goes on", |s| s[1].tick() > at + 200);
         assert!(!seats[1].game.kingdom.realms[john].is_human, "the computer plays John's realm");

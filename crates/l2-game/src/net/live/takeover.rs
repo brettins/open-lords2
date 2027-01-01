@@ -231,6 +231,7 @@ impl Live {
         if left {
             let fallen = words::fallen(game, old);
             let waits = game.realm_of(old).is_some_and(|r| crate::turn::battle_waits_for(game, r));
+            // `[D]` C388, C403.
             if !waits {
                 self.to_computer(game, old);
             }
@@ -243,7 +244,7 @@ impl Live {
     /// Taken back, by the old host or the new one: this seat plays that world from here on.
     fn move_to(&mut self, game: &mut Game, transport: TcpTransport, r: &l2_net::Rejoin, by_code: bool) {
         let old = self.session.authority();
-        let mine = if r.slot == self.session.local_slot() { Ok(()) } else { Err("its seats are wrong".to_string()) };
+        let mine = if r.slot == self.session.local_slot() { Ok(()) } else { Err(l2_net::DAMAGED.to_string()) };
         let mut next = match mine.and_then(|()| Live::rejoin(transport, game, r)) {
             Ok(next) => next,
             Err(e) => {
@@ -260,6 +261,8 @@ impl Live {
         next.takeover.settling = (old != r.authority).then_some((old, SETTLE));
         *self = next;
         game.net.hosting = false;
+        // C431: the answer may have gone with the old host; a question that still stands is asked again.
+        game.net.asked = None;
         game.net.by_code = by_code;
         game.net.installs.clear();
         game.net.roster = r.roster.clone();
