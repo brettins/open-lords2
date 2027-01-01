@@ -7,7 +7,7 @@
     { "file": "crates/l2-game/src/screens/options/quirks_page.rs", "line": 121,
       "address": "0x004149EC", "verdict": "departure",
       "note": "[D] #107: SaveLoad_DrawStatus draws no scroll-position text; the Rows a-b label is ours" },
-    { "file": "crates/l2-net/src/quirks/impls.rs", "line": 126,
+    { "file": "crates/l2-net/src/quirks/mod.rs", "line": 207,
       "address": "0x004A689D", "verdict": "match",
       "note": "" },
     { "file": "crates/l2-game/src/game/quirk_set.rs", "line": 138,

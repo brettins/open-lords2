@@ -4084,18 +4084,6 @@
       "evidence": "V"
     },
     {
-      "id": "ours/options-quirks-wheel",
-      "status": "invention",
-      "removed": false,
-      "group": "options-panels",
-      "screen": "ours",
-      "gesture": "wheel",
-      "what": "On the bugs page, the mouse wheel scrolls the list three lines a notch.",
-      "why": "C444: the list is longer than the page. The page is ours, and App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
-      "ours": "crates/l2-game/src/screens/options/screen.rs",
-      "evidence": "V"
-    },
-    {
       "id": "ours/options-quirks-page",
       "status": "invention",
       "group": "options-panels",
@@ -4105,6 +4093,18 @@
       "note": "KEPT. The original has no such page and could not -- to it these are not settings. docs/decisions.md C62. Counted so that the markers in options.rs describe the whole module.",
       "removed": false,
       "ours": "crates/l2-game/src/screens/options/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/options-quirks-wheel",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "ours",
+      "gesture": "wheel",
+      "what": "On the bugs page, the mouse wheel scrolls the list three lines a notch.",
+      "why": "C444: the list is longer than the page. The page is ours, and App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
+      "ours": "crates/l2-game/src/screens/options/screen.rs",
       "evidence": "V"
     },
     {
