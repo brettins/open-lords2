@@ -82,7 +82,8 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   rectangle, and the men left over take the nearest cells they can walk to; a click on a rock takes the nearest open
   cell. Siege engines line up behind the block, or in front of it at the map's edge; sent at a hut they all go to it (C442). A man stopped by a comrade already
   in place trades places with him. Line and Column turn the units within 8 cells of the selection's middle as one block.
-  Stop and Hold leave a block that stands as it is, and gather a moving one round the middle of its men, within the same 8 cells. A stopped block
+  Stop and Hold leave a block that stands as it is, and gather a moving one round the middle of its men, within the same 8 cells,
+  as they do one whose charge is over. A stopped block
   that leaves to fight comes back to its place. No unit is created or merged. The original has one
   unit and one rectangle (`BattleUnits_RegroupSelection` `0x00478987`, `Formation_ComputeRect` `0x0048A1C9`) [V];
   the rest is [I] ours.

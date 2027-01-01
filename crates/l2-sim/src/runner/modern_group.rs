@@ -84,21 +84,33 @@ impl BattleRunner {
             return Some(dest);
         }
         let foot: Vec<usize> = ids.iter().copied().filter(|&u| self.is_foot(u) && with.contains(&u)).collect();
+        // [I] ours, C437: units that charged stop together, apart from those that stayed.
+        let went = |u: usize| self.members(u).iter().any(|&m| matches!(self.sim.figures[self.fighters[m].sim].state, State::Standing | State::Chasing | State::Melee));
+        let foot: Vec<usize> = foot.into_iter().filter(|&u| !halts || went(u) == went(unit)).collect();
         // A block already there turns round its own centre, which its last row puts a cell from the mean.
         let there = foot.iter().all(|&u| self.unit_dest(u) == dest).then_some(dest);
         self.gather(unit, &foot, there)
     }
 
+    fn charge_is_over(&self, i: usize) -> bool {
+        self.sim.figures[self.fighters[i].sim].state == State::Standing
+    }
+
     /// Whether the men of `with`, all of them so that its units stay together, have places in the block it forms at `unit`'s destination. With `reform_gate` set they have not been sent there
-    /// yet: after a move they rest at the last order's place, after a stop at this one's. `[I]` ours, C437.
+    /// yet: after a move they rest at the last order's place, after a stop at this one's.
+    /// A man whose charge is over (`State::Standing`) stands where he fought, and his target is an enemy's old cell
+    /// (`BattleMan_StateChase` `0x00483E55`, `00480000.c:1667-1669`). `[I]` ours, C437.
     fn holds_its_place(&self, unit: usize, with: &[usize]) -> bool {
-        if !self.units.get(unit).reform_gate {
+        if !self.units.get(unit).reform_gate && !self.members(unit).into_iter().any(|m| self.charge_is_over(m)) {
             return true;
         }
         let men: Vec<usize> = with.iter().flat_map(|&u| self.members(u)).collect();
         let slots = self.block_slots(with, self.unit_dest(unit), men.len()).unwrap_or_default();
-        let target = |m: usize| (self.fighters[m].target.0 as i32, self.fighters[m].target.1 as i32);
-        men.into_iter().all(|m| slots.contains(&target(m)))
+        men.into_iter().all(|m| {
+            let f = &self.fighters[m];
+            let (x, y) = if self.charge_is_over(m) { (f.x, f.y) } else { f.target };
+            slots.contains(&(x as i32, y as i32))
+        })
     }
 
     /// The middle of `foot`'s men, or `there` when it is within 2 cells of that, if `unit` is near enough to join them and a man can stand on it.
