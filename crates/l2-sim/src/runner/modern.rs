@@ -456,10 +456,12 @@ impl BattleRunner {
         WeaponClass::for_troop(self.fighters[i].troop).map(|c| c.stats().range as i32 - 2)
     }
 
-    /// Each shooting man of a unit held in place takes the ordered enemy while he is in range, and another
-    /// when his own has left it. `[I]` ours, #530: state 17 (`0x00484BF9`) holds one target until its slot is freed
-    /// (`00480000.c:1999`) and walks after it; `straffed` keeps these men where they stand. A man whose fight is over, whom
-    /// `BattleMan_StateMelee` (`0x004831D8`) sends on a chase, shoots again: `[I]` ours, C441.
+    /// Each shooting man of a unit held in place takes the ordered enemy while he is in range (`[I]` ours, #530), else the
+    /// nearest, chosen again before each shot: `[D]` ours, C452, `BattleMan_FireMissile`'s choice (`0x00483337`,
+    /// `00480000.c:1455-1466`) in state 17 (`0x00484BF9`), which holds one target until its slot is freed (`:1999`) and walks
+    /// after it `[V]`. `[I]` ours: another at once when his own dies or leaves his range; with nobody in range he keeps target and counter.
+    /// `straffed` keeps these men where they stand. A man whose fight is over, whom `BattleMan_StateMelee` (`0x004831D8`)
+    /// sends on a chase, shoots again: `[I]` ours, C441.
     fn aim_within(&mut self, unit: usize) {
         let ordered = self.units.ordered_by(unit);
         for i in self.members(unit) {
@@ -474,7 +476,9 @@ impl BattleRunner {
                 let at = self.positions.get(t).filter(|_| self.sim.figures[t].is_alive());
                 at.is_some_and(|&(tx, ty)| crate::unit::chebyshev(x, y, tx as i16, ty as i16) <= radius)
             };
-            let held = self.sim.figures[sim].target;
+            let class = WeaponClass::for_troop(self.fighters[i].troop);
+            let aims = class.is_some_and(|c| c.stats().aims_at(self.sim.figures[sim].reload_counter));
+            let held = self.sim.figures[sim].target.filter(|_| !aims);
             let next = ordered.filter(|&t| near(t)).or_else(|| held.filter(|&t| near(t)));
             if let Some(t) = next.or_else(|| self.missile_target(i, radius)) {
                 let f = &mut self.sim.figures[sim];

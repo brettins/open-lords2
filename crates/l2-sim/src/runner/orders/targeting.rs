@@ -121,7 +121,7 @@ impl BattleRunner {
             f.reload_counter
         };
 
-        if counter + missile::ACQUIRE_LEAD == stats.reload {
+        if stats.aims_at(counter) {
             match self.missile_target(i, stats.range as i32) {
                 Some(t) => {
                     self.sim.figures[sim].target = Some(t);
