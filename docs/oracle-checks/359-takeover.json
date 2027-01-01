@@ -1,4 +1,4 @@
-{ "reviewed": "cf41ffc3a5b0b49c6e74dc9d6255d23363a00d00",
+{ "reviewed": "6f6ba5c6ab26b9548be1cfe2208f8652cdf1e1d5",
   "date": "2027-01-01",
   "behaviours": [
     { "file": "crates/l2-game/src/net/live/takeover.rs", "line": 4, "address": "0x004B8C3A", "verdict": "departure",
