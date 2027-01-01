@@ -14528,6 +14528,14 @@ Measured on one motte and bailey siege, ten archers ordered at each of 42 enemie
 The surface line was checked by a flood from the field over `castle::build` of all five `stnfield.pl8` castles, gates shut: it reached surface 1 only `[V]`.
 Tests: `runner/inside_tests.rs`, each with its ablation; `tests/castle_layout/garrison_tests.rs`, all five castles.
 
+**C468 — Leaving a game leads to the main menu, with a chance to save. Ours, Enhanced.**
+In a game `Menu_Quit` (`0x004343F8`) asks *"Exit the game?"* and `FUN_0043441C`'s yes ends the program `[V]`. `[D]` With `Prefs::exit_to_menu` Escape and *File*, *Quit* ask *"Exit to main menu?"* and lead to the title page, from which C466's question ends the program. Classic keeps the original's. A `prefs.ini` from before `ExitToMenu=` takes it unless it says `Experience=Classic`, as with `CastleOpens=` (C454).
+`[D]` One box with three rows (`screens/exit_menu.rs`): *Save and exit*, *Exit without saving*, *Return to the game*. The original drew such a box and never opens it: `ExitConfirm_Draw` (`0x00414790`), `L2.eng` group 48 `[V]`. The save is named by season and year, or *Skirmish*, with a number when that name is taken. If it cannot be written the box says so and the game goes on.
+`[D]` With nothing to save only the two thumbs ask: no order given since the game began, was loaded or was last saved by the player (`Game::unsaved`), or a battle question open, which a save has no place for (`turn::save_keeps_all`). An autosave does not count as a save here, since the next game's autosaves push it out.
+`[D]` The title page gets the world it starts with (`scenario::title_world`), so no turn, battle, letter or order reaches the next game. A skirmish left this way has no ratings sheet.
+Spoken with `S010_01.wav`, as the original's question `[V]`. Left alone: the network game's leave box (C257), *New Game*'s own question, the window's close button, and the end of a battle or a game.
+Tests: `tests/exit_menu.rs`, `battle_saves.rs`, `prefs_tests.rs`, `saveload/tests.rs`, each with its ablation.
+
 **C466 — Escape on a setup page asks before the game closes. Ours.**
 Outside a game `App_WndProc` (`0x004B29BE`, `004b0000.c:1914`) sets `g_quitRequest = 1` on Escape and the program ends with no question `[V]`; ours did the same on every setup page (#96).
 `[D]` One press lost a skirmish being set up, so every setup page asks *"Exit the game?"* (`L2.eng` 10/0), in Classic too, with no switch: the in-game bug list has no room for a line. Escape again, or the thumb down, goes back to the page as it was.

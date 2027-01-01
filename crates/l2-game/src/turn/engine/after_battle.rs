@@ -32,6 +32,11 @@ pub(super) fn keep_save(game: &mut Game) {
     game.player = seat;
 }
 
+/// C468: a save written now loses nothing, and [`crate::saves::write`] takes it. A battle being fought is in it.
+pub fn save_keeps_all(game: &Game) -> bool {
+    (game.battle.is_some() || save_holds(game)) && l2_kingdom::save::link_check(&game.kingdom).is_ok()
+}
+
 /// A save has no place for a question, a battle waiting behind it, or a season's report on its way to the fade.
 fn save_holds(game: &Game) -> bool {
     let Some(p) = game.turn.as_ref() else { return game.battle.is_none() };

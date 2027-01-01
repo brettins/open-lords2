@@ -29,7 +29,7 @@ use crate::input::{Event, Rect};
 use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::battlefield::{
-    CONFIRM_BOX, CONFIRM_COLS, CONFIRM_ROWS, CONFIRM_WIDGETS, GROUP_CONFIRM,
+    CONFIRM_BOX, CONFIRM_COLS, CONFIRM_NO, CONFIRM_ROWS, CONFIRM_WIDGETS, CONFIRM_YES, GROUP_CONFIRM,
 };
 use crate::screens::saveload::{draw_hands, CANCEL, CONFIRM};
 use crate::shell::{font, Pen, WINDOW_SHEET};
@@ -49,12 +49,20 @@ pub const STONE_WIDGETS: [Widget; 2] = [
     Widget::new(Rect::new(280 + CANCEL.0 - CONFIRM.0, 240, 32, 32), CONFIRM_WIDGETS[1].kind),
 ];
 
+/// [D] C468: CONFIRM_WIDGETS 8 to the left, so the pair is centred in the box.
+pub const MENU_WIDGETS: [Widget; 2] = [
+    Widget::new(Rect::new(CONFIRM_YES.x - 8, CONFIRM_YES.y, 32, 32), CONFIRM_WIDGETS[0].kind),
+    Widget::new(Rect::new(CONFIRM_NO.x - 8, CONFIRM_NO.y, 32, 32), CONFIRM_WIDGETS[1].kind),
+];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ask {
     /// `Menu_Quit` → `FUN_0043441C`.
     Quit,
     /// [D] C466: Quit from a setup page; App_WndProc 0x004B29BE sets g_quitRequest = 1 unasked. [V]
     QuitSetup,
+    /// [D] C468: Quit to the main menu, with nothing to save; the other box is `exit_menu`.
+    ToMenu,
     /// `Menu_NewGame` → `FUN_00433DEB`.
     NewGame,
     /// `Battle_AutocalcButton` 0x0043BD67 → `FUN_0043BDCD`, 10/9.
@@ -81,7 +89,7 @@ impl Ask {
     /// The `L2.eng` group 10 index `Ui_OpenConfirm` was passed.
     pub fn prompt(self) -> usize {
         match self {
-            Ask::Quit | Ask::QuitSetup => QUIT_PROMPT,
+            Ask::Quit | Ask::QuitSetup | Ask::ToMenu => QUIT_PROMPT,
             Ask::NewGame => NEW_GAME_PROMPT,
             Ask::Autocalc => 9,
             Ask::Surrender => 11,
@@ -110,6 +118,7 @@ impl Ask {
     fn ours(self) -> &'static str {
         match self {
             Ask::Quit | Ask::QuitSetup => "Exit the game?",
+            Ask::ToMenu => crate::screens::exit_menu::HEADING,
             Ask::NewGame => "Start a new game?",
             Ask::Autocalc => "Autocalc battle?",
             Ask::Surrender => "Surrender castle?",
@@ -141,7 +150,11 @@ impl ConfirmScreen {
     }
 
     fn widgets(&self) -> &'static [Widget; 2] {
-        if self.ask == Ask::QuitSetup { &STONE_WIDGETS } else { &CONFIRM_WIDGETS }
+        match self.ask {
+            Ask::QuitSetup => &STONE_WIDGETS,
+            Ask::ToMenu => &MENU_WIDGETS,
+            _ => &CONFIRM_WIDGETS,
+        }
     }
 
     /// [D] C466: the load page's stone (`FUN_004148E4`) and hands (`Widget_Draw` `0x0040CFD2`, 004b0000.c:7067).
@@ -188,6 +201,7 @@ impl ConfirmScreen {
         }
         match self.ask {
             Ask::Quit | Ask::QuitSetup => Transition::Quit,
+            Ask::ToMenu => crate::screens::exit_menu::to_menu(ctx),
             // FUN_0043BAF9 / FUN_0043BB68 / FUN_0043BDCD: `g_screenId = g_screenIdSaved;`, then on
             // yes `Battle_GiveUp` 0x0043BE65. [I] ours settles on the battlefield's next frame.
             // [V] Retreat/surrender's yes also writes `DAT_005653F4 = 1`/`2` (00430000.c:6783/6762):
@@ -250,8 +264,8 @@ impl Screen for ConfirmScreen {
         // [V] B300, not fixed: `Menu_Quit` 0x004343F8 runs again over the box: `Ui_OpenConfirm` 0x0040E6F2 saves
         // `g_screenId` (`0x1E`), and writes the exit prompt and callback over this box's own.
         if event == Event::KeyDown(crate::input::Key::Escape) {
-            // C466: B300 is `Menu_Quit`'s, which the setup pages never reach.
-            let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open || self.ask == Ask::QuitSetup;
+            // C466, C468: B300 is `Menu_Quit`'s, which neither of these is.
+            let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open || matches!(self.ask, Ask::QuitSetup | Ask::ToMenu);
             if fixed && self.press.busy() {
                 return Transition::Stay;
             }
@@ -261,8 +275,9 @@ impl Screen for ConfirmScreen {
             }
             // [V] `FUN_0043441C` leaves for setup or quits on Yes only. [D] ours, C257, C316, #355: the leave box
             // goes over the question, where the original's exit box replaces it, so No comes back to it.
-            if ctx.game.net.lockstep && self.ask != Ask::Quit {
-                return Transition::Push(ScreenId::Leave);
+            let out = crate::screens::exit_menu::ask(ctx.game, true);
+            if out != ScreenId::Confirm(Ask::Quit) && self.ask != Ask::Quit {
+                return Transition::Push(out);
             }
             self.ask = Ask::Quit;
             self.locked = true;
@@ -285,10 +300,7 @@ impl Screen for ConfirmScreen {
         // sfx: FUN_004b36c0#1
         if !self.spoke {
             self.spoke = true;
-            if let Some(&line) = crate::audio::names::speech::CONFIRM_PROMPT.get(self.ask.prompt())
-            {
-                ctx.game.spoken = (ctx.game.spoken.0.wrapping_add(1), line);
-            }
+            speak(ctx.game, self.ask.prompt());
         }
         if let Some(widget) = self.press.tick(&mut ctx.game.pulses).next() {
             self.redraw = true;
@@ -314,9 +326,19 @@ impl Screen for ConfirmScreen {
         // they are; the `to_uppercase` that stood here widened *"Exit the
         // game?"* past the box's own right edge at `0x90 + 14 * 16`.
         let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
-        p.body(canvas, CONFIRM_BOX.x + PROMPT_INSET, CONFIRM_BOX.y + PROMPT_INSET, &s, font::TEXT);
+        if self.ask == Ask::ToMenu {
+            p.body_centred(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y + PROMPT_INSET, CONFIRM_BOX.w, self.ask.ours(), font::TEXT);
+        } else {
+            p.body(canvas, CONFIRM_BOX.x + PROMPT_INSET, CONFIRM_BOX.y + PROMPT_INSET, &s, font::TEXT);
+        }
         // `g_confirmWidgets` (`0x004DD310`): frames 29 and 31.
-        draw_hands(ctx, canvas, false, &self.press, CONFIRM_WIDGETS.map(|w| w.rect));
+        draw_hands(ctx, canvas, false, &self.press, self.widgets().map(|w| w.rect));
+    }
+}
+
+pub(crate) fn speak(game: &mut crate::Game, prompt: usize) {
+    if let Some(&line) = crate::audio::names::speech::CONFIRM_PROMPT.get(prompt) {
+        game.spoken = (game.spoken.0.wrapping_add(1), line);
     }
 }
 

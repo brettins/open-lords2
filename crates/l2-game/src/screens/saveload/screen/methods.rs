@@ -335,6 +335,9 @@ impl SaveLoadScreen {
                         self.status = Status::Failed(e.to_string());
                         return Transition::Stay;
                     }
+                    if wrote.is_ok() {
+                        ctx.game.unsaved = false;
+                    }
                 }
                 Transition::Pop
             }

@@ -359,6 +359,8 @@ pub struct Game {
     pub season_save: Option<Vec<u8>>,
     /// not-encoded: C447, the save after a battle; the app writes it.
     pub after_battle: crate::turn::AfterBattle,
+    /// not-encoded: C468, an order was given since the game began, was loaded, or was last saved by the player.
+    pub unsaved: bool,
     /// not-encoded: the Shift key as the window last reported it; a Modern battle reads it, C272.
     pub shift_held: bool,
     /// not-encoded: the Ctrl key likewise; a Modern battle's click reads it, issue 201.

@@ -176,7 +176,10 @@ impl Game {
         l2_net::trace!("order", 0, "GameCommand", slot = format!("{slot:?}"), cmd = format!("{command:?}"));
         let me = std::mem::replace(&mut self.player, realm);
         match self.refusal(command) {
-            None => command.clone().run(self),
+            None => {
+                self.unsaved = true;
+                command.clone().run(self)
+            }
             Some(claim) => self.log_refusal(slot, command, claim),
         }
         self.player = me;
@@ -188,6 +191,7 @@ impl Game {
     pub fn issue<O: Order>(&mut self, order: O) -> O::Reply {
         if !self.net.lockstep {
             l2_net::trace!("order", 0, "GameCommand", slot = -1, cmd = format!("{:?}", Into::<GameCommand>::into(order.clone())));
+            self.unsaved = true;
             return order.run(self);
         }
         self.net.outbox.push(order.clone().into());

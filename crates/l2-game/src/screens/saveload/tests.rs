@@ -134,6 +134,27 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// C468. Ablations: `unsaved = false` in `confirm`'s Save arm; `unsaved` kept over the load.
+    #[test]
+    fn a_save_and_a_load_leave_nothing_to_save() {
+        let dir = std::env::temp_dir().join(format!("l2-unsaved-{}", std::process::id()));
+        let _scope = saves::scoped_dir(&dir);
+        let assets = crate::game::Assets::placeholder();
+        let mut game = crate::Game::new(7);
+        game.unsaved = true;
+        saves::write("mine", &game).expect("write a save");
+        for mode in [Mode::Save, Mode::Load] {
+            game.unsaved = true;
+            let mut s = SaveLoadScreen::new(mode);
+            if mode == Mode::Save {
+                crate::screen::Screen::handle(&mut s, crate::input::Event::Text('m'), &mut Ctx { game: &mut game, assets: &assets });
+            }
+            s.confirm(&mut Ctx { game: &mut game, assets: &assets });
+            assert!(!game.unsaved, "{mode:?}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// B108 kept, #392: the first load after launch finds `g_moveCost` zero, not a map built for the title page.
     /// Ablation: delete the `move_cost` line in `scenario::title_world` and the load carries slot 0's map.
     #[test]

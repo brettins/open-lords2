@@ -35,13 +35,14 @@ pub const CLOSED_BY_TURN_END_OUTSIDE_BATTLE: u8 = 0x39;
 pub const PASSES_THE_MINIMAP_PRESS: [u8; 12] =
     [0x04, 0x0F, 0x11, 0x1C, 0x1D, 0x1E, 0x25, 0x2E, 0x31, 0x39, 0x42, 0x43];
 
-/// [`PASSES_THE_MINIMAP_PRESS`] `[D]` minus the screens with no original arm (`Leave`, `NetHalt`, `NetWait`, `Help`,
+/// [`PASSES_THE_MINIMAP_PRESS`] `[D]` minus the screens with no original arm (`Leave`, `ExitToMenu`, `NetHalt`, `NetWait`, `Help`,
 /// `BattleKeys`, `Options`' two pages of ours): their own controls sit under the raster.
 pub fn passes_the_minimap_press(id: ScreenId) -> bool {
     use crate::screens::options::Page;
     !matches!(
         id,
         ScreenId::Leave
+            | ScreenId::ExitToMenu
             | ScreenId::NetHalt
             | ScreenId::NetWait
             | ScreenId::Help
@@ -86,7 +87,7 @@ pub fn screen_byte(id: ScreenId) -> Option<u8> {
         ScreenId::Siege(_) => 0x1D,
         // [D] C466: asked over a setup page, which is 0x1F.
         ScreenId::Confirm(crate::screens::confirm::Ask::QuitSetup) => 0x1F,
-        ScreenId::Confirm(_) | ScreenId::Leave | ScreenId::NetHalt | ScreenId::NetWait => 0x1E,
+        ScreenId::Confirm(_) | ScreenId::Leave | ScreenId::ExitToMenu | ScreenId::NetHalt | ScreenId::NetWait => 0x1E,
         ScreenId::Slider(_) => 0x21,
         // [D] C315: asked ahead of the intro, the question stands where the front end's 0x1F does.
         ScreenId::Setup(_) | ScreenId::Lobby | ScreenId::Experience => 0x1F,

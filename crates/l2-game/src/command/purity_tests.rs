@@ -125,6 +125,13 @@ const ALLOWED: &[Allowed] = &[
         why: "C245: Load is refused in a network game",
     },
     Allowed {
+        file: "screens/exit_menu.rs",
+        pattern: "*ctx.game = ",
+        gate: "if game.net.lockstep {",
+        back: 30,
+        why: "C468: a network game has the leave box instead",
+    },
+    Allowed {
         file: "screens/saveload/screen/methods.rs",
         pattern: "game.kingdom.campaign.battle_county = ",
         gate: "if ctx.game.net.lockstep {",

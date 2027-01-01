@@ -98,6 +98,18 @@ fn a_siege_fought_on_the_field_is_saved_as_it_ends() {
     assert_eq!(back.kingdom.campaign.units, g.kingdom.campaign.units);
 }
 
+/// C468: the exit box offers no save over a question, and does once the battle is on the field.
+/// Ablations: `p.question.is_none()` in `save_holds`; `game.battle.is_some()` in `save_keeps_all`.
+#[test]
+fn a_battle_question_is_the_one_thing_a_save_would_lose() {
+    let (mut g, _) = sieges_due();
+    assert!(turn::save_keeps_all(&g));
+    next_siege(&mut g).expect("the first siege");
+    assert!(!turn::save_keeps_all(&g));
+    assert!(turn::take_the_field(&mut g));
+    assert!(turn::save_keeps_all(&g));
+}
+
 /// A battle with another queued behind it is saved once the queue is empty: a save holds no queue.
 /// Ablation: `sorties.is_empty()` in `save_holds`.
 #[test]

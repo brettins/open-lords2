@@ -3,7 +3,7 @@ pub use control::*;
 mod tick;
 pub use tick::*;
 mod after_battle;
-pub use after_battle::AfterBattle;
+pub use after_battle::{save_keeps_all, AfterBattle};
 pub(crate) use after_battle::{resume_sweep, siege_sweep};
 mod battle;
 pub(crate) use battle::*;
