@@ -12769,7 +12769,7 @@ wants no mark on a row, so every row is the diplomacy menu's label and arrow and
 `[V]`. `[D]` Escape closes the leave box. The rows have as much room above as below (12 pixels), where the diplomacy menu's sit high. "The game has stopped" (`net_halt.rs`) is drawn the same way, and says only why: its lines on what Continue
 alone does and how to join again are gone. C260's sentences
 on what happened, how to come back and what the host may do are gone: the maintainer found them needless. C262's *"Nothing has
-arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws all three boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats, and
+arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws all three boxes (C345's list) and grows with the text. The scroll grows by 16 pixels, and what is spare goes half over the heading and half under the list (#359). Tests: `net_game/wait_box.rs`, every split of lost and silent seats, and
 `net_game/halt_box.rs`; each ablated.
 
 **C259 — Sharp text: a 3x canvas, body text in the heading face at 2x, spaced by its ink.**

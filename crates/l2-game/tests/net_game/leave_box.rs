@@ -19,14 +19,19 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
     let out: Vec<_> = ink.iter().filter(|p| p.0 < left || p.0 >= right || p.1 < top || p.1 >= bottom).collect();
     assert!(out.is_empty(), "{who}: {} pixels off the parchment, first {:?}", out.len(), out[0]);
 
+    // The rolls' art ends 14 below the window's top and starts again 16 above its foot.
+    let (first, last) = (ink.iter().map(|p| p.1).min().unwrap(), ink.iter().map(|p| p.1).max().unwrap());
+    let (above, below) = (first - y - 14, y + rows * 16 - 16 - last - 1);
+    assert!(above == below && (8..=16).contains(&above), "{who}: {above} over the heading, {below} under the list");
+
     let list = layout.list().y;
     assert!(ink.iter().all(|p| !(list - 8..list).contains(&p.1)), "{who}: text within 8 of the list at y {list}");
     assert!(full.pixels.iter().all(|&p| p != font::HIGHLIGHT), "{who}: red ink");
 
     let inked = |r: Rect| ink.iter().filter(|p| r.contains(p.0, p.1)).count();
-    assert!(inked(Rect::new(left, top, 200, 0x1C)) > 300, "{who}: no heading");
+    assert!(inked(Rect::new(left, top, 200, 0x24)) > 300, "{who}: no heading");
     let names = layout.names_box();
-    let (text_y, step) = names.map_or((y + 0x30, Pen::for_screen(ctx).line_step()), |b| (b.y + 8, 20));
+    let (text_y, step) = names.map_or((layout.text_y(), Pen::for_screen(ctx).line_step()), |b| (b.y + 8, 20));
     for i in 0..lines {
         let row = Rect::new(left + 0x10, text_y + i * step, 0x120, 16);
         assert!(inked(row) > 60, "{who}: line {i} of the text is not drawn");
@@ -41,8 +46,8 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
     }
 }
 
-/// Ablations in `choice_box.rs`: `COLS` 0x10 (the words cross the edge); `GAP` 0 (the list
-/// meets the text); `FOOT` 0 (the list meets the bottom roll); in `draw`, the `heading`, the text's
+/// Ablations in `choice_box.rs`: `spare / 2` 0 (one gap is larger than the other); `COLS` 0x10 (the words cross the edge); `GAP` 0 (the list
+/// meets the text); `EDGE` -16 (the list meets the bottom roll); in `draw`, the `heading`, the text's
 /// `body`, the row's `body` or the `system_frame` call
 /// dropped, or its ink `HIGHLIGHT`.
 #[test]
