@@ -9,6 +9,7 @@ mod overview;
 pub(super) use overview::Overview;
 mod outcome;
 use outcome::draw_outcome;
+pub(crate) use outcome::outcome_window;
 
 use super::*;
 

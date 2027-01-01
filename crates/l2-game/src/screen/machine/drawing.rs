@@ -5,22 +5,20 @@ impl Machine {
     pub fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let from = self.base();
         let placed = self.placed(canvas.width as i32);
-        let under = self.under_a_box(ctx.game);
+        self.chat_ink = false;
         for i in from..self.stack.len() {
             canvas.origin = placed.origins[i];
             canvas.origin_y = self.stack[i].origin_y();
             self.stack[i].draw(ctx, canvas);
             if i == from && self.stack[i].id() == ScreenId::Campaign {
                 (canvas.origin, canvas.origin_y) = (0, 0);
-                crate::net::chat::draw_fight(ctx, canvas, &self.set_palette(ctx.assets), self.shown(canvas.width as i32).0);
+                self.chat_ink |= crate::net::chat::draw_fight(ctx, canvas, self.shown(canvas.width as i32).0);
             }
-            if i == from && !under {
+            if i == from {
                 self.draw_chat(ctx, canvas);
             }
         }
-        if under {
-            self.draw_chat(ctx, canvas);
-        }
+        self.draw_chat_in_front(ctx, canvas);
         canvas.origin_y = 0;
         let (timer, net, left) = self.marks(canvas.width as i32);
         canvas.origin = timer;
@@ -103,10 +101,15 @@ impl Machine {
         // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
         // palette and lets the unchanged plane of indices resolve darker. See
         // `l2_view::fade` and [`Screen::fade`].
-        match self.fade() {
-            Some(phase) => l2_view::fade::at(&set, phase),
-            None => set,
+        let fade = self.fade();
+        let shown = fade.map_or(set.clone(), |phase| l2_view::fade::at(&set, phase));
+        if !self.chat_ink || self.live_palette().is_some() {
+            return shown;
         }
+        use crate::net::chat::{CREAM, INK};
+        let mut entries = *shown.entries();
+        entries[INK as usize] = CREAM.map(|c| fade.map_or(c, |phase| l2_view::fade::channel_at(c, phase)));
+        l2_formats::Palette::from_entries(entries)
     }
 
     /// [`Machine::shown_palette`] before the fade.

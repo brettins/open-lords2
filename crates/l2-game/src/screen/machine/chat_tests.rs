@@ -122,7 +122,7 @@ fn a_box_that_opens_by_itself_does_not_take_the_enter_of_a_line_being_typed() {
         }
         [1, 2].iter().for_each(|&r| d.game.kingdom.realms[r].in_play = true);
         d.m.keep_halt_on_top(&d.game);
-        d.m.chat_frame(&mut d.game);
+        d.m.chat_frame(&mut Ctx { game: &mut d.game, assets: &d.assets });
         assert_eq!(d.m.top_id(), Some(over));
         d.text("t");
         d.send(ENTER);
@@ -152,7 +152,7 @@ fn end_closes_the_chat_under_a_box_too() {
 #[test]
 fn the_line_goes_after_its_frames_and_waits_out_the_armoury() {
     let mut d = Desk::new(ScreenId::Campaign);
-    let frames = |d: &mut Desk, n: u32| (0..n).for_each(|_| d.m.chat_frame(&mut d.game));
+    let frames = |d: &mut Desk, n: u32| (0..n).for_each(|_| d.m.chat_frame(&mut Ctx { game: &mut d.game, assets: &d.assets }));
     d.heard();
     frames(&mut d, HEARD_LIFE - 1);
     assert!(d.game.net.chat.is_up());

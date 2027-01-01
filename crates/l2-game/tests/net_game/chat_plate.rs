@@ -19,13 +19,16 @@ fn ink(assets: &Assets, talk: &Talk) -> Vec<(i32, i32)> {
     let ctx = Ctx { game: &mut Game::new(1), assets };
     let mut c = Canvas::screen();
     c.clear(BEHIND);
-    chat::draw_lines(&mut c, &Pen::for_screen(&ctx), talk, INK, Place { left: 0, foot: FOOT, over_box: false });
+    chat::draw_lines(&mut c, &Pen::for_screen(&ctx), talk, INK, Place { left: 0, foot: FOOT });
     let at = |x: i32, y: i32| c.at(x as usize, y as usize);
     let drawn: Vec<(i32, i32)> = (0..640 * 480).map(|i| (i % 640, i / 640)).filter(|&(x, y)| at(x, y) != BEHIND).collect();
     let typed = talk.typing.as_ref().map_or(0, |f| typed_rows(&Plain(&assets.shell), &f.text(), 0, TYPED_W).rows.len() as i32 - 1);
     let top = FOOT - 24 - ROW * (typed + if talk.typing.is_some() { OPEN_ROWS } else { chat::ROWS } as i32);
     let out: Vec<_> = drawn.iter().filter(|&&(x, y)| x >= turn_clock::FRAME_X || !(top..FOOT).contains(&y)).collect();
     assert!(out.is_empty(), "outside its place: {out:?}");
+    let area = chat::area(&assets.shell, talk, Place { left: 0, foot: FOOT });
+    assert!(drawn.iter().all(|&(x, y)| area.contains(x, y)), "outside {area:?}");
+    assert!(drawn.is_empty() || drawn.iter().any(|p| p.0 >= area.x + area.w - 16), "{area:?} is wider than the lines");
     let ours = [0, INK, l2_view::chrome::realm_pen(2).unwrap()];
     let ink: Vec<_> = drawn.iter().copied().filter(|&(x, y)| at(x, y) == INK).collect();
     for &(x, y) in &ink {
@@ -97,30 +100,6 @@ fn the_longest_lines_stack_up_from_the_foot_and_stay_inside() {
         talk.typing = Some(field);
         ink(&assets, &talk);
     }
-}
-
-/// Ablations: `cut` in `draw_lines` as `None`; the dots; `s.len() < newest.len()`; `end.pop()`; `FOOT - place.foot`.
-#[test]
-fn a_long_message_over_a_box_shows_who_sent_it() {
-    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
-    let long = format!("{LONGEST} {LONGEST} {LONGEST}");
-    let drawn = |texts: &[&str], foot| {
-        let ctx = Ctx { game: &mut Game::new(1), assets: &assets };
-        let mut c = Canvas::new(640, 480);
-        chat::draw_lines(&mut c, &Pen::for_screen(&ctx), &heard(texts), INK, Place { left: 0, foot, over_box: true });
-        c.pixels
-    };
-    for foot in [chat::FOOT, chat::PAUSED_FOOT] {
-        let shield = l2_view::chrome::realm_pen(2).unwrap();
-        let pixels = drawn(&["Yes", &long], foot);
-        assert!(pixels.contains(&shield), "foot {foot}");
-    }
-    let (m, long) = (Plain(&assets.shell), "m".repeat(190));
-    let said: Vec<_> = heard(&["Yes", &long]).heard.iter().flat_map(|h| chat::rows(&m, &h.line, 200)).collect();
-    let cut = chat::newest_from_its_start(&m, &said, 2, 200).expect("cut");
-    assert!(cut[0].shield.is_some() && cut[1].text.ends_with("..."), "{cut:?}");
-    assert!(m.width(&cut[1].text.chars().collect::<Vec<_>>()) <= 200, "the dots fit: {cut:?}");
-    assert_eq!(chat::newest_from_its_start(&m, &said[..1], 1, 200), None, "a short one is whole");
 }
 
 /// Ablations: `word` in `typed_rows`; `c == ' '`'s branch (a space starts a row); `width` in it; the `caret` row; `i > starts`.

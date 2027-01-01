@@ -10,7 +10,7 @@ impl Machine {
     pub fn update(&mut self, ctx: &mut Ctx) {
         // B299 [D], #304: ours, no counter in the original; counts frames, not Game Speed steps.
         ctx.game.films.speech_wait = ctx.game.films.speech_wait.saturating_sub(1);
-        self.chat_frame(ctx.game);
+        self.chat_frame(ctx);
         self.update_screens(ctx);
         self.keep_halt_on_top(ctx.game);
     }

@@ -20,6 +20,12 @@ pub fn nearest(palette: &Palette, rgb: [u8; 3]) -> u8 {
     best
 }
 
+/// The entry nearest to `part` of `of` of the way from `under` to `over`.
+pub fn mix(palette: &Palette, under: u8, over: u8, part: u32, of: u32) -> u8 {
+    let (u, o) = (palette.rgb(under), palette.rgb(over));
+    nearest(palette, std::array::from_fn(|c| ((u[c] as u32 * (of - part) + o[c] as u32 * part) / of) as u8))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ink {
     pub background: u8,

@@ -18,16 +18,21 @@ use crate::shell::{font, Pen};
 /// [V] `00420000.c` Screen_BattleOutcome. [I] `FUN_0047703A` is unread; `FUN_0040328E`'s
 /// `0x20, 0x1A0` are not modelled. [V] The neutral arm hard-codes indices `0xC`/`0xD`
 /// (`00420000.c:983-984`): pair 6 through [`outcome_banner`].
+pub(crate) fn outcome_window(game: &crate::Game, live: &LiveBattle) -> Option<crate::input::Rect> {
+    let filmed = game.prefs.animations && live.choice_owner != 0;
+    (live.mode == Mode::Outcome).then(|| if filmed { FILMED } else { OUTCOME_BOX })
+}
+
+const FILMED: crate::input::Rect = crate::input::Rect::new(0x10, 0x30, 0x1C * 16, 0x16 * 16);
+
 pub(super) fn draw_outcome(p: &Pen, canvas: &mut Canvas, ctx: &Ctx, live: &LiveBattle, ground: l2_view::scene::Ground) {
-    if live.mode != Mode::Outcome {
-        return;
-    }
+    let Some(window) = outcome_window(ctx.game, live) else { return };
     let pair = outcome_banner(ctx.game, live);
     let head = ctx.assets.shell.text(GROUP_BANNER, pair * 2).to_string();
     let body = ctx.assets.shell.text(GROUP_BANNER, pair * 2 + 1).to_string();
-    if ctx.game.prefs.animations && live.choice_owner != 0 {
+    if window == FILMED {
         canvas.remap(&battle_grey(ctx.assets, ground));
-        p.window(canvas, 0x10, 0x30, 0x1C, 0x16, crate::shell::BOX_SET);
+        p.window(canvas, FILMED.x, FILMED.y, FILMED.w / 16, FILMED.h / 16, crate::shell::BOX_SET);
         p.inset(canvas, crate::input::Rect::new(0x27, 0x48, 0x192, 0xC2));
         p.ok_button(canvas, 0x1A0, 0x160, 0);
         p.heading(canvas, 0x30, 0x138, &head, font::TEXT);

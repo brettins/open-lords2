@@ -5,6 +5,7 @@ use super::state::is_map;
 use crate::game::Game;
 use crate::input::{Event, Key};
 use crate::net::chat;
+use crate::screens::battlefield::outcome_window;
 use l2_view::Canvas;
 
 impl Machine {
@@ -61,29 +62,107 @@ impl Machine {
         Some(self.stack.get(self.base())?.id()).filter(|&id| is_map(id))
     }
 
-    pub(super) fn chat_frame(&mut self, game: &mut Game) {
-        if game.net.halted.is_some() && game.net.chat.typing.is_none() {
-            game.net.chat.close();
+    fn chat_place(&self, game: &Game, frame_w: i32) -> chat::Place {
+        let paused = self.map_shown() == Some(ScreenId::Battlefield) && game.battle.as_ref().is_some_and(|b| b.paused);
+        chat::Place { left: self.shown(frame_w).0, foot: if paused { chat::PAUSED_FOOT } else { chat::FOOT } }
+    }
+
+    fn on_chat(&self, (x, y): (i32, i32), ctx: &Ctx) -> bool {
+        let talk = &ctx.game.net.chat;
+        talk.is_up()
+            && self.map_shown().is_some()
+            && chat::area(&ctx.assets.shell, talk, self.chat_place(ctx.game, ctx.assets.frame_w)).contains(x, y)
+    }
+
+    pub(super) fn chat_frame(&mut self, ctx: &mut Ctx) {
+        let talk = &mut ctx.game.net.chat;
+        if ctx.game.net.halted.is_some() && talk.typing.is_none() {
+            talk.close();
         } else if self.map_shown().is_some() {
-            self.dirty |= game.net.chat.frame();
+            self.dirty |= talk.frame();
+        }
+        let was = self.chat_front;
+        let pointed = self.under_a_box(ctx.game) && self.pointer_in && self.on_chat(self.pointer, ctx);
+        self.chat_front = match (ctx.game.net.chat.typing.is_some() || pointed, self.under_a_box(ctx.game)) {
+            (true, _) => HOLD + FADE,
+            (false, true) => was.saturating_sub(1),
+            (false, false) => 0,
+        };
+        self.dirty |= was.min(FADE) != self.chat_front.min(FADE);
+    }
+
+    /// `[D]` C472: a press on the lines does not reach the box under them.
+    pub(super) fn chat_takes_press(&mut self, event: Event, ctx: &Ctx) -> bool {
+        match event {
+            Event::Click { x, y } | Event::DoubleClick { x, y } | Event::RightPress { x, y } | Event::RightClick { x, y } => {
+                self.chat_pressed = self.under_a_box(ctx.game) && self.on_chat((x, y), ctx);
+                if self.chat_pressed {
+                    (self.pointer, self.pointer_in) = ((x, y), true);
+                }
+                self.chat_pressed
+            }
+            Event::Release { .. } => std::mem::take(&mut self.chat_pressed),
+            _ => false,
         }
     }
 
+    /// A film shows its own palette, with no [`chat::INK`] in it.
+    fn chat_ink(&mut self, assets: &crate::game::Assets) -> u8 {
+        self.chat_ink = true;
+        if self.live_palette().is_some() { l2_view::ink::nearest(&self.set_palette(assets), chat::CREAM) } else { chat::INK }
+    }
+
     /// `Chat_Frame` (`0x00420316`) is `Battle_Frame`'s, over whatever screen is up. [V] `[D]` ours over the
-    /// map or battlefield, and under a box the player opened on it, whose words can stand where the lines do.
-    pub(super) fn draw_chat(&self, ctx: &Ctx, canvas: &mut Canvas) {
-        let net = &ctx.game.net;
-        if !net.chat.is_up() || self.map_shown().is_none() {
+    /// map or battlefield, and under every box on it. The battle's outcome window is the battlefield's own, so the lines go round it.
+    pub(super) fn draw_chat(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        if !ctx.game.net.chat.is_up() || self.map_shown().is_none() {
             return;
         }
+        let on_field = self.map_shown() == Some(ScreenId::Battlefield);
+        let window = ctx.game.battle.as_deref().filter(|_| on_field).and_then(|b| outcome_window(ctx.game, b));
+        let page = Frame::page_origin(canvas.width as i32);
+        self.put_chat(ctx, canvas, |(x, y), _, over| match window {
+            Some(w) if w.contains(x - page, y) => None,
+            _ => Some(over),
+        });
+    }
+
+    /// `[D]` C472: over a box that opened by itself while this seat types or points at the lines, and a little longer.
+    pub(super) fn draw_chat_in_front(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        let part = self.chat_front.min(FADE);
+        if part == 0 || !ctx.game.net.chat.is_up() || self.map_shown().is_none() || !self.under_a_box(ctx.game) {
+            return;
+        }
+        self.chat_ink(ctx.assets);
+        let palette = self.shown_palette(ctx.assets);
+        let mut mixed = std::collections::BTreeMap::new();
+        self.put_chat(ctx, canvas, |_, under, over| match part {
+            FADE => Some(over),
+            _ => Some(*mixed.entry((under, over)).or_insert_with(|| l2_view::ink::mix(&palette, under, over, part, FADE))),
+        });
+    }
+
+    fn put_chat(&mut self, ctx: &Ctx, canvas: &mut Canvas, mut pixel: impl FnMut((i32, i32), u8, u8) -> Option<u8>) {
+        let (ink, w) = (self.chat_ink(ctx.assets), canvas.width as i32);
+        let mut lines = Canvas::new(canvas.width, canvas.height);
+        lines.clear(NONE);
+        let place = self.chat_place(ctx.game, w);
+        chat::draw_lines(&mut lines, &crate::shell::Pen::for_screen(ctx), &ctx.game.net.chat, ink, place);
         (canvas.origin, canvas.origin_y) = (0, 0);
-        let paused = self.map_shown() == Some(ScreenId::Battlefield) && ctx.game.battle.as_ref().is_some_and(|b| b.paused);
-        let foot = if paused { chat::PAUSED_FOOT } else { chat::FOOT };
-        let ink = l2_view::ink::nearest(&self.set_palette(ctx.assets), chat::CREAM);
-        let at = chat::Place { left: self.shown(canvas.width as i32).0, foot, over_box: self.under_a_box(ctx.game) };
-        chat::draw_lines(canvas, &crate::shell::Pen::for_screen(ctx), &net.chat, ink, at);
+        for (i, &over) in lines.pixels.iter().enumerate().filter(|p| *p.1 != NONE) {
+            let (x, y) = (i as i32 % w, i as i32 / w);
+            if let Some(v) = pixel((x, y), canvas.pixels[i], over) {
+                canvas.put(x, y, v);
+            }
+        }
     }
 }
+
+/// `[D]` frames the lines stay in front once the pointer has left them, and of their fade.
+pub(super) const HOLD: u32 = 30;
+pub(super) const FADE: u32 = 16;
+/// No pixel of the lines: not `chat::INK`, 0 or a realm's pen.
+const NONE: u8 = 0xFD;
 
 /// `[D]` C472: a film is here so that a typed letter does not skip it; in the original any key does (`0x0042FF10`). [V]
 fn opens_by_itself(id: ScreenId) -> bool {

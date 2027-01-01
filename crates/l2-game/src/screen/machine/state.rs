@@ -21,6 +21,9 @@ impl Machine {
             clock_seen: None,
             pan_keys: Default::default(),
             msg_took_input: false,
+            chat_front: 0,
+            chat_pressed: false,
+            chat_ink: false,
         }
     }
 
@@ -160,7 +163,7 @@ impl Machine {
             self.dirty = true;
             return;
         }
-        if self.chat_event(event, ctx) {
+        if self.chat_event(event, ctx) || self.chat_takes_press(event, ctx) {
             return;
         }
         // [D] ours, C307: a screen over the battlefield takes the release, so a pan held under it ends;

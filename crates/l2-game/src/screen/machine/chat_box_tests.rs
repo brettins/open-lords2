@@ -1,8 +1,9 @@
 //! C472, B398: a box that opens by itself takes nothing from the line being typed.
 
+use super::chat::{FADE, HOLD};
 use super::chat_tests::{Desk, ENTER};
 use crate::input::{Event, Key};
-use crate::net::chat::{HEARD_LIFE, OVER_BOX, TYPING_LIFE};
+use crate::net::chat::{HEARD_LIFE, TYPING_LIFE};
 use crate::screen::{Ctx, ScreenId, Transition};
 use l2_view::Canvas;
 
@@ -42,7 +43,7 @@ fn fought_over(game: &mut crate::Game) {
 }
 
 fn frames(d: &mut Desk, n: u32) {
-    (0..n).for_each(|_| d.m.chat_frame(&mut d.game));
+    (0..n).for_each(|_| d.m.chat_frame(&mut Ctx { game: &mut d.game, assets: &d.assets }));
 }
 
 fn picture(d: &mut Desk) -> Canvas {
@@ -69,45 +70,87 @@ fn a_line_is_typed_and_opened_under_every_box_that_opens_by_itself() {
     }
 }
 
-/// Ablation: `under` in `Machine::draw` as `false`.
+/// The pixels inside the battle prompt's rim, whose own edge lets the map through, where `a` and `b` differ.
+fn in_the_box(a: &Canvas, b: &Canvas) -> usize {
+    let w = crate::screens::battle::window();
+    let r = crate::input::Rect::new(w.x + 16, w.y + 16, w.w - 32, w.h - 32);
+    let inside = |i: &usize| r.contains((i % 640) as i32, (i / 640) as i32);
+    (0..a.pixels.len()).filter(inside).filter(|&i| a.pixels[i] != b.pixels[i]).count()
+}
+
+/// Ablations: `self.draw_chat_in_front`; `pointed`; `typing.is_some() ||`; `HOLD +`; `saturating_sub`; `FADE => Some(over)` for every part;
+/// `self.dirty |= was`; `self.pointer_in &&`; `self.chat_ink = false` in `Machine::draw`; `INK` in `shown_palette`.
 #[test]
-fn the_box_is_drawn_before_the_lines() {
+fn a_box_covers_the_lines_until_the_pointer_is_on_them_or_a_line_is_typed() {
     let Some(dir) = l2_testkit::install_dir() else { l2_testkit::skip!("no install") };
     let platform = l2_mods::Platform::builder().base(&dir).build().expect("mounts");
     let mut d = Desk::new(ScreenId::Campaign);
     d.assets = crate::game::Assets::load(&platform.vfs).expect("loads");
     fought_over(&mut d.game);
     d.m.apply(Transition::Push(ScreenId::BattlePrompt));
-    let mut bare = picture(&mut d);
-    (0..2).for_each(|_| d.heard());
+    let bare = picture(&mut d);
+    (0..8).for_each(|_| d.heard());
+    d.send(Event::Pointer { x: 600, y: 200 });
+    frames(&mut d, 1);
+    let behind = picture(&mut d);
+    assert_eq!(in_the_box(&bare, &behind), 0, "under the box");
+    assert_ne!(bare.pixels, behind.pixels, "and seen below it");
+
+    d.send(Event::Pointer { x: 40, y: 430 });
+    frames(&mut d, 1);
+    let front = picture(&mut d);
+    assert!(in_the_box(&bare, &front) > 400, "{}", in_the_box(&bare, &front));
+    d.send(Event::PointerLeft);
+    frames(&mut d, HOLD);
+    assert_eq!(picture(&mut d).pixels, front.pixels, "a short delay");
+    d.m.dirty = false;
+    frames(&mut d, FADE / 2);
+    assert!(d.m.dirty, "drawn again");
+    let half = picture(&mut d);
+    assert!(in_the_box(&half, &front) > 200 && in_the_box(&half, &bare) > 200, "a fade");
+    frames(&mut d, FADE);
+    assert_eq!(picture(&mut d).pixels, behind.pixels);
+
     d.send(ENTER);
-    let with = picture(&mut d);
-    d.m.draw_chat(&Ctx { game: &mut d.game, assets: &d.assets }, &mut bare);
-    let border = crate::screens::battle::window();
-    let covered = (0..(border.y + border.h) as usize * 640).filter(|&i| bare.pixels[i] != with.pixels[i]).count();
-    assert_eq!(covered, 0);
+    frames(&mut d, 1);
+    assert!(in_the_box(&bare, &picture(&mut d)) > 400, "typing");
+    d.send(ENTER);
+    frames(&mut d, HOLD + FADE);
+    assert_eq!(in_the_box(&bare, &picture(&mut d)), 0);
+
+    let boxed = d.m.shown_palette(&d.assets);
+    assert_eq!(boxed.rgb(crate::net::chat::INK), crate::net::chat::CREAM);
+    d.game.net.chat.close();
+    picture(&mut d);
+    assert_eq!(d.m.shown_palette(&d.assets).rgb(crate::net::chat::INK), d.assets.palette.rgb(crate::net::chat::INK), "the art's own again");
 }
 
-/// Ablations: `opens_by_itself` as `true`; `&& self.under_a_box(game)` in `chat_has_keys`; `over_box` in `draw_chat` as `false`.
+/// Ablations: `chat_takes_press` in `handle_event`; `mem::take` in it as `false`; `under_a_box` in it.
 #[test]
-fn the_lines_stand_over_a_box_that_opened_by_itself_and_clear_of_its_words() {
-    for over in [ScreenId::BattlePrompt, ScreenId::NetWait, ScreenId::Tip] {
-        let mut d = Desk::new(ScreenId::Campaign);
-        if over == ScreenId::BattlePrompt {
-            fought_over(&mut d.game);
-        }
-        raise(&mut d, over);
-        let bare = picture(&mut d);
-        (0..8).for_each(|_| d.heard());
-        d.send(ENTER);
-        d.text("Hold on");
-        let with = picture(&mut d);
-        let changed: Vec<usize> = (0..bare.pixels.len()).filter(|&i| bare.pixels[i] != with.pixels[i]).map(|i| i / 640).collect();
-        assert!(changed[0] as i32 >= OVER_BOX - 1, "{over:?}: row {}", changed[0]);
-        let border = crate::screens::battle::window();
-        let on_it = changed.iter().filter(|&&y| (y as i32) < border.y + border.h).count();
-        assert!(on_it > 200, "{over:?}: {on_it} pixels of the messages");
+fn a_press_on_the_lines_does_not_reach_the_box_under_them() {
+    let mut d = Desk::new(ScreenId::Campaign);
+    raise(&mut d, ScreenId::Tip);
+    (0..8).for_each(|_| d.heard());
+    let on = (40, 430);
+    let presses = [Event::Click { x: 40, y: 430 }, Event::DoubleClick { x: 40, y: 430 }, Event::RightClick { x: 40, y: 430 }];
+    for press in presses {
+        d.send(press);
+        assert!(d.m.chat_pressed, "{press:?}");
+        d.send(Event::Release { x: on.0, y: on.1 });
+        assert!(!d.m.chat_pressed);
+        assert_eq!(d.m.top_id(), Some(ScreenId::Tip), "{press:?}");
     }
+    d.send(Event::Click { x: 600, y: 200 });
+    assert!(!d.m.chat_pressed, "beside them");
+    let mut d = Desk::new(ScreenId::Campaign);
+    d.heard();
+    d.send(Event::Click { x: 20, y: 440 });
+    assert!(!d.m.chat_pressed, "the map keeps its clicks");
+}
+
+/// Ablation: `&& self.under_a_box(game)` in `chat_has_keys`.
+#[test]
+fn a_box_the_player_opened_keeps_the_keys() {
     let mut d = Desk::new(ScreenId::Campaign);
     d.send(ENTER);
     d.m.apply(Transition::Push(ScreenId::Divide(1)));

@@ -38,6 +38,12 @@ pub struct Machine {
     /// `Msg_HandleInput` (`0x0047685D`) returned 1 since the last frame's `Map_EdgeScroll`: the frame
     /// reaches none (`00420000.c:6787-6788`). #132.
     pub(crate) msg_took_input: bool,
+    /// `[D]` C472: how far the chat is in front of a box, and how long it stays ([`chat`](super)).
+    pub(crate) chat_front: u32,
+    /// The chat took the button's press, so its release too.
+    pub(crate) chat_pressed: bool,
+    /// The last picture has `net::chat::INK` in it.
+    pub(crate) chat_ink: bool,
 }
 
 

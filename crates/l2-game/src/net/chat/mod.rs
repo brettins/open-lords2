@@ -6,7 +6,7 @@
 //! `Chat_Frame` (`0x00420316`) counts and draws. [V]
 
 mod draw;
-pub use draw::{draw_lines, edged, last, newest_from_its_start, rows, swatch, Place, Plain, Row, CREAM, FOOT, OPEN_ROWS, OVER_BOX, PAUSED_FOOT, ROW, ROWS, TYPED_W, WIDTH};
+pub use draw::{area, draw_lines, edged, last, rows, swatch, Place, Plain, Row, CREAM, FOOT, INK, OPEN_ROWS, PAUSED_FOOT, ROW, ROWS, TYPED_W, WIDTH};
 mod fight;
 pub use fight::draw_fight;
 mod typed;

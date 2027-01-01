@@ -1,15 +1,19 @@
 //! The chat lines of `Chat_Frame` (`0x00420316`), and the rows the room's log shares with them.
 
 use super::{typed_rows, Line, Talk, Typed};
+use crate::input::Rect;
 use crate::shell::{Face, Pen, ShellAssets};
 use crate::text::Metrics;
 use l2_view::campaign::NEAR;
 use l2_view::Canvas;
 
 /// `[D]` the original's two lines are on a black plate, 480 by 32, at (0, 24): `FUN_004B414A(0, 0x18, 0)`. [V]
-/// Ours stand at the foot of the map with no plate, in a cream the palette has close to: the original's are in
-/// `penHighlight`, the realm's own colour.
-pub const CREAM: [u8; 3] = [228, 214, 180];
+/// Ours stand at the foot of the map with no plate, in a cream; the original's are in `penHighlight`, the realm's own colour.
+pub const CREAM: [u8; 3] = [244, 232, 206];
+/// `[D]` the entry [`CREAM`] is put in while the lines are up (`Machine::shown_palette`): `Base01.256` and `T32_bat1.256` have
+/// nothing between (223, 207, 182) and white but greys and a pink. Of the install's `.pl8` files only `title`, `stnfield`,
+/// `stnfiel2` and `sprite2b` have a pixel of 0xFE. [V]
+pub const INK: u8 = 0xFE;
 /// `Palette_ToFullScreenEntries` (`0x0042F306`): entry 0 is black under every palette (#218).
 const EDGE: u8 = 0;
 /// `[D]` one pixel all round, and a shadow one further down and right.
@@ -29,8 +33,6 @@ pub const ROW: i32 = 12;
 pub const ROWS: usize = 8;
 /// `[D]` C472: while this seat types.
 pub const OPEN_ROWS: usize = 12;
-/// `[D]` C472: under the totals of the battle boxes, `battle::TOTAL_Y`; over a paused battle it rises by `FOOT - PAUSED_FOOT`.
-pub const OVER_BOX: i32 = crate::screens::battle::TOTAL_Y + 18;
 pub(super) const SWATCH: i32 = 7;
 pub(super) const GAP: i32 = 4;
 /// `[D]` ours, no `L2.eng` group has it.
@@ -106,18 +108,6 @@ pub fn last(rows: &[Row], most: usize) -> &[Row] {
     &last[last.iter().position(|r| r.shield.is_some()).unwrap_or(0)..]
 }
 
-/// `[D]` C472: where a box leaves no room for the whole newest line, its start with the sender, and dots.
-pub fn newest_from_its_start(m: &dyn Metrics, said: &[Row], most: usize, width: i32) -> Option<Vec<Row>> {
-    let newest = &said[said.iter().rposition(|r| r.shield.is_some())?..];
-    let mut shown = newest.get(..most).filter(|s| s.len() < newest.len())?.to_vec();
-    let end = &mut shown.last_mut()?.text;
-    while m.width(&format!("{end}...").chars().collect::<Vec<_>>()) > width {
-        end.pop()?;
-    }
-    end.push_str("...");
-    Some(shown)
-}
-
 pub fn swatch(canvas: &mut Canvas, pen: &Pen, shield: Option<u8>, (x, y, side): (i32, i32, i32), ink: u8) {
     if let Some(shield) = shield.and_then(l2_view::chrome::realm_pen) {
         canvas.fill_rect(x, y, side, side, if ink == EDGE { EDGE } else { shield });
@@ -136,27 +126,42 @@ pub struct Place {
     /// The map's left edge.
     pub left: i32,
     pub foot: i32,
-    /// `[D]` C472: a box that opened by itself is under them, so the messages stay below its words.
-    pub over_box: bool,
+}
+
+struct Laid {
+    said: Vec<Row>,
+    top: i32,
+    typed: Option<(bool, Typed)>,
+    typed_y: i32,
 }
 
 /// Up from `foot`. The typed line's place stays when nobody types, as the original's second line does [V].
+fn lay(plain: &Plain, talk: &Talk, place: Place) -> Laid {
+    let typed = talk.typing.as_ref().map(|f| (f.inserting(), typed_rows(plain, &f.text(), f.caret(), TYPED_W)));
+    let more = typed.as_ref().map_or(0, |t| t.1.rows.len() as i32 - 1);
+    let typed_y = place.foot - RULE - 3 - ROW * more;
+    let said: Vec<Row> = talk.shown().flat_map(|l| rows(plain, l, WIDTH - SWATCH - GAP)).collect();
+    let said = last(&said, if typed.is_some() { OPEN_ROWS } else { ROWS }).to_vec();
+    Laid { top: typed_y - APART - ROW * said.len() as i32, said, typed, typed_y }
+}
+
+/// The lines' box in the frame, their edge included; empty with none.
+pub fn area(assets: &ShellAssets, talk: &Talk, place: Place) -> Rect {
+    let plain = Plain(assets);
+    let laid = lay(&plain, talk, place);
+    let wide = laid.said.iter().map(|r| SWATCH + GAP + plain.width(&r.text.chars().collect::<Vec<_>>())).max();
+    let (wide, foot) = match laid.typed {
+        Some(_) => (WIDTH, place.foot),
+        None => (wide.unwrap_or(0), laid.typed_y - APART),
+    };
+    if wide == 0 { Rect::new(0, 0, 0, 0) } else { Rect::new(place.left + LEFT - 2, laid.top - 6, wide + 4, foot - laid.top + 6) }
+}
+
 pub fn draw_lines(canvas: &mut Canvas, pen: &Pen, talk: &Talk, ink: u8, place: Place) {
     // `Chat_Frame` sets `DAT_005AEA40`: no emboss. [V]
     let (pen, plain, x) = (&pen.flat(), Plain(pen.assets), place.left + LEFT);
-    let typed = talk.typing.as_ref().map(|f| (f.inserting(), typed_rows(&plain, &f.text(), f.caret(), TYPED_W)));
-    let more = typed.as_ref().map_or(0, |t| t.1.rows.len() as i32 - 1);
-    let typed_y = place.foot - RULE - 3 - ROW * more;
-    let said: Vec<Row> = talk.shown().flat_map(|l| rows(&plain, l, WIDTH - SWATCH - GAP)).collect();
-    let most = match (place.over_box, &typed) {
-        (true, _) => ((typed_y - APART - OVER_BOX + FOOT - place.foot) / ROW).max(0) as usize,
-        (false, Some(_)) => OPEN_ROWS,
-        (false, None) => ROWS,
-    };
-    let cut = if place.over_box { newest_from_its_start(&plain, &said, most, WIDTH - SWATCH - GAP) } else { None };
-    let shown = cut.as_deref().unwrap_or_else(|| last(&said, most));
-    let top = typed_y - APART - ROW * shown.len() as i32;
-    for (i, row) in shown.iter().enumerate() {
+    let Laid { said, top, typed, typed_y } = lay(&plain, talk, place);
+    for (i, row) in said.iter().enumerate() {
         let y = top + ROW * i as i32;
         edged(ink, |(dx, dy), ink| {
             swatch(canvas, pen, row.shield, (x + dx, y + dy, SWATCH), ink);

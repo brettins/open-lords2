@@ -163,3 +163,24 @@ fn the_map_says_who_fights_and_only_during_the_fight() {
     });
     assert!(on == off, "not for a seat in the fight");
 }
+
+/// The outcome window is the battlefield's own drawing. Ablations: `w.contains` in `draw_chat`; `outcome_window`'s `filmed`.
+#[test]
+fn the_lines_go_round_the_battles_outcome_window() {
+    let Some(mut t) = fight(true) else { l2_testkit::skip!("no install") };
+    let s = &mut t.seats[0];
+    s.screens.handle(Event::Pointer { x: 600, y: 20 }, &mut Ctx { game: &mut s.game, assets: &t.assets });
+    for filmed in [false, true] {
+        s.game.prefs.animations = filmed;
+        s.game.battle.as_deref_mut().unwrap().mode = l2_game::battlefield::Mode::Outcome;
+        s.game.net.chat.close();
+        let bare = picture(s, &t.assets);
+        for _ in 0..8 {
+            s.game.net.chat.hear(l2_game::net::chat::Line { name: "Matilda".into(), shield: 2, text: "Shall we march on the baron in spring, or wait?".into() });
+        }
+        let with = picture(s, &t.assets);
+        let rows: Vec<i32> = (0..bare.pixels.len()).filter(|&i| bare.pixels[i] != with.pixels[i] && (20..400).contains(&(i % 640))).map(|i| i as i32 / 640).collect();
+        let foot = if filmed { 0x30 + 0x16 * 16 } else { 0x90 + 0x0A * 16 };
+        assert!(!rows.is_empty() && rows.iter().all(|&y| y >= foot), "{filmed}: {:?}", rows.first());
+    }
+}
