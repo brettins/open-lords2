@@ -51,6 +51,8 @@ struct App {
     started: Instant,
     ticker: l2_game::clock::Ticker,
     last_cursor: (i32, i32),
+    /// The same place in window pixels, for a new frame width; `None` after a remote command, which names frame pixels.
+    window_cursor: Option<(f64, f64)>,
     audio: Audio,
     director: l2_game::audio::Director,
     /// `DAT_004DF3A8` — whether Control is held. The window procedure keeps the
@@ -190,6 +192,7 @@ fn run(arrival: l2_game::update::Arrival) -> Result<(), Box<dyn std::error::Erro
         started: Instant::now(),
         ticker: l2_game::clock::Ticker::new(),
         last_cursor: (0, 0),
+        window_cursor: None,
         ctrl: false,
         alt: false,
         saved_prefs: prefs,

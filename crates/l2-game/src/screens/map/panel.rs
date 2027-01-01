@@ -24,6 +24,7 @@ impl MapScreen {
             status: "CLICK A COUNTY".into(),
             pointer: (CANVAS_W / 2, CANVAS_H / 2),
             scrolled: false,
+            walkers: Vec::new(),
             opened: false,
             world: 0,
             flag_tick: 0,
