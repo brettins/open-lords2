@@ -105,13 +105,14 @@ impl BattleRunner {
             return false;
         }
         let rect = formation::compute_rect(target, figures, footprint, cols);
+        let inside = self.places_kept_in(unit, target); // [I] ours, C458
         for i in 0..figures {
             let (x, y) = rect.slot(i);
             if !formation::SLOTS.contains(&x) || !formation::SLOTS.contains(&y) {
                 return false;
             }
             let cell = self.field.at(x as usize, y as usize);
-            if cell.elevation != dest.elevation {
+            if cell.elevation != dest.elevation || inside && !self.in_castle(y as usize * DIM + x as usize) {
                 return false;
             }
             if let Some(o) = self.occupant[y as usize * DIM + x as usize] {
@@ -190,6 +191,7 @@ impl BattleRunner {
         claimed: &[(i32, i32)],
     ) -> Option<(i32, i32)> {
         let dest = self.field.at(target.0 as usize, target.1 as usize);
+        let inside = self.places_kept_in(unit, target); // [I] ours, C458
         // `if (surface == 2) { origin = target; return 1; }` — `00480000.c:4077`,
         // the **first** short-circuit, ahead of the catapult arm at `:4082`.
         // Every figure of a unit ordered onto the moat is sent to the moat cell
@@ -222,7 +224,7 @@ impl BattleRunner {
                     if !formation::SLOTS.contains(&x) || !formation::SLOTS.contains(&y) {
                         continue;
                     }
-                    if claimed.contains(&(x, y)) {
+                    if claimed.contains(&(x, y)) || inside && !self.in_castle(y as usize * DIM + x as usize) {
                         continue;
                     }
                     if self.slot_is_usable(unit, x, y, dest.surface, level) {
@@ -253,7 +255,7 @@ impl BattleRunner {
         if occupant.is_none()
             && self.units.get(unit).side == crate::SIDE_A
             && self.siege.is_siege
-            && cell.surface < crate::siege::SURFACE_RAMPART_WALK
+            && !self.in_castle(y as usize * DIM + x as usize)
         {
             return false;
         }

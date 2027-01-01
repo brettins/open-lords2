@@ -83,11 +83,15 @@ impl BattleRunner {
     /// **A castle cell is refused.** `Cell_TryEnter` answers 5 or 6 there for
     /// the attacker and 1 for the garrison on its own walls; neither 5 nor 6
     /// is a step. `[D]`: it only narrows where a man may shuffle.
-    fn side_step_cell_is_free(&self, i: usize, nx: usize, ny: usize) -> bool {
+    pub(in crate::runner) fn side_step_cell_is_free(&self, i: usize, nx: usize, ny: usize) -> bool {
         let dst = ny * DIM + nx;
         // Cell_TryEnter 0x00490A44 00490000.c:286 `flags & 0x90`
         // [I] ours, C442: a Modern man does not side-step into fire
         if self.no_entry_for(i, dst) || self.occupant[dst].is_some() || self.shuns_fire(i, dst) {
+            return false;
+        }
+        // [I] ours, C458
+        if self.leaves_castle(i, dst) {
             return false;
         }
         let src = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
@@ -153,6 +157,11 @@ impl BattleRunner {
         let fires = self.fires_on_route(i);
         for &c in &fires {
             grid.blocked[c] = true;
+        }
+        if self.keeps_to_castle(i) {
+            for c in (0..DIM * DIM).filter(|&c| !self.in_castle(c)) {
+                grid.blocked[c] = true; // [I] ours, C458
+            }
         }
         // Path_BuildBlockedMap 0x00471F45 00470000.c:899-907 marks same-owner men, not same-side, and tests same unit [V]; ours [D] C328
         for (c, occ) in self.occupant.iter().enumerate() {
@@ -276,8 +285,8 @@ impl BattleRunner {
             self.fighters[i].drop_route();
             let own = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;
             match self.swap_verdict(i, other) {
-                // [I] ours, C442: no swap that puts a Modern man in fire
-                2 if !self.shuns_fire(i, dst) && !self.shuns_fire(other, own) => return self.swap_places(i, other),
+                // [I] ours, C442: no swap that puts a Modern man in fire; C458: nor one that takes him out of his castle
+                2 if ![(i, dst), (other, own)].iter().any(|&(m, to)| self.shuns_fire(m, to) || self.leaves_castle(m, to)) => return self.swap_places(i, other),
                 0 => {
                     // `cur.state = 1` (`00480000.c:6458`) is [`Fighter::delay`]
                     // here, and `BattleMan_StateDelay` (`0x00482F91`) opens on

@@ -144,8 +144,8 @@ impl BattleRunner {
         }
         // Cell_TryEnter 0x00490A44 00490000.c:285-286 reads `0x90` only on an empty cell [V]
         let refused = self.no_entry_for(i, dst);
-        // [I] ours, C442: a Modern man does not step into fire
-        if self.occupant[dst].is_none() && (refused || self.shuns_fire(i, dst)) {
+        // [I] ours, C442: a Modern man does not step into fire; C458: nor out of his castle on the way to a place inside
+        if self.occupant[dst].is_none() && (refused || self.shuns_fire(i, dst) || self.leaves_castle(i, dst)) {
             self.refuse_step(i, dst);
             return false;
         }

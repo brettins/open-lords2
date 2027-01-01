@@ -351,6 +351,10 @@ impl BattleRunner {
                 // 00470000.c:4376 [V]; a move order leaves the last one standing
                 self.units.get_mut(unit).ordered_target = target.map(|t| self.fighters[t].sim as u16);
                 dest = self.pull_back_to_range(unit, dest);
+                if let Some(t) = target {
+                    let enemy = (self.fighters[t].x as i32, self.fighters[t].y as i32);
+                    dest = self.place_inside(unit, dest, enemy); // [I] ours, C458
+                }
             }
         } else if woodland && missiles_here && side == SIDE_A {
             self.units.get_mut(unit).target_cell = 0;
@@ -377,7 +381,7 @@ impl BattleRunner {
         self.units.order(&mut self.sim.figures, unit, (dest.0 as i16, dest.1 as i16), (!apart).then_some(surface));
     }
 
-    fn has_men(&self, unit: usize, bows: bool) -> bool {
+    pub(in crate::runner) fn has_men(&self, unit: usize, bows: bool) -> bool {
         self.members(unit).iter().any(|&m| self.is_bow(m) == bows)
     }
 

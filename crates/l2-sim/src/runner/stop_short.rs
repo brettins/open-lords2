@@ -6,6 +6,9 @@
 
 use super::*;
 
+/// `Order_StopShortOfTarget` (`0x00497437`) halts this many cells inside the weapon's range. `[V]`
+pub(super) const STOP_SHORT: i32 = 3;
+
 /// `Order_StopShortOfTarget` (`0x00497437`) — **a missile unit halts at firing
 /// range instead of closing.**
 ///
@@ -17,7 +20,7 @@ use super::*;
 /// lines, one call to `Dist_Manhattan` (`0x00404EAD`), whose `g_absDx`/`g_absDy`
 /// are the two absolute deltas below.
 pub fn stop_short_of_target(from: (i32, i32), target: (i32, i32), range: i32) -> (i32, i32) {
-    let keep = range - 3;
+    let keep = range - STOP_SHORT;
     let (abs_dx, abs_dy) = ((from.0 - target.0).abs(), (from.1 - target.1).abs());
     let mut found = from;
     if keep < abs_dx {

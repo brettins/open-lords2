@@ -86,6 +86,9 @@ pub use closing::*;
 mod closing_tests;
 mod orders;
 mod stop_short;
+mod inside;
+#[cfg(test)]
+mod inside_tests;
 pub use stop_short::*;
 mod combat;
 mod movement;
