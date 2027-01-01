@@ -3,21 +3,20 @@
 use super::modern_block::{edge, shape};
 use super::*;
 use crate::formation::SLOTS;
-use crate::siege::SURFACE_WATER;
 
 /// Units farther than this from the middle of the selection stop, hold and turn where they are. `[I]` ours, C437.
-const GATHER: i32 = 8;
+pub(super) const GATHER: i32 = 8;
 
 impl BattleRunner {
     /// One order's place for each of `ids`. Men are sent to `at` itself, where they form one block; siege engines, three
     /// cells wide (`FOOTPRINT`), line up on the side they come from, or the other side where the map has no room. All go to `at` when an enemy is pointed at (B340, C354:
     /// a man may walk up to an engine), when it is the castle for the besieger (`Cell_TryEnter` `0x00490A44`: one man's
-    /// step at the keep's cell wins `[V]`, #239, #442), a hut for the besieger (C442) or the moat. `[I]` ours, C437.
+    /// step at the keep's cell wins `[V]`, #239, #442), a hut he is to burn (`is_hut`, C442) or the moat. `[I]` ours, C437.
     pub(super) fn group_dests(&self, ids: &[usize], at: (u8, u8), target: Option<usize>) -> Vec<(u8, u8)> {
         let mut dests = vec![at; ids.len()];
         let castle = ids.first().is_some_and(|&u| self.units.get(u).side == SIDE_B)
             && (self.is_castle(at.0 as usize, at.1 as usize) || self.is_hut(at.1 as usize * DIM + at.0 as usize));
-        let water = self.field.at(at.0 as usize, at.1 as usize).surface == SURFACE_WATER;
+        let water = self.dest_is_water((at.0 as i16, at.1 as i16));
         if ids.len() < 2 || target.is_some() || castle || water {
             return dests;
         }
@@ -81,24 +80,43 @@ impl BattleRunner {
         let dest = self.unit_dest(unit);
         // [I] ours, C437: units sent to different places stop apart.
         let with = if halts { self.block_units(unit)? } else { ids.to_vec() };
-        if halts && self.members(unit).iter().all(|&m| self.at_rest(m)) {
+        if halts && self.members(unit).iter().all(|&m| self.at_rest(m)) && self.holds_its_place(unit, &with) {
             return Some(dest);
         }
         let foot: Vec<usize> = ids.iter().copied().filter(|&u| self.is_foot(u) && with.contains(&u)).collect();
-        if foot.len() < 2 {
+        // A block already there turns round its own centre, which its last row puts a cell from the mean.
+        let there = foot.iter().all(|&u| self.unit_dest(u) == dest).then_some(dest);
+        self.gather(unit, &foot, there)
+    }
+
+    /// Whether the men of `with`, all of them so that its units stay together, have places in the block it forms at `unit`'s destination. With `reform_gate` set they have not been sent there
+    /// yet: after a move they rest at the last order's place, after a stop at this one's. `[I]` ours, C437.
+    fn holds_its_place(&self, unit: usize, with: &[usize]) -> bool {
+        if !self.units.get(unit).reform_gate {
+            return true;
+        }
+        let men: Vec<usize> = with.iter().flat_map(|&u| self.members(u)).collect();
+        let slots = self.block_slots(with, self.unit_dest(unit), men.len()).unwrap_or_default();
+        let target = |m: usize| (self.fighters[m].target.0 as i32, self.fighters[m].target.1 as i32);
+        men.into_iter().all(|m| slots.contains(&target(m)))
+    }
+
+    /// The middle of `foot`'s men, or `there` when it is within 2 cells of that, if `unit` is near enough to join them and a man can stand on it.
+    /// `[I]` ours, C437.
+    pub(super) fn gather(&self, unit: usize, foot: &[usize], there: Option<(i16, i16)>) -> Option<(i16, i16)> {
+        if foot.len() < 2 || !foot.contains(&unit) {
             return None;
         }
         let men: Vec<usize> = foot.iter().flat_map(|&u| self.members(u)).collect();
         let mean = |of: fn(&Fighter) -> u8| men.iter().map(|&m| of(&self.fighters[m]) as usize).sum::<usize>() / men.len().max(1);
         let mut middle = (mean(|f| f.x) as i16, mean(|f| f.y) as i16);
-        // A block already there turns round its own centre, which its last row puts a cell from the mean.
-        if foot.iter().all(|&u| self.unit_dest(u) == dest) && chebyshev(middle.0, middle.1, dest.0, dest.1) <= 2 {
-            middle = dest;
+        if let Some(t) = there.filter(|t| chebyshev(middle.0, middle.1, t.0, t.1) <= 2) {
+            middle = t;
         }
         let u = self.units.get(unit);
         let (x, y) = (middle.0 as usize, middle.1 as usize);
         let cell = self.field.at(x, y);
-        let usable = cell.surface != SURFACE_WATER && !cell.path_blocked() && !(u.side == SIDE_B && self.is_castle(x, y));
+        let usable = !self.dest_is_water(middle) && !cell.path_blocked() && !(u.side == SIDE_B && self.is_castle(x, y));
         (usable && chebyshev(u.x, u.y, middle.0, middle.1) as i32 <= GATHER).then_some(middle)
     }
 }

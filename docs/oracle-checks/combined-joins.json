@@ -1,10 +1,10 @@
-{ "reviewed": "a6939fb95a4b9cd8aade5f7757337717a77e3351",
+{ "reviewed": "03affd6ea891ffe973acb2f15a20f872879fe513",
   "date": "2027-01-01",
   "behaviours": [
-    { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 16,
+    { "file": "crates/l2-sim/src/runner/modern_group.rs", "line": 15,
       "address": "0x00490A44", "verdict": "departure",
       "note": "[I] C437 with C442: every chosen unit goes to a hut the besieger clicked; Cell_TryEnter (00490000.c) lights surface 7 for side 4 on any try, and the original orders one unit" },
-    { "file": "crates/l2-sim/src/runner/huts.rs", "line": 25,
+    { "file": "crates/l2-sim/src/runner/huts.rs", "line": 26,
       "address": "0x0048A672", "verdict": "departure",
       "note": "[I] C442 with C437: an engine's place that falls on a hut goes to the click; Formation_SlotIsUsable has no such rule, read for the elevation test the file cites" },
     { "file": "crates/l2-sim/src/runner/modern.rs", "line": 363,
