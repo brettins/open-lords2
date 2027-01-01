@@ -31,6 +31,12 @@ pub(super) fn admit_sender(peers: &mut Vec<(PeerId, PlayerSlot)>, peer: PeerId, 
     true
 }
 
+/// `[D]` C388, C403: whether a player who says goodbye is waited for, and the line that says who left.
+pub(super) fn goodbye(game: &Game, slot: PlayerSlot) -> (bool, String) {
+    let waits = game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r));
+    (waits, words::left(&name_of(game, slot), waits || words::fallen(game, slot)))
+}
+
 impl Live {
     /// C260: a seat taken back into a game under way; `game` is `resync::rebuild`'s.
     pub fn rejoin(transport: TcpTransport, game: &mut Game, r: &Rejoin) -> Result<Live, String> {
@@ -229,14 +235,13 @@ impl Live {
 
     pub(super) fn leaving(&mut self, game: &mut Game, peer: PeerId) {
         let Some(slot) = self.slot_of(peer) else { return };
-        let fallen = words::fallen(game, slot);
-        if game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r)) {
+        let (waits, line) = goodbye(game, slot);
+        if waits {
             self.hold(game, peer);
-            game.net.notice = Some((words::left(&name_of(game, slot), true), NOTICE));
-            return;
+        } else {
+            self.to_computer(game, slot);
         }
-        self.to_computer(game, slot);
-        game.net.notice = Some((words::left(&name_of(game, slot), fallen), NOTICE));
+        game.net.notice = Some((line, NOTICE));
     }
 
     /// `[D]` C260, C388: the seat is waited for, and the waiting box's *Let the computer play* alone

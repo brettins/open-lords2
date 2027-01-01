@@ -229,13 +229,10 @@ impl Live {
         }
         eprintln!("network: {} is gone at tick {}; this seat hosts", name_of(game, old), self.session.tick().0);
         if left {
-            let fallen = words::fallen(game, old);
-            let waits = game.realm_of(old).is_some_and(|r| crate::turn::battle_waits_for(game, r));
-            // `[D]` C388, C403.
+            let (waits, line) = super::seats::goodbye(game, old);
             if !waits {
                 self.to_computer(game, old);
             }
-            let line = words::left(&name_of(game, old), fallen || waits);
             self.takeover.goodbye = Some(line.clone());
             game.net.notice = Some((line, NOTICE));
         }

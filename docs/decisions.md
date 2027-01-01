@@ -13962,7 +13962,7 @@ Code: `net/end.rs`, `net/live/again.rs`, `net/driver/again.rs`, `l2-net/src/lobb
 **C402 — When the host is defeated the others play on; the host waits in the room. Ours.** (#359) The maintainer: every player is equal once the game has started, and the host is whoever chose the settings.
 **Before:** a defeated host's session became the room (C342), so every joiner read "The game has stopped" and the shared game was over. **Now `[D]`,** in Classic and Enhanced alike, since networking is not the original's to decide: the session runs on behind the room page until no joiner is left in the game, then the room opens for everyone. A won or ended game still becomes the room at once.
 The session has its own copy of the world, because the front end changes the player's: `restore_own` puts the player's own rule fixes back, which would make the seats resync.
-Any seat may now choose *Let the computer play*, except while the host is the silent one: a defeated host has no waiting box. Leaving the room early hands the game to the next player (C403).
+Any seat may now choose *Let the computer play*, except while the host is the silent one: a defeated host has no waiting box. Leaving the room early hands the game to the next player (C403); until then nobody can change the Advanced options, which are the host's (#719).
 **What the original does:** a leaving host's campaign goes on `[I]`, not watched. `[V]` The session opens with `MIGRATEHOST` (`_DAT_004e5ab4 = 0x44`, `004b0000.c:5471`), and `Net_OnSessionEvent` (`0x0043E6A2`) event 4 sets `g_netIsMaster = 1` on the machine that takes over.
 Tests: `net_game/host_falls.rs`, each ablated.
 

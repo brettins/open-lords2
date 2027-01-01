@@ -145,7 +145,9 @@ fn host_leaves(fought: bool) {
         };
         let mut seats = resumed(&assets, save, false);
         kit::until(&mut seats, &assets, "both run", |s| s.iter().all(|x| x.tick() > 20));
-        march.into_iter().for_each(|m| drop(seats[0].game.issue(m)));
+        if let Some(m) = march {
+            let _ = seats[0].game.issue(m);
+        }
         kit::until(&mut seats, &assets, "a battle", |s| {
             s.iter().all(|s| s.game.battle.is_some() == fought && turn::pending_question(&s.game).is_some() != fought)
         });

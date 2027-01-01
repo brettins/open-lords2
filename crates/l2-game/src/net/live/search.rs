@@ -2,7 +2,7 @@
 //! until one answers with the world. Connects run on a thread (D-5).
 
 use super::super::{driver, relay};
-use super::{PeerId, QUIET, TIMEOUT};
+use super::{QUIET, TIMEOUT};
 use l2_net::{decode_all, Canonical, Join, Message, NoSeat, Rejoin, TcpTransport, Transport, Way};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
@@ -118,7 +118,7 @@ fn dial(way: Way) -> Receiver<Result<TcpTransport, bool>> {
             Way::Address(at) => driver::dial_address(&at).map_err(|(_, asked)| asked),
             Way::Code { relay, code } => relay::ask_in(&relay, &code)
                 .map_err(|f| !matches!(f, relay::Fault::Unreachable(_)))
-                .and_then(|s| TcpTransport::adopt(s, PeerId(0)).map_err(|_| true)),
+                .and_then(|s| TcpTransport::adopt(s, driver::HOST).map_err(|_| true)),
         });
     });
     rx

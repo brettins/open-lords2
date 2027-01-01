@@ -89,7 +89,6 @@ pub struct Live {
     /// C403: where this joiner's connection goes.
     host_at: Option<std::net::SocketAddr>,
     takeover: takeover::Takeover,
-    /// C402: `DismissReport` is on its way for the report now pending.
     /// [D] #172: the host's own words for why it closed this seat, shown in place of a lost connection.
     told: Option<String>,
     /// `[D]` #26: the host's clock and delay; a joiner's goes unused.

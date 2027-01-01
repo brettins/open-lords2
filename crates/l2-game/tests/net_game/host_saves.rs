@@ -121,7 +121,7 @@ fn a_battle_save_is_written_before_the_link_goes() {
 }
 
 /// *Leave game*: the joiner says goodbye, and the host hands its realm to the computer
-/// and plays on (C260). Ablation: the `game.leaving` check in `save_due` (nothing leaves).
+/// and plays on (C260). Ablation: the `game.leaving` check in `end_session` (nothing leaves).
 #[test]
 fn leave_game_closes_the_joiners_session_and_the_computer_takes_its_realm() {
     let Some(mut seats) = seats() else { l2_testkit::skip!("no install") };

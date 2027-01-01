@@ -6,7 +6,6 @@ use crate::seats::{assets, setup};
 use l2_game::net::{self, Driver, Identity, Live};
 use l2_game::Game;
 use l2_kingdom::tables::Tables;
-use l2_relay::{Config, Relay};
 use std::time::{Duration, Instant};
 
 fn seat(name: &str, shield: u8, auto: Option<u8>) -> Game {
@@ -56,10 +55,7 @@ fn play_through(at: &str) {
 
 #[test]
 fn a_game_joined_by_code_through_a_relay_plays_two_hundred_ticks() {
-    let relay = Relay::bind("127.0.0.1:0").expect("a loopback port");
-    let at = relay.local_addr().unwrap().to_string();
-    relay.with_config(Config { log: false, ..Config::default() }).spawn();
-    play_through(&at);
+    play_through(&crate::takeover::service());
 }
 
 /// The deployed relay, when asked: `LORDS2_RELAY_LIVE=1`.
