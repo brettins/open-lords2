@@ -1,24 +1,34 @@
 //! C447 `[D]` ours: a save after every battle a person is in. The original autosaves only at a new game and a season's end,
-//! `Save_RotateAndWrite` (`0x0049A453`) from `Season_FinishFade` (`0x0049A3E6`) and `Game_NewGame` (`0x00497E2B`) [V].
+//! `Save_RotateAndWrite` (`0x0049A453`) from `Season_FinishFade` (`0x0049A3E6`) and `Game_NewGame` (`0x00497CED`) [V].
 
 use crate::engagement::SiegePhase;
 use crate::game::Game;
 use crate::turn::types::{Stage, TurnProgress};
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AfterBattle {
+    pub(super) due: bool,
+    pub save: Option<Vec<u8>>,
+}
+
 /// The world as the battle left it, encoded at the first step a save can hold; the app writes it.
 pub(super) fn keep_save(game: &mut Game) {
-    if !game.battle_save_due || !save_holds(game) {
+    if !game.after_battle.due || !save_holds(game) {
         return;
     }
-    game.battle_save_due = false;
-    let writes = !game.net.lockstep || game.net.hosting;
-    if !writes || l2_kingdom::save::link_check(&game.kingdom).is_err() {
+    game.after_battle.due = false;
+    if game.net.lockstep && !game.net.hosting {
+        return;
+    }
+    // C311: a world `decode` would refuse is not written.
+    if let Err(e) = l2_kingdom::save::link_check(&game.kingdom) {
+        eprintln!("battle autosave: this game cannot be saved: {e}");
         return;
     }
     // `Game::apply` lends `player` to the seat whose order ended the battle.
     let own = game.local_realm();
     let seat = std::mem::replace(&mut game.player, own);
-    game.battle_save = Some(crate::save::encode(game));
+    game.after_battle.save = Some(crate::save::encode(game));
     game.player = seat;
 }
 

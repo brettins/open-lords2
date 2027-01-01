@@ -23,6 +23,7 @@ use crate::screens::setup::MAP_COUNT;
 
 pub const MAGIC: [u8; 8] = *b"L2GSAVE\x01";
 
+/// 18 to 21 are taken by work not merged yet. C447.
 pub const VERSION: u32 = 22;
 
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the

@@ -77,7 +77,7 @@ pub fn open_turn(game: &mut Game) -> TurnStep {
     advance(game, Resume::Start, true)
 }
 
-/// [`resume_sweep`] for an original save, which holds the cursor alone.
+/// [`resume_sweep`] for an original save, which holds `g_siegeCursor` (`0x0057CAD4`) alone; `Turn_Tick` (`0x0049A010`) goes on from it.
 pub fn resume_siege(game: &mut Game, at: usize) {
     resume_sweep(game, SiegePhase::resume(at));
 }
@@ -342,8 +342,8 @@ fn finish_tick(game: &mut Game, interactive: bool) -> Option<TurnOutcome> {
 
     let report = tail.report?;
     game.turns_played += 1;
-    // The season's own autosave follows.
-    game.battle_save_due = false;
+    // C447: the season's own autosave follows, `Season_FinishFade` (`0x0049A3E6`).
+    game.after_battle.due = false;
     crate::message::rearm_events(game, &report);
     game.last_report = Some(report.clone());
     game.rank_realms();

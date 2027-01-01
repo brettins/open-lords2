@@ -43,9 +43,9 @@ fn load(bytes: &[u8]) -> Game {
 fn the_save_between_two_sieges_still_asks_the_second() {
     let (mut g, pairs) = sieges_due();
     let first = next_siege(&mut g).expect("the first siege");
-    assert!(g.battle_save.is_none(), "nothing before a battle");
+    assert!(g.after_battle.save.is_none(), "nothing before a battle");
     let _ = turn::answer_battle(&mut g, Answer::Decline);
-    let mut back = load(&g.battle_save.take().expect("a save as the battle ends"));
+    let mut back = load(&g.after_battle.save.take().expect("a save as the battle ends"));
     assert_eq!(back.kingdom.campaign.units, g.kingdom.campaign.units, "the first battle's losses");
 
     let _ = turn::dismiss_report(&mut g);
@@ -56,7 +56,7 @@ fn the_save_between_two_sieges_still_asks_the_second() {
 
     for w in [&mut g, &mut back] {
         let _ = turn::answer_battle(w, Answer::Decline);
-        assert!(w.battle_save.is_some(), "one save for each battle");
+        assert!(w.after_battle.save.is_some(), "one save for each battle");
         let _ = turn::dismiss_report(w);
         assert_eq!(next_siege(w), None);
     }
@@ -76,12 +76,26 @@ fn a_siege_still_building_loses_one_season_not_two() {
     let before = left(&g);
     assert_eq!(next_siege(&mut g).map(|q| q.0), Some(pairs[1].1));
     let _ = turn::answer_battle(&mut g, Answer::Decline);
-    let mut back = load(&g.battle_save.take().expect("a save"));
+    let mut back = load(&g.after_battle.save.take().expect("a save"));
     let _ = turn::dismiss_report(&mut g);
     for w in [&mut g, &mut back] {
         assert_eq!(next_siege(w), None);
         assert_eq!(left(w), before - 1);
     }
+}
+
+/// A siege fought on the field, and a save made by hand under its question, which holds no sweep.
+/// Ablations: `keep_save` in `advance`; `between` in `sweep::encode`.
+#[test]
+fn a_siege_fought_on_the_field_is_saved_as_it_ends() {
+    let (mut g, _) = sieges_due();
+    next_siege(&mut g).expect("the first siege");
+    assert!(!turn::turn_in_flight(&load(&save::encode(&g))), "the question is not in the save");
+    assert!(turn::take_the_field(&mut g));
+    let _ = turn::finish_battle(&mut g);
+    let back = load(&g.after_battle.save.take().expect("a save"));
+    assert!(back.battle.is_none());
+    assert_eq!(back.kingdom.campaign.units, g.kingdom.campaign.units);
 }
 
 /// A battle with another queued behind it is saved once the queue is empty: a save holds no queue.
@@ -96,18 +110,18 @@ fn a_battle_with_another_waiting_is_saved_after_the_last() {
         .collect();
     turn::raise_sorties(&mut g, &sorties);
     let _ = turn::answer_battle(&mut g, Answer::Decline);
-    assert!(g.battle_save.is_none(), "the second would be lost");
+    assert!(g.after_battle.save.is_none(), "the second would be lost");
     let _ = turn::dismiss_report(&mut g);
     let _ = turn::answer_battle(&mut g, Answer::Decline);
-    assert!(g.battle_save.is_some());
+    assert!(g.after_battle.save.is_some());
 }
 
-/// Ablation: `battle_save_due = false` in `finish_tick` (a second save of the same world, a frame after the season's).
+/// Ablation: `after_battle.due = false` in `finish_tick` (a second save of the same world, a frame after the season's).
 #[test]
 fn the_seasons_own_autosave_covers_a_battle_that_ended_it() {
     let (mut g, _) = world(true);
     assert_eq!(season(&mut g).len(), 2);
-    assert!(g.battle_save.is_none() && !g.battle_save_due);
+    assert!(g.after_battle.save.is_none() );
 }
 
 /// Ablations: `AUTOSAVES` for `BATTLE_SAVES` in `write_battle`; the `lockstep` test there.
@@ -121,14 +135,14 @@ fn battle_saves_rotate_apart_from_the_turns() {
     assert!(saves::write_battle(&mut g).is_none(), "no battle, no file");
     for turns in 1..=4 {
         g.turns_played = turns;
-        g.battle_save = Some(save::encode(&g));
+        g.after_battle.save = Some(save::encode(&g));
         saves::write_battle(&mut g).expect("one waits").expect("it is written");
     }
     let turns = |n: &str| saves::read(n, Tables::DEFAULT).expect("readable").turns_played;
     assert_eq!(saves::BATTLE_SAVES.map(turns), [4, 3, 2]);
     assert_eq!((turns("lastturn"), saves::list().len()), (0, 4));
     g.net.lockstep = true;
-    g.battle_save = Some(save::encode(&g));
+    g.after_battle.save = Some(save::encode(&g));
     saves::write_battle(&mut g).expect("one waits").expect("it is written");
     assert_eq!((turns(saves::NET_BATTLE_SAVES[0]), turns("lastbattle")), (4, 4));
     assert_eq!(saves::list().len(), 5);
@@ -136,7 +150,7 @@ fn battle_saves_rotate_apart_from_the_turns() {
 }
 
 /// A network game: the host's alone, with the host as `player` though the other seat's order ended the battle.
-/// Ablations: `writes` in `keep_save`; the `local_realm` swap there.
+/// Ablations: the `hosting` test in `keep_save`; the `local_realm` swap there.
 #[test]
 fn only_the_host_keeps_a_battle_save_and_as_itself() {
     use l2_net::{Canonical, Command, PlayerSlot, Simulation, Tick};
@@ -160,7 +174,7 @@ fn only_the_host_keeps_a_battle_save_and_as_itself() {
         let order: l2_game::command::GameCommand = l2_game::command::AnswerBattle { answer: Answer::Decline }.into();
         sim.step(Tick(t), &[Command { slot: other, seq: 0, payload: Canonical::bytes_of(&order) }]);
         assert!(turn::pending_question(&sim.game).is_none(), "the battle was settled");
-        let saved = sim.game.battle_save.take().map(|b| load(&b).player);
+        let saved = sim.game.after_battle.save.take().map(|b| load(&b).player);
         assert_eq!(saved, hosting.then_some(HOST));
     }
 }

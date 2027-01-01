@@ -1,0 +1,11 @@
+{ "reviewed": "92f1c365ddec33dcaa1fc7696f138d2ab43ad8a7",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-game/src/turn/engine/after_battle.rs", "line": 9, "address": "0x0049A453", "verdict": "departure", "note": "C447 [D]: a save after a battle; the original calls Save_RotateAndWrite only at 00490000.c:3386 and :4845" },
+    { "file": "crates/l2-game/src/turn/engine/battle.rs", "line": 40, "address": "0x004A6A30", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/turn/engine/control.rs", "line": 346, "address": "0x0049A3E6", "verdict": "departure", "note": "C447: the season's own autosave covers a battle that ended it; the original has no battle save to drop" },
+    { "file": "crates/l2-game/src/saves.rs", "line": 357, "address": "0x0049A453", "verdict": "departure", "note": "C447 [D]: names of our own and the host alone writes; same remove, rename, rename, write order" },
+    { "file": "crates/l2-game/src/save/sweep.rs", "line": 15, "address": "0x0057CAD4", "verdict": "departure", "note": "C447 'Not done': no cursor is written under a question or a battle; Save_Write (004a0000.c:5891) writes its blocks whatever the phase" },
+    { "file": "crates/l2-game/src/turn/engine/after_battle.rs", "line": 41, "address": "0x004A82B9", "verdict": "departure", "note": "[D] in the code: Stage::Phase skips the start, as Turn_Tick does past step 1 (00490000.c:4739); our sweep runs at step 0, not every 100th step" },
+    { "file": "crates/l2-game/src/turn/engine/control.rs", "line": 82, "address": "0x0049A010", "verdict": "match", "note": "" }
+  ] }

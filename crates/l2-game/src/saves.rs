@@ -355,7 +355,7 @@ pub const NET_BATTLE_SAVES: [&str; 3] = ["net-lastbattle", "net-old_battle", "ne
 
 /// C447: the world `turn::engine::after_battle` encoded, written between ticks (D-5).
 pub fn write_battle(game: &mut Game) -> Option<Result<PathBuf, Error>> {
-    let bytes = game.battle_save.take()?;
+    let bytes = game.after_battle.save.take()?;
     let names = if game.net.lockstep { NET_BATTLE_SAVES } else { BATTLE_SAVES };
     Some(rotate_and_write_as(names, &bytes))
 }
