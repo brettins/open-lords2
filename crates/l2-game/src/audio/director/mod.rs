@@ -28,8 +28,11 @@ use track::{BattleKind, Music};
 /// the last `Realm_UpdateTotals` (`0x0049D1E0`). [V] #57
 pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
     use crate::screen::ScreenId;
-    let ids = machine.ids();
-    if matches!(machine.top_id(), Some(ScreenId::Movie(_))) {
+    let mut ids = machine.ids();
+    // [D] C466: the setup pages' question keeps the page's music.
+    ids.retain(|id| *id != ScreenId::Confirm(crate::screens::confirm::Ask::QuitSetup));
+    let top = ids.last().copied();
+    if matches!(top, Some(ScreenId::Movie(_))) {
         let over_battle = ids.iter().any(|id| matches!(id, ScreenId::Battlefield));
         return Scene::Film { over_battle };
     }
@@ -43,13 +46,13 @@ pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
         return Scene::Battle(kind);
     }
     // Battle_CheckOutcome 0x00477DFC skirmish arm and the 0x2E arm: no Music call.
-    if matches!(machine.top_id(), Some(ScreenId::Ratings | ScreenId::Rank)) {
+    if matches!(top, Some(ScreenId::Ratings | ScreenId::Rank)) {
         return Scene::Sheet;
     }
     if ids.iter().copied().all(before_the_campaign) {
         use crate::screens::setup::SetupPage as P;
         if matches!(
-            machine.top_id(),
+            top,
             Some(ScreenId::Setup(P::Skirmish | P::SkirmishMulti | P::SkirmishFile))
         ) {
             // FUN_00433155 0x00433155: setup3.wav on the skirmish pages.
@@ -60,7 +63,7 @@ pub fn scene(machine: &crate::screen::Machine, game: &crate::Game) -> Scene {
     // `g_screenId == 0x1C`. The interstitial is the top of the stack while it
     // is up — it is entered by `Transition::Replace` — and it plays its own
     // bed. `Screen_DrawConquest` (`0x0041E1DD`).
-    if matches!(machine.top_id(), Some(ScreenId::Conquest)) {
+    if matches!(top, Some(ScreenId::Conquest)) {
         return Scene::Conquest { ended: game.prefs.kept.campaign_map >= crate::victory::CAMPAIGN_LENGTH };
     }
     let realm = game.kingdom.realms.get(game.player as usize);

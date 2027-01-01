@@ -3405,7 +3405,7 @@
       "addr": "0x004B29BE",
       "what": "App_WndProc's VK_ESCAPE case: `if (g_appPhase == 3) Menu_Quit(); else g_quitRequest = 1; return 0;`. g_appPhase is 1 through the start-up films and 2 on the front end, so Escape during the intro QUITS THE PROGRAM -- after setting DAT_004EABB4, which would otherwise have skipped the film.",
       "ours": "crates/l2-game/src/screen/machine.rs",
-      "note": "C444: B300's fix (escape_closes_what_is_open) is on by default, so Escape closes an open menu, box or panel first. The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is built on the setup pages 2026-12-05 (#96, screens/setup/ui/screen.rs) and not during the films: ours skips the film on Escape as on any key.",
+      "note": "C444: B300's fix (escape_closes_what_is_open) is on by default, so Escape closes an open menu, box or panel first. The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); [D] C466: in the front-end half (g_quitRequest = 1, quitting the program) ours asks \"Exit the game?\" first on the setup pages (#96, screens/setup/ui/screen.rs), and a second Escape answers no. During the films ours skips the film on Escape as on any key.",
       "evidence": "V"
     },
     {

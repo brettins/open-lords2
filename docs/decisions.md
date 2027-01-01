@@ -14465,6 +14465,14 @@ Measured on one motte and bailey siege, ten archers ordered at each of 42 enemie
 The surface line was checked by a flood from the field over `castle::build` of all five `stnfield.pl8` castles, gates shut: it reached surface 1 only `[V]`.
 Tests: `runner/inside_tests.rs`, each with its ablation; `tests/castle_layout/garrison_tests.rs`, all five castles.
 
+**C466 — Escape on a setup page asks before the game closes. Ours.**
+Outside a game `App_WndProc` (`0x004B29BE`, `004b0000.c:1914`) sets `g_quitRequest = 1` on Escape and the program ends with no question `[V]`; ours did the same on every setup page (#96).
+`[D]` One press lost a skirmish being set up, so every setup page asks *"Exit the game?"* (`L2.eng` 10/0), in Classic too, with no switch: the in-game bug list has no room for a line. Escape again, or the thumb down, goes back to the page as it was.
+`[D]` The box has the load page's stone (`FUN_004148E4`, `Panels2.pl8`) and hands (`Widget_Draw` `0x0040CFD2`, `004b0000.c:7067`, `System2.pl8`), and the question is spoken, as in a game. The page's music plays on under it, the side panel's tips stay off, a button held on the page is let go, and the title's update box waits.
+`[D]` The page under the box is drawn at 40 percent of its brightness, so the stone box stands out from the stone page (`l2_view::dim`). `[I]` The original darkens nothing behind a box. `FUN_004B1310` greys the page behind a battle's outcome and two message windows (`00420000.c:994`, `00470000.c:1923`, `:1971`) `[V]`; greying grey stone changes little.
+Left alone: the title's *Exit* button and the window's close button, both of which end the program unasked as in the original (`FUN_00432B05`; `App_WndProc` on `WM_CLOSE`, `g_quitRequest = 3`) `[V]`; Escape during the start-up films, which skips the film; and Escape in the network lobby, which is *Back* or *Leave*.
+Tests: `tests/setup/quit_question_tests.rs`, each with its ablation.
+
 **C460 — The route marks count every field at 6, as the march does.**
 `bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so what a march costs is unchanged.
 `Kingdom::march` and `MapScreen::begin_move_selection` price the route with `CampaignMap::army_cost_map`. A player's route now goes round bare fields where that is cheaper, and a castle, town, village, field or army past the true range gets a plain march order with no question or refusal, as `Map_HoverUnitTarget` (`0x004A8E0B`) does out of range `[V]`.

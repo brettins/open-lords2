@@ -97,6 +97,7 @@
 mod helpers;
 pub mod list;
 pub use helpers::*;
+pub(crate) use helpers::draw_hands;
 mod screen;
 pub use screen::*;
 mod tests;
