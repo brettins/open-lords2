@@ -35,6 +35,9 @@ mod dead_archer_tests;
 #[cfg(test)]
 mod box_wrap_tests;
 mod fighter;
+mod huts;
+#[cfg(test)]
+mod huts_tests;
 mod save;
 pub use save::{end_of, end_tag};
 mod modern;

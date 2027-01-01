@@ -38,7 +38,10 @@ pub(crate) fn time_up(game: &mut Game) -> TurnStep {
 impl Order for AnswerBattle {
     type Reply = TurnStep;
     fn run(self, game: &mut Game) -> TurnStep {
-        if !concerns(game, turn::pending_question(game).map(|q| (q.attacker_owner, q.defender_owner))) {
+        // C431: a second press can arrive with the question gone; `answer_battle` would then open a turn.
+        // The question stands while its battle is fought.
+        let Some(q) = turn::pending_question(game).filter(|_| game.battle.is_none()) else { return TurnStep::Stuck };
+        if !concerns(game, Some((q.attacker_owner, q.defender_owner))) {
             return TurnStep::Stuck;
         }
         let step = turn::answer_battle(game, self.answer);
@@ -66,12 +69,13 @@ impl Order for FinishBattle {
     }
 }
 
-/// `[I]` sim state: an unseen report holds the turn's wind-on.
+/// `[I]` sim state: an unseen report holds the turn's wind-on, in single player only (C431).
 impl Order for DismissReport {
     type Reply = TurnStep;
     fn run(self, game: &mut Game) -> TurnStep {
-        let sides = turn::pending_report(game).map(|r| (r.attacker_owner, r.defender_owner));
-        if !concerns(game, sides) {
+        // C431: `dismiss_report` with no report pending would open a turn.
+        let Some(r) = turn::pending_report(game) else { return TurnStep::Stuck };
+        if !concerns(game, Some((r.attacker_owner, r.defender_owner))) {
             return TurnStep::Stuck;
         }
         let step = turn::dismiss_report(game);
@@ -81,7 +85,8 @@ impl Order for DismissReport {
 
 /// #493: a season a battle's order ends is the campaign map's to finish: `Turn_Tick` phase 7
 /// (`0x0049A010`) starts the fade, `Season_FinishFade` (`0x0049A3E6`) writes the autosave [V].
-/// Only `DismissReport` ends one: a battle settled for a person leaves a report first [I]. The original has no
+/// In single player `DismissReport` ends it: a battle settled for a person leaves a report first [I]. In a network game no
+/// report waits (C431) and `AnswerBattle` or `FinishBattle` ends it. The original has no
 /// such season, its fade covers the prompt: B325, with `Quirk::SeasonSortieIsNeverAsked` fixed.
 fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
     if let TurnStep::Done(outcome) = &step {
@@ -94,7 +99,7 @@ fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
 /// one with no seated side is anyone's. `[I]` ours, as `take_the_field`'s bystander rule.
 pub(crate) fn concerns(game: &Game, sides: Option<(u8, u8)>) -> bool {
     let Some((a, d)) = sides else { return true };
-    !game.seated() || game.player == a || game.player == d || !(game.has_seat(a) || game.has_seat(d))
+    !game.seated() || game.player == a || game.player == d || game.unseated(a, d)
 }
 
 /// C260: the host hands a seat's realm to the computer, on every seat at one tick.

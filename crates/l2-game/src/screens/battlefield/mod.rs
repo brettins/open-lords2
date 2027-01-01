@@ -306,8 +306,7 @@ impl BattlefieldScreen {
         let Some(live) = BattlefieldScreen::live(ctx) else { return false };
         // `Battle_Frame` (`0x004B99C0`) runs `Battle_UpdateHover` (`0x0047ED9B`) under any screen
         // (`004b0000.c:6751`), so a pointer on the overview has no enemy or wood under it [V].
-        (live.pointer, live.pointer_in) = ((x, y), true);
-        live.update_hover();
+        live.point_at(x, y);
         if live.is_modern() {
             return !right && live.m_overview(x, y, false, shift);
         }

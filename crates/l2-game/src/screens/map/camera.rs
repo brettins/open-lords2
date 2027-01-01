@@ -114,6 +114,21 @@ impl MapScreen {
             let before = self.gold_at_turn_start;
             return self.finish_turn(ctx, *done, before);
         }
+        // C431: a unit is drawn at its place inside the tile, so each part-tile `Unit_Step` (`0x00465D28`) takes is a new picture.
+        let units = ctx.game.kingdom.campaign.units.iter();
+        let walkers: Vec<_> = units.filter(|(_, u)| u.moving).map(|(_, u)| (u.x, u.y, u.sub_tile)).collect();
+        if walkers != self.walkers {
+            self.walkers = walkers;
+            self.scrolled = true;
+        }
+        // [D] C431: the report waits for an open letter; `Msg_Pump` (`0x00472E46`) dismisses the letter under screen `0x13` [V].
+        let g = &*ctx.game;
+        if !g.net.reports.is_empty() && !g.messages.is_open() && turn::pending_question(g).is_none() {
+            return Transition::Push(ScreenId::BattleResult);
+        }
+        if ctx.game.net.lockstep {
+            crate::screens::battle::time_the_answer(ctx);
+        }
         // A network game's world winds in `net::frame`; the screen only watches.
         let wound = if ctx.game.net.lockstep { turn::observe(ctx.game) } else { turn::wind(ctx.game) };
         match wound {

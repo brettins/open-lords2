@@ -442,6 +442,7 @@ impl BattleRunner {
             let unit = self.sim.figures[sim].unit as usize;
             if unit != 0 && unit <= MAX_UNITS {
                 self.units.get_mut(unit).halted = true;
+                self.forget_hut(unit);
             }
             self.sim.figures[sim].state = State::Chasing;
             // `state = 8` over state 1 ends a blocked man's wait (`00470000.c:4474`) [V]
