@@ -94,6 +94,11 @@ pub trait Screen {
         None
     }
 
+    /// [D] C466: what is under this screen is drawn darker ([`l2_view::dim`]).
+    fn darkens(&self) -> bool {
+        false
+    }
+
     /// C306: how far down the machine draws this screen and maps its pointer; 0 for the
     /// original's fixed places.
     fn origin_y(&self) -> i32 {

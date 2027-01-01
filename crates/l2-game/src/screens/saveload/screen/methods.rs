@@ -117,6 +117,10 @@ impl SaveLoadScreen {
         Rect::new(r.x + self.shift.0, r.y + self.shift.1, r.w, r.h)
     }
 
+    pub(crate) fn let_go(&mut self) {
+        self.press.release();
+    }
+
     pub fn mode(&self) -> Mode {
         self.mode
     }

@@ -14,8 +14,9 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` 27 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
 // `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
 // `[D]` C430, C452, C459, C462, C463: 28, no message changed; Modern archers, drawbridge orders and hit answers follow other rules, and a soldier sent back to the moat walks to it.
+// `[D]` #600: 29 adds battle order 12, Retreat (C417), and the step's B76 and B381 (C445, C453).
 // `[D]` #719: 30, no message changed; `ToggleOption` is refused from a seat that does not host.
-// `[D]` #359: 30 adds `ComputerPlays`, and C403's `Heir`, `Open`, `Ways` and `Held`. 29 is kept for other work.
+// `[D]` #359: 30 adds `ComputerPlays`, and C403's `Heir`, `Open`, `Ways` and `Held`.
 pub const PROTOCOL_VERSION: u16 = 30;
 
 /// `[D]` ours; any free port serves.

@@ -185,6 +185,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
     skirmish::decode(&mut reader, &mut game, header.version)?;
     music::decode(&mut reader, &mut game, header.version)?;
     sweep::decode(&mut reader, &mut game, header.version)?;
+    crate::message::from_the_save(&mut game);
     reader.finish()?;
     let before = |n| world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < n);
     if before(38) {
@@ -257,12 +258,15 @@ pub fn resume(game: &mut Game) {
             battle.castle_level = Some(level);
             battle.runner.siege.castle_level = level;
         }
-        // `DAT_0053F238 = 0xFFFFFFFF` — `00470000.c:3196`, the value
-        // `Battle_Start` seeds at `00470000.c:3092`, and the word is in no
+        // `DAT_0053F238 = 0xFFFFFFFF` — `00470000.c:3242`, the value
+        // `Battle_Start` seeds at `00470000.c:3136`, and the word is in no
         // block. A battle saved running comes back paused.
-        battle.paused = true;
-        // `g_battleWithdrawal = 0` — `00470000.c:3220`.
-        battle.runner.clear_withdrawal();
+        // `g_battleWithdrawal = 0` — `00470000.c:3266`.
+        // [D] C453: neither under the banner: a reload would undo the retreat, and a pause stops our banner's clock.
+        if battle.conclusion.is_none() {
+            battle.paused = true;
+            battle.runner.clear_withdrawal();
+        }
     }
 }
 
@@ -321,6 +325,7 @@ mod tests {
         report.message(Message::Event { county: 3, kind: EventKind::Plague });
         report.message(Message::CastleBuilt { county: 4, castle_type: 2 });
         report.message(Message::ArmyStarving { realm: 2, unit: 40, county: 1, stage: 5 });
+        game.season = crate::message::SeasonLetters::loaded(&report, game.player, &game.kingdom.counties);
         game.last_report = Some(report);
 
         let back = decode(&encode(&game), Tables::DEFAULT).expect("our own bytes");

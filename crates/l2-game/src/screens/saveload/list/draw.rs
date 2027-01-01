@@ -6,7 +6,7 @@ use l2_view::Canvas;
 
 use super::*;
 use crate::input::Rect;
-use crate::screens::saveload::helpers::{draw_widget, fit};
+use crate::screens::saveload::helpers::{draw_hands, draw_widget, fit};
 use crate::screens::saveload::{Status, ERROR_INDEX, GROUP, NETWORK_LINES};
 use crate::shell::{self, font, Face, Pen};
 
@@ -199,14 +199,13 @@ impl SaveList {
 
     fn draw_ask(&self, ctx: &Ctx, canvas: &mut Canvas, pen: &Pen, ask: Ask) {
         self.window(pen, canvas, ASK_BOX);
-        pen.body_centred(canvas, ASK_BOX.0, ASK_BOX.1 + 22, ASK_BOX.2 * 16, &ask.question(self.place), font::TEXT);
+        pen.body_centred(canvas, ASK_BOX.0, ASK_BOX.1 + 32, ASK_BOX.2 * 16, &ask.question(self.place), font::TEXT);
         if let Some(row) = self.rows.get(ask.row()) {
             let l = ASK_LIST;
             pen.outline(canvas, l.x, l.y, l.w, l.h, font::TEXT);
             self.draw_row(canvas, pen, ASK_ROW, row, font::TEXT, false);
         }
-        self.widget(ctx, canvas, ASK_YES, system::THUMB_UP + usize::from(self.press.is_pressed(0)));
-        self.widget(ctx, canvas, ASK_NO, system::THUMB_DOWN + usize::from(self.press.is_pressed(1)));
+        draw_hands(ctx, canvas, self.place != Place::Game, &self.press, [ASK_YES, ASK_NO]);
     }
 }
 

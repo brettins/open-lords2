@@ -46,6 +46,8 @@ fn the_bit_positions_are_pinned() {
     assert_eq!(Quirk::WaitingLetterLosesItsNumber.bit(), 39);
     assert_eq!(Quirk::EarlyTurnEndSpendsTheNext.bit(), 40);
     assert_eq!(Quirk::LoadKeepsLastMoveCosts.bit(), 41);
+    assert_eq!(Quirk::AutocalcRevivesTheDead.bit(), 42);
+    assert_eq!(Quirk::GivingUpIgnoresTheBattle.bit(), 43);
 }
 
 /// `ALL` is the enum, not a hand-kept copy of it that drifts. Rust cannot

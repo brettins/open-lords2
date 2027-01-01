@@ -76,7 +76,8 @@ impl Machine {
         // Turn_Tick 0x0049A010 00490000.c:4787 counts DAT_005440C8 down inside the tick [V].
         // A network game's clock is `net::frame`'s, on the session's tick.
         if !ctx.game.net.lockstep {
-            self.run_turn_clock(ctx, withheld);
+            // [D] C451: with `season_scroll` the map moves behind a letter; the turn's time limit does not run under one.
+            self.run_turn_clock(ctx, withheld || (ctx.game.messages.is_open() && !ctx.game.multiplayer));
         } else {
             // Screen_FrameInput 0x0042FF10 force_close, per seat off the shared clock [I]
             if let Some(closed) = crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen) {
@@ -199,7 +200,7 @@ impl Machine {
         let byte = self.stack.iter().rev().find(|s| s.id() != ScreenId::Message).and_then(|s| {
             s.mode_screen_id().or_else(|| crate::turn_clock::screen_byte(s.id()))
         });
-        tick_gate::withheld(byte, game.messages.is_open(), game.multiplayer)
+        tick_gate::withheld(byte, tick_gate::holds_the_world(game), game.multiplayer)
     }
 
     fn wind_turn(&mut self, ctx: &mut Ctx, withheld: bool) -> bool {

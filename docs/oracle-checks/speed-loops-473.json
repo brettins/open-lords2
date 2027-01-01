@@ -1,0 +1,22 @@
+{ "reviewed": "4de9be64d09050ce4bfdf82cc4dd8abf8d711c71",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 39,
+      "address": "0x0047095E", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/pathfind/mod.rs", "line": 26,
+      "address": "0x0047095E", "verdict": "mismatch",
+      "note": "older than this commit, which keeps it: the flood asks N, NW, NE, W, E, SW, SE, S; the original N, NE, E, SE, S, SW, W, NW (00470000.c:305-400), no [D] beside it" },
+    { "file": "crates/l2-sim/src/pathfind/search_part.rs", "line": 140,
+      "address": "0x0047265D", "verdict": "departure",
+      "note": "C473 [D]: after radius 0 only the rim is read, where the original scans each square whole; same answer, best carried over for cell 0" },
+    { "file": "crates/l2-sim/src/pathfind/grid.rs", "line": 62,
+      "address": "0x00471DA6", "verdict": "match",
+      "note": "" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 147,
+      "address": "0x00471DA6", "verdict": "departure",
+      "note": "C351 [D], unchanged here: built for each request, the original at a build, a battle's start and in Wall_Smash" },
+    { "file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 144,
+      "address": "0x00471D30", "verdict": "departure",
+      "note": "C361 [D], unchanged here: read from the live field for each request, so the heights are the ruins'" }
+  ] }

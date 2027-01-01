@@ -1,7 +1,7 @@
 use super::*;
-use l2_game::screens::job::{NO_BUILDERS_YET, STONE_PAID, WOOD_PAID};
+use l2_game::screens::job::{BUILDING_NEXT, REPAIRS_NEXT, STONE_PAID, WOOD_PAID};
 use l2_game::scenario;
-use l2_kingdom::tables::{Tables, JOB_CASTLE_BUILDING};
+use l2_kingdom::tables::{Tables, JOB_BLACKSMITH, JOB_CASTLE_BUILDING, JOB_IRON_MINING};
 use l2_mods::Platform;
 
 /// B354, C440: `Castle_DrawStatusBlock` (`0x0041DEDB`) with a repair the store covers.
@@ -18,6 +18,7 @@ fn a_castle_the_store_can_pay_for_says_when_it_is_paid() {
     }
     let c = &mut game.kingdom.counties[id];
     (c.castle_degraded, c.castle_wood_owed, c.castle_wood_total) = (2, 20, 20);
+    (c.castle_switch, c.industry_share, c.labour_share[JOB_CASTLE_BUILDING]) = (true, 50, 100);
     (c.castle_stone_owed, c.castle_stone_total, c.castle_work_left, c.castle_work_total) = (0, 0, 30, 30);
     let mut says = |wood: i32, stone: i32, fixed: bool, edit: &dyn Fn(&mut Kingdom)| {
         let mut k = game.kingdom.clone();
@@ -34,7 +35,7 @@ fn a_castle_the_store_can_pay_for_says_when_it_is_paid() {
         let at = count_at(&canvas, &assets, c.castle_wood_owed, 0x10, 0x40, 0xE0);
         let wood = is_at(&canvas, f, WOOD_PAID, INK, at, 0xE0);
         assert_ne!(wood, is_at(&canvas, f, &eng(&assets, 71, 7), INK, at, 0xE0));
-        (stone, wood, is_at(&canvas, f, NO_BUILDERS_YET, INK, 0x40, 0xF0))
+        (stone, wood, is_at(&canvas, f, REPAIRS_NEXT, INK, 0x40, 0xF0))
     };
     let none = (false, false, false);
     assert_eq!(says(20, 0, true, &|_| ()), (false, true, true));
@@ -62,6 +63,49 @@ fn a_castle_the_store_can_pay_for_says_when_it_is_paid() {
         (k.counties[id - 1].castle_wood_owed, k.counties[id - 1].castle_stone_owed) = (0, 1_000);
     };
     assert_eq!(says(20, 5, true, &stone), (false, true, true), "a lower county's unpaid stone does not hold back the wood");
+}
+
+/// B354, C450: the line under the bill. Ablations: `CASTLE_DEGRADED_DAMAGED`; `paid_castle_gets_builders` in
+/// `castle_status_block`; `refresh_castle` in `paid_castle_gets_builders`.
+#[test]
+fn a_paid_castle_says_what_starts_next_season_only_if_builders_will_come() {
+    let (mut game, assets) = england_world!();
+    let (player, f) = (game.player, body(&assets));
+    let id = county_where(&game.kingdom, "the player's, with a keep", |c| c.owner == player && c.castle_type == 3);
+    for c in game.kingdom.counties.iter_mut().filter(|c| c.owner == player) {
+        c.castle_degraded = 0;
+        c.industry[2].next_season = 0;
+    }
+    game.kingdom.realms[player as usize].wood = 20;
+    game.presentation_quirks.castle_panel_says_when_it_is_paid = true;
+    let (repairs, building, none) = ((true, false), (false, true), (false, false));
+    // The castle's share is 0 after a siege: then only hands the other industries leave go to it.
+    for (degraded, on, industry, share, others, want) in [
+        (2, true, 50, 100, 0, repairs),
+        (1, true, 50, 100, 0, building),
+        (2, false, 50, 100, 0, none),
+        (1, false, 50, 100, 0, none),
+        (2, true, 0, 100, 0, none),
+        (2, true, 50, 0, 0, repairs),
+        (2, true, 50, 0, 1_000_000, none),
+    ] {
+        let c = &mut game.kingdom.counties[id];
+        (c.castle_degraded, c.castle_switch, c.castle_wood_owed, c.castle_wood_total) = (degraded, on, 20, 20);
+        (c.castle_stone_owed, c.castle_stone_total, c.castle_work_left, c.castle_work_total) = (0, 0, 30, 30);
+        (c.industry_share, c.pop_band) = (industry, 0);
+        c.industry.iter_mut().for_each(|i| i.enabled = true);
+        for job in JOB_IRON_MINING..=JOB_BLACKSMITH {
+            (c.labour_share[job], c.labour_useful[job]) = (if share == 0 { 25 } else { 0 }, others);
+        }
+        c.labour_share[JOB_CASTLE_BUILDING] = share;
+        let canvas = draw_job(&mut game, &assets, id, JOB_CASTLE_BUILDING);
+        let says = |s| is_at(&canvas, f, s, INK, 0x40, 0xF0);
+        assert_eq!((says(REPAIRS_NEXT), says(BUILDING_NEXT)), want, "{degraded} {on} {industry} {share} {others}");
+        if want == none {
+            let at = count_at(&canvas, &assets, game.kingdom.counties[id].labour[JOB_CASTLE_BUILDING], 0x26, 0x40, 0xF0);
+            assert!(is_at(&canvas, f, &eng(&assets, 71, 8), INK, at, 0xF0), "71/8");
+        }
+    }
 }
 
 /// A royal castle's 3,000 stone, the longest bill: its line ends inside the tile panel's frame, `TileInfo_Draw`

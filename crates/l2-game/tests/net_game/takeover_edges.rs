@@ -1,6 +1,7 @@
 //! C403: what a broken line, an old key, an eager click or a false host could do to a game changing hosts.
 
-use crate::battle_handover::{asked, commanded, facing, resumed, saved_in_battle};
+use crate::battle_handover::{commanded, resumed, saved_in_battle};
+use crate::fight::{asked, facing};
 use crate::kit;
 use crate::seats::{assets, two_worlds};
 use crate::takeover::{hosts, play_on_together, service, with_seats};

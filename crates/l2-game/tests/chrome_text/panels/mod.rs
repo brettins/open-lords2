@@ -3,7 +3,8 @@ mod title_and_build;
 mod tile_panel;
 mod confirm_box;
 mod quirks_page;
-mod bug_fixes_words;
+mod enhanced_words;
+mod update_box;
 
 use super::*;
 use l2_game::game::Assets;

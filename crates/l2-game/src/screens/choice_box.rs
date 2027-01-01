@@ -7,7 +7,7 @@ use l2_view::Canvas;
 use crate::input::{Event, Rect};
 use crate::screen::Ctx;
 use crate::screens::diplomacy::{
-    menu_label_y, menu_widget, MENU_FRAME, MENU_INSET_W, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
+    menu_arrow_right, menu_label_y, menu_row_step, menu_widget, MENU_FRAME, MENU_INSET_X, MENU_INSET_Y, MENU_LABEL_X,
 };
 use crate::shell::{font, Pen, BOX_SET};
 
@@ -23,7 +23,7 @@ const TEXT_DY: i32 = 0x30;
 const ROLL: (i32, i32) = (15, 16);
 /// `[D]` the least parchment over the heading and under the list.
 const EDGE: i32 = 9;
-const INSET_DX: i32 = 0x18;
+pub const INSET_DX: i32 = 0x18;
 /// `[D]` even, so that what is spare is even and halves.
 const GAP: i32 = 10;
 const NAME_PAD: i32 = 8;
@@ -64,7 +64,7 @@ impl ChoiceBox {
     }
 
     fn list_h(&self) -> i32 {
-        self.rows as i32 * (menu_widget(1).y - menu_widget(0).y) + 8
+        self.rows as i32 * menu_row_step() + 8
     }
 
     fn cells(&self) -> i32 {
@@ -95,8 +95,7 @@ impl ChoiceBox {
 
     fn arrow(&self, i: usize) -> Rect {
         let (w, inset) = (menu_widget(i), self.list());
-        let right = MENU_INSET_X + MENU_INSET_W - w.x;
-        Rect::new(inset.x + inset.w - right, inset.y + w.y - MENU_INSET_Y + ROW_DY, w.w, w.h)
+        Rect::new(inset.x + inset.w - menu_arrow_right(), inset.y + w.y - MENU_INSET_Y + ROW_DY, w.w, w.h)
     }
 
     pub fn window(&self) -> (i32, i32, i32, i32) {

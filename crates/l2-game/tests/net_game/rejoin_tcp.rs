@@ -46,7 +46,8 @@ pub fn knock(seats: &mut Vec<Seat>, assets: &Assets, seat: Seat) -> Result<(), S
 /// Ablations: `self.away(slot)` in `Live::dropped` (only the silence timeout notices);
 /// `self.waiting.contains(&s)` in `Live::knock` (refused); the `unsimulated` resend in
 /// `Live::admit` (the seats stall apart); the `NetWait` hold in `Machine::keep_halt_on_top`;
-/// C262 `world.tips.resume()` in `link::rejoined` (the Objectives scroll again).
+/// C262 `world.tips.resume()` in `link::rejoined` (the Objectives scroll again);
+/// C451 `from_the_save` in `resync::rebuild`.
 #[test]
 fn a_dropped_joiner_pauses_every_seat_then_rejoins_and_later_hashes_agree() {
     kit::big_stack(drop_and_rejoin);
@@ -73,9 +74,12 @@ fn drop_and_rejoin() {
     m.update(&mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::NetWait), "Escape reached under the box");
 
+    let host = seats[0].game.player;
+    seats.iter_mut().for_each(|s| kit::a_letter_each(&mut s.game, &[host, realm]));
     knock(&mut seats, &assets, Seat::joiner("Matilda", 1, port)).expect("taken back");
     let back = seats.last().unwrap();
     assert_eq!(back.game.player, realm, "back on its own realm");
+    kit::reads_its_own_letters(&back.game);
     // #300. Ablation: `own_fixes` in `link::rejoined`.
     assert_eq!(back.game.net.own_fixes, Some(l2_kingdom::Quirks::PLAIN), "its own fixes wait for the session's end");
     let mut seen = Machine::new(ScreenId::Campaign);

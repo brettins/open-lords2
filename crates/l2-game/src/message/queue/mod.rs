@@ -89,10 +89,14 @@ impl MessageQueue {
         let mut waiting = self.waiting();
         let Some(at) = waiting.iter().rposition(|r| r.group == group) else { return false };
         waiting[..=at].rotate_right(1);
-        self.ring = [Record::default(); RING];
-        self.ring[..waiting.len()].copy_from_slice(&waiting);
-        (self.tail, self.head) = (0, waiting.len() % RING);
+        self.fill(&waiting);
         true
+    }
+
+    pub(super) fn fill(&mut self, records: &[Record]) {
+        self.ring = [Record::default(); RING];
+        self.ring[..records.len()].copy_from_slice(records);
+        (self.tail, self.head) = (0, records.len() % RING);
     }
 
     /// [D] B357 fixed, ours: a letter put away unread is waiting to open again.

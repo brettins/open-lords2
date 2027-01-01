@@ -41,6 +41,23 @@ fn the_autosave_keeps_the_last_three_turns_newest_first() {
     assert_eq!(own.files().len(), 3, "no fourth file");
 }
 
+/// Ablation: `part(&newest, bytes)?` below the renames in `rotate_and_write_as`.
+#[test]
+fn an_autosave_that_cannot_be_written_leaves_the_last_three_alone() {
+    let own = Saves::new("autosave-full-disk");
+    let game = played(1);
+    for n in 1..=3u8 {
+        saves::rotate_and_write_as(saves::AUTOSAVES, &[n]).expect("written");
+    }
+    // A directory where the temporary file goes fails every write, as a full disk does.
+    std::fs::create_dir(own.path.join(file("lastturn") + ".part")).expect("made");
+    for _ in 0..3 {
+        assert!(saves::rotate_and_write(&game).is_err());
+    }
+    let held = saves::AUTOSAVES.map(|n| std::fs::read(own.path.join(file(n))).expect("still there"));
+    assert_eq!(held, [[3], [2], [1]]);
+}
+
 #[test]
 fn the_first_autosave_of_a_game_writes_one_file_and_reports_no_failure() {
     let own = Saves::new("autosave-first");

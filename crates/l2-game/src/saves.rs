@@ -209,6 +209,10 @@ pub fn write_bytes(name: &str, bytes: &[u8]) -> Result<PathBuf, Error> {
 /// [D] ours: written to `<file>.part`, flushed, renamed over `path`, so a crash
 /// mid-write leaves the old file whole. Saves and `prefs.ini` (C238, #67).
 pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    put(&part(path, bytes)?, path)
+}
+
+fn part(path: &Path, bytes: &[u8]) -> Result<PathBuf, Error> {
     use std::io::Write;
     let dir = path.parent().expect("a file path has a directory");
     std::fs::create_dir_all(dir).map_err(|e| io(dir, e))?;
@@ -219,9 +223,16 @@ pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
         f.write_all(bytes)?;
         f.sync_all()
     });
-    written.map_err(|e| io(&temp, e))?;
-    std::fs::rename(&temp, path).map_err(|e| {
+    if let Err(e) = written {
         let _ = std::fs::remove_file(&temp);
+        return Err(io(&temp, e));
+    }
+    Ok(temp)
+}
+
+fn put(temp: &Path, path: &Path) -> Result<(), Error> {
+    std::fs::rename(temp, path).map_err(|e| {
+        let _ = std::fs::remove_file(temp);
         io(path, e)
     })
 }
@@ -324,13 +335,18 @@ pub fn rotate_and_write(game: &Game) -> Result<PathBuf, Error> {
 /// triple is (`Save_RotateAndWrite` `0x0049A453`, `g_netIsMaster`).
 pub const NET_AUTOSAVES: [&str; 3] = ["net-lastturn", "net-old_turn", "net-safeturn"];
 
+/// `[D]` ours: the new save is whole on the disk before an old one moves. `Save_RotateAndWrite` (`0x0049A453`) renames
+/// first `[V]`, so three failed writes in a row empty all three names.
+/// The cost: room for a fourth save.
 pub fn rotate_and_write_as(names: [&str; 3], bytes: &[u8]) -> Result<PathBuf, Error> {
     let [newest, middle, oldest] = names;
     let (newest, middle, oldest) = (path_for(newest)?, path_for(middle)?, path_for(oldest)?);
+    let new = part(&newest, bytes)?;
     let _ = std::fs::remove_file(&oldest);
     let _ = std::fs::rename(&middle, &oldest);
     let _ = std::fs::rename(&newest, &middle);
-    write_bytes(names[0], bytes)
+    put(&new, &newest)?;
+    Ok(newest)
 }
 
 /// C257: the host's season save, encoded by `net::sim` at the tick the season

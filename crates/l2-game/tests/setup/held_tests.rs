@@ -55,6 +55,17 @@ fn a_plain_click_acts_once() {
     assert_eq!(s.skirmish().top, 1, "no repeat after the release");
 }
 
+/// C466. Ablation: `self.press.release()` in `SetupScreen::handle`, and the list scrolls on under the question.
+#[test]
+fn a_held_arrow_is_let_go_under_the_exit_question() {
+    let (mut game, assets) = world!();
+    let mut s = page12();
+    click(&mut s, &mut game, &assets, 610, 276);
+    s.handle(Event::KeyDown(l2_game::input::Key::Escape), &mut Ctx { game: &mut game, assets: &assets });
+    ticks(&mut s, &mut game, &assets, PULSE_TICKS * 4);
+    assert_eq!(s.skirmish().top, 1);
+}
+
 fn pointer(screen: &mut SetupScreen, game: &mut Game, assets: &Assets, x: i32, y: i32) {
     let mut ctx = Ctx { game, assets };
     screen.handle(Event::Pointer { x, y }, &mut ctx);

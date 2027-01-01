@@ -127,7 +127,7 @@ fn a_skirmish_save_loads_as_a_skirmish_and_ends_on_the_ratings_sheet() {
 
     let dir = std::env::temp_dir().join(format!("l2-545-{}", std::process::id()));
     let _saves = l2_game::saves::scoped_dir(&dir);
-    game.battle.as_mut().unwrap().confirm_autocalc();
+    assert!(game.issue(l2_game::command::BattleOrder { op: l2_game::battlefield::BattleOp::Autocalc }));
     let assets = Assets::placeholder();
     let t = BattlefieldScreen::new().update(&mut Ctx { game: &mut game, assets: &assets });
     assert_eq!(t, Transition::Replace(ScreenId::Ratings));

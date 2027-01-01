@@ -61,6 +61,7 @@ impl Wire for BattleOp {
             BattleOp::Sally => out.u8(8),
             BattleOp::Autocalc => out.u8(9),
             BattleOp::SkipOutcome => out.u8(10),
+            BattleOp::Retreat => out.u8(12),
             BattleOp::Command { men, verb, at, target, queue } => {
                 out.u8(11);
                 men.put(out);
@@ -112,6 +113,7 @@ impl Wire for BattleOp {
                     queue: Wire::get(input)?,
                 }
             }
+            12 => BattleOp::Retreat,
             tag => return Err(bad(tag, "battle order")),
         })
     }
@@ -156,6 +158,34 @@ impl Order for BattleOrder {
             return false;
         }
         let realm = game.player;
+        let quirks = game.kingdom.options.quirks;
+        // [D] C445, ours: a battle that has ended is not given up; over the network the order can land a tick after the end.
+        if matches!(self.op, BattleOp::Autocalc | BattleOp::Retreat)
+            && game.battle.as_deref().is_none_or(|b| b.conclusion.is_some())
+        {
+            return false;
+        }
+        // [D] C445, B381: until the opening pause ends, the same sum as before the battle.
+        if self.op == BattleOp::Autocalc && quirks.is_fixed(l2_net::Quirk::GivingUpIgnoresTheBattle) {
+            let Some(live) = game.battle.as_deref_mut() else { return false };
+            if !live.skirmish && live.runner.tick > 0 && live.fight_out() {
+                return true;
+            }
+        }
+        // [D] C453, B381: FUN_0043BB68 and FUN_0043BAF9 end in Battle_GiveUp 0x0043BE65, whose sum clears `g_battleWithdrawal`.
+        if self.op == BattleOp::Retreat && quirks.is_fixed(l2_net::Quirk::GivingUpIgnoresTheBattle) {
+            let attacks = game.battle.as_deref().and_then(|b| side_owner(game, b, l2_sim::SIDE_B)) == Some(realm);
+            let Some(live) = game.battle.as_deref_mut() else { return false };
+            return live.give_up(if attacks { l2_sim::SIDE_B } else { l2_sim::SIDE_A });
+        }
+        // FUN_0043BDCD 0x0043BDCD: `if (g_multiplayer != 0) Battle_WriteBackCasualties()` at the yes,
+        // before command 0x3F's Battle_GiveUp (`00430000.c:6899-6907`) [V]. Ours does it in single player too, with B76 or B381 fixed. C417, C445.
+        let keeps = game.multiplayer
+            || quirks.is_fixed(l2_net::Quirk::AutocalcRevivesTheDead)
+            || quirks.is_fixed(l2_net::Quirk::GivingUpIgnoresTheBattle);
+        if self.op == BattleOp::Autocalc && keeps {
+            crate::turn::write_back(game);
+        }
         game.battle.as_deref_mut().is_some_and(|b| b.apply(realm, self.op))
     }
 }

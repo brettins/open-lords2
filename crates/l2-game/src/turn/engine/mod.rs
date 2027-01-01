@@ -1,5 +1,6 @@
 mod control;
 pub use control::*;
+pub(crate) use control::write_back;
 mod tick;
 pub use tick::*;
 mod after_battle;
