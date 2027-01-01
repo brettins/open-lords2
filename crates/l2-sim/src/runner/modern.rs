@@ -376,8 +376,8 @@ impl BattleRunner {
         // [I] ours, C376: a charge never picks an engine (`chase_target`), so men without missiles do not charge at a unit of engines alone.
         let foe_near = !missile && self.foe_near(unit, radius);
         let stood = foe_near && self.chase_is_over(unit);
-        // [I] ours, C376: a charge repeated for the men at rest leaves the others at the engine they attack, as bows' shooting does.
-        let at_engines = if u.halted || missile { self.men_at_engines(unit) } else { Vec::new() };
+        // [I] ours, C376: a charge repeated for the men at rest leaves the others at the engine they attack; bows' shooting leaves the men in a fight (C441).
+        let keep = if missile { self.men_fighting(unit) } else if u.halted { self.men_at_engines(unit) } else { Vec::new() };
         let mut w = World {
             units: &mut self.units,
             figures: &mut self.sim.figures,
@@ -414,7 +414,7 @@ impl BattleRunner {
                 for &(s, state, target) in &engines {
                     (w.figures[s].state, w.figures[s].target, w.figures[s].straffed) = (state, target, false);
                 }
-                self.carry_on(at_engines);
+                self.carry_on(keep);
                 self.modern.modes[unit].engaged = true;
             } else if firing && u.target_cell == 0 {
                 self.aim_within(unit);
@@ -427,7 +427,7 @@ impl BattleRunner {
                 (w.figures[s].state, w.figures[s].target) = (state, target);
             }
             self.drop_charged_routes();
-            self.carry_on(at_engines);
+            self.carry_on(keep);
             self.modern.modes[unit].engaged = true;
         }
         let clear = (engines_only || !near && !hit) && !in_melee;
@@ -454,12 +454,15 @@ impl BattleRunner {
 
     /// Each shooting man of a unit held in place takes the ordered enemy while he is in range, and another
     /// when his own has left it. `[I]` ours, #530: state 17 (`0x00484BF9`) holds one target until its slot is freed
-    /// (`00480000.c:1999`) and walks after it; `straffed` keeps these men where they stand.
+    /// (`00480000.c:1999`) and walks after it; `straffed` keeps these men where they stand. A man whose fight is over, whom
+    /// `BattleMan_StateMelee` (`0x004831D8`) sends on a chase, shoots again: `[I]` ours, C441.
     fn aim_within(&mut self, unit: usize) {
         let ordered = self.units.ordered_by(unit);
         for i in self.members(unit) {
             let sim = self.fighters[i].sim;
-            let Some(radius) = self.bow_reach(i).filter(|_| self.sim.figures[sim].state == State::Shooting) else {
+            let state = self.sim.figures[sim].state;
+            let back = matches!(state, State::Chasing | State::Standing);
+            let Some(radius) = self.bow_reach(i).filter(|_| back || state == State::Shooting) else {
                 continue;
             };
             let (x, y) = (self.fighters[i].x as i16, self.fighters[i].y as i16);
@@ -470,7 +473,12 @@ impl BattleRunner {
             let held = self.sim.figures[sim].target;
             let next = ordered.filter(|&t| near(t)).or_else(|| held.filter(|&t| near(t)));
             if let Some(t) = next.or_else(|| self.missile_target(i, radius)) {
-                self.sim.figures[sim].target = Some(t);
+                let f = &mut self.sim.figures[sim];
+                f.target = Some(t);
+                if back {
+                    (f.state, f.straffed) = (State::Shooting, true);
+                    self.fighters[i].drop_route();
+                }
             }
         }
     }

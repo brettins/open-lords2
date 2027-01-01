@@ -46,6 +46,7 @@ pub mod tip;
 pub mod tooltip;
 pub mod turn;
 pub mod turn_clock;
+pub mod update;
 pub mod victory;
 pub mod wallclock;
 pub mod widget;
