@@ -61,6 +61,9 @@ pub fn layout(ctx: &Ctx, tip: Shown) -> (crate::input::Rect, Vec<String>) {
     (crate::input::Rect::new(tip.x, tip.y, w, h), lines)
 }
 
+/// The text from the plate's corner, both ways: `ToolTip_Draw` (`0x00476E95`).
+pub(crate) const PAD: i32 = 4;
+
 pub(crate) fn widest(pen: &Pen, rows: &[String]) -> i32 {
     rows.iter().map(|l| pen.body(&mut Canvas::new(1, 1), 0, 0, l, INK)).max().unwrap_or(0)
 }
@@ -91,7 +94,7 @@ pub fn draw(ctx: &Ctx, tips: &Tooltips, canvas: &mut Canvas) {
     let Some(tip) = tips.shown() else { return };
     let pen = pen(ctx);
     let text = words(&ctx.assets.shell, tip.id);
-    let (tx, ty) = (tip.x + 4, tip.y + 4);
+    let (tx, ty) = (tip.x + PAD, tip.y + PAD);
     let measured = crate::message::break_lines(&text, MEASURE_WIDTH, |c| ctx.assets.shell.glyph_width(c));
     // ToolTip_Draw 0x00476E95: FUN_0040328E(0xdc, id, x + 4, y + 4, 0xb4, ...), then 0xb0.
     l2_net::trace_leaf!("text", 0x0040328E, "FUN_0040328E", s = text.as_str(), x = tx, y = ty, width = 0xb4; {

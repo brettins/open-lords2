@@ -6,19 +6,18 @@ use crate::command::others_fight;
 use crate::game::Game;
 use crate::input::{Event, Rect};
 use crate::screens::battle::{is_people, medallion, ownerless_plain, MEDALLION_SHEET};
-use crate::screens::{county::county_name, message::lord_name};
+use crate::screens::{info::TILE_LADDER, county::county_name, message::lord_name};
 use crate::shell::bevel_rect;
 use crate::text::shown_name;
+use crate::tooltip::PAD;
 use l2_view::{campaign::PANEL_X, canvas::HEIGHT, scene, Canvas};
 
 /// `Icon_tmp.pl8`: the road of `TileInfo_Draw` (`0x0041C208`), on the button back to the map.
-pub const ROAD: usize = 24;
+pub const ROAD: usize = TILE_LADDER[0].3;
 /// From the picture to the side panel and the map's foot: 8 pixels clear of its 1-pixel bevel.
 const GAP: i32 = 9;
 /// From the picture to its words.
 const LIFT: i32 = 6;
-/// `ToolTip_Draw`'s, its text from the plate's corner.
-const PAD: i32 = 4;
 /// The words' widest row: two of the longest names fit the map of a 640 frame.
 const WORDS_W: i32 = 400;
 

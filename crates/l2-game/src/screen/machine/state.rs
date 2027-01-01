@@ -114,6 +114,8 @@ impl Machine {
         let byte = self.top_screen_byte(game).unwrap_or(0);
         if (0x28..0x2B).contains(&byte) {
             return match game.battle.as_ref() {
+                // C476: a seat that watches picks and attacks nobody.
+                Some(_) if crate::command::others_fight(game).is_some() => crate::battlefield::Cursor::Arrow.into(),
                 Some(b) => b.cursor().into(),
                 None => crate::cursor::Pointer::Arrow,
             };
