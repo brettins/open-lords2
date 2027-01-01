@@ -79,7 +79,7 @@ fn a_man_behind_fire_is_passed_by() {
             }
         }
         for &y in fires {
-            crate::fire::ignite(&mut r.field, &mut r.missiles, 22, y, 0);
+            crate::fire::ignite(&mut r.field, &mut r.missiles, 22, y, 0, r.ai.quirks);
         }
         r.foe_near(mine, 9)
     };

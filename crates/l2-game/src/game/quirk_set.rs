@@ -110,6 +110,9 @@ pub struct Quirks {
     /// B348: fixed, the pointer at the edge of the screen leaves screen `0x04` up and the map where it is; the original's
     /// `Screen_FrameInput` (`0x0042FF10`, `00420000.c:6941`) scrolls the map and closes the panel.
     pub edge_leaves_the_panel_open: bool,
+    /// B354: fixed, the castle panel says when the store already covers what the castle owes; the original's
+    /// `Castle_DrawStatusBlock` (`0x0041DEDB`) says 71/6 and 71/7, *needed*, and 100 seasons. `[V]`
+    pub castle_panel_says_when_it_is_paid: bool,
 }
 
 /// `(field, docs/bugs.md entry)` for every field of [`Quirks`], by number, as the
@@ -145,6 +148,7 @@ pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("overview_order_forgets_the_moat", "B344", l2_net::Section::DrawingAndSound),
     ("edge_leaves_the_panel_open", "B348", l2_net::Section::StuckOrLost),
     ("army_panel_says_when_food_is_short", "B349", l2_net::Section::Words),
+    ("castle_panel_says_when_it_is_paid", "B354", l2_net::Section::Words),
     ("letters_wait_to_be_read", "B357", l2_net::Section::StuckOrLost),
     ("leaving_a_skirmish_is_a_withdrawal", "B359", l2_net::Section::Winning),
     ("stopped_game_says_so", "B360", l2_net::Section::StuckOrLost),
@@ -188,6 +192,7 @@ impl Quirks {
             "stopped_game_says_so" => self.stopped_game_says_so,
             "army_panel_says_when_food_is_short" => self.army_panel_says_when_food_is_short,
             "edge_leaves_the_panel_open" => self.edge_leaves_the_panel_open,
+            "castle_panel_says_when_it_is_paid" => self.castle_panel_says_when_it_is_paid,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt,
             other => {
                 debug_assert!(
@@ -230,6 +235,7 @@ impl Quirks {
             "stopped_game_says_so" => self.stopped_game_says_so = fixed,
             "army_panel_says_when_food_is_short" => self.army_panel_says_when_food_is_short = fixed,
             "edge_leaves_the_panel_open" => self.edge_leaves_the_panel_open = fixed,
+            "castle_panel_says_when_it_is_paid" => self.castle_panel_says_when_it_is_paid = fixed,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -310,6 +316,8 @@ impl Quirks {
             "army_panel_says_when_food_is_short" => "An army is called fed in a county with no food",
             // Screen_FrameInput 0x0042FF10 screen 0x04, Map_EdgeScroll 0x00432221.
             "edge_leaves_the_panel_open" => "The edge of the screen closes the information panel",
+            // Castle_DrawStatusBlock 0x0041DEDB, Castle_DeliverMaterials 0x00450CCD.
+            "castle_panel_says_when_it_is_paid" => "A castle asks for wood or stone you already have",
             // Msg_GarrisonSplitClicked 0x004376BB, Msg_Dismiss 0x00476768.
             "thumbs_down_closes_split_prompt" => "Thumbs-down leaves the split-your-army box open",
             other => {
@@ -376,6 +384,8 @@ impl Quirks {
             "army_panel_says_when_food_is_short" => "With Army foraging on, your army can read \"Fed in your county.\" when the county cannot feed it. Fixed: The panel says in red that there is not enough food here this season.",
             // B348; screens/info/screen/screen_impl.rs.
             "edge_leaves_the_panel_open" => "On the map, a pointer at the edge of the screen closes the panel that a right click opened. Fixed: The panel stays open and the map stays still.",
+            // B354; screens/job/castle.rs.
+            "castle_panel_says_when_it_is_paid" => "Until the season ends, a castle's panel asks for wood and stone that you already have. Fixed: It says they are due at season end, and that no builders can work until next season.",
             other => Self::summary(other),
         }
     }

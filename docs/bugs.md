@@ -1269,6 +1269,19 @@ code, **[D]** on calling it a mistake. Issue #640.
 presentation switch (`Quirks::edge_leaves_the_panel_open`): fixed, the panel stays up and the map does not move. Fixed unless the
 player keeps it (C444). `decisions.md` C426.
 
+### B354 — A castle asks for wood or stone the lord already has
+
+`Castle_DeliverMaterials` (`0x00450CCD`) takes what a castle owes from the store in `Castle_BuildTick` (`0x004508DE`),
+when the season turns, and in `Merchant_Trade` (`0x004284CE`). Between them `Castle_DrawStatusBlock` (`0x0041DEDB`)
+prints the bill with *"of stone needed,"* and *"of wood needed."* (`L2.eng` 71/6, 71/7) and never reads the store, and
+`Castle_BuildEstimate` (`0x00450E46`) allows no builders, so the line below counts 100 seasons. A siege repair is billed
+with the store untouched (`Siege_RecordCastleDamage`, `0x004784CA`), so a lord with 1,000 wood is asked for 20.
+**[V]** on the code, **[D]** on calling it a mistake. Issue #660.
+
+**Reproduced**, in `castle_status_block` (`crates/l2-game/src/screens/job/castle.rs`). **Switchable**, a presentation
+switch (`Quirks::castle_panel_says_when_it_is_paid`): fixed, when the store covers the bill each line owed ends *"of
+stone due at season end,"* or *"of wood due at season end."*, and the builders line reads *"No builders until next season."* Fixed unless the player keeps it (C444). `decisions.md` C440.
+
 ### B329 — At the far zoom, the click that should close a letter zooms in and leaves it up
 
 `Map_Click` (`0x0043CE1A`) closes an open letter (`Msg_DismissUnlessQuestion`). `Screen_FrameInput`
