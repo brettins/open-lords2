@@ -33,8 +33,7 @@ const FIELD: [ScreenId; 2] = [ScreenId::Campaign, ScreenId::Battlefield];
 
 /// Points 8 apart over the whole frame, every mouse event and the field's keys. Ablations: `!looks` in `BattlefieldScreen::handle`;
 /// `!watches` at `announce_modern` (Modern); the `DoubleClick` arm in `watch_press`; `open` in `on_watch`;
-/// `b.owner = me` in `seat_battle` (Classic: the fighter's men are this seat's to order);
-/// `others_fight` in `Machine::pointer`.
+/// `b.owner = me` in `seat_battle` (Classic: the fighter's men are this seat's to order).
 #[test]
 fn a_seat_that_watches_gives_no_order_and_goes_back_by_the_same_corner() {
     for scheme in [Scheme::Classic, Scheme::Modern] {
