@@ -125,8 +125,9 @@ GitHub's runners from this repository's source; its signing steps follow approva
 
 ## Privacy
 
-open-lords2 sends nothing anywhere while you play alone: no telemetry, no update check, and
-crash reports stay on your computer. Hosting, or joining by code, connects to the project's
+open-lords2 has no telemetry, and crash reports stay on your computer. When it starts, it asks
+GitHub for the newest version, and downloads that only when you press *Update*. GitHub then
+sees your IP address. To stop it asking, untick the box in the setup or put `LookForUpdates=0` in `prefs.ini`. Hosting, or joining by code, connects to the project's
 join-code service, which sees your IP address and the unencrypted game traffic and logs the
 code and the host's IP address; hosting also asks your router to open the game's port. The
 setup can turn join codes off. [`tools/run/privacy.txt`](tools/run/privacy.txt), shipped as

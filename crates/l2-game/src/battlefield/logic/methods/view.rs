@@ -183,7 +183,7 @@ impl LiveBattle {
             if self.mode == Mode::Drag {
                 self.mode = Mode::Field;
             }
-            // C300: its x was in the old width; held, `update_hover` would read it until the pointer moves.
+            // C300: its x was in the old width; held, `update_hover` would read it until the pointer moves or is pressed (#650).
             self.pointer_in &= !resized;
             self.clamp_cam();
             self.redraw = true;
@@ -261,6 +261,15 @@ impl LiveBattle {
         ((c(lx), c(ly)), (hx.clamp(0, u8::MAX as i32) as u8, c(hy)))
     }
 
+    /// The pointer is here, moved or pressed: a battle opened under a still mouse gets a press with no move before it (#650).
+    /// `Battle_UpdateHover` (`0x0047ED9B`) reads `g_mouseX` every frame, moved or not [V] (`00470000.c:6430`, called at
+    /// `004b0000.c:6751`). [D] ours learns the mouse's place from a move or a press
+    /// alone, so the hover and the cursor shape wait for one when a battle opens or a man walks under a still mouse.
+    pub fn point_at(&mut self, x: i32, y: i32) {
+        self.pointer = (x, y);
+        self.pointer_in = true;
+        self.update_hover();
+    }
 
     /// `Battle_UpdateHover` (`0x0047ED9B`), once a frame.
     ///
@@ -326,6 +335,10 @@ impl LiveBattle {
         }
         if self.hover.friendly.is_some() || self.hover.friendly_picked.is_some() {
             return Cursor::Select;
+        }
+        // [I] ours, C442: the ladder's attack cursor over a hut a Modern click burns; the original has no such order.
+        if self.hover.on_field && self.aims_at_hut() {
+            return Cursor::Attack;
         }
         if self.hover.on_field {
             return Cursor::Move;

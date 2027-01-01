@@ -40,6 +40,8 @@ l2-net = { path = "../l2-net" }
 # The join-code relay's protocol and its blocking client calls (C254);
 # std-only, like `l2-net`.
 l2-relay = { path = "../l2-relay" }
+# C420: the updater. Its HTTPS is the one part of the game that needs crates for the network.
+l2-update = { path = "../l2-update" }
 # The films. Ours, MIT and dependency-free (`crates/l2-smk`); here and not in
 # `l2-view` because a film is a clock and a sound track as well as pictures,
 # and `l2-view` draws a decoded frame from a plain `&[u8]` without knowing

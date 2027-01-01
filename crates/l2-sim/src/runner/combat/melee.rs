@@ -110,10 +110,10 @@ impl BattleRunner {
             return true;
         }
         let dst = next.y as usize * DIM + next.x as usize;
-        let lights = self.fighters[i].side == SIDE_B
-            && self.field.cells[dst].surface == fire::SURFACE_BRIDGE;
+        let lights = self.step_lights(i, dst);
         let went = self.enter_cell(i, next);
-        if lights {
+        // The refusal's own side-step may have lit it: `00490000.c:274` reads the surface at each try [V]
+        if lights && self.field.cells[dst].surface == fire::SURFACE_BRIDGE {
             self.bridge_fire_at(next.x as i32, next.y as i32);
         }
         went
@@ -144,7 +144,8 @@ impl BattleRunner {
         }
         // Cell_TryEnter 0x00490A44 00490000.c:285-286 reads `0x90` only on an empty cell [V]
         let refused = self.no_entry_for(i, dst);
-        if self.occupant[dst].is_none() && refused {
+        // [I] ours, C442: a Modern man does not step into fire
+        if self.occupant[dst].is_none() && (refused || self.shuns_fire(i, dst)) {
             self.refuse_step(i, dst);
             return false;
         }
