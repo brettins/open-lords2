@@ -79,6 +79,77 @@ fn a_file_from_before_gets_the_plain_fixes_and_every_original_bug_stays_chosen()
     assert_eq!(back, every_bug);
 }
 
+/// C464: every rule change of the older page ticked, written before B349. Ablation: drop `join_newer` or the `LeftOff` arm in `decode`,
+/// or its line in `encode`.
+#[test]
+fn a_custom_file_gets_a_rule_change_it_never_saw_and_keeps_one_switched_off() {
+    use crate::game::fixes::{ids, left_off};
+    let old = format!(
+        "[{SECTION}]\nMagic={MAGIC}\nBattleControls=Modern\nFixes=B1,B2,B3,B4,B10,B15,B17,B42,B109,B279,B309,B276,B280,B300\n\
+         Experience=Custom\nFixesFrom=Custom\n"
+    );
+    let mut p = decode(&old);
+    assert!(ids(&p).split(',').any(|id| id == "B349"));
+    assert_eq!(left_off(&p), "B14,B8");
+    p.screen_fixes.set_fixed("army_panel_says_when_food_is_short", false);
+    assert_eq!(decode(&encode(&p)), p, "switched off by hand");
+}
+
+/// C464: what a file holds after an update that added one Enhanced rule change (B42 here) and one plain fix (B64 here).
+/// Ablation: `join_newer` or `fix_plain` dropped from `decode`; `is_newer` always true in `join_newer` turns B2 back on.
+#[test]
+fn an_update_turns_its_new_fixes_on_and_keeps_every_other_choice() {
+    use crate::game::{fixes, Experience};
+    let before_the_update = |p: &Prefs| {
+        let now = encode(p);
+        let old = now.replace("B42,", "").replace("B64,", "");
+        assert_ne!(old, now);
+        assert!(fixes::left_off(p).split(',').chain(fixes::kept(p).split(',')).all(|id| id != "B42" && id != "B64"));
+        old
+    };
+    let mut enhanced = Prefs::default();
+    Experience::Enhanced.apply(&mut enhanced);
+    assert_eq!(decode(&before_the_update(&enhanced)), enhanced);
+
+    let narrow = Prefs { wide: false, ..enhanced };
+    assert_eq!(Experience::of(&narrow), None, "the page reads Custom");
+    assert_eq!(decode(&before_the_update(&narrow)), narrow);
+    let unmarked = before_the_update(&narrow).replace("FixesFrom=Enhanced", "");
+    assert_eq!(decode(&unmarked), narrow, "a file from before `FixesFrom=`");
+
+    let mut changed = Prefs { battle_zoomed_out: false, ..enhanced };
+    changed.fixes.set_reproduced(l2_net::Quirk::EventDeckParityLocksOutEvenCounties, true);
+    changed.fixes.set_reproduced(l2_net::Quirk::AiUnrestDeadBand, false);
+    changed.screen_fixes.set_fixed("escape_closes_what_is_open", false);
+    assert_eq!(Experience::of(&changed), None);
+    assert_eq!(decode(&before_the_update(&changed)), changed);
+}
+
+/// C464: *Keep every original bug* outlives a restart without losing the rule changes it set aside, and an update's joins them.
+/// Ablation: the `SET_ASIDE_KEY` line in `encode` or its arm in `decode`; `join_newer(&mut aside, ..)`.
+#[test]
+fn the_rule_changes_set_aside_are_kept_between_runs() {
+    use crate::screens::options::set_quirk_choice;
+    let mut game = crate::Game::new(1);
+    crate::game::Experience::Enhanced.apply(&mut game.prefs);
+    crate::screens::options::quirks_follow_prefs(&mut game);
+    set_quirk_choice(1, &mut game);
+    assert_eq!(crate::game::fixes::ids(&game.prefs), "");
+    let text = encode(&game.prefs);
+    assert_eq!(text.matches(",B42,").count(), 2, "set aside, and left off");
+    for file in [text.clone(), text.replace("B42,", "")] {
+        game.prefs = decode(&file);
+        set_quirk_choice(0, &mut game);
+        assert_eq!(crate::game::Experience::of(&Prefs { fixes: game.prefs.fixes, ..enhanced() }), Some(crate::game::Experience::Enhanced));
+    }
+}
+
+fn enhanced() -> Prefs {
+    let mut p = Prefs::default();
+    crate::game::Experience::Enhanced.apply(&mut p);
+    p
+}
+
 /// #437. Ablation: write `FixesFrom=` off `Experience::of` in `encode`, or drop its arm in `decode`.
 #[test]
 fn enhanced_with_a_view_row_changed_still_gets_a_fix_that_joined_later() {

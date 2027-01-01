@@ -13,6 +13,8 @@ fn a_click_on_the_load_screen_means_the_row_it_drew_even_if_a_save_arrived_since
     let _own = Saves::new("arrived");
     let (mut game, assets) = bare();
     let shown = furnished(0x5409);
+    // C464: a load takes the player's fixes, so the two agree here.
+    game.prefs.fixes = shown.kingdom.options.quirks;
     saves::write("b on screen", &shown).expect("write");
     let mut screen = SaveLoadScreen::new(Mode::Load);
 

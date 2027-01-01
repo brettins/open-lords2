@@ -121,7 +121,7 @@ pub struct Link {
     /// C263: the save the host's next `Request::Host` continues.
     pub resume: Option<Box<super::Resume>>,
     /// #300: this player's own rule fixes while the world plays a host's; [`restore_own`] writes
-    /// them back when the player leaves, and after `continue_alone` they wait for the next game.
+    /// them back when the player leaves.
     pub own_fixes: Option<l2_kingdom::Quirks>,
     /// C386: this seat's chat.
     pub chat: super::chat::Talk,
@@ -359,12 +359,11 @@ pub fn restore_own(game: &mut Game) {
 }
 
 /// `[D]` the session is over: this world is single-player from here (C240).
-/// #300: the game keeps the fixes it was played with, as a loaded save does; the player's
-/// own stay in `own_fixes` for their next game (`Game::own_quirks`).
+/// #300, C464: from here it plays by the player's own fixes, as a save they load does.
 pub fn continue_alone(game: &mut Game) {
-    let (identity, own_fixes) = (game.net.identity.take(), game.net.own_fixes);
+    let identity = game.net.identity.take();
     let reports = std::mem::take(&mut game.net.reports);
-    game.net = Link { identity, own_fixes, reports, ..Link::default() };
+    game.net = Link { identity, reports, ..Link::default() };
     game.multiplayer = false;
     // C388: `Live` no longer carries this seat's clicks, so the battle's screen steps it again.
     if let Some(b) = game.battle.as_deref_mut() {
@@ -372,4 +371,5 @@ pub fn continue_alone(game: &mut Game) {
         b.outbox.clear();
         b.awaiting.clear();
     }
+    crate::screens::options::quirks_follow_prefs(game);
 }

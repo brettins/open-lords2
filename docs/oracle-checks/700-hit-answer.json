@@ -1,0 +1,20 @@
+{
+  "reviewed": "839dc8a89aec34e76a406b745ef0fd7c749afc67",
+  "date": "2027-01-01",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/runner/modern_notice.rs",
+      "line": 42,
+      "address": "0x0048ACD2",
+      "verdict": "departure",
+      "note": "[I] C430: a Modern melee unit answers a hit only if it can walk to the attacker; the original's player units answer no missile hit, its besiegers neither, and its field units march at him (Order_OntoUnit, no test for a way), step back or charge the nearest, by strength"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_notice.rs",
+      "line": 42,
+      "address": "0x0048C4BD",
+      "verdict": "match",
+      "note": ""
+    }
+  ]
+}

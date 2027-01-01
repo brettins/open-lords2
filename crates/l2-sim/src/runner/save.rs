@@ -9,7 +9,7 @@ use crate::ai::{Ai, AiField};
 use crate::battle::Battle;
 use crate::figure::State;
 use crate::missile::Missiles;
-use crate::pathfind::Pos;
+use crate::pathfind::{chebyshev, Pos};
 use crate::save::{motion_of, motion_tag, troop_of, troop_tag};
 use crate::siege::SiegeState;
 use crate::terrain::{Battlefield, DIM};
@@ -358,6 +358,14 @@ impl Decode for BattleRunner {
                 remaining: DIM * DIM,
                 at,
             });
+        }
+        // [D] C462: an older save's digger whose cell is not beside him forgets it. A digger's cell is the one that refused his step (`BattleMan_Step` `0x0048F1DD`,
+        // `00480000.c:6508`) [V]. Other states keep theirs, so a resync leaves a sound battle unchanged
+        for f in fighters.iter_mut().filter(|f| sim.figures.get(f.sim).is_some_and(|g| g.state == State::FillingMoat)) {
+            let far = |c: u32| chebyshev(f.pos(), Pos::new((c as usize % DIM) as u8, (c as usize / DIM) as u8)) > 1;
+            if f.moat_cell.is_some_and(far) {
+                (f.moat_cell, f.moat_load) = (None, 0);
+            }
         }
         // `sync_positions` and `rebuild_blocked` are the only writers of the two
         // below, and both read only state decoded above.

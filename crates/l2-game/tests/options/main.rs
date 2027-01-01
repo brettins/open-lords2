@@ -16,10 +16,7 @@ use l2_game::screens::options::{self, OptionsScreen, Page, Setting};
 use l2_game::Game;
 
 pub(crate) fn world() -> (Game, Assets) {
-    let mut game = Game::new(1);
-    // C427: this row shows the player's own set, the others the bare kingdom's.
-    game.prefs.fixes.set_reproduced(l2_kingdom::Quirk::LoadKeepsLastMoveCosts, true);
-    (game, Assets::placeholder())
+    (Game::new(1), Assets::placeholder())
 }
 
 const ORIGINALS: [Page; 4] = [Page::Advanced, Page::Sound, Page::Display, Page::Help];
