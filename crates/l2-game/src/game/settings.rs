@@ -129,6 +129,8 @@ pub struct Prefs {
     pub wasd_pan: bool,
     /// [D] ours, #192: the window holds the pointer while it has focus. On by default.
     pub keep_pointer: bool,
+    /// [D] ours, C420: ask GitHub for a newer version at the start.
+    pub look_for_updates: bool,
     /// C315, `[D]` ours, #133: the first-start question was answered; `ExperienceAsked=` in `prefs.ini`.
     pub experience_asked: bool,
     /// The rest of `g_options` (`0x0053F1E0`, 0x468 bytes) we carry.
@@ -188,6 +190,7 @@ impl Default for Prefs {
             tips_read: 0,
             wasd_pan: true,
             keep_pointer: true,
+            look_for_updates: true,
             experience_asked: false,
             kept: crate::prefs::Kept::default(),
             install: crate::net::InstallId::NIL,

@@ -3007,6 +3007,10 @@ It plays `dest_ind.wav`, sets the cell burning with `0x78` (520 frames), and the
 ground sheet by `FUN_00485B47`, if it is surface 5. So **a bridge fire walks five cells along the
 bridge**, each later cell burning seven frames longer than the last. `docs/audio.json` had it as *"that cell and its neighbours"*.
 
+**The path maps keep the hut.** `FUN_00485675` rebuilds neither `g_pathBlockedTemplate` nor `g_pathElevation` `[V]`,
+so a route goes round a burning hut while a man walking straight at his target goes in. `FUN_004904EC`, the
+side-step, asks `Cell_TryEnter` for each cell it considers, so it lights a hut too `[V]`. `runner/huts.rs`, C442.
+
 ### 17.4 A man burns — `BattleMan_BurnTick`
 
 `Battle_UpdateAllMen` (`0x004822ED`) calls it for a figure on surface 10 or 0x11, before the troop
