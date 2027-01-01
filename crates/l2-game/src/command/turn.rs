@@ -88,7 +88,8 @@ impl Order for DismissReport {
 /// In single player `DismissReport` ends it: a battle settled for a person leaves a report first [I]. In a network game no
 /// report waits (C431) and `AnswerBattle` or `FinishBattle` ends it. The original has no
 /// such season, its fade covers the prompt: B325, with `Quirk::SeasonSortieIsNeverAsked` fixed.
-fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
+/// `settle_unseated` ends one too (C388).
+pub(crate) fn hand_to_map(game: &mut Game, step: TurnStep) -> TurnStep {
     if let TurnStep::Done(outcome) = &step {
         game.net.done = Some(outcome.clone());
     }
@@ -116,13 +117,7 @@ impl Order for ToComputer {
         if game.seats.len() == before {
             return false;
         }
-        if let Some(r) = game.kingdom.realms.get_mut(self.realm as usize) {
-            r.is_human = false;
-        }
-        l2_kingdom::diplomacy::forget_offers(&mut game.kingdom.realms, self.realm);
-        for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == self.realm) {
-            u.owner_is_human = false;
-        }
+        turn::hand_over(game, &[self.realm]);
         // [D] the seats still here had all pressed End Turn: the season goes on.
         let open = game.kingdom.turn.players_turn_open && !turn::turn_in_flight(game);
         if open && turn::every_seat_ready(game) {

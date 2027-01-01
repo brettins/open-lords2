@@ -104,6 +104,9 @@ pub struct Quirks {
     pub leaving_a_skirmish_is_a_withdrawal: bool,
     /// B360: fixed, the map and the battle say that Game Speed 0 has stopped them; the original's `FUN_004BB978` just runs no tick.
     pub stopped_game_says_so: bool,
+    /// B387: fixed, the next campaign map keeps the player's Advanced options; the original's `Campaign_LoadEntry`
+    /// (`0x00499E5D`) resets all four. [`crate::setup::Settings::keep_rules`].
+    pub next_map_keeps_the_rules: bool,
     /// B349: fixed, the army panel says when `Army_Starve` (`0x004ACE5E`) would not feed the army; the original's
     /// `UnitPanel_Draw` (`0x0041B19D`) picks `L2.eng` 31/23 or 31/24 by the owners alone.
     pub army_panel_says_when_food_is_short: bool,
@@ -152,6 +155,7 @@ pub const PRESENTATION: &[(&str, &str, l2_net::Section)] = &[
     ("letters_wait_to_be_read", "B357", l2_net::Section::StuckOrLost),
     ("leaving_a_skirmish_is_a_withdrawal", "B359", l2_net::Section::Winning),
     ("stopped_game_says_so", "B360", l2_net::Section::StuckOrLost),
+    ("next_map_keeps_the_rules", "B387", l2_net::Section::StuckOrLost),
 ];
 
 impl Quirks {
@@ -193,6 +197,7 @@ impl Quirks {
             "army_panel_says_when_food_is_short" => self.army_panel_says_when_food_is_short,
             "edge_leaves_the_panel_open" => self.edge_leaves_the_panel_open,
             "castle_panel_says_when_it_is_paid" => self.castle_panel_says_when_it_is_paid,
+            "next_map_keeps_the_rules" => self.next_map_keeps_the_rules,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt,
             other => {
                 debug_assert!(
@@ -236,6 +241,7 @@ impl Quirks {
             "army_panel_says_when_food_is_short" => self.army_panel_says_when_food_is_short = fixed,
             "edge_leaves_the_panel_open" => self.edge_leaves_the_panel_open = fixed,
             "castle_panel_says_when_it_is_paid" => self.castle_panel_says_when_it_is_paid = fixed,
+            "next_map_keeps_the_rules" => self.next_map_keeps_the_rules = fixed,
             "thumbs_down_closes_split_prompt" => self.thumbs_down_closes_split_prompt = fixed,
             other => debug_assert!(
                 !PRESENTATION.iter().any(|(f, _, _)| *f == other),
@@ -312,6 +318,8 @@ impl Quirks {
             "leaving_a_skirmish_is_a_withdrawal" => "Leaving a skirmish early is scored as if you had won it",
             // FUN_004BB978 0x004BB978.
             "stopped_game_says_so" => "At Game Speed 0 the game stops and nothing says why",
+            // Campaign_LoadEntry 0x00499E5D.
+            "next_map_keeps_the_rules" => "Every campaign map resets your Advanced options",
             // UnitPanel_Draw 0x0041B19D, Army_Starve 0x004ACE5E.
             "army_panel_says_when_food_is_short" => "An army is called fed in a county with no food",
             // Screen_FrameInput 0x0042FF10 screen 0x04, Map_EdgeScroll 0x00432221.
@@ -380,6 +388,8 @@ impl Quirks {
             "leaving_a_skirmish_is_a_withdrawal" => "If you start a new game in the middle of a skirmish, you get points for a victory. Fixed: It counts as a withdrawal, with no points.",
             // B360; screen/pace.rs.
             "stopped_game_says_so" => "At Game Speed 0 turns and battles stand still, and the game looks frozen. Fixed: The screen says that the game is paused.",
+            // B387; screens/conquest.rs.
+            "next_map_keeps_the_rules" => "Every campaign map sets the Advanced options back to their defaults without telling you. Fixed: The next map keeps what you chose.",
             // B349; screens/info/painters/unit.rs.
             "army_panel_says_when_food_is_short" => "With Army foraging on, your army can read \"Fed in your county.\" when the county cannot feed it. Fixed: The panel says in red that there is not enough food here this season.",
             // B348; screens/info/screen/screen_impl.rs.

@@ -63,11 +63,12 @@ fn load(name: &str) -> Option<(Save, Game)> {
 }
 
 /// `siege-aftersie.sav` is map 0 of the first campaign, slot 17, on turn 14.
-/// Ablations: the `which_game` and `history` lines of `saved_campaign::resume`.
+/// Ablations: the `which_game` and `history` lines of `saved_campaign::resume`; C455, `siege_pack_events` in `which_game`.
 #[test]
 fn a_campaign_save_knows_its_campaign_and_its_graphs() {
     let (save, game) = need!(load("siege-aftersie.sav"));
     assert_eq!((game.game_type, game.campaign.track, game.campaign.map), (GameType::Campaign, Track::First, 0));
+    assert!(!game.kingdom.options.siege_pack_events);
     assert_eq!(game.campaign.current().expect("a map").scenario, game.map_slot);
     let history = &game.kingdom.history;
     assert_eq!(history.len(), save.i32_at(0x0055_3F30).unwrap() as usize);

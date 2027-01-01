@@ -867,7 +867,7 @@
       "gesture": "key",
       "addr": "0x0042FF10",
       "what": "The 0x22 arm's fourth if: `if (DAT_004EABB4 != 0) Smk_Skip();`. DAT_004EABB4 is set by App_WndProc's WM_KEYDOWN case BEFORE it switches on the key, and cleared as Screen_FrameInput's last statement, so it is 'a key went down this frame' -- ANY key.",
-      "note": "Escape is also a key, and in the window procedure it does a second thing -- see 0x004B29BE/escape-quits-outside-the-game. Only the skip half is built.",
+      "note": "Escape is also a key, and in the window procedure it does a second thing -- see 0x004B29BE/escape-quits-outside-the-game. In a game Menu_Quit sets g_screenId to 0x1E before Screen_FrameInput runs: the 0x22 arm never reads the key, the function clears DAT_004EABB4, and Escape asks without skipping. Smk_PlayLoop has no screen guard, so the original's film plays on under the box, and its end closes the box; [D] ours holds the picture until the box is answered (#689).",
       "evidence": "V",
       "ours": "crates/l2-game/src/screens/movie.rs"
     },
@@ -2844,7 +2844,7 @@
       "gesture": "left-release",
       "addr": "0x0043CE1A",
       "what": "No unit, plane-0 flag 0x80 (a settlement), county owned by g_localPlayer: if the county is not the selected one it is selected and the map recentred on its town -- and a county with NO town returns outright, before the toggle. Then a ladder on g_pickedTileGraphic picks the industry (0..3 iron, 4..6 stone, 7..9 weapons, 10..12 wood, 13..20 nothing, 21+ castle) and Industry_ToggleFromMap runs, ending in a floating-tip Msg_Enqueue.",
-      "note": "THE PROLOGUE OF THIS ARM IS THE CODE C61 ONCE QUOTED AS A FREE-STANDING COUNTY-SELECTION ARM. It is not one: it is guarded by flag 0x80 and by the county being yours, and the three writes to g_selectedCounty in Map_Click are all inside branches that open something. Selection from the map is a side effect of arriving somewhere, never a verb of its own.",
+      "note": "C454 [D] ours: with Prefs::castle_opens (Enhanced), the castle rung opens the information panel, screen 0x04, on the castle and flips nothing. THE PROLOGUE OF THIS ARM IS THE CODE C61 ONCE QUOTED AS A FREE-STANDING COUNTY-SELECTION ARM. It is not one: it is guarded by flag 0x80 and by the county being yours, and the three writes to g_selectedCounty in Map_Click are all inside branches that open something. Selection from the map is a side effect of arriving somewhere, never a verb of its own.",
       "ours": "crates/l2-game/src/screens/map/click.rs",
       "evidence": "V"
     },
@@ -3959,7 +3959,7 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 5, 'Battle controls' Classic/Modern: Prefs::battle_controls, per seat, out of the digest.",
+      "what": "Advanced options row 6, 'Battle controls' Classic/Modern: Prefs::battle_controls, per seat, out of the digest.",
       "why": "C283: C272's scheme had only BattleControls= in prefs.ini.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
@@ -4019,7 +4019,7 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 6, 'The original's bugs': a button that opens the quirks page (ours/options-quirks-page) over the panel.",
+      "what": "Advanced options row 9, 'The original's bugs': a button that opens the quirks page (ours/options-quirks-page) over the panel.",
       "why": "C283: the quirks page was reachable only from the developer index. The original's five-item Options menu (g_menuBarItems 0x004DC428) is left as it is.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
@@ -4033,6 +4033,18 @@
       "gesture": "left-press-delayed",
       "what": "Display options row 4, 'Sharp text' On/Off: Prefs::sharp_text, the same switch as F9 (ours/sharp-text-toggle).",
       "why": "C283: F9 alone is a hidden key; the setting needs a row.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-siege-pack-events",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Advanced options row 5, 'Siege Pack events' Yes/No: Options::siege_pack_events, a rule every peer shares.",
+      "why": "C455: the original campaign plays without the Siege Pack's sixteen events until switched on; Event_RollAll 0x00448819 has no such test.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },

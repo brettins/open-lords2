@@ -82,7 +82,8 @@ Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
   rectangle, and the men left over take the nearest cells they can walk to; a click on a rock takes the nearest open
   cell. Siege engines line up behind the block, or in front of it at the map's edge; sent at a hut they all go to it (C442). A man stopped by a comrade already
   in place trades places with him. Line and Column turn the units within 8 cells of the selection's middle as one block.
-  Stop and Hold leave a block that stands as it is, and gather a moving one round the middle of its men, within the same 8 cells. A stopped block
+  Stop and Hold leave a block that stands as it is, and gather a moving one round the middle of its men, within the same 8 cells,
+  as they do one whose charge is over. A stopped block
   that leaves to fight comes back to its place. No unit is created or merged. The original has one
   unit and one rectangle (`BattleUnits_RegroupSelection` `0x00478987`, `Formation_ComputeRect` `0x0048A1C9`) [V];
   the rest is [I] ours.
@@ -234,6 +235,10 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | Z | zoom the field out to 16-pixel cells and back, both schemes (C291, built) |
 | wheel / Tab | zoom / tactical map (P4) |
 | Alt | strength bars on every unit |
+
+**A garrison stays in its castle (C458).** A garrison's archers or crossbowmen, most of the unit inside and ordered at
+an enemy outside, go to the nearest place inside that reaches him, or form up where they are when none does. A
+garrison's man sent from one place inside to another takes no route outside. An order to ground outside still takes them out.
 
 ### Selecting (issue 201)
 

@@ -176,6 +176,15 @@ impl BattleRunner {
                 (u.target_x, u.target_y) = place;
             }
         }
+        if !matches!(verb, Verb::Move | Verb::AttackMove) {
+            let dests: Vec<(i16, i16)> = ids.iter().map(|&u| self.unit_dest(u)).collect();
+            for (&unit, &dest) in ids.iter().zip(&dests) {
+                let block: Vec<usize> = ids.iter().zip(&dests).filter(|(_, d)| **d == dest).map(|(&u, _)| u).collect();
+                let place = self.stop_inside(unit, &block, dest);
+                let u = self.units.get_mut(unit);
+                (u.target_x, u.target_y) = place;
+            }
+        }
         Some(0)
     }
 
@@ -203,6 +212,11 @@ impl BattleRunner {
                 // [I] ours: a Modern move, attack-move, stop or hold lets the last enemy go; the original keeps him, except onto a wood.
                 self.units.get_mut(unit).ordered_target = None;
                 self.order_with(unit, dest.0, dest.1, target, woodland, Formation::Keep, false);
+                if self.has_men(unit, true) && !self.may_stand(unit, dest.0 as i32, dest.1 as i32) {
+                    // [I] ours, C458: the fight over, a garrison's bows stay at the place inside, not on to the enemy's cell.
+                    let place = self.unit_dest(unit);
+                    self.modern.modes[unit].attack_move = (verb == Verb::AttackMove).then_some((place.0 as u8, place.1 as u8));
+                }
             }
             Verb::Stop | Verb::Hold => {
                 mode.passive = verb == Verb::Hold;
@@ -421,7 +435,7 @@ impl BattleRunner {
             // [I] ours, C437: men who stood in a block go back to it; not to a hut whose order a charge ended (C442).
             let back = self.unit_dest(unit);
             let hut = self.is_hut(back.1 as usize * DIM + back.0 as usize);
-            let own = if !hut && self.block_units(unit).is_some() { back } else { (u.x, u.y) };
+            let own = if !hut && self.block_units(unit).is_some() { back } else { self.stop_inside(unit, &[unit], (u.x, u.y)) };
             let dest = self.modern.modes[unit].attack_move.unwrap_or((own.0 as u8, own.1 as u8));
             self.modern.modes[unit].engaged = false;
             self.units.get_mut(unit).halted = false;

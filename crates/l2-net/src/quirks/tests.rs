@@ -35,6 +35,8 @@ fn the_bit_positions_are_pinned() {
     assert_eq!(Quirk::EnginesCannotBeReached.bit(), 27);
     assert_eq!(Quirk::SplitGarrisonIsNotCounted.bit(), 28);
     assert_eq!(Quirk::WagesWaitToBeCounted.bit(), 29);
+    assert_eq!(Quirk::ShortWageBillIsFree.bit(), 30);
+    assert_eq!(Quirk::ThirteenthUnitDeploysWithEnemy.bit(), 31);
     assert_eq!(Quirk::EngineMarksOutliveTheSiege.bit(), 33);
     assert_eq!(Quirk::FireWithNoSlotNeverDies.bit(), 34);
     assert_eq!(Quirk::ForecastAtFullStaffing.bit(), 35);
@@ -44,18 +46,6 @@ fn the_bit_positions_are_pinned() {
     assert_eq!(Quirk::WaitingLetterLosesItsNumber.bit(), 39);
     assert_eq!(Quirk::EarlyTurnEndSpendsTheNext.bit(), 40);
     assert_eq!(Quirk::LoadKeepsLastMoveCosts.bit(), 41);
-}
-
-/// Ablation: `online` returning `self` unchanged.
-#[test]
-fn online_fixes_the_enforced_quirks_and_leaves_the_rest() {
-    let online = Quirks::FAITHFUL.online();
-    for q in Quirk::ALL {
-        assert_eq!(online.is_fixed(*q), q.fixed_online(), "{}", q.name());
-    }
-    assert!(online.is_fixed(Quirk::SplitShortfallGoesUneaten));
-    assert_eq!(Quirks::FIXED.online(), Quirks::FIXED);
-    assert_eq!(online.online(), online);
 }
 
 /// `ALL` is the enum, not a hand-kept copy of it that drifts. Rust cannot

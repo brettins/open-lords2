@@ -80,7 +80,7 @@ impl MapScreen {
     pub(super) fn begin_move_selection(&mut self, ctx: &Ctx, unit: usize) {
         let Some(u) = ctx.game.kingdom.campaign.units.get(unit) else { return };
         let start = u.tile();
-        let cost = ctx.game.kingdom.campaign.map.cost_map();
+        let cost = ctx.game.kingdom.campaign.map.army_cost_map(); // C460, B390
         let field =
             l2_kingdom::movement::flood_fill(&cost, start, l2_kingdom::movement::Routing::Direct);
         self.selected_unit = Some(unit);

@@ -78,5 +78,6 @@ pub fn build(assets: &crate::game::Assets, start: &Start, me: PlayerSlot, tables
     game.kingdom.campaign.rebuild_move_cost();
     game.seats = seats;
     game.multiplayer = true;
+    crate::turn::settle_unseated(&mut game);
     Ok(game)
 }

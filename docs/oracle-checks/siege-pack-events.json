@@ -1,0 +1,15 @@
+{ "reviewed": "e315b7508280ced2752bbcfebd51190a2e7e363a",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/event/deck.rs", "line": 62, "address": "0x00448819", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/event/deck.rs", "line": 109, "address": "0x00448819", "verdict": "departure", "note": "C455 [D]: the original has no such test; with the option off a slot of id 0x12E or more is skipped, and an earlier unread event keeps its letter where the original overwrites it." },
+    { "file": "crates/l2-kingdom/src/event/mod.rs", "line": 129, "address": "0x004D6108", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/victory.rs", "line": 203, "address": "0x00448819", "verdict": "departure", "note": "C455 [D]: the original tests isHuman, the year and the slot, never the game type or the track." },
+    { "file": "crates/l2-game/src/saved_campaign.rs", "line": 79, "address": "0x0055302C", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/saved_campaign.rs", "line": 81, "address": "0x00433461", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/items.rs", "line": 98, "address": "0x00433461", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 102, "address": "0x004329EC", "verdict": "departure", "note": "C455 [D]: the original has no such option; the campaign's default, under the last map's options when B387 is fixed." },
+    { "file": "crates/l2-game/src/setup/settings.rs", "line": 22, "address": "0x00499E5D", "verdict": "departure", "note": "C456 and C455 [D]: Campaign_LoadEntry resets the four rules on every row; ours keeps them and the Siege Pack choice." },
+    { "file": "crates/l2-game/src/screens/conquest.rs", "line": 160, "address": "0x00499E5D", "verdict": "departure", "note": "C456 [D]: the last map's options are passed only when B387 is fixed; with it kept, the four rules reset as in the original and the Siege Pack choice returns to the campaign's default." },
+    { "file": "crates/l2-game/src/screens/options/page/handlers.rs", "line": 226, "address": "0x004344F2", "verdict": "departure", "note": "C455 [D]: same gate, g_multiplayer == 0 or g_netIsMaster; the original refuses a client the whole screen with message 0xE3, ours ignores the press on this row." }
+  ] }

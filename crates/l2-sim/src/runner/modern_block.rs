@@ -110,7 +110,7 @@ impl BattleRunner {
         // `Formation_SlotIsUsable` (`0x0048A672`): a garrison's search gives no empty open ground `[V]`. `[D]` ours, C437: none
         // at all, so none stands before the wall; it does when
         // the order is to open ground, as a clear rectangle does there.
-        let garrison = self.siege.is_siege && self.units.get(units[0]).side == SIDE_A && surface >= SURFACE_RAMPART_WALK;
+        let garrison = self.siege.is_siege && self.units.get(units[0]).side == SIDE_A && self.in_castle(at.1 as usize * DIM + at.0 as usize);
         let out = |x: i32, y: i32| (ox - x).max(x - (ox + wide - 1)).max(oy - y).max(y - (oy + deep - 1)).max(0);
         for spread in 0..SPREAD {
             let mut found: Vec<(i32, i32)> = self
@@ -124,7 +124,7 @@ impl BattleRunner {
                         && !crate::fire::burns_men(cell.surface)
                         && !taken[y as usize * DIM + x as usize]
                         && (!rampart || cell.surface == SURFACE_RAMPART_WALK)
-                        && !(garrison && cell.surface < SURFACE_RAMPART_WALK)
+                        && !(garrison && !self.in_castle(y as usize * DIM + x as usize))
                 })
                 .collect();
             if found.len() < n {
@@ -153,7 +153,7 @@ impl BattleRunner {
 
     /// The cells a man can walk to from `at` through cells `inside` accepts: not `path_blocked`, one level a step (C334).
     /// `[I]` ours, C437.
-    fn walkable_within(&self, at: (i16, i16), inside: impl Fn(i32, i32) -> bool) -> Vec<(i32, i32)> {
+    pub(super) fn walkable_within(&self, at: (i16, i16), inside: impl Fn(i32, i32) -> bool) -> Vec<(i32, i32)> {
         let mut seen = vec![false; DIM * DIM];
         let mut cells = vec![(at.0 as i32, at.1 as i32)];
         seen[at.1 as usize * DIM + at.0 as usize] = true;

@@ -357,8 +357,9 @@ independently:
 > update, so the unit never enters those tiles — anything it is charged comes from the
 > handler. [D]
 
-**[V] Road 1, ground 3, field 6 agree exactly between two unrelated functions**, and the
-field's 6 is assembled in the stepper from two separate `+3`s that land on a single literal
+**[V] Road 1, ground 3 and a standing field's 6 agree exactly between two unrelated functions.**
+A bare field (terrain below 2 or from `0x17` up) does not: the cost map says 3 and the stepper
+charges 6, `bugs.md` B390. The field's 6 is assembled in the stepper from two separate `+3`s that land on a single literal
 `6` in the cost map. The player's account — every army has the same budget, terrain changes
 the cost, size does not affect speed — holds on all three counts.
 
@@ -529,8 +530,10 @@ is the third independent source on the same object. `docs/decisions.md` C59.
 
 The hover handler `Map_HoverUnitTarget` (`0x004A8E0B`) runs the same pathfind against the
 tile under the cursor and, when `allowance − used < distance`, **zeroes every interaction
-target it had collected** — an out-of-range click does nothing at all instead of walking as
-far as it can. [D]
+target it had collected** but still sets `g_moveOrderAvailable`, so an out-of-range click is a plain
+march order with no question (`Map_ConfirmMoveOrder`, `0x004A9252`) `[V]`.
+
+Ours prices a player's order and its balls with `CampaignMap::army_cost_map`, every field at 6 (C460).
 
 ### 2.4 The sprite, and the three size classes
 
@@ -1547,7 +1550,7 @@ local in the instruction stream.
 
 | | Rule | Where | Ev |
 |---|---|---|---|
-| when | an army can be split only **before it has moved this season** | `Panel_SplitButton` `0x004378B3`: `movesUsed < 1`, else message `0x95` = group 149 | [V] the Readme states it |
+| when | an army can be split only **before it has moved this season** | `Panel_SplitButton` `0x004378B3`: `movesUsed < 1`, else message `0x95` = group 149. A split into a castle has no such test: `Msg_GarrisonSplitClicked` `0x004376BB` | [V] the Readme states it; C393 |
 | cost | **both halves pay `movesUsed += 5`** on a plain split | `Army_Split` `0x00437FD7`, the `destCounty == 0` arm | [V] the Readme's *"splitting does not use all the movement for a turn"* |
 | minimum | **50 a side** normally; **none at all** splitting into a castle | `Army_SplitConfirm` `0x00437AFB`: the local is `0x32` or `0` | [V] the Readme's *"you may split off less than 50 men"* |
 | cap | into a castle, **the garrison limit less whoever is inside**; message `0x11A` = group 282 | same | [V] |

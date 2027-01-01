@@ -366,4 +366,10 @@ pub fn continue_alone(game: &mut Game) {
     let reports = std::mem::take(&mut game.net.reports);
     game.net = Link { identity, own_fixes, reports, ..Link::default() };
     game.multiplayer = false;
+    // C388: `Live` no longer carries this seat's clicks, so the battle's screen steps it again.
+    if let Some(b) = game.battle.as_deref_mut() {
+        b.deferred = false;
+        b.outbox.clear();
+        b.awaiting.clear();
+    }
 }

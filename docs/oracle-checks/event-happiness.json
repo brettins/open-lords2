@@ -1,0 +1,9 @@
+{ "reviewed": "8f0b7ad448be6605fc1fb3396ea45377f7bb5808",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/event/deck.rs", "line": 95, "address": "0x00448819", "verdict": "departure", "note": "[D] B388/C457: ours clears +0x17 for every county at the roll; Event_RollAll clears four other fields and leaves it alone." },
+    { "file": "crates/l2-kingdom/src/event/effects.rs", "line": 189, "address": "0x00449438", "verdict": "departure", "note": "[D] B388/C457: Holy Relic +5 is also recorded in +0x17; the original writes +0x0C alone." },
+    { "file": "crates/l2-kingdom/src/event/effects.rs", "line": 189, "address": "0x0044949B", "verdict": "departure", "note": "[D] B388/C457: Witch +10 is also recorded in +0x17; the original writes +0x0C alone." },
+    { "file": "crates/l2-kingdom/src/event/effects.rs", "line": 190, "address": "0x00449826", "verdict": "departure", "note": "[D] B388/C457: No songs -7 is also recorded in +0x17; the original writes +0x0C alone." },
+    { "file": "crates/l2-kingdom/src/happiness/update_part.rs", "line": 15, "address": "0x0044BAEA", "verdict": "departure", "note": "[D] B388/C457: +0x0D is taken without the event and +0x17 is kept; the original copies +0x0C whole and zeroes +0x17." }
+  ] }

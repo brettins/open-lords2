@@ -23,11 +23,11 @@ fn mend_all(k: &mut Kingdom) {
     mend(&campaign.map, counties, realms, &mut campaign.units);
 }
 
-/// What a build of `version` wrote: this body less the sections added since, `cut` bytes, an empty `castle_ruins` and
-/// `castles_building`.
+/// What a build of `version` wrote: this body less the sections added since, `cut` bytes, an empty `castle_ruins`,
+/// `castles_building` and `siege_pack_events` (one byte).
 fn as_version(bytes: &[u8], version: u32, cut: usize) -> Vec<u8> {
     let h = crate::save::HEADER_LEN;
-    let body = &bytes[h..bytes.len() - 8 - cut - RUINS_BYTES - crate::realm::MAX_REALMS];
+    let body = &bytes[h..bytes.len() - 8 - cut - RUINS_BYTES - crate::realm::MAX_REALMS - 1];
     let mut out = bytes[..h].to_vec();
     out[8..12].copy_from_slice(&version.to_le_bytes());
     out[20..24].copy_from_slice(&(body.len() as u32).to_le_bytes());

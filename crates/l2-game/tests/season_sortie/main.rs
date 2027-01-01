@@ -99,6 +99,25 @@ fn by_default_a_seasonal_sortie_that_would_ask_is_never_asked() {
     }
 }
 
+/// C388: the besieger's player leaves with the question asked, and the season ends as it is settled; the map fades it
+/// from `net.done` (#493). Ablation: `hand_to_map` in `settle_unseated`.
+#[test]
+fn a_season_that_ends_as_a_player_leaves_still_gets_its_fade() {
+    use l2_net::PlayerSlot;
+    let (mut g, _) = world(true);
+    g.kingdom.turn.players_turn_open = true;
+    g.kingdom.turn.phase = l2_kingdom::phase::Phase::PlayersTurn;
+    g.kingdom.realms.iter_mut().for_each(|r| r.ai_step = l2_kingdom::AI_STEP_DONE);
+    let mut step = turn::begin_turn(&mut g);
+    while matches!(step, TurnStep::Running) {
+        step = turn::tick_turn(&mut g);
+    }
+    assert!(matches!(step, TurnStep::Ask(_)), "{step:?}");
+    g.seats = vec![(PlayerSlot::new(0), 4), (PlayerSlot::new(1), HUMAN)];
+    g.apply(PlayerSlot::new(0), &l2_game::command::ToComputer { realm: HUMAN }.into());
+    assert!(turn::pending_question(&g).is_none() && g.net.done.is_some(), "the season ended unseen");
+}
+
 /// Two sorties raised together with no turn in hand: the second waits behind the first. Ablation: the push arm.
 #[test]
 fn a_second_sortie_waits_for_the_first_answer() {

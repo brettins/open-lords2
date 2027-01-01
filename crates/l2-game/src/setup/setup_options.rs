@@ -73,6 +73,7 @@ impl SetupOptions {
             difficulty: self.get(option::DIFFICULTY) as u8,
             fight_humans_only_byte: self.get(option::FIGHT) as u8,
             time_limit: TIME_LIMIT_SECONDS[self.get(option::TIME_LIMIT)],
+            siege_pack_events: true,
             quirks,
             gold: STARTING_GOLD[self.get(option::CROWNS)],
             castle_type: castle as u8,

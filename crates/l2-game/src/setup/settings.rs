@@ -12,8 +12,19 @@ impl Settings {
             fight_humans_only_byte: self.fight_humans_only_byte,
             exploration: self.exploration,
             time_limit: self.time_limit,
+            siege_pack_events: self.siege_pack_events,
             quirks: self.quirks,
         }
+    }
+
+    /// B387 fixed, `[D]` ours, C456: the four rows of the Advanced page (`docs/screens-county.md`), which
+    /// `Campaign_LoadEntry` (`0x00499E5D`, `00490000.c:4661-4685`) resets on every row it loads. `[V]`
+    pub fn keep_rules(&mut self, played: &l2_kingdom::kingdom::Options) {
+        self.advanced_farming = played.advanced_farming;
+        self.armies_eat = played.armies_eat;
+        self.exploration = played.exploration;
+        self.fight_humans_only_byte = played.fight_humans_only_byte;
+        self.siege_pack_events = played.siege_pack_events; // C455
     }
 
     /// **`FUN_0049BD99` over a world that is already built.**
@@ -308,5 +319,6 @@ pub(crate) fn battle_session(kingdom: &l2_kingdom::Kingdom) -> l2_sim::Session {
     let (lane, rally) = (usize::from(c.battle_selectors.0), usize::from(c.battle_selectors.1));
     let engagement_budget = Some(c.field_playlist.budget());
     let season = kingdom.season;
-    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, season, ..l2_sim::Session::default() }
+    let quirks = kingdom.options.quirks;
+    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, season, quirks, ..l2_sim::Session::default() }
 }

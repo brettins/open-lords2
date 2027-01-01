@@ -186,8 +186,12 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Game, LoadError> {
     music::decode(&mut reader, &mut game, header.version)?;
     sweep::decode(&mut reader, &mut game, header.version)?;
     reader.finish()?;
-    if world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < 38) {
+    let before = |n| world.get(8..12).is_some_and(|v| u32::from_le_bytes([v[0], v[1], v[2], v[3]]) < n);
+    if before(38) {
         offers_from_the_queue(&mut game);
+    }
+    if before(44) {
+        game.kingdom.options.siege_pack_events = crate::victory::siege_pack_events(game.game_type, game.campaign.track);
     }
     Ok(game)
 }

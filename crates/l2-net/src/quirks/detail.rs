@@ -149,6 +149,14 @@ impl Quirk {
             Quirk::LoadKeepsLastMoveCosts => {
                 "On the first turn after a load, merchants barely move and computer lords' armies can stay put. Fixed: They move as on any other turn."
             }
+            // B14; l2-kingdom industry/wages.rs.
+            Quirk::ShortWageBillIsFree => {
+                "If your treasury cannot cover all the wages, you pay nothing and keep what you have. Fixed: You pay as much as you have."
+            }
+            // B8; l2-sim runner/simulation/queries.rs.
+            Quirk::ThirteenthUnitDeploysWithEnemy => {
+                "If you defend with more than twelve units, the thirteenth and later ones start among the enemy. Fixed: They start with your own men."
+            }
             // B276; conquest/castle.rs.
             Quirk::BesiegedCastleTakesArmies => {
                 "A computer lord's army, or one already on its way, can join the garrison during a siege. Fixed: The army is turned away."

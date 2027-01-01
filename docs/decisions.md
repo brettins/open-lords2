@@ -12753,8 +12753,8 @@ Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_
 `Diplo_DrawScreen` (`0x00416CF3`): a name in the heading face, and in one inset a label and an arrow (`System.pl8` frame 64)
 every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414790`), which has no known caller, and its text
 and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
-besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), an outline round the
-chosen row for the arrow keys (C359), and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
+besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels)
+and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
 the campaign's. The waiting box (C260) and the stopped box (C240) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
@@ -12763,8 +12763,10 @@ over the side panel in a real five-player game. `[D]` The box now
 says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices. The
 maintainer asked for the names in a box and in the plainest face: `Fnt_8.pl8` (`g_font8`), doubled, because at its own size it
 is too small to read. That face's accented letters are blank, so a name with one in the game's own codes (é is 0x82) is in the
-side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an outline marks
-the chosen row. "The game has stopped" (`net_halt.rs`) is drawn the same way, and says only why: its lines on what Continue
+side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, and
+wants no mark on a row, so every row is the diplomacy menu's label and arrow and nothing else. Nor does a key answer a row: in
+`App_WndProc` (`0x004B29BE`) Up and Down have no case, Enter only confirms a text field or works the chat, and Escape opens the exit box
+`[V]`. `[D]` Escape closes the leave box. The rows have as much room above as below (12 pixels), where the diplomacy menu's sit high. "The game has stopped" (`net_halt.rs`) is drawn the same way, and says only why: its lines on what Continue
 alone does and how to join again are gone. C260's sentences
 on what happened, how to come back and what the host may do are gone: the maintainer found them needless. C262's *"Nothing has
 arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws all three boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats, and
@@ -12928,7 +12930,7 @@ to 1. **[V] live**: six Quaintville starts in `Lords2.exe` under wine on 2026-10
 Knight; yellow, black, magenta or blue → red, the Baron. Ours gave the Bishop for red and the
 Knight otherwise. This is the player's withheld Quaintville bug (`holdout-quaintville-lord`);
 his memory was Knight except on yellow, the measurement is the table above. Not changed:
-`g_multiplayer != 0` also reads group 0 `[D]`, unmeasured; a lobby game still deals by map.
+`g_multiplayer != 0` also reads group 0; a lobby game followed in C390.
 Test: `newgame` `quaintvilles_rival_is_the_knight_only_when_the_player_is_red`; ablating the
 `if setup.campaign { 0 }` arm turns red into the Bishop.
 
@@ -13652,6 +13654,15 @@ Tests: `l2-sim/src/siege/ruins_tests.rs`, `a_repeat_assault_opens_on_the_last_on
 A load, and a battle begun with music off: C381.
 Tests: `audio/track.rs`, `tests/audio_wiring/routing.rs`, each ablated.
 
+**C393 — Starting counties, castle splits, dead mercenary bands and siege seasons follow `Lords2.exe`.**
+`PlayerStart_Shuffle` (`0x00497E65`) moves each start's marker (`0x00568DB1`) with its county, and `PlayerStart_Compact` (`0x0049BC5F`) drops every start whose marker is above the lord count (`cmp ecx,[lords]; jle` at `0x0049BD35`) `[V]`. Ours took the first few of all the shuffled starts, so two lords could begin anywhere on the map; now they share markers 1 and 2. The same seed gives other counties than before when a map has more starts than lords, so the network protocol goes to 27.
+`Msg_GarrisonSplitClicked` (`0x004376BB`), the yes on `L2.eng` group 166, *Cannot garrison castle.*, has no moves test, and neither has `Army_SplitConfirm` (`0x00437AFB`); only `Panel_SplitButton` (`0x004378B3`) tests moves `[V]`. Ours refused an army that had moved, without a word.
+`Army_Combine` (`0x004AA181`), `MoveOrder_ConfirmGarrison` (`0x004A9372`) and `Army_Split` (`0x00437FD7`) test the band's men, `+0x196`, and `Army_Combine` keeps whichever band has men `[V]`. Ours tested whether there was a band, so one killed to the last man still kept its army from joining another with a band.
+Where the other army's band has men, `Army_Combine` writes over the dead band's id, so nobody can hire that band again `[V]`. With the fix for B309 (a merge frees the hired band) on, ours frees the dead one `[D]`.
+`Siege_RecomputeBuildTime` (`0x004A80DB`) and `Siege_BuildTick` (`0x004A8507`) keep the seasons left in a byte that wraps `[V]`; ours stopped at 255. Only a few men with many engines reach it.
+Compared and found the same: score and ranking formulas, victory and defeat, conquest and its letters, making a county independent, automatic battles, withdrawal, engines and assaults, castle damage and its bill, garrisons, disbanding, exploration, county sites, merchants' starts, starting stores and castles, and the season history `[V]`.
+Tests: `newgame/build.rs`, `divide/mod.rs`, `unit/tests_part/tests/slots.rs`, `quirks/counties/b309_merge_band.rs`, `siege/tests/orders.rs`, `marching/garrison_prompt.rs`, each ablated.
+
 **C381 — A loaded battle plays the track it was saved with, and a battle begun with music off steps its toggle (#557).**
 A save holds both toggles, `g_battleTrackField` (`0x00553D28`) and `g_battleTrackSiege` (`0x00553540`), blocks 195 and 196 of `g_saveBlocks` (`0x004DE960`) `[V]`; of the fixtures, `battle-during.sav` holds 1 and 0, and `siege-sieging.sav` 1 and 1 `[V]`. `Save_Read` (`0x004ADFE6`) reads them back, then `Game_StartTurnClock` (`0x004976A1`) calls `Music_StartBattle` (`0x00477B2F`) twice, through `Battle_EnterScreen` (`0x00477C89`, `00470000.c:3278`) and itself (`00490000.c:3152`) `[V]`. Two steps of a 0/1 toggle cancel, so the toggle ends as saved and the battle's own track starts over.
 Ours saves both (game save `VERSION` 17), takes them from every save file, and restarts the track when the save has a battle in it. A save of the campaign map brings its toggles too, for the next battle. A new game keeps the session's toggles: only start-up zeroes them (`FUN_00497500`, `0x00497500`) `[V]`.
@@ -13794,6 +13805,7 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 |---|---|---|
 | Wide screen (C282) | No | Yes |
 | Save screen as a list (C410) | No | Yes |
+| A click on your castle opens the information panel (C454) | No | Yes |
 | Battlefield view, Zoom out (C291) | No | Yes |
 | Battlefield view, Minimap box, drag (C307) | Off | On |
 | Battle controls (C272) | Classic | Modern |
@@ -13861,7 +13873,7 @@ the bugs page is `all`, and *Fix the bugs* undoes it.
 word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
 its other bits stand. The world version does not move.
 **Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
-them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The presentation
+them, but those a player can use against another are fixed in every network game (`Quirk::fixed_online`). The presentation
 rows (`game::Quirks`) are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
 **The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. The groups
 and the rows in them run from what hurts a player most to what hurts least (`WORST_FIRST`), replacing #108's display and
@@ -14239,6 +14251,25 @@ The counts do not show which change did what. Many seeds replay the same siege (
 The 18 sieges with no end, over all four rows, stop one way: the approach score reaches 16 or more and the ditch before the gate is still not cleared. From 16, `Order_ToBreachOrStaging` (`0x0048CE81`) and `Order_ToSiegeStaging` (`0x0048D013`) send the men on foot to a staging point and give no more digging orders, and water refuses an engine's step (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. From reading that code, the original would stand still in the same position too; it was not run, and whether its sieges reach that position, or how often, is not known `[I]`.
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
 
+**C388 — A battle in hand goes to the computer with its realm.**
+When a player left a network game, or did not come back to a save of one, `ToComputer`, `net::resume::build` and `hand_to_ai` changed the realm and its map armies. The battle under way keeps its own copy of who commands: `humanControlled` on each unit and `ownerIsHuman` on each man, both written by `BattleUnit_Create` (`0x00480662`). So the departed player's men stood where they were for the rest of the battle: `Battle_UpdateAllUnits` (`0x00489401`) gives orders only to a unit without `humanControlled` `[V]`.
+A battle, or a battle question, with no player left on either side was never settled: `Question::choice_for` gives it to nobody, and the season waited for ever.
+`turn::settle_unseated` now runs after all three, and after `saves::alone`, a network save loaded by one player. It hands the men over, drops the orders a Modern player had queued for them, and gives a siege the keep cell of its new attacker (C383) `[D]`. A question with no player in it takes the autocalc, as `Battle_ChooseSettlement` (`0x004A6A30`) decides one between two computer lords `[V]`; so does a battle under way, with its dead written back first as the original's network Autocalc does (`FUN_0043BDCD`, `0x0043BDCD`) `[V]`. A battle already decided keeps its result. A season that ends this way still gets its fade (#493).
+*Continue alone* in mid-battle left the battle waiting for a network that was gone: `continue_alone` gives it back to its screen. The original hands no battle over: `Net_OnSessionEvent` (`0x0043E6A2`) eliminates the realm `[D]`.
+The maintainer's rule: a battle stalls when someone leaves it. So *Leave game*, and a seat removed for a refused tick, in a battle or while one is asked (`turn::mid_battle`, whoever fights it) are treated as a lost connection (C260) `[D]`: the game stands still under the waiting box, the player may come back, and the computer takes the realm only when *Let the computer play* is pressed. Outside a battle a leaver's realm goes to the computer at once. In a battle the leave box reads "The battle will wait for you."
+A halted game keeps its seats, so `chooser` also asks that the attacker is still a person: else the question stayed with the player who had gone.
+A save the host makes in mid-battle was already right with both players back: both load it paused and stay in step.
+Tests: `net_game/battle_handover.rs`, `net_game/battle_leave.rs`, each ablated.
+
+**C389 — A joiner notices a silent host whoever's packet is missing.**
+A joiner stopped after `TIMEOUT` only when the host's own packet was the missing one. A host that froze after sending its packet but before passing on another joiner's, or while the game already waited for a dropped player, left the joiner waiting for ever, with the wrong player named.
+A stalled host now sends its input delay again every second (`BEAT`; `Message::Delay` changes nothing when it repeats), and a stalled joiner that hears nothing names the host after `QUIET` and stops after `TIMEOUT`. `[D]` ours. An older host sends no sign of life, so a newer joiner would leave it.
+Tests: `net_game/host_silent.rs`, each ablated.
+
+**C390 — A network game deals its lords from `g_lordChoice` group 0, on every map.**
+`Realms_AssignLords` (`0x0049CAAA`, `00490000.c:5860-5872`) reads group 0 when `g_multiplayer != 0`, as in the campaign (C269), and `g_scenarioIndex & 3` only in a custom game `[V]`. Ours dealt a network game by map, so three maps in four put other lords behind the shields. A peer on an older build deals other lords. The host's setup page (`FUN_0041F77A` calls `FUN_0041FBCB`) deals its lord cards the same way `[V]`.
+Tests: `net_game/seats.rs` `a_network_game_deals_the_same_lords_on_every_map` and `setup/custom_page_tests.rs` `a_hosts_setup_page_deals_scotland_from_group_zero`, each ablated.
+
 **C397 — Eight rules of the computer lords' turn, their armies and their letters follow the original (#589).**
 Read against the decompilation: AI steps 0 to 14, the six army missions, the unit sweep and every `Diplo_*` function. What differed, each `[V]`:
 * `Diplo_Offend` (`0x004A1EE1`) enqueues groups 182 and 189 to 191 itself. Ours returned them, and three of its callers dropped them: a trampled field (`Unit_CrossField`, `0x0046673C`), a burnt dwelling (`Unit_BurnDwelling`, `0x00468AE2`) and a won battle (`Battle_ReturnToCampaign`, `0x004AB383`). The player went from peace to war unwarned. The battle's offence now follows the recount of the loser, as at `004a0000.c:4761-4763`.
@@ -14273,7 +14304,7 @@ Changed `[D]`:
 - The sender's name and shield colour stand before the line, and the text starts at the left. The original centres each line and tells senders apart by the colour of the text alone.
 - The typed line is lowest, 7 pixels under the messages, and looks like a field: *Say:* before it (ours; no `L2.eng` group has it), an upright caret that does not blink, and a rule under it, 398 pixels wide. It holds 360 pixels of `Fnt_8.pl8`, not 470 of `g_fontBody`; the room's field keeps 470.
 - A line heard leaves the keyboard alone until Enter opens the field to answer. The original's field is open from the moment a line arrives, which would take W, A, S and D from the map (#155).
-- A box the player opened over the map keeps the keyboard. The box is drawn over the lines, because the two can overlap; the original draws the lines over the box `[V]`. End takes them away. The waiting box and the stopped box open by themselves, so a line being typed over the map or the battlefield keeps the keyboard under them: Enter would otherwise leave the game or give a realm to the computer. For the same reason the waiting box has no choice picked when it opens: Up, Down or the pointer picks one, then Enter presses it.
+- A box the player opened over the map keeps the keyboard. The box is drawn over the lines, because the two can overlap; the original draws the lines over the box `[V]`. End takes them away. The waiting box and the stopped box open by themselves, so a line being typed over the map or the battlefield keeps the keyboard under them: Enter would otherwise leave the game or give a realm to the computer. For the same reason no key answers the waiting box (C359).
 - A page of its own, such as the castle, the merchant, the armoury or a Battle Master page, and a battle's outcome window hide the lines and hold their clock, because their words stand where the lines would; a message that arrives there is shown afterwards. The original draws the lines over every screen but the two Battle Master pages, where it closes them. There, and on the armoury, the rack and the raise-army page, it drops a line that arrives `[V]`.
 - An open menu leaves the lines alone. The original closes the chat when a menu opens (`Menu_OpenDropdown` `0x0040DECA`) `[V]`, and in two more places not reproduced: `Menu_NewGame` (`0x00433DBD`) and the way from the Skirmish Masters sheet back to setup (`FUN_0042B780`).
 - Closing clears all the lines. In the original the last line heard comes back when Enter next opens the chat, and an unsent draft when a line next arrives. Network command 0x57 clears the line heard (`NetCmd_Read_57` `0x0044678D`).
@@ -14380,6 +14411,28 @@ are `0x78` apart `[V]`. Ours run to 64, which overran the next column and the bo
 and the rows now cut to their width with three dots, and the bar behind a chosen row, the original's
 96 pixels, grows with a name wider than it. Test: `saveload/tests.rs`, ablated.
 
+**C457 — A random event gets its own row on the happiness page. Ours (B388).**
+`Event_RollAll` (`0x00448819`) moves county `+0x0C` before `Happiness_UpdateAll` (`0x0044BAEA`) copies it to
+*"Last season"*, so the witch's +10 sits in that figure and *"From events"* (`+0x17`) is blank `[V]`.
+`[D]` Ours clears `+0x17` at the roll, records the event's change in it, and leaves that change out of *"Last season"*.
+The happiness is the same; only `+0x0D` and `+0x17` differ from the original, for *Witch !!*, *Holy Relic* and *No songs*.
+Always on, with no switch: it corrects a report, never play. Tests: `event/tests/tests/happiness_row.rs`, ablated.
+
+**C454 — In Enhanced, a click on your castle opens the information panel on it. Ours.**
+`Map_Click` (`0x0043CE1A`) sends a left click on your castle to `Industry_ToggleFromMap` (`0x0043D309`), which flips county `+0x1B0`, *"Building on"* or *"Building off"* `[V]`. With `Prefs::castle_opens` (Enhanced on, Classic off; no row in the options, no line on the preset card) the click opens screen `0x04` on the castle, as the right button does, and flips nothing `[D]`: the maintainer clicks castles often and almost never switches building off. The county is still selected first, and the other industries keep their click.
+Enhanced has no control for the switch. Builders moved to another job in the village leave the castle's share at 0 (`Labour_RecomputeShares`, `0x00450000`) `[V]`. Only people the quotas leave over go back, one to the castle after one each to the other industries, on every pass (`Labour_Allocate`, `0x0044F6E7`) `[V]`. The switch stops that. Dropping people on the village's castle cluster turns the switch back on (`FUN_00439CC2`, `0x00439CC2`) `[V]`.
+The Readme says a castle switched off is given no wood or stone. `Castle_DeliverMaterials` (`0x00450CCD`) does not read the switch `[V]`.
+A `prefs.ini` from before `CastleOpens=` takes it unless it says `Experience=Classic`, as with `SaveList=` (C410).
+Tests: `screens/map/tests/castle_click.rs`, `prefs_tests.rs`, each with its ablation.
+
+**C455 — The original campaign plays without the Siege Pack's events. Ours.**
+The maintainer's rule: off by default there, in Classic and Enhanced. The Siege Pack's campaign, custom games and network games keep all twenty-four.
+Lords2.exe 2.03 has no such rule `[V]`: `Event_RollAll` (`0x00448819`) tests the owner's `isHuman` and the year, and `g_eventTable` (`0x004D6108`) has no other reference in the image.
+The sixteen are `L2.eng` groups 302 to 317 `[I]`: the DOS `L2.ENG` stops at 299, none has a voice file, and the pack's manual has a section "More random events". No 1996 Windows copy was compared.
+`Options::siege_pack_events` is a rule in the digest, one row on Advanced options, kept from one campaign map to the next by `Settings::keep_rules` (C456), and back at the campaign's default with B387 kept; in a network game only the host's press changes it. The draw is unchanged and a pack slot deals nothing, so a letter already waiting in that county stays. An older save, and an original `.sav`, take the default for their game type and campaign.
+World version 44, protocol 27.
+Tests: `event::tests` `without_the_siege_pack_only_the_first_eight_come_and_as_often_as_before`, `older_world` `a_save_before_44_leaves_the_siege_pack_events_out_of_the_original_campaign_only`, `newgame/campaign`, `newgame/keep_rules`, `original_campaign`, `ours_rows_tests`.
+
 **C428 — A letter waits for the season's fade.**
 `Msg_Pump` (`0x00472E46`, `00470000.c:1469`) pulls only on `g_screenId` `0`, `0x27`, `0x29` and `0x0F` with job 8 `[V]`. The season's fade is `0x23` and `0x24` `[V]`, so a letter raised then stays in the message ring.
 Ours asked only whether the campaign map was on top. The first letter of every season opened on the frame the fade began, covered it, and took a right click meant for the map before the new season had been shown.
@@ -14387,6 +14440,24 @@ Ours asked only whether the campaign map was on top. The first letter of every s
 `[D]` ours opens the letter in the frame the fade ends; `FUN_004B0E03` (`0x004B0E03`) hands the screen back after that frame's `Msg_Pump`, so the original's opens a frame later `[V]`.
 `[D]` ours opens letters during a move order, `0x10`, where `Msg_Pump` pulls nothing `[V]`. End Turn ends the original's move order (`FUN_0043AD25`, `00430000.c:6185`) `[V]`; ours outlasts it and would hold letters for the whole turn.
 Test: `season_letters/fade.rs`, ablated.
+
+**C458 — A Modern garrison shoots from inside its castle (#690).**
+`BattleUnit_Order` (`0x00479E90`, `00470000.c:4376-4386`) brings bows ordered at an enemy to three cells inside their range, on a straight line from where they stand, and `Dest_FindReachableNear` (`0x0048A7D9`) cannot move that cell `[V]`. For a garrison that cell can be outside the wall, and `Formation_RectIsClear` (`0x00489F9D`) gives them places there `[V]`: the original's garrison walks out through the gate `[I]`, as Classic's does.
+Modern, `[I]` ours: a unit most of whose men are inside goes to the nearest cell inside, by a way inside, that is as near the enemy; with none it forms up round one of its men inside. When the enemy is dead or out of range it stays there, not walking on to his cell, the attack-move's point. Inside is surface 4 and up, the line `Formation_SlotIsUsable` (`0x0048A672`) draws for a garrison's empty cells `[V]`.
+Also Modern: a unit sent to a place inside gives no man a place outside, and no man walking from one place inside to another goes out. With comrades in the gateway, his route, side-step, swap and straight step could.
+`[I]` ours: a unit, or a block (C437), told to stop, hold or turn goes, when its middle falls outside, to the man inside nearest that middle; so does a lone unit done with a fight. Where the wall bends in, the middle of men who all stand inside can be field.
+Left alone: an order to ground outside, men without bows who attack an enemy outside, and bows merged with a siege engine or oil, which `BattleUnit_Order` does not stop short `[V]`.
+Measured on one motte and bailey siege, ten archers ordered at each of 42 enemies in turn: of 420 archer-orders, 312 took the archer out of the castle without the change, 0 with it. On all five castles, 9 targets each for archers and crossbowmen: 0.
+The surface line was checked by a flood from the field over `castle::build` of all five `stnfield.pl8` castles, gates shut: it reached surface 1 only `[V]`.
+Tests: `runner/inside_tests.rs`, each with its ablation; `tests/castle_layout/garrison_tests.rs`, all five castles.
+
+**C460 — The route marks count every field at 6, as the march does.**
+`bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so what a march costs is unchanged.
+`Kingdom::march` and `MapScreen::begin_move_selection` price the route with `CampaignMap::army_cost_map`. A player's route now goes round bare fields where that is cheaper, and a castle, town, village, field or army past the true range gets a plain march order with no question or refusal, as `Map_HoverUnitTarget` (`0x004A8E0B`) does out of range `[V]`.
+A field square with a merchant on it costs 3 (`Unit_EnterOccupiedTile`, `0x004658C1`) `[V]` and is marked 6; left, since merchants move.
+`Campaign::move_cost` (`g_moveCost`) is unchanged: merchants and carts pay 3 on a field (`Unit_CrossField` `0x0046673C` skips kinds 3 and 4 `[V]`), and computer lords' armies keep the original's routes.
+`[D]` No switch, in Classic too: the in-game bug list has no room for a line, and none of its lines describes routes or march costs, so *Keep every original bug* leaves this one fixed. Network protocol 27, since each player's game works out the route from the order.
+Tests: `units_tick/tests/tests/field_costs.rs`, `screens/map/tests/marks.rs`, each ablated.
 
 **C442 — Huts and fire in a siege (#665).**
 Two differences from the original, fixed under both schemes. `FUN_004904EC` (`0x004904EC`), the side-step, asks `Cell_TryEnter` (`0x00490A44`) about each cell it tries, until one is free, and `Cell_TryEnter`'s first statement lights a hut (`00490000.c:274`) `[V]`; ours lit one only on a walking step. `FUN_00485675` (`0x00485675`) rebuilds no path map, so `Path_Search` (`0x0047095E`) goes round a burning hut `[V]`; ours routed through it. `[D]` Ours opens the cell to routes once the fire is out, the original when both maps are next rebuilt, even while it burns: a tower docks (`00490000.c:692`), a wall collapses (`00470000.c:5980`) or a drawbridge falls (`00490000.c:2734`).
@@ -14400,6 +14471,11 @@ Tests: `runner/huts_tests.rs`, each with its ablation.
 What the season's quarries and woodcutters make is left out, so a castle can still say *needed* for wood or stone that arrives in time. Two things can still leave a castle short after its panel says *due*: termites, which take 300 wood before `Castle_BuildTick` (`FUN_004497AD`) `[V]`, and with Advanced Farming a smithy that makes more than its panel forecasts (`Industry_LabourEstimate`, `0x0044F318`) `[I]`. The side panel keeps the original's *"Needed"* (71/18).
 Builders now go to a castle as soon as its bill is paid: our `castle_build_tick` had left out `Castle_BuildEstimate` (`0x00450E46`), which the original runs before `Labour_AllocateAll` (`0x0044F699`) `[V]`, and a castle nobody touched stood a season without them.
 Tests: `the_season_that_pays_a_siege_repair_puts_builders_on_it`, `crates/l2-game/tests/job_bodies/castle_paid.rs`, ablated.
+
+**C456 — The next campaign map keeps the player's Advanced options.**
+`bugs.md` B387. `Campaign_LoadEntry` (`0x00499E5D`) resets advanced farming, army foraging, exploration and "Fight humans only?" on every row `[V]`. Fixed, `[D]` ours: the conquest screen passes the finished map's options to `SetupScreen::start_campaign_row`, and `Settings::keep_rules` writes those four, and C455's, over the row's. Difficulty, purse, castle, stores and lords stay the row's, and a campaign has no time limit, as in the original. A lost map replayed keeps them too; a new campaign starts at the defaults.
+It is a presentation switch: no campaign is a network game, and the options it sets are saved with the game.
+Test: `l2-game/tests/newgame/keep_rules.rs`, each ablated.
 
 **C370 — Every smithy shares the stock the season opened with.**
 `Industry_ProduceAll` (`0x0044E852`) copies each realm's iron, stone and wood to `+0x124`, `+0x12C` and `+0x134` before its first pass, the weapons pass, and `Industry_ResourceLimit` (`0x0044EF4E`) works a smithy's share from the iron and wood copies `[V]`: `Industry_Produce` (`0x0044EA92`) was run with the copies set apart from the live stock, on 18000 inputs, and agreed with that rule; the copying itself was read, not run.

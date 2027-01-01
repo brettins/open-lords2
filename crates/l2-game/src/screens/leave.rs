@@ -1,5 +1,5 @@
 //! C257: leaving a network game. A joiner's *Leave game* hands its realm to the
-//! computer; the host's *End game for all* offers a save first. The box is
+//! computer, or in a battle is waited for (C388); the host's *End game for all* offers a save first. The box is
 //! [`super::choice_box`] (C345, `Diplo_DrawScreen` `0x00416CF3`). `[D]` the words are ours.
 //! `[V]` `FUN_0043441C`'s yes goes to the title page only on the old Sierra service
 //! (`DAT_00568464`: `Net_LeaveGameChecked`, `g_screenId = 0x1F; g_setupPage = 1`); otherwise,
@@ -40,13 +40,12 @@ impl Choice {
 }
 
 pub struct LeaveScreen {
-    selected: usize,
     redraw: bool,
 }
 
 impl LeaveScreen {
     pub fn new() -> LeaveScreen {
-        LeaveScreen { selected: 0, redraw: true }
+        LeaveScreen { redraw: true }
     }
 
     pub fn choices(ctx: &Ctx) -> Vec<Choice> {
@@ -60,6 +59,9 @@ impl LeaveScreen {
     pub fn lines(ctx: &Ctx) -> [&'static str; 2] {
         if ctx.game.net.hosting {
             ["End the game?", "Everyone goes back to the lobby."]
+        } else if crate::turn::battle_waits_for(ctx.game, ctx.game.player) {
+            // C388.
+            ["Leave the game?", "The battle will wait for you."]
         } else {
             ["Leave the game?", "The computer will play your realm."]
         }
@@ -110,7 +112,10 @@ pub fn to_room(ctx: &mut Ctx) -> Transition {
 /// follows the player to the title (`Tips::unhost`); it seated over it and took every click.
 pub fn to_front_end(ctx: &mut Ctx) -> Transition {
     // #300: a game carried on alone is left here; the player's own fixes are the page's again.
-    crate::net::restore_own(ctx.game);
+    // C388: under a session `net::end_session` does it; a tick run after it here is a desync on the host.
+    if ctx.game.leaving.is_none() {
+        crate::net::restore_own(ctx.game);
+    }
     ctx.game.tips.unhost();
     Transition::Goto(ScreenId::Setup(SetupPage::Title))
 }
@@ -149,36 +154,18 @@ impl Screen for LeaveScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        let choices = LeaveScreen::choices(ctx);
-        let n = choices.len();
         self.redraw = true;
-        match event {
-            Event::KeyDown(Key::Escape) | Event::RightClick { .. } => Transition::Pop,
-            Event::KeyDown(Key::Up) => {
-                self.selected = (self.selected + n - 1) % n;
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Down) => {
-                self.selected = (self.selected + 1) % n;
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Enter) => self.press(choices[self.selected.min(n - 1)], ctx),
-            Event::Pointer { x, y } => {
-                if let Some(i) = LeaveScreen::rects(ctx).iter().position(|r| r.contains(x, y)) {
-                    self.selected = i;
-                }
-                Transition::Stay
-            }
-            Event::Click { x, y } => match LeaveScreen::rects(ctx).iter().position(|r| r.contains(x, y)) {
-                Some(i) => self.press(choices[i], ctx),
-                None => Transition::Stay,
-            },
-            _ => Transition::Stay,
+        if let Event::KeyDown(Key::Escape) | Event::RightClick { .. } = event {
+            return Transition::Pop;
+        }
+        match LeaveScreen::layout(ctx).answer(event) {
+            Some(i) => self.press(LeaveScreen::choices(ctx)[i], ctx),
+            None => Transition::Stay,
         }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let labels: Vec<_> = LeaveScreen::choices(ctx).iter().map(|c| c.label()).collect();
-        LeaveScreen::layout(ctx).draw(ctx, canvas, LeaveScreen::lines(ctx)[0], &labels, self.selected);
+        LeaveScreen::layout(ctx).draw(ctx, canvas, LeaveScreen::lines(ctx)[0], &labels);
     }
 }

@@ -42,6 +42,8 @@ pub struct Options {
     /// is a duration and the seven strings are its labels. Carried for the same
     /// reason as [`Options::exploration`]:
     pub time_limit: i32,
+    /// [D] ours, C455: whether the deck deals [`crate::EventKind::is_siege_pack`]'s sixteen.
+    pub siege_pack_events: bool,
     /// There is **no `g_optQuirks`**; the original has no such setting and
     /// could not, because to it these are not settings at all. This field is a
 /// declared divergence, and it is here on [`Options`]
@@ -59,6 +61,7 @@ impl Default for Options {
             fight_humans_only_byte: crate::battle::FIGHT_HUMANS_ONLY_DEFAULT,
             exploration: false,
             time_limit: 0,
+            siege_pack_events: true,
             quirks: l2_net::Quirks::FAITHFUL,
         }
     }
