@@ -1,0 +1,6 @@
+{ "reviewed": "b9841a4370c2597e7c6674ebc2065b164e6a7dab",
+  "date": "2027-01-01",
+  "behaviours": [
+    {"file": "crates/l2-sim/src/runner/inside.rs", "line": 82, "address": "0x0048A672", "verdict": "departure", "note": "[I] ours, C458, no address cited on the function: nearest cell inside on any surface; the original keeps the clicked cell and, for surface 4, takes only surface-4 slots (00480000.c:4160)"},
+    {"file": "crates/l2-sim/src/runner/modern.rs", "line": 158, "address": "0x00479E90", "verdict": "departure", "note": "[I] ours, C458, no address cited on the line: with no enemy pointed at, the original stores the clicked cell as targX/targY (00470000.c:4403-4404)"}
+  ] }

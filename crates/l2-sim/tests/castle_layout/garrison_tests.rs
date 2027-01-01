@@ -39,7 +39,7 @@ fn a_garrison_ordered_to_shoot_stays_inside_at_every_level() {
     }
 }
 
-/// Ablate `inside_the_wall` in `BattleRunner::command`, and men sent at some of the wall's cells walk out through the gate.
+/// Ablate `inside_the_wall` in `BattleRunner::command`, and men sent at some cells of the wall or the keep walk out through the gate.
 #[test]
 fn a_garrison_sent_at_its_own_wall_stays_inside_at_every_level() {
     let s = sheets!();
@@ -47,11 +47,11 @@ fn a_garrison_sent_at_its_own_wall_stays_inside_at_every_level() {
         let sheet = s.get(level).unwrap();
         let raise = || {
             let muster = |troops, owner| Muster { troops, owner, human: true, mercenaries: None };
-            let (foes, bows) = (muster(&[(Troop::Swordsmen, 50u32)][..], 1), muster(&[(Troop::Archers, 80u32)][..], 2));
+            let (foes, bows) = (muster(&[(Troop::Swordsmen, 50u32)][..], 1), muster(&[(Troop::Archers, 50u32), (Troop::Swordsmen, 50)][..], 2));
             BattleRunner::deploy_siege_on_sheet(castle::build(level, sheet), &castle::tables(sheet), 77, foes, bows, level)
         };
         let r = raise();
-        let wall: Vec<usize> = (0..r.field.cells.len()).filter(|&c| r.field.cells[c].surface == SURFACE_RAMPART_WALK && r.field.cells[c].impassable()).collect();
+        let wall: Vec<usize> = (0..r.field.cells.len()).filter(|&c| r.field.cells[c].surface >= SURFACE_RAMPART_WALK && r.field.cells[c].impassable()).collect();
         assert!(!wall.is_empty(), "level {level}");
         let men: Vec<usize> = (0..r.fighters.len()).filter(|&i| r.fighters[i].side == SIDE_A).collect();
         let ids: Vec<u8> = men.iter().map(|&m| m as u8).collect();

@@ -77,8 +77,9 @@ impl BattleRunner {
         men.filter(|&(x, y)| self.in_castle(at(x, y))).min_by_key(|&m| far(m, to))
     }
 
-    /// `cell`, or for a garrison sent at a cell of its own wall no man can stand on, the nearest cell inside that its men can
-    /// walk to. `[I]` ours, C458: the open cell nearest the wall can be field. An order at a hut is C442's.
+    /// `cell`, or for an order with a garrison's unit in it, at a castle cell no man can stand on, the nearest cell inside that
+    /// its man nearest the click can walk to. `[I]` ours, C458: `nearest_open` can answer with field. `BattleUnit_Order` (`0x00479E90`) keeps the
+    /// clicked cell and `Formation_SlotIsUsable` (`0x0048A672`) looks for places round it `[V]`. An order at a hut is C442's.
     pub(super) fn inside_the_wall(&self, units: &[usize], cell: (u8, u8)) -> (u8, u8) {
         let (to, c) = ((cell.0 as i32, cell.1 as i32), at(cell.0, cell.1));
         let in_units: Vec<usize> = units.iter().copied().filter(|&u| self.is_kept_in(u)).collect();
