@@ -41,3 +41,18 @@ fn a_press_right_after_a_resize_lands_on_the_box() {
     press(&mut m, (r.to_frame(close.0 + 12 + at.dx), r.to_frame(close.1 + 12 + at.dy)), &mut game, &assets);
     assert_eq!(m.ids(), [ScreenId::Campaign]);
 }
+
+/// C259's sharp text stays on a Normal side panel under small menus.
+/// Ablation, run: `on_the_panel` always drawing on a canvas of its own.
+#[test]
+fn a_normal_panel_keeps_its_sharp_text_under_small_menus() {
+    let Some((mut game, mut assets)) = world() else { l2_testkit::skip!("no game install or no battle-before.sav") };
+    (assets.frame_w, assets.window_scale) = (853, 3);
+    (game.prefs.small_menus, game.prefs.small_panel) = (Some(true), false);
+    let mut m = open(None, &mut game, &assets);
+    let mut canvas = l2_view::Canvas::new(853, 480);
+    canvas.enable_sharp();
+    m.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+    let on = &canvas.sharp.as_ref().expect("sharp").on;
+    assert!((60..480).any(|y| on[y * 853 + 853 - 162..(y + 1) * 853].contains(&true)));
+}

@@ -1,0 +1,9 @@
+{ "reviewed": "099b5cc60c574127463d4d2b195da20d033700cf",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-view/src/campaign/view.rs", "line": 8, "address": "0x00408438", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screen/nav.rs", "line": 95, "address": "0x00451FCC", "verdict": "match", "note": "" },
+    { "file": "crates/l2-view/src/campaign/repaint.rs", "line": 46, "address": "0x0040526E", "verdict": "departure", "note": "[D] C469: surround repeated past column 64; the original's view never reaches there, nor does ours at Normal" },
+    { "file": "crates/l2-game/src/message/mod.rs", "line": 145, "address": "0x0043D309", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/options/page/mod.rs", "line": 216, "address": "0x00414F68", "verdict": "match", "note": "" }
+  ] }

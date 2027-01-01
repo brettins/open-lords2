@@ -4070,30 +4070,6 @@
       "evidence": "V"
     },
     {
-      "id": "ours/opt-tips-once",
-      "status": "invention",
-      "removed": false,
-      "group": "options-panels",
-      "screen": "0x31",
-      "gesture": "left-press-delayed",
-      "what": "Help options row 4, 'Tips once' Yes/No: Prefs::tips_once. Yes, the default, keeps the tips read in prefs.ini (TipsRead=) so each shows once, ever; No is the original, every tip again on each launch.",
-      "why": "C301, #187: FUN_00476A5D from App_WinMain (00400000.c:8251) clears g_tipShown on every launch and the table is outside g_options, so the original has no such record. On by default is the maintainer's choice.",
-      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
-      "evidence": "V"
-    },
-    {
-      "id": "ours/opt-wasd-pan",
-      "status": "invention",
-      "removed": false,
-      "group": "options-panels",
-      "screen": "0x39",
-      "gesture": "left-press-delayed",
-      "what": "Enhanced options row 5, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
-      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; Classic or Enhanced sets neither (C315).",
-      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
-      "evidence": "V"
-    },
-    {
       "id": "ours/opt-small-menus",
       "status": "invention",
       "removed": false,
@@ -4114,6 +4090,30 @@
       "gesture": "left-press-delayed",
       "what": "Enhanced options row 7, 'Side panel' Small/Normal: Prefs::small_panel (SmallPanel= in prefs.ini), the campaign map's side panel, small, the map in the room it leaves.",
       "why": "C469: its own row, because a player may want small menus and a Normal side panel. Normal in both modes.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-tips-once",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x31",
+      "gesture": "left-press-delayed",
+      "what": "Help options row 4, 'Tips once' Yes/No: Prefs::tips_once. Yes, the default, keeps the tips read in prefs.ini (TipsRead=) so each shows once, ever; No is the original, every tip again on each launch.",
+      "why": "C301, #187: FUN_00476A5D from App_WinMain (00400000.c:8251) clears g_tipShown on every launch and the table is outside g_options, so the original has no such record. On by default is the maintainer's choice.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-wasd-pan",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Enhanced options row 5, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
+      "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; Classic or Enhanced sets neither (C315).",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
