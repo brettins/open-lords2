@@ -7,6 +7,8 @@
 
 mod draw;
 pub use draw::{draw_lines, edged, last, newest_from_its_start, rows, swatch, Place, Plain, Row, CREAM, FOOT, OPEN_ROWS, OVER_BOX, PAUSED_FOOT, ROW, ROWS, TYPED_W, WIDTH};
+mod fight;
+pub use fight::draw_fight;
 mod typed;
 pub use typed::{typed_rows, Typed};
 

@@ -7,7 +7,7 @@ use crate::save::LoadError;
 use crate::saves;
 use crate::scenario::Error as Unreadable;
 use crate::screen::Ctx;
-use crate::screens::battle::ownerless;
+use crate::screens::battle::{battle_in, ownerless_plain};
 use crate::screens::{battlefield, map, message};
 use l2_formats::save::SaveError;
 use l2_formats::Palette;
@@ -166,7 +166,7 @@ impl Known {
     }
 
     pub fn headline(&self) -> Option<String> {
-        self.fight.as_ref().map(|f| f.county.as_ref().map_or("Skirmish".into(), |c| format!("Battle in {c}")))
+        self.fight.as_ref().map(|f| f.county.as_ref().map_or("Skirmish".into(), |c| battle_in(c)))
     }
 
     pub fn lines(&self) -> Vec<String> {
@@ -234,7 +234,7 @@ fn fight(ctx: &Ctx, live: &crate::battlefield::LiveBattle, people: &[u8], shown:
             let owner = crate::command::side_owner(game, live, side).unwrap_or(0);
             // `levy::OWNERLESS`: `L2.eng` 99, *"The people."*, as `Screen_BattlePrompt` `0x00422D22` has it [V]; [D] ours drops the quotes and the full stop here.
             let lord = (1..game.kingdom.realms.len() as u8).contains(&owner) && owner != l2_kingdom::levy::OWNERLESS;
-            let name = if lord { name(ctx, owner) } else { ownerless(ctx).trim_matches(['"', '.']).to_string() };
+            let name = if lord { name(ctx, owner) } else { ownerless_plain(ctx) };
             (owner == game.player, Side { name, dot, men: live.runner.men_of_side(side), person: lord.then(|| people.contains(&owner)) })
         })
         .collect();

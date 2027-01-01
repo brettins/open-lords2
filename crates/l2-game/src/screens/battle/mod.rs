@@ -120,7 +120,7 @@
 //! 8/9 siege lifted, 10/11 castle lost, 12/13 the conflict is over.
 
 mod render;
-pub(crate) use render::ownerless;
+pub(crate) use render::{battle_in, is_people, ownerless_plain};
 use render::*;
 mod prompt;
 pub use prompt::*;

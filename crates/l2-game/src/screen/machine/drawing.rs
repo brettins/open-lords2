@@ -10,6 +10,10 @@ impl Machine {
             canvas.origin = placed.origins[i];
             canvas.origin_y = self.stack[i].origin_y();
             self.stack[i].draw(ctx, canvas);
+            if i == from && self.stack[i].id() == ScreenId::Campaign {
+                (canvas.origin, canvas.origin_y) = (0, 0);
+                crate::net::chat::draw_fight(ctx, canvas, &self.set_palette(ctx.assets), self.shown(canvas.width as i32).0);
+            }
             if i == from && !under {
                 self.draw_chat(ctx, canvas);
             }

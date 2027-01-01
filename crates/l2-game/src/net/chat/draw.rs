@@ -16,10 +16,12 @@ const EDGE: u8 = 0;
 const EDGES: [(i32, i32); 11] =
     [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (2, 1), (1, 2), (2, 2)];
 /// `[D]` clear of the heartbeat, `status::HEART_RIM`.
-pub const FOOT: i32 = NEAR.bottom() - 7;
+pub const FOOT: i32 = NEAR.bottom() - MARGIN;
+/// `[D]` from the map's foot, and from the menu bar.
+pub(super) const MARGIN: i32 = 7;
 /// `[D]` clear of "Battle Paused".
 pub const PAUSED_FOOT: i32 = crate::screens::battlefield::PAUSED_Y - 4;
-const LEFT: i32 = 4;
+pub(super) const LEFT: i32 = 4;
 /// `[D]` clear of the turn timer, `turn_clock::FRAME_X`, the edge and shadow included.
 pub const WIDTH: i32 = crate::turn_clock::FRAME_X - LEFT - 2;
 pub const ROW: i32 = 12;
@@ -29,8 +31,8 @@ pub const ROWS: usize = 8;
 pub const OPEN_ROWS: usize = 12;
 /// `[D]` C472: under the totals of the battle boxes, `battle::TOTAL_Y`; over a paused battle it rises by `FOOT - PAUSED_FOOT`.
 pub const OVER_BOX: i32 = crate::screens::battle::TOTAL_Y + 18;
-const SWATCH: i32 = 7;
-const GAP: i32 = 4;
+pub(super) const SWATCH: i32 = 7;
+pub(super) const GAP: i32 = 4;
 /// `[D]` ours, no `L2.eng` group has it.
 const SAY: &str = "Say:";
 const SAY_W: i32 = 26;
@@ -49,7 +51,7 @@ impl Plain<'_> {
         if self.0.eight_shows(c) { Face::Eight } else { Face::Small }
     }
 
-    fn draw(&self, canvas: &mut Canvas, pen: &Pen, (x, y): (i32, i32), s: &str, ink: u8) {
+    pub(super) fn draw(&self, canvas: &mut Canvas, pen: &Pen, (x, y): (i32, i32), s: &str, ink: u8) {
         let mut x = x;
         for c in s.chars() {
             let face = self.face(c);

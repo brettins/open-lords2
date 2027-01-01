@@ -103,6 +103,13 @@ pub(crate) fn concerns(game: &Game, sides: Option<(u8, u8)>) -> bool {
     !game.seated() || game.player == a || game.player == d || game.unseated(a, d)
 }
 
+/// C472, `Prefs::map_in_fights`: the sides of a battle other seats fight, in a network game. Presentation: read by
+/// this seat's screens alone.
+pub(crate) fn others_fight(game: &Game) -> Option<(u8, u8)> {
+    let sides = super::battle::battle_sides(game)?;
+    (game.net.lockstep && game.prefs.map_in_fights && !concerns(game, Some(sides))).then_some(sides)
+}
+
 /// C260: the host hands a seat's realm to the computer, on every seat at one tick.
 /// `[D]` `Net_OnSessionEvent` (`0x0043E6A2`) eliminates a departed realm instead.
 impl Order for ToComputer {

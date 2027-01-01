@@ -6,11 +6,15 @@ use crate::screen::Ctx;
 use crate::screens::county::county_name;
 use crate::shell::{self, font, noun, Pen};
 
+pub(crate) fn is_people(owner: u8) -> bool {
+    owner == l2_kingdom::levy::OWNERLESS || owner == 0
+}
+
 /// What to write over a side: a lord's name from `g_playerNames`, or `L2.eng` 99, quotes and all, for a county's own
 /// men, owner 6 (`Screen_BattlePrompt` `0x00422D22`, `Screen_BattleResult` `0x00422FF1`, `00420000.c:889`, `:936`) [V].
 /// [D] 0, an army already gone, reads the same.
-fn side_name(ctx: &Ctx, owner: u8) -> String {
-    if owner == l2_kingdom::levy::OWNERLESS || owner == 0 {
+pub(crate) fn side_name(ctx: &Ctx, owner: u8) -> String {
+    if is_people(owner) {
         return ownerless(ctx);
     }
     super::super::message::lord_name(ctx, owner)
@@ -18,6 +22,16 @@ fn side_name(ctx: &Ctx, owner: u8) -> String {
 
 pub(crate) fn ownerless(ctx: &Ctx) -> String {
     ctx.assets.shell.text_or(GROUP_OWNERLESS, 0, "\"The people.\"")
+}
+
+/// `[D]` ours: [`ownerless`] without its quotes and full stop.
+pub(crate) fn ownerless_plain(ctx: &Ctx) -> String {
+    ownerless(ctx).trim_matches(['"', '.']).to_string()
+}
+
+/// `[D]` ours: the save list's words and the map's (C410, C472).
+pub(crate) fn battle_in(county: &str) -> String {
+    format!("Battle in {county}")
 }
 
 fn shield_frame(ctx: &Ctx, owner: u8) -> usize {

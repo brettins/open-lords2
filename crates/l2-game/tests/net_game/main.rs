@@ -45,6 +45,7 @@ mod chat_room;
 mod chat_plate;
 mod open_boxes;
 mod open_question;
+mod others_fight;
 
 use l2_game::net::NetGame;
 use l2_kingdom::tables::Tables;

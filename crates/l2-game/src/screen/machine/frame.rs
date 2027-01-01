@@ -66,6 +66,17 @@ impl Machine {
 
     // arm: 0x00472E46/pump-screen-ladder frame
     pub(super) fn pump_messages(&mut self, ctx: &mut Ctx) {
+        // [D] C472: a letter waits for the others' fight to end, and one open when it starts is put aside. Not
+        // once this seat's own game is over: its ending letter stays (C346).
+        if crate::command::others_fight(ctx.game).is_some() && !ctx.game.outcome().is_over() {
+            if ctx.game.messages.is_open() {
+                self.set_letter_aside(ctx);
+                self.dirty = true;
+            } else {
+                ctx.game.tips.restore();
+            }
+            return;
+        }
         // arm: 0x00472E46/battle-phase-swallows-messages frame
         let fighting = self.ids().iter().any(|id| matches!(id, ScreenId::Battlefield));
         // B357 fixed: the ring waits for the battle's end; a tip posted in it is about it, and shows.
@@ -198,6 +209,10 @@ impl Machine {
     // arm: 0x00476AA7/tip-screen-ladder frame
     pub(super) fn run_tips(&mut self, ctx: &mut Ctx) {
         self.seat_tip_host(ctx.game);
+        // [D] C472: a tip waits, as a letter does, or it would bring the letter with it (B357 kept).
+        if crate::command::others_fight(ctx.game).is_some() {
+            return;
+        }
         let view = crate::tip::View::of(self, ctx.game);
         if crate::tip::tick(ctx.game, &view).is_some() {
             self.seat_tip_host(ctx.game);

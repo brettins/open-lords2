@@ -181,7 +181,9 @@ impl Screen for BattlePromptScreen {
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         let _ = self.press.tick(&mut ctx.game.pulses);
         // [D] C431: another seat's answer, or this one's at its tick, closes the prompt.
-        if ctx.game.net.lockstep && BattlePromptScreen::question(ctx).is_none() { Transition::Pop } else { Transition::Stay }
+        let gone = ctx.game.net.lockstep && BattlePromptScreen::question(ctx).is_none();
+        // [D] C472: 0x3C's reader (`NetCmd_ReadStartBattle` `0x00444A9B`) runs `Battle_Start`, `g_screenId = 0x29` with no test of the seat [V].
+        if gone || crate::command::others_fight(ctx.game).is_some() { Transition::Pop } else { Transition::Stay }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {

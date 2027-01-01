@@ -40,7 +40,12 @@ impl Screen for MapScreen {
         // Screen_FrameInput 00420000.c:6795 gate, open after End Turn in single player: a phase-6
         // county-strip click opened 0x14 in the trace [V]; Turn_Tick 0x0049A010 phases 1-3 likewise.
         // C249.
-        if (turn::map_input_shut(ctx.game) || self.fading.is_some())
+        let fight = crate::command::others_fight(ctx.game).is_some();
+        // [D] C472: while others fight the small map still moves the view, and a slider let go under the prompt is not held.
+        self.slider_held &= !fight;
+        let looks = fight && matches!(event, Event::Click { x, y } if chrome::minimap_hit_area().contains(x, y));
+        if (turn::map_input_shut(ctx.game) || self.fading.is_some() || fight)
+            && !looks
             && !matches!(event, Event::Pointer { .. } | Event::PointerLeft | Event::Release { .. })
         {
             return Transition::Stay;
@@ -276,6 +281,12 @@ impl Screen for MapScreen {
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         self.fit(ctx.assets.frame_w);
+        // [D] C472: orders asked for before the fight wait for its end.
+        if crate::command::others_fight(ctx.game).is_some() {
+            self.follow_the_load(ctx);
+            self.scroll_tick(ctx.game);
+            return Transition::Stay;
+        }
         if let Some(unit) = ctx.game.begin_move_order.take() {
             // Map_BeginMoveSelection 00430000.c:4033 `Move_BuildCostMap();` [V], on every seat.
             ctx.issue(crate::command::BeginMove {});
