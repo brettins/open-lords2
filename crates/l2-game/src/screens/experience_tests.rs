@@ -1,6 +1,6 @@
 use super::*;
 use crate::game::{Assets, Game};
-use crate::screens::menubar::{ours, row_rect, titles, DropdownScreen, Item, MENUS};
+use crate::screens::menubar::{row_rect, title_text, titles, DropdownScreen, MENUS};
 use crate::screens::options::{OptionsScreen, Page};
 
 fn mid(e: Experience) -> (i32, i32) {
@@ -67,13 +67,13 @@ fn the_game_waits_under_our_pages_as_it_does_under_advanced() {
     assert_eq!(screen_byte(ScreenId::Experience), screen_byte(ScreenId::Setup(SetupPage::Title)));
 }
 
-/// C471. Ablation: either of our records in `MENUS[1]`; `LATER` naming another item; the `Page::Enhanced` arm of `title`.
+/// C471. Ablation: either of our records in `MENUS[1]`; `LATER` naming another menu; the `Page::Enhanced` arm of `title`.
 #[test]
 fn the_options_menus_last_two_items_open_our_boxes() {
     let (mut game, assets) = (Game::new(1), Assets::placeholder());
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     assert_eq!(MENUS[1].items.len(), 7);
-    assert_eq!(LATER, format!("Change it later: Options, {}.", ours(Item::Options(Page::Enhanced))));
+    assert!(LATER.to_lowercase().contains(&title_text(&ctx, 1).to_lowercase()));
     assert_eq!(OptionsScreen::new(Page::Enhanced).title(&ctx), "Enhanced options.");
     for (item, page) in [(5, Page::Enhanced), (6, Page::Quirks)] {
         let r = row_rect(&titles(&ctx), 1, MENUS[1].items[item].0);

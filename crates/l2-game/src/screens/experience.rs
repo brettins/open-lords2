@@ -13,7 +13,7 @@ use crate::screens::setup::SetupPage;
 use crate::shell::{self, font};
 
 pub const HEADING: &str = "Classic or Enhanced";
-pub const LATER: &str = "Change it later: Options, Enhanced.";
+pub const LATER: &str = "You can change this later in the Options menu.";
 
 /// `Ui_DrawBox` (`0x00409397`) cells: x 32..608, y 48..432.
 pub const BOX: (i32, i32, i32, i32) = (0x20, 0x30, 0x24, 0x18);
