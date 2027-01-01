@@ -13268,7 +13268,7 @@ Tests: `scene/wide.rs`, `fine.rs`, `battlefield/zoom_tests.rs`, `battle_picture/
 Left out: the wheel (Modern's plan has it, `docs/battle-controls.md` §6), and a key hint on the
 battle screen itself.
 *Battle zoom-out (Z)* was Display's fourth row of ours until C307 moved it to the *Battlefield view* page; C467 moved it back. C414 took *Video scanlines*
-out, which leaves three. A fourth puts the box at y 480 and OK at y 432 (UX review of the main merge); never a fifth.
+out. C422's *Map zoom-out (Z)* makes four again, with the box ending at y 480 and OK at y 432: the page is full, never a fifth.
 
 **C424 — Zoomed out, an art pixel is a whole number of screen pixels at every window size (#639).**
 Amends C291, which area-averaged the field where 2 does not divide the window's scale. The maintainer, 2026-12-31: *"integer scaling at all times, non negotiable"*. `[D]` ours; the original's two callers pass tile size 32 only `[V]` (C291).
@@ -13822,6 +13822,7 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | Save screen as a list (C410) | No | Yes |
 | A click on your castle opens the information panel (C454) | No | Yes |
 | A season's letters about your counties on one scroll (C451) | No | Yes |
+| An open box holds the screen (C465) | No | Yes |
 | Battle zoom-out (Z) (C291) | No | Yes |
 | Battle controls (C272) | Classic | Modern |
 | The original's bugs (`bugs.md` §6) | plain ones fixed (C444) | fixed, bar the entries named below |

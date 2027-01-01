@@ -242,7 +242,7 @@
       "note": "THIS GROUP DID NOT EXIST, AND THE THREE DEFECTS THAT PRODUCED IT ALL LIVED IN IT. A player reported three things about selection on the campaign map -- an army that could not be deselected, a yellow outline round the selected county, and a click on grass opening the tax window. All three were fixed (C61 and C132) and NOT ONE of the arms involved was in this file: `right-column` covers x >= 478 and stops there, so Map_Click -- 1,263 bytes, the only writer of g_screenId = 2 in the binary, and the whole of what a left click on the map does -- scored zero WITHOUT EVER APPEARING AS A MISS. That is the _note's own \"the denominator is a PLACE, not a category\" happening to the campaign map, which is the screen the game opens on. `complete: false` because the enumeration here is Map_Click's own ladder, the 0x10 arm and the two screen-0 clauses either side of the Map_Click call; the rest of the screen-0 ladder is the `right-column` group's and the message scroll's. docs/decisions.md C139."
     },
     "options-panels": {
-      "what": "g_screenId 0x39, 0x42, 0x43 and 0x31 -- the four options panels, both places their input lives, and the fifth page that is ours",
+      "what": "g_screenId 0x39, 0x42, 0x43 and 0x31 -- the four options panels, both places their input lives, and the two pages that are ours",
       "complete": true,
       "note": "Enumerated from both sides. Screen_HandleInput's four Widget_Test calls name g_advancedOptWidgets, g_soundOptWidgets, g_displayOptWidgets and g_helpOptWidgets: twelve records, EVERY ONE KIND 5 and frame 25, and ours acted on the click on every row -- the yes/no gauntlets' defect on a screen nobody had inventoried, found while wiring Opt_ToggleTipScreens. Screen_FrameInput's four arms are the right release and Ui_OkButtonClicked on all four (ours closed on the press), and 0x39 alone has the sync latch. options.rs was one of the modules the file's own note named as carrying no marker. Reading the twelve handlers against what reads their flags in this engine found three rows that flip a field nothing reads (Exploration, Animations, Tool tips), one that was missing its whole second half (Army foraging's re-run of the ration pass), and one that did nothing where the original closes the panel and posts a message (Full screen). Also here: our Escape, our quirks page, and the orphaned kind-4 table beside the four tables that no call site tests."
     },
@@ -4004,7 +4004,7 @@
       "group": "options-panels",
       "screen": "0x43",
       "gesture": "left-press-delayed",
-      "what": "Display options row 5, 'Battle zoom-out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key). C467 moved it back here from a page of ours.",
+      "what": "Display options row 6, 'Battle zoom-out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key). C467 moved it back here from a page of ours.",
       "why": "C291: a key alone is hidden; the setting needs a row, which names the key.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
@@ -4111,7 +4111,7 @@
       "group": "options-panels",
       "screen": "0x31, 0x39, 0x42, 0x43, ours",
       "gesture": "key",
-      "what": "Escape closes all five pages.",
+      "what": "Escape closes all six pages.",
       "note": "No key reaches 0x31, 0x39, 0x42 or 0x43 in the original: the window procedure's Escape arm is Menu_Quit or the main-loop exit flag. Enter and Space do nothing, as they do nothing in the original.",
       "removed": true,
       "evidence": "V",
@@ -4147,7 +4147,7 @@
       "group": "options-panels",
       "screen": "ours",
       "gesture": "left-press",
-      "what": "The fifth page: two choice buttons and one row per switchable defect across both homes, answered on the press anywhere on the row, with a highlight whose explanation is drawn in a box beside the row, or over or under it where the list is one column (C444). A group's heading is a row too: it switches the whole group and has no explanation. Drawn fine, the list is two columns and shows whole. In one column QUIRK_ROWS lines show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll it a line at a time.",
+      "what": "The Original bugs page: two choice buttons and one row per switchable defect across both homes, answered on the press anywhere on the row, with a highlight whose explanation is drawn in a box beside the row, or over or under it where the list is one column (C444). A group's heading is a row too: it switches the whole group and has no explanation. Drawn fine, the list is two columns and shows whole. In one column QUIRK_ROWS lines show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll it a line at a time.",
       "note": "KEPT. The original has no such page and could not -- to it these are not settings. docs/decisions.md C62. Counted so that the markers in options.rs describe the whole module.",
       "removed": false,
       "ours": "crates/l2-game/src/screens/options/mod.rs",
