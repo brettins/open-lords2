@@ -7,7 +7,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #365: 13 adds `Seated`.
 // `[D]` #360: 14 adds `Finished`.
 // `[D]` C386: 15 adds `Chat`.
-pub const PROTOCOL_VERSION: u16 = 15;
+// `[D]` C431: 24, a battle's report is its seat's own. 16 to 23 are reserved.
+pub const PROTOCOL_VERSION: u16 = 24;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

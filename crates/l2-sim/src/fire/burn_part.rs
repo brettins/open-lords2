@@ -37,6 +37,11 @@ pub fn burn(f: &mut Figure, size_class: u8, engine: bool) -> bool {
     false
 }
 
+/// The surfaces `Battle_UpdateAllMen` (`0x004822ED`, `00480000.c:884-889`) burns a figure on: 10 and 0x11. `[V]`
+pub fn burns_men(surface: u8) -> bool {
+    matches!(surface, super::SURFACE_BURNING | super::SURFACE_WOOD_BURNING)
+}
+
 /// Whether a troop's figure carries `+0x194`, `isSiegeEngine` —
 /// `BattleUnit_Create`: `6 < troopType && troopType < 10`. Oil is not one.
 pub fn is_engine(troop: crate::Troop) -> bool {

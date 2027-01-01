@@ -74,7 +74,7 @@ impl Game {
 
     /// As `concerns`: single player, and a battle with no seated side, are unguarded.
     fn chooses(&self, choice: u8, (a, d): (u8, u8)) -> bool {
-        !self.seated() || !(self.has_seat(a) || self.has_seat(d)) || choice == 1
+        !self.seated() || self.unseated(a, d) || choice == 1
     }
 
     /// The first claim the sender may not make; `player` is the sender.

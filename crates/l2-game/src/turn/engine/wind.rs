@@ -30,9 +30,6 @@ pub fn observe(game: &Game) -> Wound {
     if pending_question(game).is_some() {
         return Wound::Asking;
     }
-    if pending_report(game).is_some() {
-        return Wound::Reporting;
-    }
     Wound::Idle { stepped: 0 }
 }
 
@@ -45,7 +42,8 @@ pub fn wind(game: &mut Game) -> Wound {
         if pending_question(game).is_some() {
             return Wound::Asking;
         }
-        if pending_report(game).is_some() {
+        // C431: `advance` hands it to the seats.
+        if pending_report(game).is_some() && !game.multiplayer {
             return Wound::Reporting;
         }
         return Wound::Stepped(tick_turn(game));
