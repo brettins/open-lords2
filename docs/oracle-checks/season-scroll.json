@@ -1,4 +1,4 @@
-{ "reviewed": "0c05e93bffdbff6d46965a30cdff111a55d37de5",
+{ "reviewed": "c086370b37ab13462a48abfabbe4176105dc0750",
   "date": "2027-01-01",
   "behaviours": [
     { "file": "crates/l2-game/src/message/season.rs", "line": 11, "address": "0x00472E46", "verdict": "departure", "note": "C451 [D]: the original keeps no list; FUN_00472B40 empties the slot as Msg_Pump opens it." },
