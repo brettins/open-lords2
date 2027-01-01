@@ -14,9 +14,8 @@ impl BattleRunner {
         }
     }
 
-    /// `humanControlled` of a side's units and `ownerIsHuman` of its men, as `BattleUnit_Create`
-    /// (`0x00480662`) copies both: `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
-    /// The men's copy is `BattleMan_Create`'s (`0x0046E4C8`, `00460000.c:8609-8611`). `[V]`
+    /// `humanControlled` of a side's units, `BattleUnit_Alloc`'s (`0x0046E97A`) for `BattleUnit_Create` (`0x00480662`), and `ownerIsHuman`
+    /// of its men, `BattleMan_Create`'s (`0x0046E4C8`, `00460000.c:8609-8611`). `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
     /// Changing them in mid-battle is ours, C388, C445. `[D]`
     pub fn set_commander(&mut self, side: Side, human: bool) {
         for u in 1..=MAX_UNITS {

@@ -13876,8 +13876,8 @@ battles on a bare field from four starting moments and 720 on the 48 battlefield
 the sum with the men still standing. Six of the 8 were sieges.
 **What it costs.** The computer is a plain general: who fights well by hand does better by hand.
 **Left out.** A skirmish's Autocalc still ends it with the men as they stand. An original save counts as running, one made in the opening pause too.
-An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 29. Retreat and Surrender: C453.
-**Cost in time** `[D]`. 256 battles in a release build on a 2.1 GHz cloud machine: medians 26 to 90 ms, worst 247 ms. In a network game every seat waits for the slowest.
+An Autocalc or a Retreat after the battle has ended is refused. A network battle that both players have left is settled by the sum, as one between two computer lords is (C388): nobody is there to press the button. `PROTOCOL_VERSION` 29. Retreat and Surrender: C453.
+**Cost in time** `[D]`. 256 battles in a release build on a 2.1 GHz cloud machine: medians 26 to 39 ms in the open and 72 to 90 ms in sieges, worst 247 ms. In a network game every seat waits for the slowest.
 Tests: `net_game/autocalc.rs`, `net_game/fight_on.rs`, `seam/fight_out.rs`, `seam/fight_out_pinned.rs` (no game files, so every CI platform runs it), each ablated.
 
 **C453 — Retreat gets half the army away, and Surrender gives up the castle. Ours.**
@@ -14337,7 +14337,7 @@ The 18 sieges with no end, over all four rows, stop one way: the approach score 
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
 
 **C388 — A battle in hand goes to the computer with its realm.**
-When a player left a network game, or did not come back to a save of one, `ToComputer`, `net::resume::build` and `hand_to_ai` changed the realm and its map armies. The battle under way keeps its own copy of who commands: `humanControlled` on each unit and `ownerIsHuman` on each man, both written by `BattleUnit_Create` (`0x00480662`). So the departed player's men stood where they were for the rest of the battle: `Battle_UpdateAllUnits` (`0x00489401`) gives orders only to a unit without `humanControlled` `[V]`.
+When a player left a network game, or did not come back to a save of one, `ToComputer`, `net::resume::build` and `hand_to_ai` changed the realm and its map armies. The battle under way keeps its own copy of who commands: `humanControlled` on each unit (`BattleUnit_Alloc`, `0x0046E97A`) and `ownerIsHuman` on each man (`BattleMan_Create`, `0x0046E4C8`). So the departed player's men stood where they were for the rest of the battle: `Battle_UpdateAllUnits` (`0x00489401`) gives orders only to a unit without `humanControlled` `[V]`.
 A battle, or a battle question, with no player left on either side was never settled: `Question::choice_for` gives it to nobody, and the season waited for ever.
 `turn::settle_unseated` now runs after all three, and after `saves::alone`, a network save loaded by one player. It hands the men over, drops the orders a Modern player had queued for them, and gives a siege the keep cell of its new attacker (C383) `[D]`. A question with no player in it takes the autocalc, as `Battle_ChooseSettlement` (`0x004A6A30`) decides one between two computer lords `[V]`; so does a battle under way, with its dead written back first as the original's network Autocalc does (`FUN_0043BDCD`, `0x0043BDCD`) `[V]`. A battle already decided keeps its result. A season that ends this way still gets its fade (#493).
 *Continue alone* in mid-battle left the battle waiting for a network that was gone: `continue_alone` gives it back to its screen. The original hands no battle over: `Net_OnSessionEvent` (`0x0043E6A2`) eliminates the realm `[D]`.

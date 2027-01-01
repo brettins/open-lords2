@@ -1973,7 +1973,7 @@ slider, **B14** the free wage bill, **B27** the AI ration ladder, **B25**/**B26*
 castle ladder, **B42**/**B43** the merchant and mercenary walks, **B51**–**B54** the victory
 oddities.
 
-**Always fixed in a network game** (`Quirk::fixed_online`): B4, B8, B10, B14, B51, B52, B53, B109, B274, B279 and B295. The luck of the start (B2, B3) and
+**Always fixed in a network game** (`Quirk::fixed_online`): B4, B8, B10, B14, B51, B52, B53, B109, B274, B279, B295 and B381. The luck of the start (B2, B3) and
 the AI's own bugs stay the host's choice.
 
 ## 6.5 The default: faithful, and here is the argument

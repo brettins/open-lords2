@@ -1,19 +1,16 @@
 //! C388: a battle whose seat goes to the computer, and a network save made in mid-battle.
 
+use crate::fight::{asked, fighting, host};
 use crate::kit::{self, Seat};
 use crate::seats::{assets, two_worlds};
 use l2_game::command as cmd;
-use l2_game::net::{self, NetGame, Request, Resume};
+use l2_game::net::{self, Request, Resume};
 use l2_game::{turn, Game};
 use l2_kingdom::tables::Tables;
 use l2_kingdom::unit::{Unit, UnitKind};
 use l2_net::{PlayerSlot, Simulation, Tick};
 use l2_sim::{Side, SIDE_A, SIDE_B};
 use std::time::{Duration, Instant};
-
-fn host() -> PlayerSlot {
-    PlayerSlot::new(0)
-}
 
 pub fn army(g: &mut Game, realm: u8, at: (u8, u8), men: i32) -> usize {
     let mut u = Unit::new(UnitKind::Army, realm, at.0, at.1);
@@ -23,38 +20,6 @@ pub fn army(g: &mut Game, realm: u8, at: (u8, u8), men: i32) -> usize {
     u.moving = false;
     u.owner_is_human = g.kingdom.realms[realm as usize].is_human;
     g.kingdom.campaign.units.spawn(u).expect("a free slot")
-}
-
-/// `mover`'s army walks onto `stander`'s, and the world runs until the battle is asked.
-fn asked(game: Game, mover: u8, stander: u8) -> NetGame {
-    let mut game = game;
-    game.kingdom.options.fight_humans_only_byte = 1;
-    let k = &game.kingdom;
-    let county = k.county_ids().find(|&c| k.counties[c].owner == mover).expect("a county");
-    let (x, y) = (game.anchor_x[county], game.anchor_y[county]);
-    let beside = [(x + 1, y), (x, y + 1), (x - 1, y), (x, y - 1)];
-    let beside = beside.into_iter().find(|&(x, y)| k.campaign.map.county_at(x, y) != 0).expect("land beside the town");
-    let a = army(&mut game, mover, (x, y), 300);
-    army(&mut game, stander, beside, 300);
-    let slot = game.seats.iter().find(|&&(_, r)| r == mover).expect("a player moves").0;
-    let mut sim = NetGame::new(game);
-    sim.game.apply(slot, &cmd::MoveUnit { unit: a, dest: beside, merge: 0 }.into());
-    for t in 0..2_000 {
-        if turn::pending_question(&sim.game).is_some() {
-            return sim;
-        }
-        sim.step(Tick(t), &[]);
-    }
-    panic!("no battle was asked");
-}
-
-fn fighting(game: Game, mover: u8, stander: u8) -> NetGame {
-    let mut sim = asked(game, mover, stander);
-    let q = turn::pending_question(&sim.game).unwrap();
-    let seat = sim.game.seats.iter().find(|&&(_, r)| q.choice_for(&sim.game, r) == 1).expect("a chooser").0;
-    sim.game.apply(seat, &cmd::TakeTheField {}.into());
-    assert!(sim.game.battle.is_some(), "the field was refused");
-    sim
 }
 
 pub fn commanded(g: &Game, side: Side) -> bool {

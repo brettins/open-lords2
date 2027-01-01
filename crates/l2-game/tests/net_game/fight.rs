@@ -16,7 +16,7 @@ pub fn order(sim: &mut NetGame, slot: PlayerSlot, op: BattleOp) {
 }
 
 /// `mover`'s army walks onto `stander`'s, and the world runs until the battle is asked.
-fn asked(game: Game, mover: u8, stander: u8) -> NetGame {
+pub fn asked(game: Game, mover: u8, stander: u8) -> NetGame {
     let mut game = game;
     game.kingdom.options.fight_humans_only_byte = 1;
     let k = &game.kingdom;
