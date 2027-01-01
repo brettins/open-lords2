@@ -263,6 +263,7 @@ fn a_modern_man_shut_in_by_fire_waits_and_then_goes_on() {
     for frame in 0..2_500 {
         r.step_one(man);
         r.update_missiles();
+        r.tick += 1;
         far = r.fighters[man].x;
         assert!(frame > 600 || far == 50, "frame {frame}: at {far}");
     }

@@ -84,6 +84,7 @@ impl BattleRunner {
             (f.target, f.barred, f.hold) = (target, 0, 0);
         }
         self.fighters[i].anim = Motion::Idle;
+        // One count, so he stands 1 to 4 frames (`WAIT_CLOCK`). `[I]` ours, C437.
         self.fighters[i].delay = 1;
         true
     }

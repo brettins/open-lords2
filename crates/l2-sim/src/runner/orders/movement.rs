@@ -30,8 +30,8 @@ impl BattleRunner {
         let gate = self.units.get(unit).reform_gate;
         let state = self.sim.figures[sim].state;
         // A figure already filling in the moat is left alone unless the unit's
-        // `+0x13` gate is set.
-        if state == State::FillingMoat && !gate {
+        // `+0x13` gate is set. One who waits is in state 1, not 9 (`00480000.c:3884`, `:6592`) [V].
+        if state == State::FillingMoat && self.fighters[fighter].delay == 0 && !gate {
             return;
         }
         let x = x.clamp(0, DIM as i32 - 1);
@@ -98,6 +98,8 @@ impl BattleRunner {
         self.sim.figures[sim].state = new_state;
         let f = &mut self.fighters[fighter];
         f.just_ordered = true;
+        // the order's state replaces state 1, so the wait is over `00480000.c:3887-3917` [V]
+        f.delay = 0;
         // `00480000.c:3921-3923`: `+0x18F`, `+0x18E` and `+0x190` go to 0 on every order [V]
         f.moat_cell = None;
         f.moat_load = 0;
@@ -126,7 +128,7 @@ impl BattleRunner {
         // defender's strike cycle and made the role swap invisible.
         //
         // **State 1 stands and counts.** `BattleMan_StateDelay` (`0x00482F91`)
-        // is slot 1 of `g_manStateTable`: `Anim_Stand()`, then `delay -= 1` and
+        // is slot 1 of `g_manStateTable`: `Anim_Stand()`, then `delay -= 1` on one frame in four and
         // at zero `state = delayState`, so a delayed man reaches neither the
         // melee search nor the mover. Three writers put him here —
         // `BattleMan_Step`'s swap arm ([`BattleRunner::swap_places`]), its
@@ -144,7 +146,11 @@ impl BattleRunner {
             if self.fighters[i].delay > 5 {
                 self.fire_tick(i);
             }
-            self.fighters[i].delay -= 1;
+            // `:1309` counts only while `DAT_005c9268 == 0`: 0 at `Battle_Start` 0x004778A0, then stepped 0 to 3
+            // by `FUN_0040490D` ahead of the men, `004b0000.c:6946` [V]. (C405)
+            if (self.tick + 1) % WAIT_CLOCK == 0 {
+                self.fighters[i].delay -= 1;
+            }
             return;
         }
 

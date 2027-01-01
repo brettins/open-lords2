@@ -1,7 +1,7 @@
 //! **The three writers of [`Fighter::delay`]**, all in `BattleMan_Step`
-//! (`0x0048F1DD`): the swap's push-aside, the refused swap's 1-2 frame wait
-//! (`00480000.c:6459-6463`) and the blocked arm's `delay = 100`
-//! (`00480000.c:6583-6586`).
+//! (`0x0048F1DD`): the swap's push-aside, the refused swap's 1-2 count wait
+//! (`00480000.c:6465-6469`) and the blocked arm's `delay = 100`
+//! (`00480000.c:6591-6594`).
 
 use crate::runner::*;
 use crate::Troop;
@@ -78,7 +78,7 @@ fn a_man_of_another_unit_is_not_swapped_with() {
     assert_eq!(r.fighters[a].delay, 0, "and no wait was taken");
 }
 
-/// **No side-step and no route is `delay = 100`**, `00480000.c:6583-6586`.
+/// **No side-step and no route is `delay = 100`**, `00480000.c:6591-6594`.
 ///
 /// **The ablation.** Drop the `PARK` write at the tail of
 /// [`BattleRunner::request_path_with`] and the man searches again on the next
@@ -147,4 +147,44 @@ fn the_ais_census_is_taken_every_frame() {
     }
     r.step();
     assert!(r.ai.men_total < before, "{} -> {}", before, r.ai.men_total);
+}
+
+/// `BattleMan_StateDelay` (`0x00482F91`, `00480000.c:1309`) counts while `DAT_005c9268 == 0`, and the original's man 1 is ours 0
+/// (`:6460`, `:6468`). Ablations: the count on every frame; `swap_wait` as `(other & 1) + 1`.
+#[test]
+fn a_wait_counts_down_once_in_four_frames() {
+    for (wait, frames) in [(swap_wait(0), 8), (swap_wait(1), 4), (100, 400)] {
+        let (mut r, a, _) = two_of_a_unit();
+        r.fighters[a].target = (10, 40);
+        r.fighters[a].delay = wait;
+        let mut stood = 0;
+        while r.fighters[a].delay > 0 {
+            r.step_one(a);
+            r.tick += 1;
+            stood += 1;
+        }
+        assert_eq!(stood, frames, "a wait of {wait}");
+        assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 10), "he stood");
+    }
+}
+
+/// `Formation_SendFigure` (`0x00489B8D`, `00480000.c:3887`) writes state 3 over a waiting man's 1. Modern's `stand_here` does too.
+/// Ablations: `f.delay = 0` and `delay == 0` in `send_figure`; `f.delay` in `stand_here`.
+#[test]
+fn an_order_ends_a_wait() {
+    let (mut r, a, _) = two_of_a_unit();
+    r.fighters[a].delay = 100;
+    let unit = r.unit_of(a);
+    r.send_figure(unit, a, 10, 30, false);
+    assert_eq!(r.fighters[a].delay, 0);
+    let sim = r.fighters[a].sim;
+    for (wait, sent) in [(100, (10, 35)), (0, (10, 30))] {
+        r.fighters[a].target = (10, 30);
+        (r.fighters[a].delay, r.sim.figures[sim].state) = (wait, State::FillingMoat);
+        r.send_figure(unit, a, 10, 35, false);
+        assert_eq!((r.fighters[a].delay, r.fighters[a].target), (0, sent), "a digger with a wait of {wait}");
+    }
+    r.fighters[a].delay = 100;
+    r.stand_here(a);
+    assert_eq!(r.fighters[a].delay, 0, "Modern");
 }

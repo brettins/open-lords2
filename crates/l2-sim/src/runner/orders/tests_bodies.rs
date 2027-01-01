@@ -71,10 +71,10 @@ fn an_archer_shoots_at_a_man_who_died_since_he_was_picked() {
     assert!(shot(&r));
 }
 
-/// `BattleMan_StateDelay` (`0x00482F91`, `:1305`): `5 < delay`. Ablations: the `fire_tick` there; `> 5` as `> 0`.
+/// `BattleMan_StateDelay` (`0x00482F91`, `:1305`): `5 < delay`. Ablations: the `fire_tick` there; `> 5` as `> 0`; the count on every frame.
 #[test]
-fn a_waiting_archer_goes_on_shooting_until_five_frames_are_left() {
-    for (delay, counts) in [(100u8, 95u16), (5, 0)] {
+fn a_waiting_archer_goes_on_shooting_until_five_counts_are_left() {
+    for (delay, counts) in [(100u8, 380u16), (5, 0)] {
         let mut r = BattleRunner::deploy(blank_field(), &[(Troop::Archers, 1)], &[(Troop::Pikemen, 1)]);
         let man = of(&r, Troop::Archers);
         place(&mut r, man, 20, 20);
@@ -84,9 +84,10 @@ fn a_waiting_archer_goes_on_shooting_until_five_frames_are_left() {
         r.fighters[man].delay = delay;
         let sim = r.fighters[man].sim;
         let mut counted = 0;
-        for _ in 0..delay {
+        for _ in 0..u32::from(delay) * WAIT_CLOCK {
             let was = r.sim.figures[sim].reload_counter;
             r.step_one(man);
+            r.tick += 1;
             counted += u16::from(r.sim.figures[sim].reload_counter != was);
         }
         assert_eq!((counted, r.fighters[man].delay), (counts, 0));

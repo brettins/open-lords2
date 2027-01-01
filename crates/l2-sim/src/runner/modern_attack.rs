@@ -55,11 +55,12 @@ impl BattleRunner {
         }
     }
 
-    fn stand_here(&mut self, m: usize) {
+    pub(super) fn stand_here(&mut self, m: usize) {
         let f = &mut self.fighters[m];
         f.target = (f.x, f.y);
         f.drop_route();
-        f.barred = 0;
+        // `[I]` ours, C459: a new place ends a wait, as an order does.
+        (f.barred, f.delay) = (0, 0);
         self.sim.figures[f.sim].state = State::Idle;
     }
 

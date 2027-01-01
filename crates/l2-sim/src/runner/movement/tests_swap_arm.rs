@@ -81,7 +81,7 @@ fn an_ai_owned_comrade_is_not_swapped_with_on_a_field() {
     assert_eq!(r.fighters[a].delay, 0, "answer 1 is the side-step, not the wait");
 }
 
-/// **A man swapped out of his cell stands for a frame or two** —
+/// **A man swapped out of his cell stands for one count or two** —
 /// `other.state = 1; other.delayState = 3; other.delay = (other & 1) + 1`.
 ///
 /// **The ablation.** Drop the `delay` write in [`BattleRunner::swap_places`]
@@ -94,7 +94,7 @@ fn the_man_pushed_aside_waits_a_frame() {
 
     walk_into(&mut r, a, b);
 
-    assert_eq!(r.fighters[b].delay, (b & 1) as u8 + 1, "`delay = (other & 1) + 1`");
+    assert_eq!(r.fighters[b].delay, 2 - (b & 1) as u8, "`delay = (other & 1) + 1`");
     assert_eq!(r.fighters[a].delay, 0, "only the man pushed aside waits");
     let held = (r.fighters[b].x, r.fighters[b].y);
     r.step_one(b);
@@ -120,7 +120,7 @@ fn a_shared_target_refuses_the_swap_and_the_mover_waits() {
 
     assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 10), "he stood");
     assert_eq!((r.fighters[b].x, r.fighters[b].y), (10, 9), "and so did his comrade");
-    assert_eq!(r.fighters[a].delay, (b & 1) as u8 + 1, "`cur.delay = (other & 1) + 1`");
+    assert_eq!(r.fighters[a].delay, 2 - (b & 1) as u8, "`cur.delay = (other & 1) + 1`");
     assert!(r.fighters[a].path.is_empty(), "`cur.onRoute = 0`, and no route asked for");
 }
 
@@ -141,7 +141,7 @@ fn a_chasing_comrade_refuses_the_swap() {
     walk_into(&mut r, a, b);
 
     assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 10), "state 8 is not swapped with");
-    assert_eq!(r.fighters[a].delay, (b & 1) as u8 + 1, "so the mover waits instead");
+    assert_eq!(r.fighters[a].delay, 2 - (b & 1) as u8, "so the mover waits instead");
 }
 
 /// State 3, `BattleMan_StateWalk` (`0x0048314E`), answers 0 at `00490000.c:38-39`. A man holds
@@ -163,7 +163,7 @@ fn a_marching_comrade_refuses_the_swap() {
         walk_into(&mut r, a, b);
 
         assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 10), "state 3 is not swapped with");
-        assert_eq!(r.fighters[a].delay, (b & 1) as u8 + 1);
+        assert_eq!(r.fighters[a].delay, 2 - (b & 1) as u8);
     }
 }
 
@@ -293,6 +293,7 @@ fn a_man_whose_chase_is_over_makes_way_and_walks_on() {
     assert_eq!((r.fighters[a].x, r.fighters[a].y), (10, 9), "he made way");
     for _ in 0..600 {
         r.step_one(b);
+        r.tick += 1;
     }
     assert_eq!((r.fighters[b].x, r.fighters[b].y), (10, 5), "and walks on");
 }

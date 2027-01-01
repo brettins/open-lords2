@@ -169,7 +169,7 @@ impl BattleRunner {
         if matches!(self.sim.figures[sb].state, State::Shooting | State::Standing) {
             self.sim.figures[sb].state = State::Idle;
         }
-        self.fighters[b].delay = (b & 1) as u8 + 1;
+        self.fighters[b].delay = swap_wait(b);
         self.fighters[a].barred = 0;
         self.fighters[b].barred = 0;
     }

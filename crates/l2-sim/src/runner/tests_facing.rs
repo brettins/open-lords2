@@ -20,7 +20,7 @@ fn a_refused_step_leaves_the_man_facing_as_he_was() {
     r.fighters[a].target = (10, 9);
     r.fighters[a].facing = other;
     r.step_one(a);
-    assert_eq!(r.fighters[a].delay, (b & 1) as u8 + 1, "the comrade was refused, and he waits");
+    assert_eq!(r.fighters[a].delay, 2 - (b & 1) as u8, "the comrade was refused, and he waits");
     assert_eq!(r.fighters[a].facing, other, "the refusal wrote no direction, not {north}");
 }
 

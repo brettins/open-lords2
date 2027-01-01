@@ -253,7 +253,7 @@ impl BattleRunner {
                 }
             }
         }
-        // **`00480000.c:6583-6586`, the tail of the blocked arm**: `local_10`
+        // **`00480000.c:6591-6594`, the tail of the blocked arm**: `local_10`
         // still 2 or 3 — `FUN_004904EC` answered 8 and no route came back — is
         // `delayState = state; state = 1; delay = 100`. **[V]**, decompiled.
         //
@@ -280,7 +280,7 @@ impl BattleRunner {
     /// ```
     ///
     /// The **wait** is what makes the refusals mean anything: a man whose swap
-    /// his own unit refuses stands a frame or two in formation and asks for no
+    /// his own unit refuses stands 1 to 8 frames in formation and asks for no
     /// route.
     pub(crate) fn friendly_step(&mut self, i: usize, other: usize, dst: usize) {
         if self.trade_places(i, other) {
@@ -303,7 +303,7 @@ impl BattleRunner {
                     // `Anim_Stand` — the write `step_one` makes on every later
                     // tick of the wait, made on this one too.
                     self.fighters[i].anim = Motion::Idle;
-                    self.fighters[i].delay = (other & 1) as u8 + 1;
+                    self.fighters[i].delay = swap_wait(other);
                     return;
                 }
                 _ => {}
