@@ -12753,8 +12753,8 @@ Tests: `net_game` `only_the_host_writes_the_seasons_autosave_and_it_records_the_
 `Diplo_DrawScreen` (`0x00416CF3`): a name in the heading face, and in one inset a label and an arrow (`System.pl8` frame 64)
 every 50 pixels. `[V]` C257's box took the frame of `ExitConfirm_Draw` (`0x00414790`), which has no known caller, and its text
 and three buttons did not fit. `[D]` The host has three answers, so the box is the diplomacy list, for the joiner too. Ours
-besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels), an outline round the
-chosen row for the arrow keys (C359), and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
+besides: the line under the heading, a list wider than the diplomacy inset ("Save, then end the game" is 193 pixels)
+and a click anywhere on a row. The title page's menu was drawn first and dropped: it is the front end's look, not
 the campaign's. The waiting box (C260) and the stopped box (C240) followed in C359. Tests: `net_game/leave_box.rs`, each ablated.
 
 **C359 — The waiting box shares the leave box's layout, and its heading names no one. Ours.** (#513) `[V]` C260's heading put
@@ -12763,8 +12763,10 @@ over the side panel in a real five-player game. `[D]` The box now
 says only "Waiting for a player" or "Waiting for players" and lists the names, one a line, above the choices. The
 maintainer asked for the names in a box and in the plainest face: `Fnt_8.pl8` (`g_font8`), doubled, because at its own size it
 is too small to read. That face's accented letters are blank, so a name with one in the game's own codes (é is 0x82) is in the
-side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, so an outline marks
-the chosen row. "The game has stopped" (`net_halt.rs`) is drawn the same way, and says only why: its lines on what Continue
+side panel's `Fntl2_9.pl8`; a Unicode é has no glyph in any face. `[D]` Neither box uses red: the maintainer finds red text hard for color-blind players, and
+wants no mark on a row, so every row is the diplomacy menu's label and arrow and nothing else. Nor does a key answer a row: in
+`App_WndProc` (`0x004B29BE`) Up and Down have no case, Enter only confirms a text field or works the chat, and Escape opens the exit box
+`[V]`. `[D]` Escape closes the leave box. The rows have as much room above as below (12 pixels), where the diplomacy menu's sit high. "The game has stopped" (`net_halt.rs`) is drawn the same way, and says only why: its lines on what Continue
 alone does and how to join again are gone. C260's sentences
 on what happened, how to come back and what the host may do are gone: the maintainer found them needless. C262's *"Nothing has
 arrived from Matilda for a few seconds."* was one. `screens/choice_box.rs` draws all three boxes (C345's list) and grows with the text. Tests: `net_game/wait_box.rs`, every split of lost and silent seats, and
@@ -12928,7 +12930,7 @@ to 1. **[V] live**: six Quaintville starts in `Lords2.exe` under wine on 2026-10
 Knight; yellow, black, magenta or blue → red, the Baron. Ours gave the Bishop for red and the
 Knight otherwise. This is the player's withheld Quaintville bug (`holdout-quaintville-lord`);
 his memory was Knight except on yellow, the measurement is the table above. Not changed:
-`g_multiplayer != 0` also reads group 0 `[D]`, unmeasured; a lobby game still deals by map.
+`g_multiplayer != 0` also reads group 0; a lobby game followed in C390.
 Test: `newgame` `quaintvilles_rival_is_the_knight_only_when_the_player_is_red`; ablating the
 `if setup.campaign { 0 }` arm turns red into the Bishop.
 
@@ -13871,7 +13873,7 @@ the bugs page is `all`, and *Fix the bugs* undoes it.
 word without bit 63 is from before, when no player could have chosen to keep a plain bug, so its plain bugs are fixed and
 its other bits stand. The world version does not move.
 **Network games.** The host's set is everyone's, as before (`host_fixes`), so a host who keeps every bug plays with
-them, but the four that let a player cheat are fixed in every network game (`Quirk::fixed_online`). The presentation
+them, but those a player can use against another are fixed in every network game (`Quirk::fixed_online`). The presentation
 rows (`game::Quirks`) are each player's own. A peer without the new fixes would compute a different turn: `PROTOCOL_VERSION` 26.
 **The page.** Three parts: what every player gets, what changes how the game plays, and the choice at the top. The groups
 and the rows in them run from what hurts a player most to what hurts least (`WORST_FIRST`), replacing #108's display and
@@ -14249,6 +14251,25 @@ The counts do not show which change did what. Many seeds replay the same siege (
 The 18 sieges with no end, over all four rows, stop one way: the approach score reaches 16 or more and the ditch before the gate is still not cleared. From 16, `Order_ToBreachOrStaging` (`0x0048CE81`) and `Order_ToSiegeStaging` (`0x0048D013`) send the men on foot to a staging point and give no more digging orders, and water refuses an engine's step (`Cell_TryEnterEngineOrtho`, `0x00490FA2`) `[V]`. From reading that code, the original would stand still in the same position too; it was not run, and whether its sieges reach that position, or how often, is not known `[I]`.
 Tests: `runner/movement/tests_digger.rs`, `pathfind/tests_marks.rs`, `tests/drawbridge/moat.rs`, each ablated.
 
+**C388 — A battle in hand goes to the computer with its realm.**
+When a player left a network game, or did not come back to a save of one, `ToComputer`, `net::resume::build` and `hand_to_ai` changed the realm and its map armies. The battle under way keeps its own copy of who commands: `humanControlled` on each unit and `ownerIsHuman` on each man, both written by `BattleUnit_Create` (`0x00480662`). So the departed player's men stood where they were for the rest of the battle: `Battle_UpdateAllUnits` (`0x00489401`) gives orders only to a unit without `humanControlled` `[V]`.
+A battle, or a battle question, with no player left on either side was never settled: `Question::choice_for` gives it to nobody, and the season waited for ever.
+`turn::settle_unseated` now runs after all three, and after `saves::alone`, a network save loaded by one player. It hands the men over, drops the orders a Modern player had queued for them, and gives a siege the keep cell of its new attacker (C383) `[D]`. A question with no player in it takes the autocalc, as `Battle_ChooseSettlement` (`0x004A6A30`) decides one between two computer lords `[V]`; so does a battle under way, with its dead written back first as the original's network Autocalc does (`FUN_0043BDCD`, `0x0043BDCD`) `[V]`. A battle already decided keeps its result. A season that ends this way still gets its fade (#493).
+*Continue alone* in mid-battle left the battle waiting for a network that was gone: `continue_alone` gives it back to its screen. The original hands no battle over: `Net_OnSessionEvent` (`0x0043E6A2`) eliminates the realm `[D]`.
+The maintainer's rule: a battle stalls when someone leaves it. So *Leave game*, and a seat removed for a refused tick, in a battle or while one is asked (`turn::mid_battle`, whoever fights it) are treated as a lost connection (C260) `[D]`: the game stands still under the waiting box, the player may come back, and the computer takes the realm only when *Let the computer play* is pressed. Outside a battle a leaver's realm goes to the computer at once. In a battle the leave box reads "The battle will wait for you."
+A halted game keeps its seats, so `chooser` also asks that the attacker is still a person: else the question stayed with the player who had gone.
+A save the host makes in mid-battle was already right with both players back: both load it paused and stay in step.
+Tests: `net_game/battle_handover.rs`, `net_game/battle_leave.rs`, each ablated.
+
+**C389 — A joiner notices a silent host whoever's packet is missing.**
+A joiner stopped after `TIMEOUT` only when the host's own packet was the missing one. A host that froze after sending its packet but before passing on another joiner's, or while the game already waited for a dropped player, left the joiner waiting for ever, with the wrong player named.
+A stalled host now sends its input delay again every second (`BEAT`; `Message::Delay` changes nothing when it repeats), and a stalled joiner that hears nothing names the host after `QUIET` and stops after `TIMEOUT`. `[D]` ours. An older host sends no sign of life, so a newer joiner would leave it.
+Tests: `net_game/host_silent.rs`, each ablated.
+
+**C390 — A network game deals its lords from `g_lordChoice` group 0, on every map.**
+`Realms_AssignLords` (`0x0049CAAA`, `00490000.c:5860-5872`) reads group 0 when `g_multiplayer != 0`, as in the campaign (C269), and `g_scenarioIndex & 3` only in a custom game `[V]`. Ours dealt a network game by map, so three maps in four put other lords behind the shields. A peer on an older build deals other lords. The host's setup page (`FUN_0041F77A` calls `FUN_0041FBCB`) deals its lord cards the same way `[V]`.
+Tests: `net_game/seats.rs` `a_network_game_deals_the_same_lords_on_every_map` and `setup/custom_page_tests.rs` `a_hosts_setup_page_deals_scotland_from_group_zero`, each ablated.
+
 **C397 — Eight rules of the computer lords' turn, their armies and their letters follow the original (#589).**
 Read against the decompilation: AI steps 0 to 14, the six army missions, the unit sweep and every `Diplo_*` function. What differed, each `[V]`:
 * `Diplo_Offend` (`0x004A1EE1`) enqueues groups 182 and 189 to 191 itself. Ours returned them, and three of its callers dropped them: a trampled field (`Unit_CrossField`, `0x0046673C`), a burnt dwelling (`Unit_BurnDwelling`, `0x00468AE2`) and a won battle (`Battle_ReturnToCampaign`, `0x004AB383`). The player went from peace to war unwarned. The battle's offence now follows the recount of the loser, as at `004a0000.c:4761-4763`.
@@ -14283,7 +14304,7 @@ Changed `[D]`:
 - The sender's name and shield colour stand before the line, and the text starts at the left. The original centres each line and tells senders apart by the colour of the text alone.
 - The typed line is lowest, 7 pixels under the messages, and looks like a field: *Say:* before it (ours; no `L2.eng` group has it), an upright caret that does not blink, and a rule under it, 398 pixels wide. It holds 360 pixels of `Fnt_8.pl8`, not 470 of `g_fontBody`; the room's field keeps 470.
 - A line heard leaves the keyboard alone until Enter opens the field to answer. The original's field is open from the moment a line arrives, which would take W, A, S and D from the map (#155).
-- A box the player opened over the map keeps the keyboard. The box is drawn over the lines, because the two can overlap; the original draws the lines over the box `[V]`. End takes them away. The waiting box and the stopped box open by themselves, so a line being typed over the map or the battlefield keeps the keyboard under them: Enter would otherwise leave the game or give a realm to the computer. For the same reason the waiting box has no choice picked when it opens: Up, Down or the pointer picks one, then Enter presses it.
+- A box the player opened over the map keeps the keyboard. The box is drawn over the lines, because the two can overlap; the original draws the lines over the box `[V]`. End takes them away. The waiting box and the stopped box open by themselves, so a line being typed over the map or the battlefield keeps the keyboard under them: Enter would otherwise leave the game or give a realm to the computer. For the same reason no key answers the waiting box (C359).
 - A page of its own, such as the castle, the merchant, the armoury or a Battle Master page, and a battle's outcome window hide the lines and hold their clock, because their words stand where the lines would; a message that arrives there is shown afterwards. The original draws the lines over every screen but the two Battle Master pages, where it closes them. There, and on the armoury, the rack and the raise-army page, it drops a line that arrives `[V]`.
 - An open menu leaves the lines alone. The original closes the chat when a menu opens (`Menu_OpenDropdown` `0x0040DECA`) `[V]`, and in two more places not reproduced: `Menu_NewGame` (`0x00433DBD`) and the way from the Skirmish Masters sheet back to setup (`FUN_0042B780`).
 - Closing clears all the lines. In the original the last line heard comes back when Enter next opens the chat, and an unsent draft when a line next arrives. Network command 0x57 clears the line heard (`NetCmd_Read_57` `0x0044678D`).

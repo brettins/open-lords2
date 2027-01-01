@@ -108,7 +108,7 @@ fn enter_opens_no_line_while_an_army_is_picked_up() {
 }
 
 /// The waiting box opens in mid-line, and its choices leave the game or give a realm away.
-/// Ablations: `NetWait` and `NetHalt` in `chat_has_keys`; `typing.is_none()` in `chat_frame`; `selected` as `Some(0)` in `NetWaitScreen::new`.
+/// Ablations: `NetWait` and `NetHalt` in `chat_has_keys`; `typing.is_none()` in `chat_frame`.
 #[test]
 fn a_box_that_opens_by_itself_does_not_take_the_enter_of_a_line_being_typed() {
     for over in [ScreenId::NetWait, ScreenId::NetHalt] {
@@ -131,11 +131,8 @@ fn a_box_that_opens_by_itself_does_not_take_the_enter_of_a_line_being_typed() {
         assert_eq!(d.m.top_id(), Some(over), "still there to answer");
         if over == ScreenId::NetWait {
             d.game.net.hosting = true;
-            d.send(ENTER);
-            assert!(!d.game.net.computer_plays, "no choice picked yet");
-            d.send(Event::KeyDown(Key::Down));
-            d.send(ENTER);
-            assert!(d.game.net.computer_plays, "the first, once picked");
+            [Key::Down, Key::Enter].into_iter().for_each(|k| d.send(Event::KeyDown(k)));
+            assert!(!d.game.net.computer_plays, "no key answers");
         }
     }
 }

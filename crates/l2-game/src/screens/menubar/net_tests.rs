@@ -77,7 +77,8 @@ fn the_hosts_save_then_end_writes_a_save_and_ends_the_game_for_everyone() {
     let mut ctx = Ctx { game: &mut game, assets: &assets };
     assert_eq!(LeaveScreen::choices(&ctx), vec![Choice::SaveAndEnd, Choice::EndWithoutSaving, Choice::Back]);
     let mut leave = LeaveScreen::new();
-    let t = leave.handle(Event::KeyDown(crate::input::Key::Enter), &mut ctx);
+    let save = LeaveScreen::rects(&ctx)[0];
+    let t = leave.handle(Event::Click { x: save.x + 4, y: save.y + 4 }, &mut ctx);
     assert_eq!(t, Transition::OverTitle(ScreenId::Lobby));
     assert_eq!(ctx.game.leaving, Some(Leaving::ToRoom));
     assert_eq!(crate::saves::list().len(), 1, "the save before the end");

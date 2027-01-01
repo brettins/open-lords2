@@ -245,7 +245,17 @@ pub enum Quirk {
     /// (`0x004AD495`) `[V]`.
     WagesWaitToBeCounted = 29,
 
-    // Bits 30 to 32 are taken by open branches.
+    /// **B14** — a realm one crown short of its wage bill pays nothing. `Wages_PayAll` (`0x004ACBD4`) debits the treasury
+    /// in its `else` alone, and `+0x158` goes back to 0 after the armies disband `[V]`.
+    /// Always fixed online ([`Quirk::fixed_online`]).
+    ShortWageBillIsFree = 30,
+
+    /// **B8** — a defender's thirteenth unit deploys on the enemy's first slot. `Deploy_SlotForUnit` (`0x0048169E`) does
+    /// not bound the ordinal, and side 0's twelve slots (`0x00553150`) end where side 4's begin `[V]`.
+    /// Always fixed online ([`Quirk::fixed_online`]).
+    ThirteenthUnitDeploysWithEnemy = 31,
+
+    // Bit 32 is taken by an open branch.
 
     /// **B358** — an engine left standing blocks its cells in the next assault. `Castle_SaveRuins` (`0x004AE968`) keeps
     /// `FUN_0049207E`'s `0x80` marks and `Castle_LoadRuins` (`0x004AEA70`) puts them back with no engine there `[V]`.
@@ -330,6 +340,8 @@ impl Decode for Quirks {
     }
 }
 
+#[cfg(test)]
+mod online_tests;
 #[cfg(test)]
 #[path = "wire_tests.rs"]
 mod wire_tests;

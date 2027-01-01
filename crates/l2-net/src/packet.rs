@@ -11,6 +11,7 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` C444: 26, no message changed; the switches' word and eight more fixes in the step.
 // `[D]` C393: 27, since a seed gives other starting counties.
 // `[D]` C455: 27, `ToggleOption` carries a fifth option.
+// `[D]` 27 adds no message: a stalled host repeats `Delay` (C389), and a network game deals other lords (C390).
 pub const PROTOCOL_VERSION: u16 = 27;
 
 /// `[D]` ours; any free port serves.

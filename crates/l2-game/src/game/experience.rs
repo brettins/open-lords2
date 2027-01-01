@@ -5,7 +5,7 @@ use super::{fixes, BattleControls, Prefs, Quirks};
 use l2_net::Quirk;
 
 /// C315, the maintainer's list on #133: what Enhanced changes in how the original plays, on top of C444's plain fixes.
-/// Kept: B1, B17, B276, B280 and B309 (B280 is `even_game_speed`).
+/// Kept: B1, B8, B14, B17, B276, B280 and B309 (B280 is `even_game_speed`).
 const ENHANCED: [Quirk; 7] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,

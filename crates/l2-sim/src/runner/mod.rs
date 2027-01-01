@@ -33,6 +33,8 @@ mod split_order_tests;
 #[cfg(test)]
 mod dead_archer_tests;
 #[cfg(test)]
+mod deploy_slot_tests;
+#[cfg(test)]
 mod box_wrap_tests;
 mod fighter;
 mod huts;
@@ -271,6 +273,8 @@ pub struct Session {
     pub season: u8,
     /// A loaded battle keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545, #553
     pub resumed: bool,
+    /// The kingdom's, before the armies deploy: B8 is read there.
+    pub quirks: l2_net::Quirks,
 }
 
 /// `g_menPerFigureTable` (`0x004D9658`) — men one drawn figure stands for, by

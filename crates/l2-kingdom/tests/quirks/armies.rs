@@ -112,3 +112,23 @@ fn the_winner_of_a_battle_pays_only_the_men_he_has_left() {
     );
     assert_eq!((k.realms[1].wages, wages(&k, a), k.realms[2].wages), (30, 30, 0));
 }
+
+/// B14, `Wages_PayAll` (`0x004ACBD4`). Ablations: `realm.gold.min(0)` in `industry::pay`; its `5` for `0`.
+#[test]
+fn a_lord_short_of_the_wages_pays_what_he_has_when_fixed() {
+    use l2_kingdom::phase::Pass;
+    let season = |k: &mut Kingdom| k.run_pass(Pass::WagesPay, &mut l2_kingdom::report::SeasonReport::new());
+    let (faithful, fixed) = pair(Quirk::ShortWageBillIsFree);
+    for (quirks, left, stage) in [(faithful, 1, 0), (fixed, 0, 5)] {
+        let mut k = kingdom(quirks);
+        army(&mut k, 1, 20, 400);
+        k.realms[1].gold = 1;
+        season(&mut k);
+        assert_eq!((k.realms[1].gold, k.realms[1].bankrupt_stage), (left, 1));
+        (0..5).for_each(|_| season(&mut k));
+        assert_eq!(k.campaign.units.iter().count(), 0, "both disband every army in the sixth season");
+        assert_eq!(k.realms[1].bankrupt_stage, stage);
+        season(&mut k);
+        assert_eq!(k.realms[1].bankrupt_stage, 0, "nothing owed is paid in full");
+    }
+}

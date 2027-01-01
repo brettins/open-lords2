@@ -1,6 +1,6 @@
-//! C260: seats coming and going under a game. A joiner that leaves, or that the
+//! C260: seats coming and going under a game. A joiner that leaves outside a battle, or that the
 //! host gives up waiting for, is handed to the computer at one tick on every seat; a
-//! dropped joiner is waited for and taken back on the same install. `docs/netcode.md` §8.
+//! joiner that drops, or leaves in a battle (C388), is waited for and taken back on the same install. `docs/netcode.md` §8.
 
 use super::*;
 use crate::command::ToComputer;
@@ -153,17 +153,32 @@ impl Live {
 
     /// Silent past [`QUIET`]: every seat names it (C262; a joiner names a silent host
     /// alone, whose forwarding stopped too). Past [`TIMEOUT`]: the host waits for that
-    /// seat as for a drop; a joiner stops only when its host's packet is the one missing (C240).
+    /// seat as for a drop; a joiner stops when its host's packet is the one missing (C240).
+    /// C389: a joiner stops too when a stalled host has said nothing for [`TIMEOUT`],
+    /// whoever's packet is missing: only the host can wait for that seat or retire it.
     pub(super) fn silent(&mut self, missing: &[PlayerSlot]) {
+        self.hush += 1;
+        if self.is_host() && self.hush >= BEAT {
+            self.hush = 0;
+            self.send_all(&Message::Delay(self.session.config().input_delay as u8));
+        }
+        if !self.is_host() && self.hush >= TIMEOUT {
+            self.session.halt(HaltReason::Timeout);
+            return;
+        }
         if missing.iter().all(|s| self.waiting.contains(s)) {
             self.stalled = 0;
             self.quiet.clear();
+            if !self.is_host() && self.hush >= QUIET {
+                self.quiet.push(self.session.authority());
+            }
             return;
         }
         self.stalled += 1;
         if self.stalled >= QUIET {
             let host = self.session.authority();
-            self.quiet = match self.is_host() || !missing.contains(&host) {
+            let host_quiet = missing.contains(&host) || self.hush >= QUIET;
+            self.quiet = match self.is_host() || !host_quiet {
                 true => missing.iter().copied().filter(|s| !self.waiting.contains(s)).collect(),
                 false => vec![host],
             };
@@ -191,17 +206,34 @@ impl Live {
     pub(super) fn leaving(&mut self, game: &mut Game, peer: PeerId) {
         let Some(slot) = self.slot_of(peer) else { return };
         let fallen = words::fallen(game, slot);
+        if game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r)) {
+            self.hold(peer);
+            game.net.notice = Some((words::left(&name_of(game, slot), true), NOTICE));
+            return;
+        }
         self.to_computer(game, slot);
         game.net.notice = Some((words::left(&name_of(game, slot), fallen), NOTICE));
     }
 
-    /// [D] #172: a joiner's refused tick hands its seat to the computer, as a leave does (C260), and tells it why (`NoSeat::Retired`).
+    /// `[D]` C260, C388: the seat is waited for, and the waiting box's *Let the computer play* alone
+    /// gives its realm to the computer.
+    pub(super) fn hold(&mut self, peer: PeerId) {
+        self.transport.disconnect(peer);
+        self.dropped(&[peer]);
+    }
+
+    /// [D] #172: a joiner's refused tick hands its seat to the computer, as a leave does (C260), and tells it why (`NoSeat::Retired`); in a battle it is waited for (C388).
     pub(super) fn remove_seat(&mut self, game: &mut Game, peer: PeerId) {
         let Some(slot) = self.slot_of(peer) else {
             self.transport.disconnect(peer);
             return;
         };
         let fallen = words::fallen(game, slot);
+        if game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r)) {
+            self.hold(peer);
+            game.net.notice = Some((words::removed(&name_of(game, slot), true), NOTICE));
+            return;
+        }
         self.send(peer, &Message::NoSeat(NoSeat::Retired));
         let _ = self.transport.flush();
         self.to_computer(game, slot);

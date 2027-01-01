@@ -319,5 +319,6 @@ pub(crate) fn battle_session(kingdom: &l2_kingdom::Kingdom) -> l2_sim::Session {
     let (lane, rally) = (usize::from(c.battle_selectors.0), usize::from(c.battle_selectors.1));
     let engagement_budget = Some(c.field_playlist.budget());
     let season = kingdom.season;
-    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, season, ..l2_sim::Session::default() }
+    let quirks = kingdom.options.quirks;
+    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, season, quirks, ..l2_sim::Session::default() }
 }
