@@ -27,8 +27,7 @@ fn order(sim: &mut NetGame, op: BattleOp) {
     sim.game.apply(host(), &cmd::BattleOrder { op }.into());
 }
 
-/// Ablations: `live.fight_out()` in `BattleOrder::run`; `self.conclude(c)` in `LiveBattle::fight_out`; the `conclusion` test
-/// in `BattleOrder::run` (a second press restarts the banner).
+/// Ablations: `live.fight_out()` in `BattleOrder::run`; `self.conclude(c)` in `LiveBattle::fight_out`.
 #[test]
 fn autocalc_in_a_running_battle_fights_it_out_alike_on_both_machines() {
     let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
@@ -41,10 +40,6 @@ fn autocalc_in_a_running_battle_fights_it_out_alike_on_both_machines() {
         let c = b.conclusion.expect("an end");
         let men = [SIDE_A, SIDE_B].map(|s| b.runner.men_of_side(s));
         assert!(men[usize::from(c.winner == SIDE_A)] == 0 || b.runner.is_decided(), "{men:?} {c:?}");
-        sim.game.battle.as_deref_mut().unwrap().outcome_ticks = 9;
-        order(sim, BattleOp::Autocalc);
-        let b = sim.game.battle.as_deref().unwrap();
-        assert!(!b.autocalc && b.outcome_ticks == 9, "the battle is over, and its banner runs on");
     }
     assert_eq!(state_hash(&peers[0]), state_hash(&peers[1]), "two machines, one end");
     let [mut sim, _] = peers;
@@ -54,6 +49,23 @@ fn autocalc_in_a_running_battle_fights_it_out_alike_on_both_machines() {
     sim.game.apply(host(), &cmd::FinishBattle {}.into());
     let r = turn::pending_report(&sim.game).expect("a report");
     assert_eq!((r.attacker_men, r.defender_men), ((300, left[0]), (300, left[1])), "the men the field left");
+}
+
+/// [D] A battle that has ended is not given up, whatever the switches say, and a pause does not hold its banner.
+/// Ablations: the `conclusion` test in `BattleOrder::run`; `self.paused = false` in `LiveBattle::fight_out`.
+#[test]
+fn an_ended_battle_takes_no_autocalc_or_retreat_and_its_banner_runs() {
+    let Some(mut assets) = assets() else { l2_testkit::skip!("no install") };
+    let [mut sim, _] = running(&mut assets, 40, false);
+    order(&mut sim, BattleOp::Pause);
+    order(&mut sim, BattleOp::Autocalc);
+    let b = sim.game.battle.as_deref().unwrap();
+    assert!(b.conclusion.is_some() && !b.paused, "`machine/turns.rs` stops the clock of a paused battle");
+    for (op, kept) in [(BattleOp::Autocalc, false), (BattleOp::Autocalc, true), (BattleOp::Retreat, false), (BattleOp::Retreat, true)] {
+        sim.game.kingdom.options.quirks.set_reproduced(Quirk::AutocalcIgnoresTheBattle, kept);
+        order(&mut sim, op);
+        assert!(!sim.game.battle.as_deref().unwrap().autocalc, "{kept}");
+    }
 }
 
 /// [D] In the opening pause nobody has moved: the same sum as the question's thumb down. And the bug kept.

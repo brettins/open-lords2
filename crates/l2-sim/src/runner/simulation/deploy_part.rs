@@ -195,6 +195,7 @@ impl BattleRunner {
             fighters: Vec::new(),
             units: Units::new(),
             ai: Ai::new(seed),
+            second_ai: None,
             ai_field,
             positions: Vec::new(),
             occupant: vec![None; DIM * DIM],

@@ -412,6 +412,7 @@ impl Decode for BattleRunner {
             fighters,
             units,
             ai,
+            second_ai: None,
             ai_field,
             positions,
             occupant,

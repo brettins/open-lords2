@@ -115,9 +115,11 @@ impl LiveBattle {
     }
 
     /// [D] C445, B381: Autocalc once the clock has run. `false` when the battle never ends.
+    /// The confirm's pause is lifted, or the banner's clock (`tick`) stands.
     pub(crate) fn fight_out(&mut self) -> bool {
         let Some(c) = crate::engagement::fight_out(&mut self.runner) else { return false };
         self.conclude(c);
+        self.paused = false;
         self.redraw = true;
         true
     }

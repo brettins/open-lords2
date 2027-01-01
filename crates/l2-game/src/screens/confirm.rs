@@ -174,7 +174,7 @@ impl ConfirmScreen {
             Ask::Autocalc | Ask::Surrender | Ask::Retreat => {
                 // `BattleOrder` writes an Autocalc's casualties back; `LiveBattle::act` cannot. C445.
                 let op = if self.ask == Ask::Autocalc { BattleOp::Autocalc } else { BattleOp::Retreat };
-                ctx.issue(crate::command::BattleOrder { op });
+                ctx.game.send(crate::command::BattleOrder { op });
                 Transition::Pop
             }
             // [V] FUN_00433DEB 0x00433DEB `00430000.c:1225-1232`: `DAT_0057a0f0 != 0` is

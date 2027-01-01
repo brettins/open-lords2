@@ -235,6 +235,9 @@ pub struct Ai {
     pub orders: Vec<(usize, i16, i16)>,
     /// not-encoded: every unit charged this sweep, drained by the runner's `drop_charged_routes`.
     pub charged: Vec<usize>,
+    /// [D] ours, C445: whose men these globals lead where a battle fought out has two sets; `None` is every
+    /// non-human's, the original's one set. not-encoded: `lead_both` sets it and the battle ends in the same call.
+    pub owner: Option<u8>,
 }
 
 impl Ai {
@@ -300,11 +303,16 @@ impl Ai {
             last_action: vec![Action::NoThink; MAX_UNITS + 1],
             orders: Vec::new(),
             charged: Vec::new(),
+            owner: None,
         }
     }
 
     pub fn new(seed: u64) -> Self {
         Ai::new_for_battle(seed, false, (0, 0))
+    }
+
+    pub(super) fn leads(&self, owner: u8, human: bool) -> bool {
+        self.owner.map_or(!human, |o| o == owner)
     }
 
     /// `Battle_CountMenByType` (`0x00481B9A`), the three totals the handlers
@@ -324,7 +332,7 @@ impl Ai {
                 }
                 _ => {}
             }
-            if f.troop.index() >= 7 || f.owner_is_human {
+            if f.troop.index() >= 7 || !self.leads(f.owner, f.owner_is_human) {
                 continue;
             }
             let men = f.men as i32;
@@ -345,7 +353,7 @@ impl Ai {
                 continue;
             }
             let weighted = f.men as i32 * STRENGTH_WEIGHT[f.troop.index()];
-            if f.owner_is_human {
+            if !self.leads(f.owner, f.owner_is_human) {
                 human_men += weighted;
             } else {
                 ai_men += weighted;

@@ -13830,15 +13830,19 @@ own network rule (C417), so only the men still standing count.
 opening pause Autocalc runs the battle to its end at once (`engagement::fight_out`), and its banner, report and castle damage
 follow as for any battle. In the pause it is still the sum, the answer the question's thumb down gives. Enhanced takes it, and
 network games always have it. Taking the button away once the fighting starts was the other choice; this keeps the button.
-**Who leads.** The computer lord's men go on as they were. A player's besiegers take the computer's siege orders; a player's
-other men go at the nearest enemy every 200 ticks, C186's stand-in, and a garrison only once its gate is down. The computer
-cannot lead both armies in a field: its strength reading (`0x0047FC01`) compares its men with a human's, so two such armies
-hold back, and 300 peasants against 300 stood still for 40,000 ticks.
-**Measured** `[D]`, over 1,076 sieges and battles on a bare field at four moments, and 720 more on the 48 battlefields: 9 did not end
-within 40,000 ticks. Those are settled by the sum with the men still standing. In five of the seven sieges the gate had held.
-**What it costs.** The stand-in is a plain general. With equal armies in the open the player's side won 38 of 288 against a
-computer lord, where the sum gives a tie to the attacker.
-A second Autocalc after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat is unchanged.
+**Who leads a siege.** The computer lord's men go on as they were. A player's besiegers take the computer's siege orders; a
+player's garrison goes at the nearest enemy every 200 ticks, C186's stand-in, once its gate is down.
+**Who leads a field.** The computer's field orders, for both armies, each with its own set of the AI's globals
+(`BattleRunner::lead_both`). One set does not do: its strength reading (`0x0047FC01`) compares its men with a human's, so with
+no human both armies hold back, and 300 peasants against 300 stood still for 40,000 ticks. After 1,000 ticks without a wound
+both armies are told to charge; after 2,000 every unit goes at the nearest enemy until blood is drawn.
+**Measured** `[D]`. Equal armies (peasants, mixed, bows) on the 48 battlefields, the player attacking and defending: 139 of 288
+won, 76 attacking and 63 defending. The first version, C186's stand-in for the player's men alone, won 38. Over 1,076 sieges and
+battles on a bare field at four moments and 720 on the 48 battlefields, 9 did not end within 40,000 ticks; those are settled by
+the sum with the men still standing. In five of the seven sieges the gate had held.
+**What it costs.** The computer is a plain general: who fights well by hand does better by hand.
+**Left out.** A skirmish's Autocalc is still the sum. An original save counts as running, one made in the opening pause too.
+An Autocalc or a Retreat after the battle has ended is refused. `PROTOCOL_VERSION` 27. Retreat is unchanged.
 Tests: `net_game/autocalc.rs`, `net_game/fight_on.rs`, `seam/fight_out.rs`, each ablated.
 
 **C444 — The original's plain bugs are fixed for everyone, and a player can keep them all.**

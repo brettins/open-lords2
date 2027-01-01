@@ -24,7 +24,7 @@ fn siege(level: u8, seed: u64, foot: (u32, u32), player_attacks: bool) -> Option
 }
 
 /// 120 men behind a level-3 castle's broken gate: `Battle_AutoResolve`'s sum (`0x004AAD07`) has them hold.
-/// Ablation: a fresh deployment of both armies at the head of `fight_out`.
+/// Ablation: a fresh deployment of both armies at the head of `siege_out`.
 #[test]
 fn a_garrison_with_the_enemy_inside_fights_on_from_where_it_stands() {
     let mut lost = 0;
@@ -43,7 +43,7 @@ fn a_garrison_with_the_enemy_inside_fights_on_from_where_it_stands() {
     assert!(lost >= 5, "{lost} of 6 lost");
 }
 
-/// A few besiegers left in the field: the garrison has to go out to them. Ablation: `gate_breached` in `fight_out` changed to `broke_in`.
+/// A few besiegers left in the field: the garrison has to go out to them. Ablation: `gate_breached` in `siege_out` changed to `broke_in`.
 #[test]
 fn a_garrison_far_ahead_goes_out_to_the_last_of_them() {
     let (mut asked, mut ended) = (0, 0);
@@ -60,7 +60,7 @@ fn a_garrison_far_ahead_goes_out_to_the_last_of_them() {
     assert!(asked >= 3 && ended == asked, "{ended} of {asked} ended");
 }
 
-/// A player's engines and men need the siege orders to get in. Ablation: `set_commander` in `fight_out`.
+/// A player's engines and men need the siege orders to get in. Ablation: `set_commander(SIDE_B, false)` in `siege_out`.
 #[test]
 fn a_players_besiegers_are_led_over_the_walls() {
     let mut won = 0;
@@ -72,18 +72,43 @@ fn a_players_besiegers_are_led_over_the_walls() {
     assert!(won >= 4, "{won} of 6 won");
 }
 
-/// Peasants who would wait for each other. Ablation: `point_at_nearest` in `fight_out`.
+/// Equal armies in the open: about even, whichever side is the player's. The battlefields favour the attacker a little.
+/// Ablation: the player's side told to go at the nearest enemy every 200 ticks, in place of `lead_both` (16 of 96 won).
+#[test]
+fn equal_armies_in_the_open_are_an_even_fight_for_the_player() {
+    let Some(path) = l2_testkit::install_file(FieldSheets::FILE) else { l2_testkit::skip!("no fields") };
+    let sheets = FieldSheets::parse(&std::fs::read(path).unwrap()).unwrap();
+    let men: Troops = &[(Troop::Peasants, 300)];
+    let (mut won, mut never) = (0, 0);
+    for frame in (0..48).step_by(2) {
+        for player_attacks in [true, false] {
+            let [a, d] = musters(men, men, player_attacks);
+            let seed = 77 + frame as u64;
+            let field = l2_sim::terrain::build_field(sheets.get(frame).unwrap(), seed as u32);
+            let mut r = BattleRunner::deploy_in_session(field, None, seed, a, d, None, Session::default());
+            r.run(300);
+            let end = fight_out(&mut r);
+            never += end.is_none() as u32;
+            won += end.is_some_and(|c| (c.winner == SIDE_B) == player_attacks) as u32;
+        }
+    }
+    assert!((16..=32).contains(&won) && never == 0, "{won} of 48 won, {never} never ended");
+}
+
+/// Two armies who wait for each other. Ablation: `commit_both` and `point_at_nearest` in `field_out`.
 #[test]
 fn a_field_battle_ends_whoever_the_players_are() {
     let Some(path) = l2_testkit::install_file(FieldSheets::FILE) else { l2_testkit::skip!("no fields") };
     let sheets = FieldSheets::parse(&std::fs::read(path).unwrap()).unwrap();
-    let men: Troops = &[(Troop::Peasants, 300)];
-    for frame in [0, 17, 40] {
+    let peasants: Troops = &[(Troop::Peasants, 300)];
+    let bows: Troops = &[(Troop::Archers, 100), (Troop::Crossbowmen, 60)];
+    for (frame, men) in [(0, peasants), (17, peasants), (40, peasants), (23, bows), (25, bows), (36, bows), (47, bows)] {
         for humans in [[true, true], [true, false], [false, true]] {
             let [mut a, mut d] = musters(men, men, true);
             (a.human, d.human) = (humans[0], humans[1]);
-            let field = l2_sim::terrain::build_field(sheets.get(frame).unwrap(), 77);
-            let mut r = BattleRunner::deploy_in_session(field, None, 77, a, d, None, Session::default());
+            let seed = 77 + frame as u64;
+            let field = l2_sim::terrain::build_field(sheets.get(frame).unwrap(), seed as u32);
+            let mut r = BattleRunner::deploy_in_session(field, None, seed, a, d, None, Session::default());
             r.run(300);
             assert!(fight_out(&mut r).is_some(), "field {frame} {humans:?} never ended");
         }

@@ -395,7 +395,7 @@ calling it a mistake: the sum is the one used before a battle, where it is right
 
 **Switchable**, a rule change: off in Classic, on in Enhanced, always fixed in a network game (C445). Behavioural switch
 `Quirk::AutocalcIgnoresTheBattle`: once the opening pause has ended, `engagement::fight_out` fights the battle to its end
-from where it stands. **[D]** ours.
+from where it stands. Not in a skirmish. **[D]** ours.
 
 ## 2.6 Victory, defeat and the score
 

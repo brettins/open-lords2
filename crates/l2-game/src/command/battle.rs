@@ -159,12 +159,15 @@ impl Order for BattleOrder {
         }
         let realm = game.player;
         let quirks = game.kingdom.options.quirks;
+        // [D] C445, ours: a battle that has ended is not given up; over the network the order can land a tick after the end.
+        if matches!(self.op, BattleOp::Autocalc | BattleOp::Retreat)
+            && game.battle.as_deref().is_none_or(|b| b.conclusion.is_some())
+        {
+            return false;
+        }
         // [D] C445, B381: until the opening pause ends, the same sum as before the battle.
         if self.op == BattleOp::Autocalc && quirks.is_fixed(l2_net::Quirk::AutocalcIgnoresTheBattle) {
             let Some(live) = game.battle.as_deref_mut() else { return false };
-            if live.conclusion.is_some() {
-                return false;
-            }
             if !live.skirmish && live.runner.tick > 0 && live.fight_out() {
                 return true;
             }

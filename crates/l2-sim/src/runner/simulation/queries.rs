@@ -14,21 +14,44 @@ impl BattleRunner {
         }
     }
 
-    /// `humanControlled` of a side's units and `ownerIsHuman` of its men, as `BattleUnit_Create`
-    /// (`0x00480662`) copies both: `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
+    /// `humanControlled` of a side's units, `BattleUnit_Alloc`'s (`0x0046E97A`), and `ownerIsHuman` of its men,
+    /// `BattleMan_Create`'s (`0x0046E4C8`, `00460000.c:8609-8611`). `Battle_UpdateAllUnits` (`0x00489401`) thinks for a unit without it. `[V]`
     /// Changing them in mid-battle is ours, C445. `[D]`
     pub fn set_commander(&mut self, side: Side, human: bool) {
         for u in 1..=MAX_UNITS {
             if self.units.get(u).is_live() && self.units.get(u).side == side {
                 self.units.get_mut(u).human = human;
-                if !human {
-                    // Else `modern_sweep` gives the player's queued orders over the computer's.
-                    self.modern.modes[u] = Default::default();
-                }
+                // Else `modern_sweep` gives the player's queued orders over the new commander's.
+                self.modern.modes[u] = Default::default();
             }
         }
         for f in self.fighters.iter().filter(|f| f.side == side) {
             self.sim.figures[f.sim].owner_is_human = human;
+        }
+    }
+
+    /// [D] ours, C445: the computer leads both sides of a field battle, each with its own globals.
+    /// `Battle_UpdateStrengthAdvantage` (`0x0047FC01`) weighs its men against a human's, so one set
+    /// reads two computer sides as hopelessly weak and both hold back. `first` keeps the set it has.
+    /// `multiplayer` is cleared for the jitter: without it two equal armies both read 0 and wait.
+    pub fn lead_both(&mut self, first: Side) {
+        let second = if first == SIDE_A { SIDE_B } else { SIDE_A };
+        let owner = |r: &Self, side| r.units.live().map(|u| r.units.get(u)).find(|u| u.side == side).map(|u| u.owner);
+        self.ai.owner = owner(self, first);
+        self.ai.multiplayer = false;
+        let mut ai = Ai::new(self.ai.rng.next_u32() as u64);
+        ai.owner = owner(self, second);
+        (ai.quirks, ai.season, ai.engagement_budget) = (self.ai.quirks, self.ai.season, self.ai.engagement_budget);
+        self.second_ai = Some(ai);
+        self.set_commander(SIDE_A, false);
+        self.set_commander(SIDE_B, false);
+    }
+
+    /// `g_aiCommitCounter` of both sets, which makes a cautious army charge (`UnitOrder_FieldFoot`, `0x0048ACD2`). [D] ours, C445.
+    pub fn commit_both(&mut self, thoughts: i32) {
+        self.ai.commit_counter += thoughts;
+        if let Some(second) = &mut self.second_ai {
+            second.commit_counter += thoughts;
         }
     }
 
