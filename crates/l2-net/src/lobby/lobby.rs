@@ -238,6 +238,8 @@ impl Lobby {
             (Role::Host, Message::Join(join)) => self.on_join(peer, join),
             (Role::Host, Message::Ready(ready)) => self.on_ready(peer, ready),
             (Role::Host, Message::Finished) => self.on_finished(peer),
+            (Role::Host, Message::Chat(line)) => self.on_chat(peer, line),
+            (Role::Client, Message::Chat(line)) => Ok(LobbyEvent::Said(line)),
 
             (Role::Client, Message::Seated(slot)) => {
                 self.seat = Some(slot);
@@ -324,12 +326,7 @@ impl Lobby {
     }
 
     fn on_ready(&mut self, peer: PeerId, ready: bool) -> Result<LobbyEvent, LobbyError> {
-        let slot = self
-            .seats
-            .iter()
-            .find(|(p, _)| *p == peer)
-            .map(|(_, s)| *s)
-            .ok_or(LobbyError::Unknown(peer))?;
+        let slot = self.slot_of(peer)?;
         if let Some(p) = self.roster.players.iter_mut().find(|p| p.slot == slot) {
             p.ready = ready;
         }

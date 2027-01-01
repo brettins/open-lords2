@@ -3573,8 +3573,8 @@ enumerated typing:
 | 2 | `0x35` / `0x36` | the saved game's file name | 8 chars, 160 px, **kind 1** | `DAT_004EA130`, 64 |
 | 3 | `0x1F` page 3 | the front end's load box, same field | 8, 160, kind 1 | `DAT_004EA130`, 64 |
 | 4 | `0x1A` kinds 1–4 | **the letter you write to a lord** | 200 chars, *no* pixel limit | `g_diploLetterDraft + (kind−1)·200`, 199 |
-| 5 | `0x1F` page 8 | the multiplayer game's name | 64, 192, kind 0, then lower-cased | `DAT_00553E80`, 64 |
-| 6 | `0x1F` page 11 | the same on the skirmish page | as above | `DAT_00553E80`, 64 |
+| 5 | `0x1F` page 8 | the multiplayer chat (*corrected by C386: read here as the game's name, 64 and 192*) | 40, 280, kind 0, then lower-cased | `DAT_00553E80`, 64 |
+| 6 | `0x1F` page 11 | the same on the skirmish page | 44, 400, kind 0, then lower-cased | `DAT_00553E80`, 64 |
 | 7 | *any* | **the multiplayer chat line** | 64 chars, 470 px, kind 0 | `DAT_00553E80`, 64 |
 
 A **second enumeration from a different direction agrees**, which is the only reason to
@@ -14179,6 +14179,27 @@ Ours did none of it, so the jobs still added up to the people before the levy un
 `Castle_BuildTick` (`0x004508DE`, `00450000.c:349-364`) raises a new castle's free garrison before it clears `castleDegraded` and the builders' share `[V]`; ours cleared them first, which mattered once the garrison dealt jobs.
 `Game_SetupRealmsAndCounties` (`0x0049BD99`) raises each realm's garrison with its county's industries still off, settles that county before the next realm's garrison, and gives the unowned counties their hundred sacks last `[V]`. Compared over 32 new games (two maps, four garrison sizes, Army foraging on and off, advanced farming on and off), the one change from before is in the unowned counties of a game with a starting garrison: their food in store, labour limits and cattle forecast are now worked out on the opening herd, where before they kept the figures for the 40 head `County_Reset` (`0x00451150`) starts from.
 Tests: `labour/redeal_tests.rs`, `castle_tests.rs`, `newgame/army_size.rs`, each ablated. No test sees the estimate before `Army_Destroy`, or the second round of a disband.
+
+**C386 — Players can type to each other in a network game.**
+The original's chat is network command 6. `Chat_Toggle` (`0x0043600C`) opens a line on Enter over the map or a battlefield and sends it on the next Enter; `Chat_Close` (`0x004360F2`) is End; `NetCmd_ReadChatLine` (`0x00441E1F`) shows an arriving line for 2,000 frames; `Chat_Frame` (`0x00420316`) draws both on a black 480 by 32 plate under the menu bar `[V]`. The multiplayer setup pages 8 and 11 hold a log (`Setup_DrawChatLog` `0x0041FF75`) and a field (`Setup_DrawChatField` `0x00420147`) `[V]`. Ours is `net/chat/`, `net/live/chat.rs`, `screen/machine/chat.rs`, `screens/lobby/talk.rs` and `l2-net`'s `chat.rs`; `docs/netcode.md` *Chat* has the message.
+`docs/symbols.json` had called command 6 a screen change, and the field of pages 8 and 11 had been read as the game's name. Both were wrong: the field's Enter is `Net_SendCommand(6, 0)` (`00420000.c:7485-7492`) `[V]`.
+Kept: 64 characters, 5,000 frames for a typed line and 2,000 for one heard, and Enter opening the line only while `g_screenId` is 0 or 0x29: not while an army is picked up (0x10) or a season fades, nor while a battle's drag box or outcome banner is up (0x2A, 0x2B). A line already open sends on any of them but the outcome banner, which hides it.
+Changed `[D]`:
+- No black plate: the text is cream, the palette's nearest colour to (228, 214, 180), with a black edge one pixel wide and a shadow, straight over the map or the battlefield. It is in `Fnt_8.pl8`, with `Fntl2_9.pl8` for a character only it can draw, such as an accented letter; `g_fontBody`'s black-letter capitals are hard to read over the map.
+- The lines stand at the bottom left of the map or the battlefield, above *Battle Paused* while that is up; the original's stand under the menu bar.
+- Up to eight messages stay up, the newest lowest, each for its own 2,000 frames, in eight rows. The player's own are among them, and sending leaves them up. The original shows one message heard, and never the sender's own once it is sent `[V]`.
+- The sender's name and shield colour stand before the line, and the text starts at the left. The original centres each line and tells senders apart by the colour of the text alone.
+- The typed line is lowest, 7 pixels under the messages, and looks like a field: *Say:* before it (ours; no `L2.eng` group has it), an upright caret that does not blink, and a rule under it, 398 pixels wide. It holds 360 pixels of `Fnt_8.pl8`, not 470 of `g_fontBody`; the room's field keeps 470.
+- A line heard leaves the keyboard alone until Enter opens the field to answer. The original's field is open from the moment a line arrives, which would take W, A, S and D from the map (#155).
+- A box the player opened over the map keeps the keyboard. The box is drawn over the lines, because the two can overlap; the original draws the lines over the box `[V]`. End takes them away. The waiting box and the stopped box open by themselves, so a line being typed over the map or the battlefield keeps the keyboard under them: Enter would otherwise leave the game or give a realm to the computer. For the same reason the waiting box has no choice picked when it opens: Up, Down or the pointer picks one, then Enter presses it.
+- A page of its own, such as the castle, the merchant, the armoury or a Battle Master page, and a battle's outcome window hide the lines and hold their clock, because their words stand where the lines would; a message that arrives there is shown afterwards. The original draws the lines over every screen but the two Battle Master pages, where it closes them. There, and on the armoury, the rack and the raise-army page, it drops a line that arrives `[V]`.
+- An open menu leaves the lines alone. The original closes the chat when a menu opens (`Menu_OpenDropdown` `0x0040DECA`) `[V]`, and in two more places not reproduced: `Menu_NewGame` (`0x00433DBD`) and the way from the Skirmish Masters sheet back to setup (`FUN_0042B780`).
+- Closing clears all the lines. In the original the last line heard comes back when Enter next opens the chat, and an unsent draft when a line next arrives. Network command 0x57 clears the line heard (`NetCmd_Read_57` `0x0044678D`).
+- A digit is only typed. In the original it also recalls a battle group.
+- A blank line is not sent.
+- In the room, the log is a window of our own under the player list, three rows in `Fntl2_9.pl8`, the text is not lower-cased (`0x00401246`), and the field takes 64 characters and 470 pixels. The original's take 40 characters in 280 pixels (page 8) and 44 in 400 (page 11). The caret starts in the field; Up or Down moves to the buttons.
+Escape still opens the quit box over a line being typed, as in the original `[V]`.
+Tests: `l2-net/tests/lobby/chat.rs`, `l2-game/tests/net_game/chat.rs`, `chat_room.rs`, `chat_plate.rs`, `screen/machine/chat_tests.rs`.
 
 **C419 — A version is finished on its own branch, with release candidates to play. Ours.**
 While v0.4.1 was being finished, every other merge had to wait or it would have slipped into the release. A version is now cut to `release/v<x.y.z>`, and `main` stays open for the next one. Each push there that has the version's notes publishes `v<x.y.z>-rc.<n>` as a pre-release (`release.yml`, `tools/run/candidate.sh`).

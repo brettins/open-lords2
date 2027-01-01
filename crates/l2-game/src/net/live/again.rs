@@ -30,7 +30,7 @@ impl Live {
     /// and the connection waits for the room. Asked again, the host answers, so neither
     /// side of a relayed connection falls silent (`l2_relay` drops a silent pair).
     pub(super) fn finished(&mut self, game: &mut Game, peer: PeerId) {
-        if let Some(&(_, slot)) = self.peers.iter().find(|&&(p, _)| p == peer) {
+        if let Some(slot) = self.slot_of(peer) {
             self.peers.retain(|&(p, _)| p != peer);
             self.resting.push((peer, slot));
             self.to_computer(game, slot);

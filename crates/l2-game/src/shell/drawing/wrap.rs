@@ -29,7 +29,7 @@ impl<'a> Pen<'a> {
     /// for a name with a character only that shows; cut to `width`: `l2_net::MAX_NAME` is 32, the lobby field 16.
     pub fn player_name(&self, canvas: &mut Canvas, x: i32, y: i32, s: &str, width: i32, colour: u8) {
         let shows = |face, c| self.face(face).is_none_or(|f| f.shows(c));
-        let plain = s.chars().all(|c| shows(Face::Eight, c) || !shows(Face::Small, c));
+        let plain = s.chars().all(|c| self.assets.eight_shows(c));
         let (face, scale) = if plain { (Face::Eight, 2) } else { (Face::Small, 1) };
         // `Ui_DrawText` (`0x00402637`) advances 4 for a character with no glyph; `Text_Width` (`0x004014F0`) measures 0. [V]
         let drawn = |s: &str| self.width_in(face, s) + 4 * s.chars().filter(|&c| !shows(face, c)).count() as i32;

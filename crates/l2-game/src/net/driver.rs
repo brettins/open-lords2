@@ -45,6 +45,8 @@ pub struct Driver {
     turned_away: Option<String>,
     /// C342: when this client next asks for its seat back; `None` when it is not asking.
     asking: Option<Instant>,
+    /// C386: the room's lines since `chat::in_room` last took them.
+    pub(super) heard: Vec<l2_net::Chat>,
 }
 
 impl Driver {
@@ -62,6 +64,7 @@ impl Driver {
             rejoined: None,
             turned_away: None,
             asking: None,
+            heard: Vec::new(),
         }
     }
 
@@ -225,6 +228,12 @@ impl Driver {
         self.flush()
     }
 
+    /// C386.
+    pub(super) fn say(&mut self, text: &str) -> Result<(), String> {
+        self.heard.extend(self.lobby.say(text));
+        self.flush()
+    }
+
     /// C263: the host continues a saved game.
     pub fn with_save(mut self, resume: super::Resume) -> Driver {
         self.lobby = self.lobby.with_save(resume.saved, resume.save);
@@ -313,6 +322,7 @@ impl Driver {
                     self.turned_away = None;
                     self.installs.push((slot, install));
                 }
+                Ok(LobbyEvent::Said(line)) => self.heard.push(line),
                 Ok(_) => {}
                 Err(LobbyError::Incompatible(why)) if self.lobby.role() == Role::Client => {
                     return Err(words::refusal(&LobbyError::Incompatible(why)));

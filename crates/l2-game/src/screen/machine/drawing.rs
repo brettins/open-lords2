@@ -5,10 +5,13 @@ impl Machine {
     pub fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let from = self.base();
         let placed = self.placed(canvas.width as i32);
-        for (screen, &origin) in self.stack[from..].iter_mut().zip(&placed.origins[from..]) {
-            canvas.origin = origin;
-            canvas.origin_y = screen.origin_y();
-            screen.draw(ctx, canvas);
+        for i in from..self.stack.len() {
+            canvas.origin = placed.origins[i];
+            canvas.origin_y = self.stack[i].origin_y();
+            self.stack[i].draw(ctx, canvas);
+            if i == from {
+                self.draw_chat(ctx, canvas);
+            }
         }
         canvas.origin_y = 0;
         let (timer, net, left) = self.marks(canvas.width as i32);
@@ -52,7 +55,7 @@ impl Machine {
         i.map_or(0, |i| at[i])
     }
 
-    fn base(&self) -> usize {
+    pub(super) fn base(&self) -> usize {
         for i in (0..self.stack.len()).rev() {
             if !self.stack[i].frame().is_overlay() {
                 return i;
@@ -91,6 +94,18 @@ impl Machine {
 
     /// The palette the display holds now: the screen's, entry 0 black, faded.
     pub fn shown_palette(&self, assets: &crate::game::Assets) -> l2_formats::Palette {
+        let set = self.set_palette(assets);
+        // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
+        // palette and lets the unchanged plane of indices resolve darker. See
+        // `l2_view::fade` and [`Screen::fade`].
+        match self.fade() {
+            Some(phase) => l2_view::fade::at(&set, phase),
+            None => set,
+        }
+    }
+
+    /// [`Machine::shown_palette`] before the fade.
+    pub(super) fn set_palette(&self, assets: &crate::game::Assets) -> l2_formats::Palette {
         let live = self.live_palette();
         let palette = live.as_ref().unwrap_or_else(|| {
             self.palette_name()
@@ -101,14 +116,7 @@ impl Machine {
         // 0x004D50F0's `00 00 00` [V] on every upload: an unpainted pixel is black, never `T32_stn1`'s cyan. #218.
         let mut entries = *palette.entries();
         entries[0] = [0, 0, 0];
-        let set = l2_formats::Palette::from_entries(entries);
-        // `FUN_004B0CB4` never touches the framebuffer — it rewrites the display
-        // palette and lets the unchanged plane of indices resolve darker. See
-        // `l2_view::fade` and [`Screen::fade`].
-        match self.fade() {
-            Some(phase) => l2_view::fade::at(&set, phase),
-            None => set,
-        }
+        l2_formats::Palette::from_entries(entries)
     }
 
     pub fn present(&self, assets: &crate::game::Assets, canvas: &Canvas, rgba: &mut [u8]) {
