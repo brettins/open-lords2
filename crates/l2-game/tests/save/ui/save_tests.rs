@@ -81,6 +81,8 @@ fn the_save_screen_writes_a_file_and_the_load_screen_reads_it_back() {
 
     let mut game2 = furnished(0xDEAD);
     game2.prefs.tip_screens = false;
+    // C464: a load takes the player's fixes, so the two agree here.
+    game2.prefs.fixes = game.kingdom.options.quirks;
     assert_ne!(digest(&game2.kingdom), before);
     let mut m = Machine::new(ScreenId::SaveLoad(Mode::Load));
     const ROW: usize = 4;

@@ -14,6 +14,7 @@
 //! one on.
 
 mod behavior;
+mod boxes_hold;
 mod rendering;
 mod battle;
 
@@ -61,6 +62,8 @@ fn campaign() -> (Game, Assets, Machine) {
 
 /// The End Turn strip, `y 460 …`: `FUN_00477320`'s last arm, id 14.
 const END_TURN: (i32, i32) = (560, 470);
+/// The Send supplies button, id 13.
+const SUPPLIES: (i32, i32) = (560, 440);
 
 fn shown(m: &Machine) -> Option<Shown> {
     m.tooltips().shown()

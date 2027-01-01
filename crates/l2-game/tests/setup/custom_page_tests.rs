@@ -40,6 +40,19 @@ fn page_seven_deals_one_card_per_seated_realm() {
     assert_eq!(deal(&screen, &assets), [(1, 1, 0), (2, 2, 4), (3, 3, 2), (4, 4, 3), (5, 5, 1)]);
 }
 
+/// Realms_AssignLords 0x0049CAAA reads group 0 when g_multiplayer != 0 (C390): the host's setup
+/// page shows Scotland's lords as its network game deals them. Ablate: `multiplayer: self.network`.
+#[test]
+fn a_hosts_setup_page_deals_scotland_from_group_zero() {
+    let (mut game, assets) = fresh!();
+    let mut screen = SetupScreen::new(SetupPage::Custom);
+    screen.set_network(true);
+    tick(&mut screen, &mut game, &assets);
+    click(&mut screen, &mut game, &assets, MAP_LIST_X + 8, MAP_LIST_Y + MAP_LIST_ROW + 4);
+    assert_eq!(screen.map(), 1, "Scotland");
+    assert_eq!(deal(&screen, &assets), [(1, 1, 0), (2, 2, 1), (3, 3, 2), (4, 4, 4), (5, 5, 3)]);
+}
+
 /// FUN_0041F6C7 pushes ink 0x3F for every caption: a pointer on Cancel lights none of them.
 /// Ablate: the old `self.colour(12 + MAP_LIST_ROWS + i)`, which lit Defaults here.
 #[test]
@@ -75,7 +88,7 @@ fn start_answers_over_the_original_rectangle() {
 /// #96: no Screen_HandleInput setup arm tests a key. Ablate: restoring ours/setup-key-activate,
 /// whose Enter opens a page from the title.
 #[test]
-fn the_menus_take_no_keys_and_escape_quits() {
+fn the_menus_take_no_keys_but_escape() {
     let (mut game, assets) = fresh!();
     let mut screen = SetupScreen::new(SetupPage::Title);
     let mut ctx = Ctx { game: &mut game, assets: &assets };
@@ -84,7 +97,7 @@ fn the_menus_take_no_keys_and_escape_quits() {
         assert_eq!(screen.handle(Event::KeyDown(k), &mut ctx), Transition::Stay, "{k:?}");
         assert_eq!(screen.page(), SetupPage::Title, "{k:?} moved the page");
     }
-    assert_eq!(screen.handle(Event::KeyDown(Key::Escape), &mut ctx), Transition::Quit);
+    assert_eq!(screen.handle(Event::KeyDown(Key::Escape), &mut ctx), Transition::Push(ScreenId::Confirm(l2_game::screens::confirm::Ask::QuitSetup)));
 }
 
 /// 004b0000.c:7438-7445 and 00420000.c:7456: an open list closes unchanged on a left press off it

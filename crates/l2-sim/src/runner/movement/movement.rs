@@ -4,6 +4,7 @@ use l2_net::Quirk;
 
 #[path = "sidestep.rs"]
 mod sidestep;
+pub(crate) use sidestep::NO_MORE_ROUTES;
 
 #[path = "engine.rs"]
 mod engine;
@@ -119,7 +120,7 @@ impl BattleRunner {
             (f.sim, f.troop, f.side, f.y as usize * DIM + f.x as usize)
         };
         let surface = self.field.cells[cell].surface;
-        if surface == fire::SURFACE_BURNING || surface == fire::SURFACE_WOOD_BURNING {
+        if fire::burns_men(surface) {
             let class = self.size_class;
             if fire::burn(&mut self.sim.figures[sim], class, fire::is_engine(troop)) {
                 self.sim.cues.burn_death(side);
@@ -146,8 +147,8 @@ impl BattleRunner {
             if s == fire::SURFACE_BRIDGE || s == fire::SURFACE_BURNING {
                 continue;
             }
-            let c = fire::ignite(&mut self.field, &mut self.missiles, cx, cy, base.wrapping_add(bias));
-            self.sync_cell(c);
+            let c = fire::ignite(&mut self.field, &mut self.missiles, cx, cy, base.wrapping_add(bias), self.ai.quirks);
+            c.into_iter().for_each(|c| self.sync_cell(c));
         }
     }
 
@@ -327,7 +328,7 @@ impl BattleRunner {
     /// [`fire::bridge_fire`], with the cells it wrote re-derived and the call
     /// heard — `FUN_0048551D` opens with `Sound_PlayFile("dest_ind.wav")`.
     pub(crate) fn bridge_fire_at(&mut self, x: i32, y: i32) {
-        let touched = fire::bridge_fire(&mut self.field, &mut self.missiles, x, y);
+        let touched = fire::bridge_fire(&mut self.field, &mut self.missiles, x, y, self.ai.quirks);
         for c in touched {
             self.sync_cell(c);
         }

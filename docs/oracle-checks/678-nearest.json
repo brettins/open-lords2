@@ -1,0 +1,153 @@
+{
+  "reviewed": "644829c84d0f99ce23eef273df4d4bb4c36eb7c2",
+  "date": "2027-01-01",
+  "behaviours": [
+    {
+      "file": "crates/l2-sim/src/missile/mod.rs",
+      "line": 83,
+      "address": "0x00483337",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 170,
+      "address": "0x00483337",
+      "verdict": "departure",
+      "note": "[D] C452: the re-pick of 00480000.c:1455 carried into state 17; it runs in the sweep, one frame after the counter reaches reload - 10, and at range - 2 (C272) where :1457 uses the full range"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 171,
+      "address": "0x00484BF9",
+      "verdict": "departure",
+      "note": "[D] C452: state 17 keeps its target until the slot is freed (00480000.c:1999); ours drops it once per reload"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 172,
+      "address": "0x00483337",
+      "verdict": "departure",
+      "note": "[I] labeled: a target who dies or leaves range is replaced at once, and with nobody in range target and counter stay; the original searches only at reload - 10 and on a miss sets target 0, swingTimer 4, orderedTarget 0 (00480000.c:1461-1463)"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 2,
+      "address": "0x00479E90",
+      "verdict": "departure",
+      "note": "[I] C459: the original gives the unit one place short of the enemy and BattleUnit_Reform sends every man there; ours leaves the men in range and sends each of the others alone"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 2,
+      "address": "0x00497437",
+      "verdict": "departure",
+      "note": "[I] C459: the original's place is range - 3 cells from the enemy on each axis, for the unit; ours is each man's nearest free cell within his full range"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 25,
+      "address": "0x00483337",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 67,
+      "address": "0x00484BF9",
+      "verdict": "departure",
+      "note": "[I] C459: an engaging Modern bow unit that stands, or has a picked enemy, skips the 500-frame reform; the original holds it off in state 17 for an AI unit alone (00480000.c:1995-1998)"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 96,
+      "address": "0x00483337",
+      "verdict": "departure",
+      "note": "[I] C459: shooting orderedTarget from state 5 is the original's; stopping each man as soon as he is in range, and walking each of the others to his own cell, is ours"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 164,
+      "address": "0x00484BF9",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 249,
+      "address": "0x0043C77A",
+      "verdict": "departure",
+      "note": "[I] C459: Line and Column clear a bow unit's orderedTarget; the original passes BattleUnit_Order the enemy under the pointer and otherwise keeps the old one"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 449,
+      "address": "0x0048970E",
+      "verdict": "departure",
+      "note": "[I] C459: a unit halted on its way to shoot is formed up when reTarg runs out or the fight is over; a man whose fight is over (state 8, 0x004831D8) does not count as on his way"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern.rs",
+      "line": 468,
+      "address": "0x0048970E",
+      "verdict": "departure",
+      "note": "[I] C459: archers who shot from where they stood are not formed up; the original reforms a human unit of four or more every 500 frames"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 291,
+      "address": "0x0049005F",
+      "verdict": "departure",
+      "note": "[I] C459: no swap with a man who shoots the enemy his unit was pointed at; the original swaps him"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/movement/sidestep.rs",
+      "line": 215,
+      "address": "0x00472227",
+      "verdict": "departure",
+      "note": "[I] C459: barred is set to 4 as a mark when a Modern archer gives up a detour; the original leaves it (00480000.c:6525-6529). An order or reform that sends him to another cell clears it, as does a step"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/movement.rs",
+      "line": 280,
+      "address": "0x004832EA",
+      "verdict": "match",
+      "note": "a man shooting his picked enemy looks for neither a man nor an engine beside him, as in state 5; the Modern looks of C373 and C354 are off for him"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/targeting.rs",
+      "line": 103,
+      "address": "0x00483337",
+      "verdict": "departure",
+      "note": "[I] C459: orderedTarget is copied to the man only while in his range, and dropped when it leaves it, where 00480000.c:1445-1453 copies it at any range"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/orders/targeting.rs",
+      "line": 147,
+      "address": "0x00483337",
+      "verdict": "departure",
+      "note": "[I] C459: a man who finds nobody does not clear a Modern bow unit's orderedTarget; the original does (00480000.c:1463)"
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 81,
+      "address": "0x004831D8",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 116,
+      "address": "0x0048F1DD",
+      "verdict": "match",
+      "note": ""
+    },
+    {
+      "file": "crates/l2-sim/src/runner/modern_attack.rs",
+      "line": 144,
+      "address": "0x00471F45",
+      "verdict": "match",
+      "note": "the original marks the eight neighbours, and the engine's own cell only for a man of the same owner; the ring shuts it either way"
+    }
+  ]
+}

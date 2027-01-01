@@ -57,7 +57,7 @@ impl Scenario {
                 ration_achieved,
                 grain_eaten,
                 herd_eaten,
-                grain,
+                grain: _,
                 herd,
                 grain_available,
                 owner: _,

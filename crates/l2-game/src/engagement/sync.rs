@@ -25,9 +25,10 @@ pub(crate) fn get_roster(input: &mut Reader<'_>) -> Result<Roster, CodecError> {
 
 impl SiegePhase {
     pub(crate) fn decode(input: &mut Reader<'_>) -> Result<SiegePhase, CodecError> {
-        let at = input.len32()?;
+        // [D] Written by `len32`; `Reader::len32` refuses a value past the bytes left, and a cursor is not a length.
+        let at = input.u32()? as usize;
         let count = input.u32()?;
-        let round = input.len32()?;
+        let round = input.u32()? as usize;
         Ok(SiegePhase { cursor: l2_kingdom::siege::SiegeCursor { at, count }, round })
     }
 }
@@ -59,7 +60,7 @@ pub(crate) fn get_capture(input: &mut Reader<'_>) -> Result<Capture, CodecError>
         let at = r.position();
         Ok(match r.u8()? {
             0 => LeftCastle::NotAGarrison,
-            1 => LeftCastle::Marched { tile: (r.u8()?, r.u8()?), sortie: r.option(|r| r.len32())? },
+            1 => LeftCastle::Marched { tile: (r.u8()?, r.u8()?), sortie: r.option(|r| r.index())? },
             2 => LeftCastle::Destroyed,
             t => return Err(bad(t, "left castle", at)),
         })
@@ -99,7 +100,7 @@ pub(crate) fn get_attack(input: &mut Reader<'_>) -> Result<Attack, CodecError> {
             })
         }
         1 => Attack::Captured(get_capture(input)?),
-        2 => Attack::Battle { attacker: input.len32()?, defender: input.len32()? },
+        2 => Attack::Battle { attacker: input.index()?, defender: input.index()? },
         t => return Err(bad(t, "attack", at)),
     })
 }
@@ -183,8 +184,8 @@ pub(crate) fn get_report(input: &mut Reader<'_>) -> Result<BattleReport, CodecEr
         t => return Err(bad(t, "resolution", at)),
     };
     let verdict = Verdict {
-        attacker: input.len32()?,
-        defender: input.len32()?,
+        attacker: input.index()?,
+        defender: input.index()?,
         attacker_won: input.bool()?,
         survival_percent: input.option(|r| r.i32())?,
     };

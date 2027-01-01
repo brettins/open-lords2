@@ -37,17 +37,13 @@ impl World<'_> {
     /// distance between the two units' centres, within `max_dist`, holding at
     /// least `min_figures` figures. `0` when nothing qualifies.
     pub fn nearest_enemy_unit(&self, cur: usize, max_dist: i32, min_figures: u8) -> usize {
-        self.nearest_enemy_unit_of(cur, max_dist, min_figures, |_| true)
-    }
-
-    pub(crate) fn nearest_enemy_unit_of(&self, cur: usize, max_dist: i32, min_figures: u8, of: impl Fn(usize) -> bool) -> usize {
         let mine = self.units.get(cur).owner;
         let (x, y) = self.unit_pos(cur);
         let mut best = 0usize;
         let mut best_dist = 160_000i32;
         for i in 1..=MAX_UNITS {
             let u = self.units.get(i);
-            if !u.is_live() || u.owner == mine || u.figures < min_figures || !of(i) {
+            if !u.is_live() || u.owner == mine || u.figures < min_figures {
                 continue;
             }
             let d = chebyshev(x, y, u.x, u.y);
@@ -197,8 +193,10 @@ impl World<'_> {
         let mut all_found = true;
         for f in 0..self.figures.len() {
             // 00480000.c:5137 tests `owner != 0` only: a state-2 body still counting
-            // down is ordered too and stands up to shoot. B267 [V]
-            let ordered = if self.ai.quirks.reproduces(Quirk::DeadArcherKeepsShooting) {
+            // down is ordered too and stands up to shoot. B267 [V]. Its two callers run for a unit without
+            // `humanControlled` (`Battle_UpdateAllUnits` 0x00489401, :3636); a Modern unit's man stays down. #17 [V]
+            let bodies = self.ai.quirks.reproduces(Quirk::DeadArcherKeepsShooting) && !self.units.get(cur).human;
+            let ordered = if bodies {
                 self.figures[f].owner != 0
             } else {
                 self.figures[f].is_alive()

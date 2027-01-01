@@ -15,6 +15,7 @@ fn flipped() -> Prefs {
         battle_controls: crate::game::BattleControls::Modern,
         wasd_pan: false,
         keep_pointer: false,
+        look_for_updates: false,
         kept: Kept {
             player_name: PlayerName::new("Ed; the Bold"),
             setup: {
@@ -33,12 +34,12 @@ fn flipped() -> Prefs {
     }
 }
 
-/// C315. Ablation: `experience_asked: true` at the top of `decode` and v0.3.0's file is asked.
+/// C444. Ablation: `experience_asked: true` at the top of `decode` and v0.3.0's file is not asked.
 #[test]
-fn only_an_install_with_no_file_is_still_to_be_asked() {
+fn an_install_from_before_the_question_is_asked_once() {
     assert!(!Prefs::default().experience_asked, "no prefs.ini");
     let old = encode(&Prefs::default()).lines().filter(|l| !l.starts_with("ExperienceAsked")).collect::<Vec<_>>().join("\n");
-    assert!(decode(&old).experience_asked, "a file from before the question");
+    assert!(!decode(&old).experience_asked, "a file from before the question");
     assert!(!decode(&encode(&Prefs::default())).experience_asked, "written, quit unanswered");
     let answered = Prefs { experience_asked: true, ..Prefs::default() };
     assert!(decode(&encode(&answered)).experience_asked);
@@ -50,7 +51,7 @@ fn a_card_chosen_before_a_fix_joined_it_is_the_card_after_a_reload() {
     use crate::game::Experience;
     let mut p = Prefs::default();
     Experience::Enhanced.apply(&mut p);
-    let mut thumbs = Prefs::default();
+    let mut thumbs = Prefs { fixes: l2_net::Quirks::FAITHFUL, screen_fixes: crate::game::Quirks::default(), ..Prefs::default() };
     thumbs.screen_fixes.set_fixed("thumbs_down_closes_split_prompt", true);
     let before_b94 = encode(&p).replace(&format!(",{}", crate::game::fixes::ids(&thumbs)), "");
     assert_ne!(before_b94, encode(&p));
@@ -61,6 +62,92 @@ fn a_card_chosen_before_a_fix_joined_it_is_the_card_after_a_reload() {
     let by_hand = encode(&p);
     assert!(by_hand.contains("Experience=Custom"));
     assert_eq!(decode(&by_hand), p);
+}
+
+/// C444. Ablation: drop `fix_plain` or the `KeptBugs` arm in `decode`, or its line in `encode`.
+#[test]
+fn a_file_from_before_gets_the_plain_fixes_and_every_original_bug_stays_chosen() {
+    use crate::game::{fixes::ids, Quirks};
+    let old = format!("[{SECTION}]\nMagic={MAGIC}\nWide=1\nBattleControls=Modern\n");
+    let p = decode(&old);
+    assert_eq!((p.fixes, p.screen_fixes), (l2_net::Quirks::PLAIN, Quirks::plain()));
+    let classic = decode(&format!("{old}Fixes=\nExperience=Classic\nFixesFrom=Custom\n"));
+    assert_eq!((classic.fixes, classic.screen_fixes), (p.fixes, p.screen_fixes));
+    let every_bug = Prefs { fixes: l2_net::Quirks::FAITHFUL, screen_fixes: Quirks::default(), ..p };
+    let back = decode(&encode(&every_bug));
+    assert_eq!(ids(&back), "");
+    assert_eq!(back, every_bug);
+}
+
+/// C464: every rule change of the older page ticked, written before B349. Ablation: drop `join_newer` or the `LeftOff` arm in `decode`,
+/// or its line in `encode`.
+#[test]
+fn a_custom_file_gets_a_rule_change_it_never_saw_and_keeps_one_switched_off() {
+    use crate::game::fixes::{ids, left_off};
+    let old = format!(
+        "[{SECTION}]\nMagic={MAGIC}\nBattleControls=Modern\nFixes=B1,B2,B3,B4,B10,B15,B17,B42,B109,B279,B309,B276,B280,B300\n\
+         Experience=Custom\nFixesFrom=Custom\n"
+    );
+    let mut p = decode(&old);
+    assert!(ids(&p).split(',').any(|id| id == "B349"));
+    assert_eq!(left_off(&p), "B14,B8");
+    p.screen_fixes.set_fixed("army_panel_says_when_food_is_short", false);
+    assert_eq!(decode(&encode(&p)), p, "switched off by hand");
+}
+
+/// C464: what a file holds after an update that added one Enhanced rule change (B42 here) and one plain fix (B64 here).
+/// Ablation: `join_newer` or `fix_plain` dropped from `decode`; `is_newer` always true in `join_newer` turns B2 back on.
+#[test]
+fn an_update_turns_its_new_fixes_on_and_keeps_every_other_choice() {
+    use crate::game::{fixes, Experience};
+    let before_the_update = |p: &Prefs| {
+        let now = encode(p);
+        let old = now.replace("B42,", "").replace("B64,", "");
+        assert_ne!(old, now);
+        assert!(fixes::left_off(p).split(',').chain(fixes::kept(p).split(',')).all(|id| id != "B42" && id != "B64"));
+        old
+    };
+    let mut enhanced = Prefs::default();
+    Experience::Enhanced.apply(&mut enhanced);
+    assert_eq!(decode(&before_the_update(&enhanced)), enhanced);
+
+    let narrow = Prefs { wide: false, ..enhanced };
+    assert_eq!(Experience::of(&narrow), None, "the page reads Custom");
+    assert_eq!(decode(&before_the_update(&narrow)), narrow);
+    let unmarked = before_the_update(&narrow).replace("FixesFrom=Enhanced", "");
+    assert_eq!(decode(&unmarked), narrow, "a file from before `FixesFrom=`");
+
+    let mut changed = Prefs { battle_zoomed_out: false, ..enhanced };
+    changed.fixes.set_reproduced(l2_net::Quirk::EventDeckParityLocksOutEvenCounties, true);
+    changed.fixes.set_reproduced(l2_net::Quirk::AiUnrestDeadBand, false);
+    changed.screen_fixes.set_fixed("escape_closes_what_is_open", false);
+    assert_eq!(Experience::of(&changed), None);
+    assert_eq!(decode(&before_the_update(&changed)), changed);
+}
+
+/// C464: *Keep every original bug* outlives a restart without losing the rule changes it set aside, and an update's joins them.
+/// Ablation: the `SET_ASIDE_KEY` line in `encode` or its arm in `decode`; `join_newer(&mut aside, ..)`.
+#[test]
+fn the_rule_changes_set_aside_are_kept_between_runs() {
+    use crate::screens::options::set_quirk_choice;
+    let mut game = crate::Game::new(1);
+    crate::game::Experience::Enhanced.apply(&mut game.prefs);
+    crate::screens::options::quirks_follow_prefs(&mut game);
+    set_quirk_choice(1, &mut game);
+    assert_eq!(crate::game::fixes::ids(&game.prefs), "");
+    let text = encode(&game.prefs);
+    assert_eq!(text.matches(",B42,").count(), 2, "set aside, and left off");
+    for file in [text.clone(), text.replace("B42,", "")] {
+        game.prefs = decode(&file);
+        set_quirk_choice(0, &mut game);
+        assert_eq!(crate::game::Experience::of(&Prefs { fixes: game.prefs.fixes, ..enhanced() }), Some(crate::game::Experience::Enhanced));
+    }
+}
+
+fn enhanced() -> Prefs {
+    let mut p = Prefs::default();
+    crate::game::Experience::Enhanced.apply(&mut p);
+    p
 }
 
 /// #437. Ablation: write `FixesFrom=` off `Experience::of` in `encode`, or drop its arm in `decode`.
@@ -129,13 +216,25 @@ fn a_file_without_the_magic_is_discarded_whole() {
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}"), "Magic=1")), Prefs::default());
     assert_eq!(decode(&good.replace(&format!("Magic={MAGIC}\n"), "")), Prefs::default());
     assert_eq!(decode(""), Prefs::default());
-    // C315: a file that is kept is an install already set up.
+    // C444: a file from before the question is asked, so it differs from the defaults in the save list, the castle click, the held boxes, the season's scroll and the way out alone.
     // C410: and takes the save list. Ablation: the `!save_list` block in `decode`.
-    let kept = Prefs { experience_asked: true, save_list: true, ..Prefs::default() };
+    let kept = Prefs { save_list: true, castle_opens: true, boxes_hold: true, season_scroll: true, exit_to_menu: true, ..Prefs::default() };
     let old = "[Options]\nMagic=2028\nTipScreens=junk\n";
     assert_eq!(decode(old), kept);
     assert!(!decode(&format!("{old}Experience=Classic\n")).save_list, "Classic keeps the 1996 box");
     assert!(!decode(&format!("{old}SaveList=0\n")).save_list);
+    // C454. Ablation: the `!castle_opens` block in `decode`.
+    assert!(!decode(&format!("{old}Experience=Classic\n")).castle_opens, "Classic keeps the switch");
+    assert!(!decode(&format!("{old}CastleOpens=0\n")).castle_opens);
+    // C465. Ablation: the `!boxes_hold` block in `decode`.
+    assert!(!decode(&format!("{old}Experience=Classic\n")).boxes_hold, "Classic keeps the original's");
+    assert!(!decode(&format!("{old}BoxesHold=0\n")).boxes_hold);
+    // C451. Ablation: the `!season_scroll` block in `decode`.
+    assert!(!decode(&format!("{old}Experience=Classic\n")).season_scroll, "Classic keeps one letter after another");
+    assert!(!decode(&format!("{old}SeasonScroll=0\n")).season_scroll);
+    // C468. Ablation: the `!exit_to_menu` block in `decode`.
+    assert!(!decode(&format!("{old}Experience=Classic\n")).exit_to_menu, "Classic ends the program");
+    assert!(!decode(&format!("{old}ExitToMenu=0\n")).exit_to_menu);
 }
 
 #[test]

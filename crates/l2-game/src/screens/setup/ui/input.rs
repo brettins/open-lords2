@@ -46,6 +46,9 @@ impl SetupScreen {
                 }
                 missing_fonts_banner(ctx, canvas);
                 crate::build_id::draw(canvas, pen);
+                if let Some(n) = &ctx.game.updates.notice {
+                    crate::update::plate::draw(canvas, head, n, ctx.game.updates.hover);
+                }
                 // **Ours too, and a deliberate divergence: `FUN_0041EA14`
                 // draws no clock.** A player asked for the time in MST on this
                 // screen. Bottom-right, opposite the build stamp, below
@@ -171,7 +174,7 @@ impl SetupScreen {
             Some(f) => canvas.blit(&f, NAME_PLATE_X, NAME_PLATE_Y),
             None => shell::button_recess(canvas, NAME_PLATE_X, NAME_PLATE_Y, 0xE0, 0x20),
         }
-        pen.body(canvas, NAME_X, NAME_Y, &self.name.text(), font::TEXT);
+        self.name.draw_selected(pen, canvas, NAME_X, NAME_Y, &text::FontMetrics::of(pen.assets));
         let ink = if pen.assets.body.is_some() { font::TEXT } else { pen.ink.text };
         self.name.draw_caret(canvas, NAME_X, NAME_Y, ink, &text::FontMetrics::of(pen.assets));
         let Some(sheet) = sheet else { return };

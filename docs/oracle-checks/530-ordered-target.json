@@ -18,8 +18,8 @@
     { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 36, "address": "0x00495C41", "verdict": "match", "note": "" },
     { "file": "crates/l2-sim/src/ai/world/methods/targets.rs", "line": 9, "address": "0x004956CC", "verdict": "departure", "note": "[D] in the code: the scan's clear of an orderedTarget with owner 0 (00490000.c:2068-2071) is made by aim_at_ordered" },
     { "file": "crates/l2-sim/src/unit/mod.rs", "line": 199, "address": "0x0046E97A", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 215, "address": "0x00479E90", "verdict": "departure", "note": "[I] ours: a Modern move, attack-move, stop or hold drops the last enemy; Line and Column keep him" },
-    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 405, "address": "0x0048C974", "verdict": "departure", "note": "[I] ours: the ordered enemy's unit is passed when he is within the bow's radius" },
-    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 443, "address": "0x00484BF9", "verdict": "match", "note": "" },
-    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 450, "address": "0x00484BF9", "verdict": "departure", "note": "[I] ours: a man in state 17 is re-aimed within his own weapon's range - 2; the original (00480000.c:1999-2042) keeps the target Order_ShootAtUnit gave" }
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 222, "address": "0x00479E90", "verdict": "departure", "note": "[I] ours: a Modern move, attack-move, stop or hold drops the last enemy; Line and Column keep him, except for a unit of bows alone (C459)" },
+    { "file": "crates/l2-sim/src/runner/modern.rs", "line": 438, "address": "0x0048C974", "verdict": "departure", "note": "[I] ours: the ordered enemy's unit is passed when he is within the bow's radius" },
+    { "file": "crates/l2-sim/src/runner/modern_attack.rs", "line": 164, "address": "0x00484BF9", "verdict": "match", "note": "" },
+    { "file": "crates/l2-sim/src/runner/modern_attack.rs", "line": 171, "address": "0x00484BF9", "verdict": "departure", "note": "[I] ours: a man in state 17 is re-aimed within his own weapon's range - 2; the original (00480000.c:1999-2042) keeps the target Order_ShootAtUnit gave" }
   ] }

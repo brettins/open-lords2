@@ -10,7 +10,7 @@ use l2_sim::{runner::Army, Troop};
 
 const ME: u8 = 1;
 
-pub(super) fn game(controls: BattleControls) -> Game {
+pub(crate) fn game(controls: BattleControls) -> Game {
     let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
     let runner = l2_sim::runner::BattleRunner::deploy_armies(
         field,
@@ -138,4 +138,29 @@ fn two_quick_shift_clicks_on_an_icon_drop_two_men() {
     b.mode = crate::battlefield::Mode::Outcome;
     s.handle(Event::DoubleClick { x, y }, &mut Ctx { game: &mut g, assets: &assets });
     assert_eq!(g.battle.as_deref().expect("a battle").banner_tiles().len(), icons);
+}
+
+/// #650: a battle opens under a mouse that has not moved. Ablate `self.pointer_in = true` in `point_at`: the press
+/// picks nobody and the right click orders nobody, however often it is repeated.
+#[test]
+fn a_press_with_no_pointer_move_before_it_picks_a_man_and_orders_him() {
+    for modern in [true, false] {
+        let mut g = game(if modern { BattleControls::Modern } else { BattleControls::Classic });
+        let mut s = BattlefieldScreen::new();
+        s.update(&mut Ctx { game: &mut g, assets: &crate::game::Assets::placeholder() });
+        let (x, y) = man(&mut g);
+        feed(&mut s, &mut g, &[Event::Click { x, y }, Event::Release { x, y }]);
+        let held = g.battle.as_deref().expect("a battle").picked_fighters();
+        assert_eq!(held.len(), 1, "modern {modern}");
+        if modern {
+            let b = g.battle.as_deref_mut().expect("a battle");
+            (b.pointer_in, b.hover) = (false, Default::default());
+            let unit = b.runner.unit_of(held[0]);
+            let (ux, uy) = (b.runner.units.get(unit).target_x, b.runner.units.get(unit).target_y);
+            feed(&mut s, &mut g, &[Event::RightClick { x: x + 96, y }]);
+            let b = g.battle.as_deref().expect("a battle");
+            let u = b.runner.units.get(b.runner.unit_of(held[0]));
+            assert_ne!((u.target_x, u.target_y), (ux, uy));
+        }
+    }
 }

@@ -130,7 +130,19 @@ fn agreeing(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFor
     // #298: `pattern` goes up whole; the game's copies can be parts of a plane.
     part(&mut canvas, &mut 0x298, &[(5, 3, 9, 5)], &[(2, 8, 31, 20)]);
     let shot = Shot { canvas: &canvas, palette: &palette, k: 3, origin: (0, 0), shown: (0, 48) };
-    (same && shows(&mut card, device, queue, format, &shot)).then_some(card)
+    let same = same && shows(&mut card, device, queue, format, &shot);
+    // #639: a battlefield's plane between scales, its origin off the plane's pixels.
+    let same = same && [3, 5].into_iter().all(|k| {
+        let mut c = Canvas::new(47, 32);
+        c.origin = 5;
+        let mut seed = 0x639;
+        c.fine_plane_at(l2_view::fine::Ratio::zoomed(k)).pixels.iter_mut().for_each(|p| *p = lcg(&mut seed));
+        c.fine_claim_at(l2_view::fine::Ratio::zoomed(k), l2_view::canvas::Clip::new(-3, 2, 40, 30));
+        c.fine_plane().pixels.iter_mut().for_each(|p| *p = lcg(&mut seed));
+        c.fine_claim(l2_view::canvas::Clip::new(4, 9, 21, 17));
+        shows(&mut card, device, queue, format, &Shot { canvas: &c, palette: &palette, k, origin: (0, 0), shown: (0, 47) })
+    });
+    same.then_some(card)
 }
 
 /// The card's path, when this device shows the pattern right; else why not.

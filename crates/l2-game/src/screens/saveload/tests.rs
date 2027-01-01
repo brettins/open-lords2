@@ -134,7 +134,28 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// B108, #392: the first load after launch finds `g_moveCost` zero, not a map built for the title page.
+    /// C468. Ablations: `unsaved = false` in `confirm`'s Save arm; `unsaved` kept over the load.
+    #[test]
+    fn a_save_and_a_load_leave_nothing_to_save() {
+        let dir = std::env::temp_dir().join(format!("l2-unsaved-{}", std::process::id()));
+        let _scope = saves::scoped_dir(&dir);
+        let assets = crate::game::Assets::placeholder();
+        let mut game = crate::Game::new(7);
+        game.unsaved = true;
+        saves::write("mine", &game).expect("write a save");
+        for mode in [Mode::Save, Mode::Load] {
+            game.unsaved = true;
+            let mut s = SaveLoadScreen::new(mode);
+            if mode == Mode::Save {
+                crate::screen::Screen::handle(&mut s, crate::input::Event::Text('m'), &mut Ctx { game: &mut game, assets: &assets });
+            }
+            s.confirm(&mut Ctx { game: &mut game, assets: &assets });
+            assert!(!game.unsaved, "{mode:?}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// B108 kept, #392: the first load after launch finds `g_moveCost` zero, not a map built for the title page.
     /// Ablation: delete the `move_cost` line in `scenario::title_world` and the load carries slot 0's map.
     #[test]
     fn the_first_load_after_launch_finds_no_move_cost_map() {
@@ -148,6 +169,7 @@ mod tests {
         let other = crate::scenario::new_game(&assets, 1, &settings, 1, 1, crate::scenario::SEED, tables).expect("a map");
         saves::write("other", &other).expect("write a save");
         let mut game = crate::scenario::title_world(&assets, l2_kingdom::Quirks::default(), tables).expect("the title world");
+        game.prefs.fixes = l2_kingdom::Quirks::FAITHFUL;
         let mut s = SaveLoadScreen::front_end();
         s.confirm(&mut Ctx { game: &mut game, assets: &assets });
         assert_eq!(game.map_slot, 1, "the save was not loaded");
@@ -174,7 +196,7 @@ mod tests {
         assert!(touched.iter().all(|&x| x <= r.x + r.w), "to {:?}, column ends {}", touched.iter().max(), r.x + r.w);
     }
 
-    /// C257. Ablation: the `lockstep && !hosting` gate in `confirm`'s Save arm.
+    /// C257. Ablation: the `is_joiner` gate in `confirm`'s Save arm.
     #[test]
     fn a_joiner_writes_no_save_and_the_host_does() {
         let dir = std::env::temp_dir().join(format!("l2-netsave-{}", std::process::id()));

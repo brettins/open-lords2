@@ -4,12 +4,15 @@ use l2_game::screens::options::Page;
 fn every_box_is_on_screen_and_no_two_on_a_page_overlap() {
     for page in Page::ALL {
         let (x, y, cols, rows, _) = page.window();
+        // C306: the box is drawn and pressed `lift` away from its painter's place.
+        let up = page.lift();
+        let y = y + up;
         assert!(x >= 0 && y >= 0, "{page:?}");
         assert!(x + cols * 16 <= 640, "{page:?} is {} wide", x + cols * 16);
         assert!(y + rows * 16 <= 480, "{page:?} is {} tall", y + rows * 16);
 
         let close = page.close_hit();
-        assert!(close.x + close.w <= 640 && close.y + close.h <= 480, "{page:?}'s close button");
+        assert!(close.x + close.w <= 640 && close.y + close.h + up <= 480, "{page:?}'s close button");
 
         let mut boxes: Vec<l2_game::input::Rect> =
             page.rows().iter().map(|r| r.hit()).collect();

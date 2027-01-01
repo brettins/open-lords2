@@ -3,6 +3,7 @@
 use crate::ai::World;
 use crate::figure::State;
 use crate::runner::modern_engine_tests::at_a_ram_with;
+use crate::runner::modern_tests::put;
 use crate::runner::movement::{of, place};
 use crate::runner::*;
 use crate::Troop;
@@ -111,19 +112,17 @@ fn a_reform_leaves_a_man_attacking_a_ram_and_the_players_order_does_not() {
     }
 }
 
-/// `[I]` ours, C376: `nearest_enemy_unit` counts engines, and `chase_target` picks none. Ablation: the `manned` test in `engage`.
+/// `[I]` ours, C376: `chase_target` picks no engine. Ablation: `is_siege` out of `living_foes`.
 #[test]
 fn a_unit_of_engines_alone_is_not_charged_at() {
     for manned in [false, true] {
-        let (mut r, units, ram) = at_a_ram_with(1, 16);
-        let (mine, his) = (units[0], r.unit_of(ram));
+        let (mut r, units, _) = at_a_ram_with(1, 16);
+        let mine = units[0];
         r.modern.realms = 1 << r.units.get(mine).owner;
-        r.units.get_mut(his).figures = 3;
         let (x, y) = (r.units.get(mine).x, r.units.get(mine).y);
-        (r.units.get_mut(his).x, r.units.get_mut(his).y) = (x, y - 5);
         if manned {
-            let foot = r.fighters[of(&r, Troop::Peasants)].sim;
-            r.sim.figures[foot].unit = his as u16;
+            let foot = of(&r, Troop::Peasants);
+            place(&mut r, foot, x as u8, y as u8 + 5);
         }
         r.engage(mine);
         assert_eq!(r.modern.modes[mine].engaged, manned);
@@ -136,14 +135,13 @@ fn a_first_charge_takes_a_man_off_the_ram() {
     let (mut r, man, unit) = one_at_a_ram();
     let guard = r.unit_of(of(&r, Troop::Peasants));
     let (x, y) = (r.units.get(unit).x, r.units.get(unit).y);
-    r.units.get_mut(guard).figures = 3;
-    (r.units.get_mut(guard).x, r.units.get_mut(guard).y) = (x, y + 5);
+    put(&mut r, guard, x as u8, y as u8 + 5);
     r.engage(unit);
     assert_eq!(r.sim.figures[r.fighters[man].sim].state, State::Chasing);
 }
 
 /// `[I]` ours, C376: the bows of his unit shoot, he keeps attacking the ram; bows also shoot at a unit of engines alone. Ablations: `carry_on`
-/// after `shoot_at_unit`; `missile ||` out of the `nearest_enemy_unit_of` closure.
+/// after `shoot_at_unit`; `if missile` round `nearest_enemy_unit` as `if false`.
 #[test]
 fn a_bowman_attacking_a_ram_goes_on_while_the_others_shoot() {
     for foot in [0, 16] {

@@ -7,6 +7,9 @@ use l2_game::Game;
 use l2_kingdom::unit::{TroopType, Unit, UnitKind};
 use l2_kingdom::tables::Weather;
 
+mod fade;
+mod held;
+mod scroll;
 mod window;
 mod words;
 
@@ -52,15 +55,19 @@ fn army(g: &mut Game, owner: u8, county: u8, men: i32) -> usize {
     g.kingdom.campaign.units.spawn(u).expect("a free slot")
 }
 
-/// One turn through the interactive engine, which leaves the ring undrained; the system
-/// letters on it, in order.
-fn season(g: &mut Game) -> Vec<Record> {
-    // The board has no map to march on: the AI realms have had their steps.
+/// The board has no map to march on: the AI realms have had their steps.
+fn ai_turns_over(g: &mut Game) {
     g.kingdom.turn.players_turn_open = true;
     for realm in g.kingdom.realms.iter_mut() {
         realm.ai_step = l2_kingdom::AI_STEP_DONE;
     }
     g.kingdom.realms[1].ai_step = 1;
+}
+
+/// One turn through the interactive engine, which leaves the ring undrained; the system
+/// letters on it, in order.
+fn season(g: &mut Game) -> Vec<Record> {
+    ai_turns_over(g);
     let mut step = l2_game::turn::begin_turn(g);
     for _ in 0..l2_game::turn::MAX_TICKS {
         match step {

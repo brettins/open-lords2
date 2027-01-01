@@ -37,6 +37,7 @@ SolidCompression=yes
 [Tasks]
 Name: desktopicon; Description: "Put a shortcut on the desktop"
 Name: joincodes; Description: "Use the join-code service for multiplayer (see Privacy)"
+Name: updates; Description: "Look for new versions when the game starts (see Privacy)"
 
 ; #62: relay= in network.ini turns join codes off (relay.rs `configured`).
 [InstallDelete]
@@ -44,12 +45,16 @@ Type: files; Name: "{app}\network.ini"
 
 [INI]
 Filename: "{app}\network.ini"; Section: "net"; Key: "relay"; String: ""; Tasks: not joincodes
+; C420: updates=0 stops the look for a new version (update/desk.rs `turned_off`).
+Filename: "{app}\network.ini"; Section: "net"; Key: "updates"; String: "0"; Tasks: not updates
 
 [Files]
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion
 
 [UninstallDelete]
 Type: files; Name: "{app}\network.ini"
+; C420: an update's old exe, there until the next start.
+Type: filesandordirs; Name: "{app}\.open-lords2-update-*"
 
 [Icons]
 Name: "{autoprograms}\open-lords2"; Filename: "{app}\l2-game.exe"; IconFilename: "{app}\open-lords2.ico"

@@ -21,7 +21,7 @@ fn a_save_keeps_both_battle_music_toggles() {
 fn a_version_16_save_loads_with_the_toggles_at_start_up() {
     let mut game = Game::new(5);
     game.battle_music = BattleCycle { field: 1, siege: 1 };
-    let old = crate::older_prefix::as_version(&save::encode(&game), 16, 2);
+    let old = crate::older_prefix::as_version(&save::encode(&game), 16, 2 + 1 + 1);
     let loaded = save::decode(&old, Tables::DEFAULT).expect("16 loads");
     assert_eq!(loaded.battle_music, BattleCycle::default());
 }

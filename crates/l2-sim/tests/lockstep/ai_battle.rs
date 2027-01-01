@@ -114,6 +114,7 @@ impl Simulation for AiNetBattle {
             &self.positions,
             &self.field,
             &mut self.ai,
+            None,
         );
         if tick.0.is_multiple_of(9) {
             self.move_everyone();

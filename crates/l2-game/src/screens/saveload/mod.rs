@@ -97,9 +97,13 @@
 mod helpers;
 pub mod list;
 pub use helpers::*;
+pub(crate) use helpers::draw_hands;
+pub(in crate::screens) use helpers::draw_widget;
 mod screen;
 pub use screen::*;
 mod tests;
+#[cfg(test)]
+mod first_turn_tests;
 
 
 use l2_view::chrome::system;

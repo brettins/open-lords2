@@ -2,6 +2,7 @@ mod quirk_tests;
 mod online_tests;
 mod scroll_tests;
 mod detail_tests;
+mod group_tests;
 mod wording_tests;
 
 use super::*;

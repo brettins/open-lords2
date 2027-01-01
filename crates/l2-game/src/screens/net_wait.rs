@@ -6,7 +6,7 @@
 
 use l2_view::Canvas;
 
-use crate::input::{Event, Key, Rect};
+use crate::input::{Event, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::choice_box::ChoiceBox;
 use crate::screens::leave::{carry_out, Choice};
@@ -29,14 +29,11 @@ impl Answer {
 }
 
 #[derive(Default)]
-pub struct NetWaitScreen {
-    /// `[D]` C386: none until a key or the pointer picks one, so an Enter meant for the chat answers nothing.
-    selected: Option<usize>,
-}
+pub struct NetWaitScreen;
 
 impl NetWaitScreen {
     pub fn new() -> NetWaitScreen {
-        NetWaitScreen::default()
+        NetWaitScreen
     }
 
     /// `[D]` the host keeps the game or ends it; a joiner can only go.
@@ -97,29 +94,14 @@ impl Screen for NetWaitScreen {
     }
 
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
-        let n = NetWaitScreen::answers(ctx).len();
-        match event {
-            Event::Click { x, y } => match NetWaitScreen::buttons(ctx).iter().position(|r| r.contains(x, y)) {
-                Some(i) => self.press(ctx, i),
-                None => Transition::Stay,
-            },
-            Event::Pointer { x, y } => {
-                if let Some(i) = NetWaitScreen::buttons(ctx).iter().position(|r| r.contains(x, y)) {
-                    self.selected = Some(i);
-                }
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Up) | Event::KeyDown(Key::Down) => {
-                self.selected = Some(self.selected.map_or(0, |i| (i + 1) % n));
-                Transition::Stay
-            }
-            Event::KeyDown(Key::Enter) => self.selected.map_or(Transition::Stay, |i| self.press(ctx, i.min(n - 1))),
-            _ => Transition::Stay,
+        match NetWaitScreen::layout(ctx).answer(event) {
+            Some(i) => self.press(ctx, i),
+            None => Transition::Stay,
         }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let labels: Vec<_> = NetWaitScreen::answers(ctx).iter().map(|a| a.label()).collect();
-        NetWaitScreen::layout(ctx).draw(ctx, canvas, NetWaitScreen::heading(ctx), &labels, self.selected.unwrap_or(usize::MAX));
+        NetWaitScreen::layout(ctx).draw(ctx, canvas, NetWaitScreen::heading(ctx), &labels);
     }
 }

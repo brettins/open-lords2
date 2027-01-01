@@ -46,6 +46,7 @@ agent, so it stays short. Read the linked document before working in that area.
 | need to know what the game does | `docs/rules.md` — mechanics in plain language, real numbers. Start here |
 | wonder whether the game already answers you | `Readme.txt` in the install — the v1.03 errata, which beats the manual; `docs/mechanics.md` says what it settles |
 | want a lead on any screen, panel, message or refusal | `docs/formats/eng.md` §5 — all 317 `L2.eng` groups mapped to mechanic and drawing code |
+| add a screen, a choice or a line a player reads | `docs/design-guide.md` — how the original decides what to show and say |
 | draw a panel, or wonder what it should say | `docs/formats/eng.md` §5 the other way; rule 6. Check `line_text`/`Pen::eng` call sites, not prose, for what already reads the file |
 | run any command | `docs/environment.md` |
 | work on a file format | `docs/formats/` — a `[V]` there is a claim; a wrong one *produces* defects (C124) |

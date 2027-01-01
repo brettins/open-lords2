@@ -141,6 +141,8 @@ pub struct Settings {
     pub difficulty: u8,
     pub fight_humans_only_byte: u8,
     pub time_limit: i32,
+    /// C455, [`crate::victory::siege_pack_events`].
+    pub siege_pack_events: bool,
     /// `docs/decisions.md` C62.
     pub quirks: l2_kingdom::Quirks,
     pub gold: i32,

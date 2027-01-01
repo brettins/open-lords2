@@ -151,6 +151,7 @@ impl Order for ToggleOption {
             GameOption::AdvancedFarming => o.advanced_farming = !o.advanced_farming,
             GameOption::ArmyForaging => game.kingdom.toggle_army_foraging(),
             GameOption::Exploration => o.exploration = !o.exploration,
+            GameOption::SiegePackEvents => o.siege_pack_events = !o.siege_pack_events,
             GameOption::FightHumansOnly => {
                 o.fight_humans_only_byte = u8::from(o.fight_humans_only_byte == 0)
             }
@@ -171,21 +172,17 @@ impl Order for SetQuirk {
         if let Some(b) = game.battle.as_mut() {
             b.runner.ai.quirks = game.kingdom.options.quirks;
         }
-        // #300: after `net::continue_alone` the player's own set is kept aside; a box ticked here reaches it too.
-        if let Some(own) = &mut game.net.own_fixes {
-            own.set_reproduced(self.quirk, self.reproduced);
-        }
         // [D] ours, #109.
         if self.quirk == l2_net::Quirk::UnsownFieldLooksSown {
             game.kingdom.repaint_grain_fields();
         }
-        // B275: the grain forecast reads the switch through `Grain_FieldShare` (`0x0044D281`).
-        if self.quirk == l2_net::Quirk::LostFieldCutsCropAgain {
+        // B275: the grain forecast reads the switch through `Grain_FieldShare` (`0x0044D281`); B97: an industry's, in `industry::refresh`.
+        if matches!(self.quirk, l2_net::Quirk::LostFieldCutsCropAgain | l2_net::Quirk::ForecastAtFullStaffing) {
             for id in 1..=game.kingdom.county_count {
                 game.kingdom.refresh_estimates(id);
             }
             // [D] ours, #109: with B294 fixed the paid fields follow B275's divisor.
-            if game.kingdom.options.quirks.is_fixed(l2_net::Quirk::UnsownFieldLooksSown) {
+            if self.quirk == l2_net::Quirk::LostFieldCutsCropAgain && game.kingdom.options.quirks.is_fixed(l2_net::Quirk::UnsownFieldLooksSown) {
                 game.kingdom.repaint_grain_fields();
             }
         }
@@ -201,7 +198,7 @@ impl Order for RankRealms {
         l2_kingdom::ai::rank_realms(&t, &mut game.kingdom.realms);
         for realm in 1..l2_kingdom::MAX_REALMS as u8 {
             let (armies, total_men) = game.kingdom.campaign.units.realm_totals(realm);
-            let Kingdom { realms, counties, county_count, .. } = &mut game.kingdom;
+            let Kingdom { realms, counties, county_count, options, .. } = &mut game.kingdom;
             l2_kingdom::ai::update_realm_totals(
                 &mut realms[realm as usize],
                 counties,
@@ -209,6 +206,7 @@ impl Order for RankRealms {
                 realm,
                 armies,
                 total_men,
+                options.quirks,
             );
         }
     }

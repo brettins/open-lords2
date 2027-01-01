@@ -46,7 +46,7 @@ fn a_ram_at_a_gate_swings_its_beam_in_every_view() {
         l2_testkit::skip!("no game install, so no Engine.pl8");
     };
     for (fw, far) in [(640usize, false), (960, false), (640, true), (960, true)] {
-        assets.frame_w = fw as i32;
+        (assets.frame_w, assets.window_scale) = (fw as i32, 2);
         let (mut g, mut m, ram) = ram_at_the_gate();
         g.prefs.battle_zoomed_out = far;
         send(&mut m, &mut g, &assets, Event::Pointer { x: fw as i32 - 100, y: 300 });

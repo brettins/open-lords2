@@ -10,20 +10,22 @@ use l2_kingdom::trade::Good;
 pub use crate::engagement::Answer;
 use l2_net::{Canonical, CodecError, Quirk, Reader};
 
-/// The four options that change the rules; the rest are prefs.
+/// The original's four options that change the rules, and C455's; the rest are prefs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GameOption {
     AdvancedFarming,
     ArmyForaging,
     Exploration,
     FightHumansOnly,
+    SiegePackEvents,
 }
 
-pub const GAME_OPTIONS: [GameOption; 4] = [
+pub const GAME_OPTIONS: [GameOption; 5] = [
     GameOption::AdvancedFarming,
     GameOption::ArmyForaging,
     GameOption::Exploration,
     GameOption::FightHumansOnly,
+    GameOption::SiegePackEvents,
 ];
 
 macro_rules! orders {

@@ -12,8 +12,19 @@ impl Settings {
             fight_humans_only_byte: self.fight_humans_only_byte,
             exploration: self.exploration,
             time_limit: self.time_limit,
+            siege_pack_events: self.siege_pack_events,
             quirks: self.quirks,
         }
+    }
+
+    /// B387 fixed, `[D]` ours, C456: the four rows of the Advanced page (`docs/screens-county.md`), which
+    /// `Campaign_LoadEntry` (`0x00499E5D`, `00490000.c:4661-4685`) resets on every row it loads. `[V]`
+    pub fn keep_rules(&mut self, played: &l2_kingdom::kingdom::Options) {
+        self.advanced_farming = played.advanced_farming;
+        self.armies_eat = played.armies_eat;
+        self.exploration = played.exploration;
+        self.fight_humans_only_byte = played.fight_humans_only_byte;
+        self.siege_pack_events = played.siege_pack_events; // C455
     }
 
     /// **`FUN_0049BD99` over a world that is already built.**
@@ -289,6 +300,19 @@ pub fn carry_battle_markers(game: &mut Game, before: BattleProcess) {
     c.battle_selectors.0 = 0;
 }
 
+/// What is the process's and not the game's, from `from` to the world taking its place.
+pub fn carry_process(from: &Game, to: &mut Game) {
+    // `Game_NewGame` does not call `FUN_00476A5D`: a tip seen in the last game stays seen. `crate::tip`.
+    to.tips = from.tips;
+    // Only start-up zeroes g_battleTrackField/Siege (`FUN_00497500`), and this game's autosave holds them. [V] C381
+    to.battle_music = from.battle_music;
+    to.worlds = from.next_world();
+    carry_battle_markers(to, battle_process(from));
+    // g_options is a global `Game_NewGame` does not touch: `g_optTipScreens` has two writers in the image
+    // (`Options_SetDefaults` 004a0000.c:6090, `Opt_ToggleTipScreens` `0x00434787` 00430000.c:1716). `crate::prefs`.
+    to.keep_prefs(from.prefs);
+}
+
 /// The battle globals no new game clears: markers, (lane, rally), `g_battleCounty`.
 pub type BattleProcess = (l2_kingdom::kingdom::BattleMarkers, (u8, u8), u8);
 
@@ -308,5 +332,6 @@ pub(crate) fn battle_session(kingdom: &l2_kingdom::Kingdom) -> l2_sim::Session {
     let (lane, rally) = (usize::from(c.battle_selectors.0), usize::from(c.battle_selectors.1));
     let engagement_budget = Some(c.field_playlist.budget());
     let season = kingdom.season;
-    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, season, ..l2_sim::Session::default() }
+    let quirks = kingdom.options.quirks;
+    l2_sim::Session { markers: c.battle_markers, lane, rally, engagement_budget, season, quirks, ..l2_sim::Session::default() }
 }

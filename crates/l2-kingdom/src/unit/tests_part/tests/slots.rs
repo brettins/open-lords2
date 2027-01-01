@@ -144,6 +144,25 @@ fn two_armies_both_carrying_mercenaries_refuse_to_merge() {
     assert_eq!(units.get(a).unwrap().mercenaries, Some(band));
 }
 
+/// `Army_Combine` (`0x004AA181`) tests the men, `+0x196`, not the band id. C393. Its ablation:
+/// `mercenary_men` in `combine`'s refusal or band copy back to `mercenaries.is_some()`.
+#[test]
+fn a_band_killed_to_the_last_man_does_not_stop_a_merge() {
+    let live = Mercenaries { band: 9, troop: TroopType::Maceman, men: 150 };
+    let dead = Mercenaries { band: 4, troop: TroopType::Pikeman, men: 0 };
+    for (into, from) in [(live, dead), (dead, live)] {
+        let mut units = Units::new();
+        let [a, b] = [into, from].map(|band| {
+            let mut u = army(1, 200);
+            u.men += band.men();
+            u.mercenaries = Some(band);
+            units.spawn(u).unwrap()
+        });
+        assert_eq!(merge(&mut units, a, b), Ok(550));
+        assert_eq!(units.get(a).unwrap().mercenaries, Some(live), "the living band is the one left");
+    }
+}
+
 #[test]
 fn a_merge_takes_the_higher_of_the_two_move_counts_in_both_directions() {
     for (a_used, b_used) in [(12, 2), (2, 12)] {

@@ -20,6 +20,12 @@ use crate::game::Game;
 pub(crate) fn record(game: &mut Game, report: Option<BattleReport>) {
     let Some(report) = report else { return };
     crate::arrival::post_captures(game, &report.aftermath.captures);
+    // `Battle_ReturnToCampaign` (`004a0000.c:4747`, `:4794`): `Msg_Enqueue(0, loser, 0x120, 0, 0, 0, 0, 0)` [V].
+    if report.aftermath.withdrawal_casualties.is_some() && report.aftermath.loser_destroyed {
+        let record = crate::message::Record { to: report.aftermath.loser_owner, group: 0x120, ..Default::default() };
+        let player = game.local_realm();
+        game.messages.enqueue(record, player);
+    }
     game.recount_realm(report.aftermath.loser_owner);
     // `Battle_ReturnToCampaign` (`0x004AB383`, `004a0000.c:4761-4763`, `:4808-4810`): `Diplo_Offend(loser, winner, 20)`
     // follows the recount and enqueues its own warnings [V]. [D] The original does both before `FUN_004AD426`,
@@ -37,6 +43,7 @@ pub(crate) fn record(game: &mut Game, report: Option<BattleReport>) {
         // Battle_ChooseSettlement 0x004A6A30: no ownerIsHuman side returns 0, autocalc, no 0x13 [V].
         if report.settlement != l2_kingdom::battle::Settlement::Silently {
             p.unseen = Some(report.clone());
+            game.after_battle.due = true;
         }
         p.reports.push(report);
     }
@@ -139,7 +146,9 @@ pub(crate) fn question_for(
 
 /// The seat `question_for` works a seated question out from. `[I]` ours.
 pub(crate) fn chooser(game: &Game, attacker_owner: u8, defender_owner: u8) -> u8 {
-    if game.has_seat(attacker_owner) { attacker_owner } else { defender_owner }
+    // C388: a halted game keeps its seats (`hand_to_ai`), so a seat alone does not show a person.
+    let person = game.kingdom.owner_is_human(attacker_owner);
+    if person && game.has_seat(attacker_owner) { attacker_owner } else { defender_owner }
 }
 
 impl Question {
@@ -163,6 +172,14 @@ pub(crate) fn choice_view(game: &Game, choice_owner: u8, (a, d): (u8, u8), seat:
     }
 }
 
+/// Screen 0x13's bracketed counts are `DAT_00568420` / `DAT_0056843C`, which `FUN_004224E7` (`0x004224E7`)
+/// writes for the question and `Battle_WriteBackCasualties` (`0x0047F474`) leaves alone [V]. C417.
+fn marched_on(mut r: BattleReport, q: &Question) -> BattleReport {
+    (r.attacker_men.0, r.defender_men.0) = (q.attacker_men, q.defender_men);
+    (r.attacker_roster.0, r.defender_roster.0) = (q.attacker_roster, q.defender_roster);
+    r
+}
+
 pub(crate) fn settle_question(game: &mut Game, q: Question, answer: Answer) {
     let Some(p) = game.turn.as_mut() else { return };
     p.question = None;
@@ -173,7 +190,7 @@ pub(crate) fn settle_question(game: &mut Game, q: Question, answer: Answer) {
         let report = phase.settle(&mut game.kingdom, assault, answer, seed);
         let p = game.turn.as_mut().expect("settling inside a turn");
         p.siege = Some(phase);
-        record(game, report);
+        record(game, report.map(|r| marched_on(r, &q)));
         return;
     }
     if let Some(castle_level) = q.castle_level {
@@ -181,7 +198,7 @@ pub(crate) fn settle_question(game: &mut Game, q: Question, answer: Answer) {
         let assault = l2_kingdom::siege::Assault::Battle { attacker: q.attacker, defender: q.defender, castle_level };
         let seed = siege_seed(&game.kingdom);
         let report = engagement::resolve_siege(&mut game.kingdom, assault, answer, seed);
-        return record(game, report);
+        return record(game, report.map(|r| marched_on(r, &q)));
     }
     let attack = Attack::Battle { attacker: q.attacker, defender: q.defender };
     let seed = battle_seed(
@@ -189,7 +206,7 @@ pub(crate) fn settle_question(game: &mut Game, q: Question, answer: Answer) {
         Encounter { mover: q.attacker, occupant: q.defender, county: q.county },
     );
     match engagement::resolve(&mut game.kingdom, attack, q.county, answer, seed) {
-        Some(report) => record(game, Some(report)),
+        Some(report) => record(game, Some(marched_on(report, &q))),
         None => {
             if let Some(p) = game.turn.as_mut() {
                 p.pending_battles.push(Encounter {

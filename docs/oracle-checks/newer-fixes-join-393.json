@@ -1,0 +1,18 @@
+{ "reviewed": "01f63a4b28af33fd257922e726578d66438149dc",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-game/src/save/mod.rs", "line": 240,
+      "address": "0x004976A1", "verdict": "departure",
+      "note": "[D] B99 fixed: the file's count plus ten matches; the original clears the restart flag on every load, ours leaves it set for a save from phases 1 to 3 when B99 is fixed" },
+    { "file": "crates/l2-game/src/turn_clock/clock.rs", "line": 56,
+      "address": "0x004976A1", "verdict": "departure",
+      "note": "[D] C464 with B99: the restart flag is decided again under the player's fixes; with B99 kept it is clear, as in the original" },
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 295,
+      "address": "0x004ADFE6", "verdict": "departure",
+      "note": "[D] C464: the player's fixes replace the save's own once the world is read; the original has no fixes" },
+    { "file": "crates/l2-game/src/screens/saveload/screen/methods.rs", "line": 296,
+      "address": "0x00432A82", "verdict": "mismatch",
+      "note": "older than this diff: after a load from the setup screen Setup_StartGame (0x004329EC) sets the turn clock to the full limit; ours keeps the file's count plus ten" },
+    { "file": "crates/l2-game/src/screen/screen.rs", "line": 152,
+      "address": "0x00414F68", "verdict": "match", "note": "" }
+  ] }

@@ -209,6 +209,10 @@ pub fn write_bytes(name: &str, bytes: &[u8]) -> Result<PathBuf, Error> {
 /// [D] ours: written to `<file>.part`, flushed, renamed over `path`, so a crash
 /// mid-write leaves the old file whole. Saves and `prefs.ini` (C238, #67).
 pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    put(&part(path, bytes)?, path)
+}
+
+fn part(path: &Path, bytes: &[u8]) -> Result<PathBuf, Error> {
     use std::io::Write;
     let dir = path.parent().expect("a file path has a directory");
     std::fs::create_dir_all(dir).map_err(|e| io(dir, e))?;
@@ -219,9 +223,16 @@ pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
         f.write_all(bytes)?;
         f.sync_all()
     });
-    written.map_err(|e| io(&temp, e))?;
-    std::fs::rename(&temp, path).map_err(|e| {
+    if let Err(e) = written {
         let _ = std::fs::remove_file(&temp);
+        return Err(io(&temp, e));
+    }
+    Ok(temp)
+}
+
+fn put(temp: &Path, path: &Path) -> Result<(), Error> {
+    std::fs::rename(temp, path).map_err(|e| {
+        let _ = std::fs::remove_file(temp);
         io(path, e)
     })
 }
@@ -283,14 +294,7 @@ fn decoded(path: &Path, tables: Tables) -> Result<Game, Error> {
 pub(crate) fn alone(game: &mut Game) {
     let realms = game.kingdom.realms.iter().enumerate();
     let others: Vec<u8> = realms.filter(|(r, x)| x.is_human && *r != game.player as usize).map(|(r, _)| r as u8).collect();
-    for r in others {
-        if let Some(realm) = game.kingdom.realms.get_mut(r as usize) {
-            realm.is_human = false;
-        }
-        for (_, u) in game.kingdom.campaign.units.iter_mut().filter(|(_, u)| u.owner == r) {
-            u.owner_is_human = false;
-        }
-    }
+    crate::turn::hand_over(game, &others);
 }
 
 /// **`Save_RotateAndWrite`'s three names** (`0x0049A453`), newest first.
@@ -331,13 +335,18 @@ pub fn rotate_and_write(game: &Game) -> Result<PathBuf, Error> {
 /// triple is (`Save_RotateAndWrite` `0x0049A453`, `g_netIsMaster`).
 pub const NET_AUTOSAVES: [&str; 3] = ["net-lastturn", "net-old_turn", "net-safeturn"];
 
+/// `[D]` ours: the new save is whole on the disk before an old one moves. `Save_RotateAndWrite` (`0x0049A453`) renames
+/// first `[V]`, so three failed writes in a row empty all three names.
+/// The cost: room for a fourth save.
 pub fn rotate_and_write_as(names: [&str; 3], bytes: &[u8]) -> Result<PathBuf, Error> {
     let [newest, middle, oldest] = names;
     let (newest, middle, oldest) = (path_for(newest)?, path_for(middle)?, path_for(oldest)?);
+    let new = part(&newest, bytes)?;
     let _ = std::fs::remove_file(&oldest);
     let _ = std::fs::rename(&middle, &oldest);
     let _ = std::fs::rename(&newest, &middle);
-    write_bytes(names[0], bytes)
+    put(&new, &newest)?;
+    Ok(newest)
 }
 
 /// C257: the host's season save, encoded by `net::sim` at the tick the season
@@ -345,6 +354,19 @@ pub fn rotate_and_write_as(names: [&str; 3], bytes: &[u8]) -> Result<PathBuf, Er
 pub fn write_season(game: &mut Game) -> Option<Result<PathBuf, Error>> {
     let bytes = game.season_save.take()?;
     Some(rotate_and_write_as(NET_AUTOSAVES, &bytes))
+}
+
+/// C447 `[D]` ours: the last battle alone, written over each time.
+pub const BATTLE_SAVE: &str = "lastbattle";
+
+/// C447: a network host's, apart as [`NET_AUTOSAVES`] are.
+pub const NET_BATTLE_SAVE: &str = "net-lastbattle";
+
+/// C447: the world `turn::engine::after_battle` encoded, written between ticks (D-5).
+pub fn write_battle(game: &mut Game) -> Option<Result<PathBuf, Error>> {
+    let bytes = game.after_battle.save.take()?;
+    let name = if game.net.lockstep { NET_BATTLE_SAVE } else { BATTLE_SAVE };
+    Some(write_bytes(name, &bytes))
 }
 
 /// **`FUN_0049A3E6`'s last statement, pumped** — the machine's standing autosave

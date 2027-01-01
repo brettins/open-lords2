@@ -94,6 +94,11 @@ pub trait Screen {
         None
     }
 
+    /// [D] C466: what is under this screen is drawn darker ([`l2_view::dim`]).
+    fn darkens(&self) -> bool {
+        false
+    }
+
     /// C306: how far down the machine draws this screen and maps its pointer; 0 for the
     /// original's fixed places.
     fn origin_y(&self) -> i32 {
@@ -147,6 +152,9 @@ pub enum Frame {
     /// `[D]` A box re-centred on the frame, the screen beneath still showing.
     /// lords2-hd: every `Ui_OpenConfirm` (`0x0040E6F2`) caller opens at (160, 160).
     Centred,
+    /// `[D]` C444: a box whose middle is this x, put where `Centred` puts x 240, the middle of the original's Advanced,
+    /// Sound and Display options (48, 384 wide, `Screen_AdvancedOptions` `0x00414F68` [V]), and never left of the frame's edge.
+    OnMap(i32),
     /// `[D]` Draws the whole frame; its own 640 columns at the right edge, the extra
     /// ones at negative x. lords2-hd: the county map's extra columns go left.
     Wide,
@@ -155,7 +163,7 @@ pub enum Frame {
 impl Frame {
     /// C286: drawn over the screen beneath, whose palette it keeps.
     pub const fn is_overlay(self) -> bool {
-        matches!(self, Frame::Inherit | Frame::Centred)
+        matches!(self, Frame::Inherit | Frame::Centred | Frame::OnMap(_))
     }
 
     /// C282: where a `Wide` screen's x 0 lands in a frame `fw` wide; its extra columns are left of it.
@@ -190,6 +198,10 @@ impl Placement {
                 Frame::Wide => (origin, shown) = (side, (0, fw)),
                 Frame::Page => (origin, shown) = (page.0, page),
                 Frame::Centred => origin = page.0,
+                Frame::OnMap(middle) => {
+                    let (x, _, cols, ..) = crate::screens::options::Page::Advanced.window();
+                    origin = (page.0 + x + cols * 8 - middle).max(0);
+                }
                 Frame::Inherit => {}
             }
             origins.push(origin);

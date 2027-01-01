@@ -119,6 +119,26 @@ fn the_far_view_zoom_click_leaves_an_open_message_alone() {
     assert!(ctx.game.messages.is_open(), "and did not dismiss the letter");
 }
 
+/// B329 fixed. Ablation: `!letters` in `map_click`.
+#[test]
+fn with_b329_fixed_the_far_view_click_closes_the_letter() {
+    let assets = crate::game::Assets::placeholder();
+    let mut game = crate::Game::new(1);
+    game.presentation_quirks.far_click_closes_letter = true;
+    game.messages.enqueue(crate::message::Record { to: 0, group: 0x92, ..Default::default() }, 1);
+    game.messages.pull();
+    let mut ctx = Ctx { game: &mut game, assets: &assets };
+    let mut s = MapScreen::new();
+    s.zoom = FAR;
+    s.view = Viewport::new(0, 14).clamped(&FAR);
+    let c = s.map_clip();
+    let click = Event::Click { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 };
+    s.handle(click, &mut ctx);
+    assert_eq!((s.zoom().id, ctx.game.messages.is_open()), (FAR.id, false));
+    s.handle(click, &mut ctx);
+    assert_eq!(s.zoom().id, NEAR.id, "with no letter the click zooms in");
+}
+
 /// Ablation: make `mode_screen_id` answer `None`
 /// goes red.
 #[test]
@@ -194,7 +214,7 @@ fn a_zoom_in_released_on_a_tile_leaves_the_next_right_click_alone() {
     assert!(matches!(s.handle(Event::RightClick { x, y }, &mut ctx), Transition::Push(_)));
 }
 
-fn castle_world() -> crate::Game {
+pub(super) fn castle_world() -> crate::Game {
     use l2_kingdom::map::{flags, index};
     let mut game = crate::Game::new(1);
     game.kingdom.set_county_count(2);

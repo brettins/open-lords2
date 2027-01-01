@@ -34,7 +34,7 @@ pub(crate) fn garrison_refusal(game: &Game, unit: usize, county: u8) -> Option<u
         Some(0x11B) // `:3910`
     } else if room < u.men {
         Some(0xA6) // `:3913`
-    } else if u.mercenaries.is_some() && garrison.is_some_and(|g| g.mercenaries.is_some()) {
+    } else if u.mercenary_men() != 0 && garrison.is_some_and(|g| g.mercenary_men() != 0) {
         Some(0xA7) // `:3925`
     } else {
         None

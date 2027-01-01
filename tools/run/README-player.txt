@@ -43,6 +43,16 @@ Saves from the original game
 The load list also shows the .sav files in the original's folder, marked
 "Original". They are never changed; saving writes a new save of ours.
 
+New versions
+------------
+
+When a newer version is out, a box under the main menu says so. Press Update:
+the game downloads it, checks it, and opens again as the new version. Your
+saves and settings stay. If the new version ends with an error before it
+shows, the old one comes back. If the game cannot change its own folder, the
+download goes to your Downloads folder: press Show me and install it from
+there. PRIVACY.txt says how to turn this off.
+
 Community maps
 --------------
 
@@ -58,7 +68,7 @@ Keys
   Alt+Enter   switch between full screen (the default) and a window
   F5          in a window: snap it to a whole multiple of 640 x 480
   Ctrl+D      show or hide our debug overlay
-  W A S D     scroll the campaign map (Options > Advanced turns it off)
+  W A S D     scroll the campaign map (Options > Enhanced turns it off)
 
 Everything else is the original's controls; its manual applies.
 

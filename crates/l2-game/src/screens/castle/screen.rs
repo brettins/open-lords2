@@ -82,9 +82,7 @@ impl CastleScreen {
                     CastleRefusal::NoSuchType => None,
                 };
                 if let Some(group) = group {
-                    let player = ctx.game.player;
-                    let record = crate::message::Record { to: player, group, ..Default::default() };
-                    ctx.game.messages.enqueue(record, player);
+                    crate::message::tell_player(ctx.game, group);
                 }
                 return Transition::Pop;
             }

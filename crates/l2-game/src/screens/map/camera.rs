@@ -2,9 +2,10 @@ use super::*;
 
 impl MapScreen {
     pub fn county_at(&self, x: i32, y: i32) -> u8 {
-        if !self.map_clip().contains(x, y) {
+        if !self.on_map(x, y) {
             return 0;
         }
+        let (x, y) = self.in_plane(x, y);
         self.tags.at(x, y)
     }
 
@@ -22,14 +23,21 @@ impl MapScreen {
 
     /// `Map_ZoomOut` (`0x00434FD5`) 00430000.c:2453: (0x0C, 0x0E); C282 shifts it by the added columns.
     pub(super) fn show_far_at(&mut self, row: i32, col: i32) {
+        self.keep_county = false;
         self.saved = self.view;
+        self.orig_row = self.original_view().row;
         self.zoom_to(FAR);
         let shift = self.zoom.shift(&FAR);
         self.view = Viewport::new(row, col - shift).clamped(&self.zoom);
     }
 
     pub(super) fn zoom_to(&mut self, zoom: Zoom) {
-        self.zoom = zoom.widened(Frame::wide_origin(self.frame_w));
+        let extra = Frame::wide_origin(self.frame_w);
+        let was = self.zoom.ratio;
+        self.zoom = if zoom.id == NEAR.id { NEAR.reduced(extra, self.ratio) } else { zoom.widened(extra) };
+        if self.zoom.ratio != was {
+            self.lay_planes();
+        }
     }
 
     /// `g_mapZoom` is a global in the original and is read from three arms that
@@ -48,8 +56,10 @@ impl MapScreen {
         // C314 [D]: the original's column takes the step, held to 0..=56 as Map_ClampScroll
         // 0x00429B1D holds it [V], also where the widened view is at the map's edge and stays.
         if self.zoom.id == NEAR.id {
-            let original = Viewport::new(self.view.row, self.orig_col).scrolled(dir, &NEAR);
-            self.orig_col = original.map_or(self.orig_col, |v| v.col);
+            let step = Zoom { scroll_step: self.zoom.scroll_step, ..NEAR };
+            if let Some(v) = self.original_view().scrolled(dir, &step) {
+                (self.orig_row, self.orig_col, self.keep_county) = (v.row, v.col, false);
+            }
         }
         match self.view.scrolled(dir, &self.zoom) {
             Some(v) => {
@@ -68,13 +78,20 @@ impl MapScreen {
         self.view = Viewport::centred_on_tile(x, y, &self.zoom);
         // C314: Map_CentreOnTile 0x0043278B 00430000.c:365 moves the view at zoom 0 only [V].
         if self.zoom.id == NEAR.id {
-            self.orig_col = Viewport::centred_on_tile(x, y, &NEAR).col;
+            let v = Viewport::centred_on_tile(x, y, &NEAR);
+            (self.orig_row, self.orig_col, self.keep_county) = (v.row, v.col, false);
         }
         self.opened = true;
     }
 
-    pub(super) fn centre_on_county(&mut self, anchor: (usize, usize)) {
-        self.centre_on_tile(anchor.0, anchor.1);
+    /// `Minimap_Click` (`0x0043253A`)'s select and recentre.
+    pub(super) fn go_to_county(&mut self, ctx: &mut Ctx, county: u8) {
+        if county == 0 || !ctx.game.select(county) {
+            return;
+        }
+        let id = usize::from(county);
+        self.centre_on_tile(ctx.game.anchor_x[id].into(), ctx.game.anchor_y[id].into());
+        self.status = format!("COUNTY {county} SELECTED");
     }
 
     /// `FUN_00476768` is the original's shape for the ending: dismissing the
@@ -113,6 +130,21 @@ impl MapScreen {
         if let Some(done) = ctx.game.net.done.take() {
             let before = self.gold_at_turn_start;
             return self.finish_turn(ctx, *done, before);
+        }
+        // C431: a unit is drawn at its place inside the tile, so each part-tile `Unit_Step` (`0x00465D28`) takes is a new picture.
+        let units = ctx.game.kingdom.campaign.units.iter();
+        let walkers: Vec<_> = units.filter(|(_, u)| u.moving).map(|(_, u)| (u.x, u.y, u.sub_tile)).collect();
+        if walkers != self.walkers {
+            self.walkers = walkers;
+            self.scrolled = true;
+        }
+        // [D] C431: the report waits for an open letter; `Msg_Pump` (`0x00472E46`) dismisses the letter under screen `0x13` [V].
+        let g = &*ctx.game;
+        if !g.net.reports.is_empty() && !g.messages.is_open() && turn::pending_question(g).is_none() {
+            return Transition::Push(ScreenId::BattleResult);
+        }
+        if ctx.game.net.lockstep {
+            crate::screens::battle::time_the_answer(ctx);
         }
         // A network game's world winds in `net::frame`; the screen only watches.
         let wound = if ctx.game.net.lockstep { turn::observe(ctx.game) } else { turn::wind(ctx.game) };

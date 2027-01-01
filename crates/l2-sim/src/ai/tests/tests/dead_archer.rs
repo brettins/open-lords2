@@ -4,10 +4,15 @@ use l2_net::{Quirk, Quirks};
 
 /// Archer figure 0 is a state-2 body, `men` 0, its slot not yet freed.
 fn order(quirks: Quirks, owner: u8) -> Figure {
+    order_as(quirks, owner, false)
+}
+
+fn order_as(quirks: Quirks, owner: u8, human: bool) -> Figure {
     let mut fx = Fixture::new(Troop::Archers, Troop::Peasants, 2);
     fx.figures[0].men = 0;
     fx.figures[0].state = State::Dead;
     fx.figures[0].owner = owner;
+    fx.units.get_mut(1).human = human;
     fx.ai.quirks = quirks;
     let mut world = World {
         units: &mut fx.units,
@@ -41,6 +46,13 @@ fn a_body_still_counting_down_is_ordered_to_shoot_at_band_three() {
 fn with_the_fix_the_body_stays_down() {
     let f = order(fixed(), 1);
     assert_eq!((f.state, f.target), (State::Dead, None));
+}
+
+/// #17: `Battle_UpdateAllUnits` (`0x00489401`, `00480000.c:3636`) runs both callers of
+/// `Order_ShootAtUnit` for a computer's unit alone. Ablation: `!…human` in `shoot_at_unit`.
+#[test]
+fn a_players_unit_leaves_its_dead_down() {
+    assert_eq!(order_as(Quirks::FAITHFUL, 1, true).state, State::Dead);
 }
 
 /// BattleMan_Clear zeroes `owner`; the loop skips a freed slot either way.

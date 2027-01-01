@@ -60,10 +60,12 @@ pub fn combine(
     if a.men + b.men > crate::tables::ARMY_MAX_MEN {
         return Err(CombineRefusal::TooMany);
     }
-    if a.mercenaries.is_some() && b.mercenaries.is_some() {
+    // `+0x196`, the men: a band killed to the last man keeps its id and refuses nothing [V] C393
+    if a.mercenary_men() != 0 && b.mercenary_men() != 0 {
         return Err(CombineRefusal::TwoMercenaryBands);
     }
     let absorbed = b.clone();
+    let fixed = restore.quirks.is_fixed(l2_net::Quirk::MergeFreesMercenaryBand);
     let besieging = if a.besieging_county != 0 { a.besieging_county } else { absorbed.besieging_county };
     if let Some(f) = units.get_mut(from) {
         f.besieging_county = 0;
@@ -74,6 +76,10 @@ pub fn combine(
             g.besieged_by = into as u8;
         }
     }
+    // [D] C393: `0x004AA181` writes over a dead band's id, so nobody can hire that band again.
+    if absorbed.mercenary_men() != 0 && fixed {
+        bands.release(units, into);
+    }
     let into_unit = units.get_mut(into).expect("checked just above");
     // `0x004AA181` keeps the larger `+0x153` in both arms: a fresh army merged into a spent one is spent.
     into_unit.moves_used = into_unit.moves_used.max(absorbed.moves_used);
@@ -81,7 +87,7 @@ pub fn combine(
     if into_unit.besieged_by == 0 {
         into_unit.besieged_by = absorbed.besieged_by;
     }
-    if absorbed.mercenaries.is_some() {
+    if absorbed.mercenary_men() != 0 {
         into_unit.mercenaries = absorbed.mercenaries;
     }
     into_unit.men += absorbed.men;
@@ -98,7 +104,7 @@ pub fn combine(
     if besieging != 0 {
         crate::siege::recompute_build_time(units, into);
     }
-    if let Some(m) = absorbed.mercenaries.filter(|_| restore.quirks.is_fixed(l2_net::Quirk::MergeFreesMercenaryBand)) {
+    if let Some(m) = absorbed.mercenaries.filter(|m| fixed && m.men != 0) {
         if let Some(f) = units.get_mut(from) {
             f.mercenaries = None;
         }

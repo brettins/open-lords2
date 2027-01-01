@@ -74,6 +74,8 @@
 pub mod help;
 mod layout;
 pub use layout::*;
+mod season;
+pub use season::*;
 mod queue;
 pub use queue::*;
 mod tests;
@@ -128,12 +130,16 @@ pub mod group {
     pub const NOWHERE_TO_STAND: u16 = 0xDD;
     /// `0x11A` — `L2.eng` 282; `Army_SplitConfirm` 0x00437AFB, over the garrison cap.
     pub const GARRISON_FULL: u16 = 0x11A;
+    /// `0xE3` — `L2.eng` 227, *"No access"*; `Menu_AdvancedOptions` 0x004344F2.
+    pub const NO_ACCESS: u16 = 0xE3;
 }
 
 /// Msg_Enqueue 0x00472BC5: `Msg_Enqueue(0, g_localPlayer, group, 0, '\0', '\0', '\0', 0)`.
 pub fn tell_player(game: &mut crate::Game, group: u16) {
     let player = game.player;
-    game.messages.enqueue(Record { to: player, group, ..Default::default() }, player);
+    if game.messages.enqueue(Record { to: player, group, ..Default::default() }, player) {
+        game.messages.answer = Some(group);
+    }
 }
 
 /// `Industry_ToggleFromMap` (`0x0043D309`) `[V]`, `at` in frame columns (C282):
@@ -201,6 +207,8 @@ pub mod category {
     /// is `Msg_DrawDiplomacy`'s layout with no reply widget, so it cannot be
     /// answered.
     pub const BEYOND: u8 = 0x14;
+    /// [D] C451, ours: the season's letters as one list. `Msg_DrawWindow` has no such arm.
+    pub const SEASON: u8 = 0x40;
 }
 
 /// `L2.eng` group 109 — index 0 is *"From "*, index 1 the county-notice
@@ -241,6 +249,8 @@ pub enum Shape {
     Castle,
     /// [`category::HELP`].
     Help,
+    /// [`category::SEASON`], drawn by `screens/message/season.rs`.
+    Season,
     /// A category byte `Msg_DrawWindow` has no arm for. **The window is drawn
     /// blank and the OK button is not drawn either**, because every arm that
     /// draws one is inside a branch — so an unknown category is a message that
@@ -268,6 +278,7 @@ impl Shape {
             category::GARRISON_PROMPT => Shape::Garrison,
             category::CASTLE => Shape::Castle,
             category::HELP => Shape::Help,
+            category::SEASON => Shape::Season,
             _ => Shape::Unhandled,
         }
     }
@@ -408,6 +419,10 @@ pub struct MessageQueue {
     /// `Industry_ToggleFromMap` (`0x0043D309`) is the one writer and `Msg_DrawWindow`'s
     /// category-4 arm the one reader [V]. not-encoded: presentation, like `map_click_latch`.
     tip_at: (i32, i32),
+    /// [D] B63 fixed, ours: the refusal [`tell_player`] posted last, until it opens. not-encoded: presentation.
+    answer: Option<u16>,
+    /// [D] B357 fixed, ours: the letter [`MessageQueue::put_back`] put away last, until it opens again. not-encoded: presentation.
+    aside: Option<u16>,
 }
 
 impl Default for MessageQueue {

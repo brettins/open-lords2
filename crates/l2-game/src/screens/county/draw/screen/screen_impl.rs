@@ -40,8 +40,12 @@ impl Screen for CountyScreen {
         // None of the six sidebar guards covers the raster for a left press and the arm ends `goto LAB_00431f25` (`00420000.c:7206-7318`),
         // past the epilogue's `Minimap_Click`: a press there does nothing [V]. #394.
         //
+        // [D] C465: with `Prefs::boxes_hold` the press goes to the map, as under the village.
+        //
         // arm: 0x0042FF10/county-panel-minimap-dead left-press
-        if matches!(event, Event::Click { x, y } if chrome::minimap_hit_area().contains(x, y)) {
+        if !ctx.game.prefs.boxes_hold
+            && matches!(event, Event::Click { x, y } if chrome::minimap_hit_area().contains(x, y))
+        {
             return Transition::Stay;
         }
         if crate::screens::belongs_to_the_right_column(event) {

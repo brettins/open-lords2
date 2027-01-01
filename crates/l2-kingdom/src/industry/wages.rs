@@ -17,6 +17,7 @@ pub fn compute_wages(t: &Tables, realm: &Realm, unit_men: &[i32], difficulty: u8
     total as i32
 }
 
+/// With `short_pays` (B14 fixed) a short realm pays what it has and stage 5 holds until it pays in full. `[D]` ours.
 /// `had_mercenaries` is `FUN_004AD230`'s return: it dismisses the realm's
 /// mercenaries as a side effect and reports whether there were any. Armies are
 /// not this crate's, so the caller answers,
@@ -25,12 +26,16 @@ pub fn pay(
     realm: &mut Realm,
     id: u8,
     had_mercenaries: bool,
+    short_pays: bool,
     out: &mut Vec<Message>,
 ) -> BankruptcyAction {
     if realm.gold >= realm.wages {
         realm.gold -= realm.wages;
         realm.bankrupt_stage = 0;
         return BankruptcyAction::None;
+    }
+    if short_pays {
+        realm.gold = realm.gold.min(0);
     }
     let action = match realm.bankrupt_stage {
         0 => {
@@ -50,7 +55,7 @@ pub fn pay(
             BankruptcyAction::LastWarning
         }
         _ => {
-            realm.bankrupt_stage = 0;
+            realm.bankrupt_stage = if short_pays { 5 } else { 0 };
             BankruptcyAction::Mutiny
         }
     };

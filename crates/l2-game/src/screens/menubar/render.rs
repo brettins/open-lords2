@@ -31,7 +31,9 @@ pub fn draw_titles(ctx: &Ctx, canvas: &mut Canvas, open: Option<usize>) {
         let colour = if lit { PICKED_INK } else { font::TEXT };
         match ctx.assets.shell.body.as_ref() {
             Some(f) => {
-                f.draw(canvas, r.x, r.y, &caption, &font::Style::new(colour));
+                // `DAT_005aea40 = 1` round the open word: flat. [V]
+                let shadow = if lit { None } else { Some(font::SHADOW) };
+                f.draw(canvas, r.x, r.y, &caption, &font::Style { shadow, ..font::Style::new(colour) });
             }
             None => {
                 let c = if lit { ink.background } else { ink.text };

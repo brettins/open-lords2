@@ -153,7 +153,8 @@ pub fn screen_byte(id: ScreenId, game: &Game, mode: Option<u8>) -> Option<u8> {
         S::Conquest => Some(0x1C),
         S::Nobles => Some(0x20),
         S::Siege(_) => Some(0x1D),
-        S::Menu | S::Setup(_) | S::Lobby => Some(0x1F),
+        // [D] C466: no side-panel tips over the setup pages' question.
+        S::Menu | S::Setup(_) | S::Lobby | S::Confirm(crate::screens::confirm::Ask::QuitSetup) => Some(0x1F),
         S::About => Some(0x25),
         S::Movie(_) => Some(0x22),
         S::Tip => Some(0x27),
@@ -168,9 +169,9 @@ pub fn screen_byte(id: ScreenId, game: &Game, mode: Option<u8>) -> Option<u8> {
         // WinHelpA leaves g_screenId at 0x31 (Opt_GameHelpContents 0x00434942) [I].
         S::Help => Some(0x31),
         // C257: `Menu_Quit`'s box is 0x1E; the leave box stands in its place.
-        S::Confirm(_) | S::Leave | S::NetHalt | S::NetWait => Some(0x1E),
+        S::Confirm(_) | S::Leave | S::ExitToMenu | S::NetHalt | S::NetWait => Some(0x1E),
         S::Slider(_) => Some(0x21),
-        S::Message | S::Index | S::Experience(_) | S::BattleKeys => None,
+        S::Message | S::Index | S::Experience | S::BattleKeys => None,
     }
 }
 
@@ -207,6 +208,8 @@ pub struct Tooltips {
     now: u64,
     stamp: Option<u64>,
     shown: Option<Shown>,
+    /// B107 fixed: hiding restamps, as FUN_00477131's change arm does.
+    pub rests_again: bool,
 }
 
 impl Tooltips {
@@ -249,6 +252,9 @@ impl Tooltips {
         }
         if self.shown.is_some() {
             // FUN_004770B8: the stamp is not touched.
+            if changed && self.rests_again {
+                self.stamp = Some(self.now);
+            }
             return changed && self.shown.take().is_some();
         }
         // FUN_00477131.

@@ -274,7 +274,7 @@ next monitor, which stopped the scroll. `[D]`, all of it:
 
 | what | where |
 |---|---|
-| the setting, `KeepMouse=` 0 No, 1 Yes (default); the first build's 2 loads as Yes | `Prefs::keep_pointer`; Options ▸ Advanced, *Keep mouse in game* (`ours/opt-keep-pointer`) |
+| the setting, `KeepMouse=` 0 No, 1 Yes (default); the first build's 2 loads as Yes | `Prefs::keep_pointer`; Options ▸ Enhanced, *Keep mouse in game* (`ours/opt-keep-pointer`) |
 | when the window holds the pointer: focused, the setting on, not let go by F10, not refused; full screen from the moment of focus, a window from the first left press after it (#286: the maintainer found a hold on focus too eager and asked for a click) | `pointer_grab::Grab::sync`, called after every window event and every frame |
 | Alt-Tab is the way out and needs no teaching. F10 also lets go, named on no screen; F10 again, a left press or focus coming back takes it in | `ours/pointer-release`; `WM_KEYDOWN` has no `case 0x79` `[V]` |
 | focus lost: the pointer goes free, W/A/S/D are released and the edge stops scrolling. The original stops whole: `WM_ACTIVATEAPP` clears `g_windowActive` and the main loop sleeps (`00400000.c:8258`) `[V]`; ours keeps running and stops only the scroll | `Machine::focus_lost` |
@@ -292,7 +292,7 @@ on by default, so a window holds it too and Alt-Tab reaches the title bar and th
 ### The wheel
 
 The mouse wheel is a gesture of ours alone: `App_WndProc` (`0x004B29BE`) has no case above
-`0x206` among the mouse messages, so none for `WM_MOUSEWHEEL` (`0x20A`) `[V]`. `Event::Wheel` reaches the save list only (C410, `ours/saves-wheel`).
+`0x206` among the mouse messages, so none for `WM_MOUSEWHEEL` (`0x20A`) `[V]`. `Event::Wheel` reaches a save list (C410, `ours/saves-wheel`) and the bugs page (C444, `ours/options-quirks-wheel`) only.
 
 ## 6. What we reproduce, by kind
 

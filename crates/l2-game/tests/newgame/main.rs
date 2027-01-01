@@ -35,6 +35,7 @@ macro_rules! assets {
 
 mod start_game;
 mod campaign;
+mod keep_rules;
 use campaign::*;
 mod heraldry;
 mod army_size;

@@ -37,6 +37,16 @@ pub(crate) fn fill_clipped(canvas: &mut Canvas, x: i32, y: i32, side: i32, colou
     }
 }
 
+/// [D] C451, ours: the arrow before the year that opens the season's letters again.
+pub const SEASON_ARROW: Rect = Rect::new(342, 4, 10, 17);
+/// [D] C451: how far the lords' shields make way for the arrow.
+const SEASON_ARROW_W: i32 = 16;
+
+pub fn season_arrow(game: &crate::Game) -> Option<Rect> {
+    let a = SEASON_ARROW;
+    (game.prefs.season_scroll && !game.season.is_empty()).then_some(Rect::new(a.x - 3, 0, a.w + 6, TOP_BAR))
+}
+
 /// **The File / Options / Help titles are drawn now**, out of `L2.eng` groups
 /// 1, 2 and 3 index 0, measured the way `Ui_DrawMenuTitles` (`0x0040C5B0`)
 /// measures them — see [`menubar`](crate::screens::menubar). This comment used
@@ -80,7 +90,7 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
                 }
                 let raw = game.realm_colour.get(id).copied().unwrap_or(0);
                 let colour = chrome::realm_colour(raw);
-                c.draw_banner(canvas, slot, colour);
+                c.draw_banner(canvas, slot, colour, if game.prefs.season_scroll { -SEASON_ARROW_W } else { 0 });
                 slot += 1;
             }
         }
@@ -103,6 +113,9 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
         let advance = after_year - CLOCK_X;
         let season = season_text(ctx.assets, k.season);
         pen.body(canvas, SEASON_X + advance, CLOCK_Y, &season, font::TEXT);
+        if season_arrow(game).is_some() {
+            pen.system_frame(canvas, l2_view::chrome::system::SMALL_ARROW, SEASON_ARROW.x, SEASON_ARROW.y);
+        }
     }
     // `Ui_DrawCount(g_realms[g_localPlayer].gold, 0, 500, 6, &g_fontBody, 0x3F)`
     // — the number, then group 8 index 0 or 1, *"Crown."* or *"Crowns."*.
@@ -115,6 +128,21 @@ pub(crate) fn draw_menu_bar(canvas: &mut Canvas, ctx: &Ctx, battle: bool) {
         let held = format!("COUNTIES {}/{}", game.owned_by(game.player), k.county_count);
         text::draw(canvas, 6, 38, &held, ink.dim);
     }
+}
+
+/// [D] B360 fixed, ours: `L2.eng` 13/5 "Game Paused" at the height of the battle's (FUN_00423B4F), in the middle of
+/// the map, in the chat's cream with its dark edge: the battle's black is lost on the sea.
+pub(crate) fn draw_paused(canvas: &mut Canvas, ctx: &Ctx, clip: Clip) {
+    if !crate::screen::pace::says_paused(ctx.game) {
+        return;
+    }
+    let pen = Pen::for_screen(ctx).flat();
+    let words = ctx.assets.shell.text_or(13, 5, "Game Paused");
+    let cream = l2_view::ink::nearest(&ctx.assets.palette, crate::net::chat::CREAM);
+    let (y, width) = (crate::screens::battlefield::PAUSED_Y, clip.x1 - clip.x0);
+    crate::net::chat::edged(cream, |(dx, dy), ink| {
+        pen.heading_centred(canvas, clip.x0 + dx, y + dy, width, &words, ink);
+    });
 }
 
 pub(crate) fn draw_right_panel(screen: &MapScreen, canvas: &mut Canvas, ctx: &Ctx) {

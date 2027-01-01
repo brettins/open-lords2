@@ -12,6 +12,46 @@ pub struct BattlePromptScreen {
     press: Press,
 }
 
+/// `Battle_PromptTimedOut` (`0x004BBEA7`): 20,000 ms for the seat with the choice, multiplayer only [V].
+pub const ANSWER_FRAMES: u32 = 20_000 / crate::TICK_MS;
+/// The same, for a seat without it [V]; `[D]` ours only when no seat has it.
+pub const BYSTANDER_FRAMES: u32 = 30_000 / crate::TICK_MS;
+
+fn answered(game: &mut crate::Game) {
+    if let Some(asked) = game.net.asked.as_mut() {
+        (asked.1, asked.2) = (0, true);
+    }
+}
+
+/// `Battle_PromptTimedOut` in a lockstep game, once a frame from the map: `_DAT_0057a0d0` is stamped at each question
+/// (`004a0000.c:2931`, `:2997`, `:3661`) and runs on under a box over the prompt [V].
+/// `[D]` C431: an answer restarts the count, so one the world refused is followed by a decline.
+// arm: 0x0042FF10/prompt-timeout timer
+pub(crate) fn time_the_answer(ctx: &mut Ctx) {
+    let me = ctx.game.player;
+    let g = &*ctx.game;
+    // [D] C431: no tick runs, so an order sent now would wait and meet a later question.
+    if g.net.stalled || g.net.awaits() {
+        return;
+    }
+    let limit = |q: &Question| match q.choice_for(g, me) {
+        1 => Some(ANSWER_FRAMES),
+        // [D] C431: both sides' seats have left. Only the first seat answers; a second order would meet the next question.
+        _ if g.unseated(q.attacker_owner, q.defender_owner) && g.seats.first().is_some_and(|s| s.1 == me) => Some(BYSTANDER_FRAMES),
+        _ => None,
+    };
+    let Some((q, limit)) = turn::pending_question(g).and_then(|q| Some((q, limit(&q)?))) else {
+        ctx.game.net.asked = None;
+        return;
+    };
+    let (waited, sent) = ctx.game.net.asked.filter(|a| a.0 == q).map_or((0, false), |a| (a.1 + 1, a.2));
+    ctx.game.net.asked = Some((q, waited, sent));
+    if waited > limit {
+        ctx.issue(crate::command::AnswerBattle { answer: Answer::Decline });
+        answered(ctx.game);
+    }
+}
+
 /// **`DAT_004DDBB0` as a table, with the kind byte its two records carry.**
 ///
 /// Both are `Widget_Test` kind **4**, read out of `+0x0F` of `0x004DDBB0` and
@@ -47,7 +87,13 @@ impl BattlePromptScreen {
     }
 
     fn answer(ctx: &mut Ctx, answer: Answer) -> Transition {
-        match ctx.issue(crate::command::AnswerBattle { answer }) {
+        let step = ctx.issue(crate::command::AnswerBattle { answer });
+        // C431: the order runs ticks later; until then the question stands.
+        if ctx.game.net.lockstep {
+            answered(ctx.game);
+            return Transition::Stay;
+        }
+        match step {
             TurnStep::Report(_) => Transition::Replace(ScreenId::BattleResult),
             TurnStep::Ask(_) => Transition::Stay,
             TurnStep::Running | TurnStep::Done(_) | TurnStep::Stuck => Transition::Pop,
@@ -104,7 +150,8 @@ impl Screen for BattlePromptScreen {
     /// on —.
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         let Some(q) = BattlePromptScreen::question(ctx) else { return Transition::Pop };
-        if q.choice_for(ctx.game, ctx.game.player) != 1 {
+        let sent = ctx.game.net.asked.is_some_and(|(of, _, sent)| of == q && sent);
+        if q.choice_for(ctx.game, ctx.game.player) != 1 || sent {
             return Transition::Stay;
         }
         let fired = self.press.event(&prompt_widgets(), event);
@@ -118,6 +165,7 @@ impl Screen for BattlePromptScreen {
             // [`prompt_widgets`].
             Some(0) => {
                 if ctx.issue(crate::command::TakeTheField {}) {
+                    answered(ctx.game);
                     Transition::Replace(ScreenId::Battlefield)
                 } else {
                     BattlePromptScreen::answer(ctx, Answer::TakeTheField)
@@ -132,7 +180,8 @@ impl Screen for BattlePromptScreen {
 
     fn update(&mut self, ctx: &mut Ctx) -> Transition {
         let _ = self.press.tick(&mut ctx.game.pulses);
-        Transition::Stay
+        // [D] C431: another seat's answer, or this one's at its tick, closes the prompt.
+        if ctx.game.net.lockstep && BattlePromptScreen::question(ctx).is_none() { Transition::Pop } else { Transition::Stay }
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {

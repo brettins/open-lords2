@@ -84,7 +84,7 @@ fn open_fight(
     let d = Muster { troops: &d_troops, owner: d_owner, human: d_human, mercenaries: d_band };
     let session = l2_sim::Session { multiplayer, resumed, ..crate::setup::battle_session(kingdom) };
     let besieged = kingdom.campaign.units.get(attacker)?.besieging_county;
-    let ruins = ruins_of(kingdom, besieged);
+    let ruins = &*ruins_of(kingdom, besieged);
     let mut runner = match castle_level {
         // **`Battlefield_BuildCastle` (`0x0047C4BA`), from the layout file the
         // player's own install ships.** `crate::castle` holds the two 6,400-byte
@@ -110,7 +110,6 @@ fn open_fight(
     };
     // `Battle_Start` `00470000.c:3104-3118` writes the pair at the start, so an
     // autocalc or a retreat after it still leaves them stepped.
-    runner.ai.quirks = kingdom.options.quirks;
     rally_in(kingdom, &mut runner);
     let s = runner.session();
     kingdom.campaign.battle_selectors = (s.lane as u8, s.rally as u8);
@@ -168,36 +167,40 @@ pub(super) fn point_again_for_the_absent_player(
         if !human(id) {
             continue;
         }
-        // **Nothing in the binary re-orders a human unit.** The whole order
-        // table sits inside `Battle_UpdateAllUnits`'s `if (humanControlled ==
-        // 0)` (`0x00489401`, `00480000.c:3640-3654`); only the recentre and the
-        // 500-frame reform at `:3655-3662` run outside it, and the reform reads
-        // the destination this stand-in has to write.
-        //
-        // At the nearest enemy **unit**, per unit of ours: that is what the
-        // handlers behind that guard point at. `UnitOrder_FieldMissile`
-        // (`0x0048A9D2`, `:4294`) and `UnitOrder_FieldMelee` (`0x0048B02B`,
-        // `:4502`) both take `Enemy_NearestUnit`'s unit; none of them orders at
-        // a centre of mass.
-        let mine: Vec<usize> =
-            runner.units.live().filter(|&u| runner.units.get(u).side == side).collect();
-        for u in mine {
-            let (mx, my) = (runner.units.get(u).x, runner.units.get(u).y);
-            let at = runner
-                .units
-                .live()
-                .filter(|&e| runner.units.get(e).side != side)
-                .min_by_key(|&e| {
-                    let t = runner.units.get(e);
-                    (t.x - mx).abs() as i32 + (t.y - my).abs() as i32
-                })
-                .map(|e| {
-                    let t = runner.units.get(e);
-                    (t.x.clamp(0, 79) as u8, t.y.clamp(0, 79) as u8)
-                });
-            if let Some(at) = at {
-                runner.order_unit(u, at.0, at.1);
-            }
+        point_at_nearest(runner, side);
+    }
+}
+
+pub(super) fn point_at_nearest(runner: &mut BattleRunner, side: l2_sim::Side) {
+    // **Nothing in the binary re-orders a human unit.** The whole order
+    // table sits inside `Battle_UpdateAllUnits`'s `if (humanControlled ==
+    // 0)` (`0x00489401`, `00480000.c:3640-3654`); only the recentre and the
+    // 500-frame reform at `:3655-3662` run outside it, and the reform reads
+    // the destination this stand-in has to write.
+    //
+    // At the nearest enemy **unit**, per unit of ours: that is what the
+    // handlers behind that guard point at. `UnitOrder_FieldMissile`
+    // (`0x0048A9D2`, `:4294`) and `UnitOrder_FieldMelee` (`0x0048B02B`,
+    // `:4502`) both take `Enemy_NearestUnit`'s unit; none of them orders at
+    // a centre of mass.
+    let mine: Vec<usize> =
+        runner.units.live().filter(|&u| runner.units.get(u).side == side).collect();
+    for u in mine {
+        let (mx, my) = (runner.units.get(u).x, runner.units.get(u).y);
+        let at = runner
+            .units
+            .live()
+            .filter(|&e| runner.units.get(e).side != side)
+            .min_by_key(|&e| {
+                let t = runner.units.get(e);
+                (t.x - mx).abs() as i32 + (t.y - my).abs() as i32
+            })
+            .map(|e| {
+                let t = runner.units.get(e);
+                (t.x.clamp(0, 79) as u8, t.y.clamp(0, 79) as u8)
+            });
+        if let Some(at) = at {
+            runner.order_unit(u, at.0, at.1);
         }
     }
 }
@@ -214,6 +217,12 @@ pub fn rally_out(kingdom: &mut Kingdom, runner: &BattleRunner) {
     kingdom.campaign.ai_rally = (runner.ai.rally_request, runner.ai.rally_x, runner.ai.rally_y);
 }
 
+/// `Battle_WriteBackCasualties` (`0x0047F474`): both sides, all eleven slots, rebuilt from what is still standing.
+pub fn write_casualties(kingdom: &mut Kingdom, attacker: usize, defender: usize, runner: &BattleRunner) {
+    write_back(kingdom, attacker, runner.survivors(SIDE_B), runner.band_survivors(SIDE_B));
+    write_back(kingdom, defender, runner.survivors(SIDE_A), runner.band_survivors(SIDE_A));
+}
+
 /// `FUN_0047F474` rebuilds both campaign records from the figures still
 /// standing, and the winner is the side the conclusion names. The stall arm is
 /// ours — the original has no clock — and it is a separate [`Resolution`]
@@ -227,10 +236,7 @@ pub fn conclude_fight(
     let conclusion = runner.conclusion();
     rally_out(kingdom, &runner);
 
-    // `FUN_0047F474` — the write-back. Both sides, all eleven slots, rebuilt
-    // from what is still standing.
-    write_back(kingdom, attacker, runner.survivors(SIDE_B), runner.band_survivors(SIDE_B));
-    write_back(kingdom, defender, runner.survivors(SIDE_A), runner.band_survivors(SIDE_A));
+    write_casualties(kingdom, attacker, defender, &runner);
 
     let (winner_side, resolution) = match conclusion {
         Some(c) => (c.winner, Resolution::Fought { ticks: runner.tick, cause: c.cause }),

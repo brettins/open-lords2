@@ -1,0 +1,14 @@
+{ "reviewed": "8a4409db36a37f5af2caf6aad3e60cde3316e6c7",
+  "date": "2027-01-01",
+  "behaviours": [
+    {"file": "crates/l2-sim/src/runner/inside.rs", "line": 11, "address": "0x0048A672", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/inside.rs", "line": 37, "address": "0x00489F9D", "verdict": "departure", "note": "[I] ours, C458: a place inside gives a Modern garrison no slot outside; the original tests elevation, figure and flags 0x90 only (00480000.c:3985-3992)"},
+    {"file": "crates/l2-sim/src/runner/inside.rs", "line": 37, "address": "0x0048A672", "verdict": "departure", "note": "[I] ours, C458: nor an enemy's cell outside, which the original takes (00480000.c:4152-4155)"},
+    {"file": "crates/l2-sim/src/runner/inside.rs", "line": 44, "address": "0x00471F45", "verdict": "departure", "note": "[I] ours, C458: routes, side-steps, swaps and steps stay inside; the original shuts only comrades' and engines' cells (00470000.c:895-954)"},
+    {"file": "crates/l2-sim/src/runner/inside.rs", "line": 56, "address": "0x00497437", "verdict": "departure", "note": "[I] ours, C458: the nearest cell inside, not on fire, within range - 3 on both axes, else a man's own cell inside, in place of the straight pull-back"},
+    {"file": "crates/l2-sim/src/runner/inside.rs", "line": 57, "address": "0x00479E90", "verdict": "departure", "note": "[I] ours, C458: the original keeps the pulled-back cell, inside or not (00470000.c:4377-4383)"},
+    {"file": "crates/l2-sim/src/runner/orders/slots.rs", "line": 239, "address": "0x0048A672", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/stop_short.rs", "line": 9, "address": "0x00497437", "verdict": "match", "note": ""},
+    {"file": "crates/l2-sim/src/runner/movement/sidestep.rs", "line": 306, "address": "0x0049005F", "verdict": "departure", "note": "[I] ours, C458: no swap that takes either man of a Modern garrison out of the castle on his way to a place inside; the original tests no surface (00490000.c:17-76)"},
+    {"file": "crates/l2-sim/src/runner/modern_block.rs", "line": 110, "address": "0x0048A672", "verdict": "departure", "note": "[D] in the code, C437: no open ground at all, where the original refuses only an empty cell below surface 4 (00480000.c:4147-4150)"}
+  ] }

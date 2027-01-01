@@ -90,7 +90,7 @@ impl ArmouryScreen {
         match ctx.issue(order) {
             Ok(id) => {
                 self.outcome = Raised::Army(id);
-                ctx.game.levy = crate::game::LevyOrder { percent: levy.percent, ..Default::default() };
+                ctx.game.levy = crate::game::LevyOrder { percent: levy.percent, asked: levy.asked, ..Default::default() };
                 Transition::Pop
             }
             Err(no) => {

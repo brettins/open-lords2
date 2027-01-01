@@ -33,25 +33,49 @@ mod split_order_tests;
 #[cfg(test)]
 mod dead_archer_tests;
 #[cfg(test)]
+mod deploy_slot_tests;
+#[cfg(test)]
 mod box_wrap_tests;
 mod fighter;
+mod huts;
+#[cfg(test)]
+mod huts_tests;
 mod save;
 pub use save::{end_of, end_tag};
 mod modern;
 mod modern_engines;
+mod modern_attack;
+#[cfg(test)]
+mod modern_attack_tests;
+#[cfg(test)]
+mod modern_places_tests;
+mod modern_block;
+mod modern_bridge;
+mod modern_notice;
 mod modern_flag;
+mod modern_group;
 mod modern_save;
 pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
 #[cfg(test)]
 mod modern_tests;
 #[cfg(test)]
+mod tests_lead_both;
+#[cfg(test)]
 mod modern_order_tests;
 #[cfg(test)]
 mod modern_engine_tests;
 #[cfg(test)]
+mod modern_bridge_tests;
+#[cfg(test)]
 mod modern_castle_tests;
 #[cfg(test)]
 mod modern_split_tests;
+#[cfg(test)]
+mod modern_block_tests;
+#[cfg(test)]
+mod modern_group_tests;
+#[cfg(test)]
+mod modern_notice_tests;
 mod import;
 pub use import::{FIELD_LEN, MAN_STRIDE, MEN_LEN};
 mod muster;
@@ -72,6 +96,9 @@ pub use closing::*;
 mod closing_tests;
 mod orders;
 mod stop_short;
+mod inside;
+#[cfg(test)]
+mod inside_tests;
 pub use stop_short::*;
 mod combat;
 mod movement;
@@ -259,6 +286,8 @@ pub struct Session {
     pub season: u8,
     /// A loaded battle keeps `lane` and `rally`: `Battle_EnterScreen` (`0x00477C89`) steps neither [V]. #545, #553
     pub resumed: bool,
+    /// The kingdom's, before the armies deploy: B8 is read there.
+    pub quirks: l2_net::Quirks,
 }
 
 /// `g_menPerFigureTable` (`0x004D9658`) — men one drawn figure stands for, by
@@ -302,6 +331,9 @@ pub struct BattleRunner {
     pub fighters: Vec<Fighter>,
     pub units: Units,
     pub ai: Ai,
+    /// [D] ours, C445: the second side's globals while [`BattleRunner::lead_both`] has the computer lead both.
+    /// not-encoded: `lead_as_one` clears it in the call that set it.
+    pub second_ai: Option<Ai>,
     pub ai_field: AiField,
     /// not-encoded: `sync_positions` is its only writer and copies
     /// `fighters[i].x`/`.y`.

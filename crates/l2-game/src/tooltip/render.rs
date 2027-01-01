@@ -44,9 +44,16 @@ pub const TEXT: [&str; COUNT] = [
     "The health of the county",
 ];
 
+/// [D] C451, ours: past `L2.eng` group 220's last, for the top bar's arrow.
+pub const SEASON: u8 = COUNT as u8;
+const SEASON_TEXT: &str = "Messages this season";
+
 /// `FUN_0040328E(0xDC, id, …)`'s string: the player's `L2.eng`, and ours only
 /// where the file gave nothing.
 pub fn words(shell: &crate::shell::ShellAssets, id: u8) -> String {
+    if id == SEASON {
+        return SEASON_TEXT.into();
+    }
     shell.text_or(GROUP, id as usize, TEXT.get(id as usize).copied().unwrap_or(""))
 }
 
@@ -104,6 +111,12 @@ pub fn draw(ctx: &Ctx, tips: &Tooltips, canvas: &mut Canvas) {
         }
     });
     outline(canvas, rect.x, rect.y, rect.w, rect.h, INK);
+}
+
+/// [D] C444: `ToolTip_Draw`'s (`0x00476E95`) plate for our own pages, its outline `k` pixels wide.
+pub fn plate(canvas: &mut Canvas, r: crate::input::Rect, k: i32) {
+    canvas.fill_rect(r.x, r.y, r.w, r.h, INK);
+    canvas.fill_rect(r.x + k, r.y + k, r.w - 2 * k, r.h - 2 * k, FILL);
 }
 
 /// **`FUN_00403CF4` (`0x00403CF4`)** — a one-pixel rectangle, its origin and

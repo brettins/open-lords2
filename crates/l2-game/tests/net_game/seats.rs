@@ -113,6 +113,21 @@ fn two_lobbies_over_loopback_build_one_world() {
     assert_eq!(realms[4].gold, 333, "an unseated realm holds the host's carried gold");
 }
 
+/// `Realms_AssignLords` (`0x0049CAAA`): a network game deals from `g_lordChoice` group 0 on every map
+/// (`00490000.c:5871`); Scotland's own is group 1. C390. Ablation: `|| setup.multiplayer` in `assign_lords`.
+#[test]
+fn a_network_game_deals_the_same_lords_on_every_map() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let (start, _) = lobbies(Quirks::FAITHFUL);
+    let start = start.expect("the lobby starts");
+    for map in 0..4 {
+        let start = Start { setup: net::Setup { map, ..setup() }.encode(), ..start.clone() };
+        let g = net::new_game(&assets, &start, PlayerSlot::new(0), Tables::DEFAULT).expect("the map builds");
+        let ai = &g.kingdom.realms[3];
+        assert_eq!((ai.shield_index, ai.lord), (2, 1), "map {map}: shield 2's first lord is the Knight");
+    }
+}
+
 /// #300, D-12: every peer's world plays the fixes in the host's roster.
 /// Ablation: `fixes(&start.roster)` in `net::new_game`.
 #[test]

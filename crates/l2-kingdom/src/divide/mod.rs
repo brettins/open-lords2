@@ -253,6 +253,43 @@ mod tests {
         );
     }
 
+    /// `Msg_GarrisonSplitClicked` (`0x004376BB`) has no `+0x153` test. C393. Its ablation: the
+    /// `SplitInto::Field` half of that test in `split`.
+    #[test]
+    fn an_army_that_has_moved_can_still_send_men_into_a_castle() {
+        let (mut counties, mut realms, mut units, mut names, mut bands) = world();
+        (counties[2].owner, counties[2].castle_type) = (1, 1);
+        let mut u = army([200, 0, 0, 0, 0, 0, 0]);
+        u.moves_used = 12;
+        let id = units.spawn(u.clone()).unwrap();
+        let mut b = SplitBasket::seed(&u);
+        b.to_daughter(TroopType::Peasant, 20);
+        let map = CampaignMap::empty();
+        let into = SplitInto::Castle { county: 2, tile: (5, 5) };
+        let sent = split(T, &map, &map.cost_map(), &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, &b, into, 1268, 0, R)
+            .expect("the castle has room");
+        assert_eq!(units.get(sent).map(|d| (d.men, d.moves_used)), Some((20, 0)), "a new army's moves");
+        assert_eq!(units.get(id).map(|p| (p.men, p.moves_used)), Some((180, 12)));
+    }
+
+    /// `Army_Split` (`0x00437FD7`) moves a band only when slot 7 holds men. C393. Its ablation:
+    /// `m.men != 0` in `split`.
+    #[test]
+    fn a_band_killed_to_the_last_man_stays_with_the_parent() {
+        let (mut counties, mut realms, mut units, mut names, mut bands) = world();
+        let mut u = army([200, 0, 0, 0, 0, 0, 0]);
+        u.mercenaries = Some(Mercenaries { band: 3, troop: TroopType::Maceman, men: 0 });
+        let id = units.spawn(u.clone()).unwrap();
+        let mut b = SplitBasket::seed(&u);
+        b.to_daughter(TroopType::Peasant, 100);
+        b.move_mercenaries(true);
+        let map = CampaignMap::empty();
+        let sent = split(T, &map, &map.cost_map(), &mut counties, &mut realms, &mut units, &mut names, &mut bands, id, &b, SplitInto::Field, 1268, 0, R)
+            .unwrap();
+        assert!(units.get(sent).unwrap().mercenaries.is_none());
+        assert!(units.get(id).unwrap().mercenaries.is_some());
+    }
+
     #[test]
     fn the_field_split_needs_fifty_a_side_and_the_castle_split_does_not() {
         let (counties, _, mut units, _, _) = world();
