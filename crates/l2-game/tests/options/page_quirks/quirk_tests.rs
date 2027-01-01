@@ -123,7 +123,7 @@ fn the_quirk_list_is_both_halves_in_a_stable_order() {
     // #153, C444: grouped, the worst first. Ablation: the `sort_by_key` in `quirk_rows` without its section, or without `rank`.
     assert!(rows.windows(2).all(|w| w[0].section <= w[1].section), "a group is split");
     let at = |e: &str| entries.iter().position(|x| *x == e).unwrap();
-    assert!(at("B278") == 0 && at("B300") < at("B101") && at("B357") < at("B298") && at("B298") < at("B309"));
+    assert!(at("B76") == 0 && at("B300") < at("B101") && at("B357") < at("B298") && at("B298") < at("B309"));
     for q in Quirk::ALL {
         assert_eq!(rows.iter().filter(|r| r.entry == q.entry()).count(), 1, "{}", q.entry());
     }

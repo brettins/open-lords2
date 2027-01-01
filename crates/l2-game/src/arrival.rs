@@ -277,6 +277,13 @@ pub const TEXT: &[(u16, &[&str])] = &[
             "\"The presence of my troops in your county has been deemed necessary by the Church Council. Do not protest--- this action is in everyone's best interests.\"",
         ],
     ),
+    (
+        288,
+        &[
+            "Retreating army lost.",
+            "The remnants of your army have scattered into the surrounding countryside. With too few men left in it, it can no longer function as a fighting unit.",
+        ],
+    ),
 ];
 
 /// [D] ours: groups past `L2.eng`'s last (317), for the two fixes with no sentence of the original's.

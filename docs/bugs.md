@@ -383,10 +383,28 @@ does not perform a retreat: it auto-resolves, and a player who loses the ladder 
 **destroyed**, not withdrawn with half its men (`armies.md` §7.4a). The withdrawal
 rules are reachable only from `UnitOrder_SiegeAttKnight`.
 
-**Reproduced?** **Yes, the single-player arm**, which is the only one that exists here:
-`l2_game::turn::finish_battle` drops the runner and re-runs the autocalc from the campaign
-records. The multiplayer arm is catalogue-only until replication lands, and §6.4 is where a
-switch would go. `armies.md` §7.1.
+**Switchable**, the Autocalc half, fixed unless the player keeps it (C445). Behavioural switch
+`Quirk::AutocalcRevivesTheDead`: `BattleOrder::run` (`command/battle.rs`) writes the casualties back before
+`l2_game::turn::finish_battle` runs the sum, as the original does in a network game (C417). With this and B381 both kept,
+a single-player Autocalc drops the battle. This switch leaves Retreat alone; B381's does not. `armies.md` §7.1.
+
+### B381 — Autocalc, Retreat and Surrender in a battle ignore the battle
+
+**What the original does.** All three confirms (`FUN_0043BDCD`, `FUN_0043BB68`, `FUN_0043BAF9`) end in `Battle_GiveUp` (`0x0043BE65`),
+which settles by `Battle_AutoResolve` (`0x004AAD07`): each side's men by troop weight, and for a garrison 160 to 400 per
+cent by castle level. Nothing it reads says where anybody stands, which walls are down or whether the besiegers are
+inside. Its first statement clears `g_battleWithdrawal` (`0x0056D5C8`), so neither Retreat nor Surrender is one. **[V]**
+
+**Why it is a bug.** A garrison being cut down in its own yard is still multiplied by its walls. Over 117 measured sieges with
+the player's garrison down to half its men, the sum saved the castle in 48; fought on, in none. So Surrender can save the castle it
+gives up, and Retreat can destroy the army that was leaving. The manual (p. 82) has a retreating army lose men and escape, and the
+v1.03 Readme eliminates one with under 50 left; `Battle_ReturnToCampaign` (`0x004AB383`) holds that rule, which the button never reaches. **[I]** on
+calling it a mistake: the sum is the one used before a battle, where it is right.
+
+**Switchable**, a rule change: off in Classic, on in Enhanced, always fixed in a network game (C445, C453). Behavioural switch
+`Quirk::GivingUpIgnoresTheBattle`. Autocalc: once the opening pause has ended, `engagement::fight_out` fights the battle to its end
+from where it stands; not in a skirmish. Retreat and Surrender: `LiveBattle::give_up` hands the other side the win; a retreating army is halved
+by `withdraw_casualties`, and a garrison is lost with its castle. **[D]** ours.
 
 ## 2.6 Victory, defeat and the score
 
@@ -1965,7 +1983,7 @@ slider, **B14** the free wage bill, **B27** the AI ration ladder, **B25**/**B26*
 castle ladder, **B42**/**B43** the merchant and mercenary walks, **B51**–**B54** the victory
 oddities.
 
-**Always fixed in a network game** (`Quirk::fixed_online`): B4, B8, B10, B14, B51, B52, B53, B109, B274, B279 and B295. The luck of the start (B2, B3) and
+**Always fixed in a network game** (`Quirk::fixed_online`): B4, B8, B10, B14, B51, B52, B53, B109, B274, B279, B295 and B381. The luck of the start (B2, B3) and
 the AI's own bugs stay the host's choice.
 
 ## 6.5 The default: faithful, and here is the argument
