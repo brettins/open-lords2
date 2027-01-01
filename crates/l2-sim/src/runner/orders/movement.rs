@@ -98,6 +98,9 @@ impl BattleRunner {
         self.sim.figures[sim].state = new_state;
         let f = &mut self.fighters[fighter];
         f.just_ordered = true;
+        // `00480000.c:3921-3923`: `+0x18F`, `+0x18E` and `+0x190` go to 0 on every order [V]
+        f.moat_cell = None;
+        f.moat_load = 0;
         if f.target != dest {
             f.drop_route();
             f.barred = 0;
