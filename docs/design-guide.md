@@ -22,7 +22,9 @@ Most of our mistakes come from starting with a feature and asking what text it n
 5. **If it needs words, who is speaking?** A panel, a person, or the computer (4 below).
 6. **Does the original already have the words?** Use them (`CLAUDE.md` rule 6).
 7. **Take words out until it stops making sense, then put the last one back.** Compare it with the
-   original screen, and a new menu entry with the longest original one beside it.
+   original screen, and a new menu entry with the longest original one beside it. Short, but still a
+   sentence: "You can change this later in the Options menu.", not "Change it later: Options,
+   Enhanced." No label and colon, and no list, where a person would say a sentence.
 
 ## What the original does
 
