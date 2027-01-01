@@ -94,6 +94,11 @@ pub fn turn_opening(game: &Game) -> bool {
     game.turn.as_ref().is_some_and(|p| p.opening)
 }
 
+/// `g_turnPhase` 1 to 3, the frames before [`open_turn`](super::open_turn) has run included.
+pub fn before_players_phase(game: &Game) -> bool {
+    turn_opening(game) || (game.turn.is_none() && game.kingdom.turn.phase != l2_kingdom::phase::Phase::PlayersTurn)
+}
+
 /// Screen_FrameInput 0x0042FF10 :6795 / Map_Click :7669 gate shut. Single player: the
 /// `DAT_0055403C != 0 && DAT_00553018 == 0` clause, open unless F12 shut it
 /// ([`crate::turn_clock::TurnClock::f12`]) [V]. A network game shuts it from End Turn to

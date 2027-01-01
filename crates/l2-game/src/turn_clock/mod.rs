@@ -102,6 +102,8 @@ pub const EXPIRED: i32 = -1;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TurnState {
     Players,
+    /// Phases 1 to 3, whose arms of `Turn_Tick` (`0x0049A010`) touch no clock but the assault's [V].
+    Opening,
     Idle,
     Ended,
 }
@@ -119,6 +121,8 @@ impl Frame {
     pub fn of(game: &Game) -> Frame {
         let turn = if crate::turn::players_turn_ended(game) {
             TurnState::Ended
+        } else if crate::turn::before_players_phase(game) {
+            TurnState::Opening
         } else if crate::turn::turn_in_flight(game) {
             TurnState::Idle
         } else {
@@ -338,7 +342,7 @@ mod tests {
         assert_eq!(c.remaining(), 20, "block 174");
 
         let mut back = TurnClock::from_save(c.remaining());
-        back.resumed(120);
+        back.resumed(120, false);
         assert_eq!(back.value(120, false, false), Some(30));
         // `DAT_0055403C = 0` (`:3080`): the loaded turn is the person's own and
         // live, so the resumed count is the one that runs.
@@ -360,13 +364,19 @@ mod tests {
         run(&mut c, players(240), ticks_for(100_000));
         let ended = Frame { turn: TurnState::Ended, ..players(240) };
         run(&mut c, ended, ticks_for(1_000));
+        // The season's end leaves no turn in flight and phase 1. Ablation: `before_players_phase` in `Frame::of`.
+        let mut g = Game::new(7);
+        g.kingdom.options.time_limit = 240;
+        g.kingdom.turn.phase = l2_kingdom::phase::Phase::NeutralCounties;
+        let opening = Frame::of(&g);
+        assert_eq!((c.tick(opening), opening.turn), (Tick::Waiting, TurnState::Opening));
         c.assault_launched(false);
-        run(&mut c, ended, ticks_for(1_000));
+        run(&mut c, opening, ticks_for(1_000));
         assert_eq!(c.tick(players(240)), Tick::Running, "no restart");
         assert_eq!(c.value(240, false, false), Some(138));
     }
 
-    /// B99 fixed. Ablation: `f.full_turns` in `TurnClock::tick`, or in `assault_launched`; `_ => self.restart(..)` there.
+    /// B99 fixed. Ablation: `f.full_turns` in `TurnClock::tick`, or in `assault_launched`; the `Opening` return there.
     #[test]
     fn a_fixed_clock_gives_every_turn_its_whole_limit() {
         for assault in [false, true] {
@@ -376,7 +386,7 @@ mod tests {
             let ended = Frame { turn: TurnState::Ended, ..mine };
             run(&mut c, ended, ticks_for(8_000));
             // Turn_Tick's phases 1 to 3, the assault in 2.
-            let opening = Frame { turn: TurnState::Idle, ..mine };
+            let opening = Frame { turn: TurnState::Opening, ..mine };
             run(&mut c, opening, ticks_for(4_000));
             if assault {
                 c.assault_launched(true);

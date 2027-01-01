@@ -174,7 +174,8 @@ impl Machine {
     /// B63 fixed (`Screen_FrameInput`, `0x0042FF10`): a screen the map opens under a click passed through the village goes over the village.
     pub(super) fn over_the_village(&self, ctx: &Ctx, depth: usize, t: &Transition) -> usize {
         let opens = matches!(t, Transition::Push(id) if !matches!(id, ScreenId::Village(_)));
-        let village = depth + 2 == self.stack.len() && matches!(self.top_id(), Some(ScreenId::Village(_)));
+        let ids = self.ids();
+        let village = matches!(ids.get(depth + 1..), Some([ScreenId::Village(_)] | [ScreenId::Village(_), ScreenId::Message]));
         let map = self.stack.get(depth).is_some_and(|s| s.id() == ScreenId::Campaign);
         depth + usize::from(ctx.game.presentation_quirks.village_stays_open && opens && village && map)
     }

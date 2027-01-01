@@ -33,7 +33,7 @@
 //!
 //! The saved and hashed word is not that integer. `Quirks::to_wire` writes a plain bug the other way round, 1 for
 //! kept, and sets bit 63 to say so; bit 62 says that every plain bug is kept. So an old save, and a save from a build
-//! that had no fix for a bug this one fixes, gets the fix unless the player keeps every bug. A rule change the
+//! that had no fix for a bug this one fixes, gets the fix unless its word says every plain bug is kept. A rule change the
 //! saving build did not know reads as off. Adding a switch costs no save-format version (`docs/bugs.md` §6.3).
 //!
 //! # Determinism

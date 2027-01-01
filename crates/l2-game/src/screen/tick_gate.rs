@@ -64,7 +64,9 @@ pub fn ends_the_game(id: super::ScreenId) -> bool {
 /// Screen_FrameInput 0x0042FF10's force_close: pops what `closed_by_turn_end` names while
 /// `DAT_0055403C` stands. Presentation only, no world state.
 pub(super) fn close_on_turn_end(stack: &mut Vec<Box<dyn super::Screen>>, game: &crate::game::Game) -> bool {
-    if !game.turn_clock.force_close(game.networked()) {
+    // [D] C249: a network game closes nothing in phases 1 to 3, where `map_input_shut` lets every seat act.
+    let opening = game.networked() && crate::turn::before_players_phase(game);
+    if opening || !game.turn_clock.force_close(game.networked()) {
         return false;
     }
     let in_battle = game.battle.is_some();

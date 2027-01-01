@@ -148,3 +148,30 @@ fn a_refusal_over_the_village_is_read_there() {
     tick(&mut m, &mut g, &a, 4);
     assert_eq!((m.top_id(), open_group(&g)), (Some(ScreenId::Village(1)), None), "131 waits for the map");
 }
+
+/// B63: the sidebar under that refusal. Ablation: the `Message` pattern in `over_the_village`.
+#[test]
+fn a_sidebar_screen_opened_under_a_refusal_closes_to_the_village() {
+    let (mut g, a, mut m) = world(&["village_stays_open", FIX]);
+    m.push(ScreenId::Village(1));
+    l2_game::message::tell_player(&mut g, 130);
+    tick(&mut m, &mut g, &a, 1);
+    assert_eq!(m.top_id(), Some(ScreenId::Message));
+    let b = l2_game::screens::map::SIDEBAR_BUTTONS[1].rect();
+    send(&mut m, &mut g, &a, Event::Click { x: b.x + 4, y: b.y + 4 });
+    assert_eq!(m.ids()[..3], [ScreenId::Campaign, ScreenId::Village(1), ScreenId::Court]);
+}
+
+/// B357: a tip raised in a battle, with a letter waiting. Ablation: `game.battle.is_some()` in `tip::show`.
+#[test]
+fn a_battle_tip_opens_before_a_letter_posted_in_the_battle() {
+    let (mut g, _, _) = world(&[FIX]);
+    while g.tips.delay() > 0 {
+        l2_game::tip::update(&mut g.tips, &l2_game::tip::View { enabled: true, in_play: true, screen: Some(0x04), ..Default::default() });
+    }
+    fight(&mut g);
+    post(&mut g, 131, category::NOTICE);
+    assert!(l2_game::tip::show(&mut g, 212));
+    assert!(g.messages.pull());
+    assert_eq!(open_group(&g), Some(212));
+}

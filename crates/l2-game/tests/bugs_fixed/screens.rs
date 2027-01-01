@@ -161,3 +161,18 @@ fn a_tick_redraws_the_industry_forecasts() {
     assert!(kept < fixed, "{kept} kept, {fixed} fixed");
     assert_eq!(forecast(true), kept);
 }
+
+/// C249: phases 1 to 3 of a network game close no panel. Ablation: `opening` in `close_on_turn_end`.
+#[test]
+fn a_network_panel_opened_before_the_players_phase_stays() {
+    use l2_game::turn_clock::{Frame, TurnState};
+    let (mut g, a, mut m) = world(&[]);
+    g.multiplayer = true;
+    g.kingdom.turn.phase = l2_kingdom::phase::Phase::NeutralCounties;
+    let now = Frame::of(&g);
+    g.turn_clock.tick(Frame { turn: TurnState::Ended, ..now });
+    assert!(g.turn_clock.force_close(true));
+    m.push(ScreenId::Court);
+    tick(&mut m, &mut g, &a, 1);
+    assert_eq!(m.top_id(), Some(ScreenId::Court));
+}

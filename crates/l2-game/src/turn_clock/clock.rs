@@ -44,9 +44,10 @@ impl TurnClock {
     /// on its first tick instead, so a file written before one would resume at
     /// its word plus ten rather than the limit plus ten. The frame driver ticks
     /// the clock every frame, so no save box is up before the first one.
-    pub fn resumed(&mut self, limit: i32) {
+    /// [D] B99 fixed: `restarts`, a file written in phases 1 to 3, whose turn has yet to get its limit.
+    pub fn resumed(&mut self, limit: i32, restarts: bool) {
         self.started = true;
-        self.restart_pending = false;
+        self.restart_pending = restarts;
         self.remaining = self.remaining.saturating_add(LOAD_GRACE);
         self.elapsed_ms = (i64::from(limit) - i64::from(self.remaining)) * 1000;
     }
@@ -149,12 +150,13 @@ impl TurnClock {
             return Tick::Waiting;
         }
         self.was_ended = false;
-        // B99 fixed: the restart below, before the count; phases 1 to 3 (`Idle`) come off nobody's turn.
+        // Turn_Tick 0x0049A010: the count and the restart are both in its last `else`, phase 4 [V].
+        if f.turn == TurnState::Opening {
+            return Tick::Waiting;
+        }
+        // B99 fixed: the restart below, before the count.
         if f.full_turns && self.restart_pending && !self.end_turn {
-            return match f.turn {
-                TurnState::Players => self.restart(f.limit),
-                _ => Tick::Waiting,
-            };
+            return self.restart(f.limit);
         }
 
         if self.remaining > EXPIRED && f.limit > 0 {
