@@ -56,7 +56,7 @@ pub fn with_seats(tag: &'static str, n: u8, go: impl FnOnce(Vec<Seat>, &Assets) 
 
 /// Ablations: `take_over` on a goodbye in `lose_host` (the others wait for a host that left); the
 /// `Ways` in `name_heir` (they stop); `net.host` in `take_over` (the leaver's realm stays unplayed);
-/// `goodbye` in `move_to` ("Connected again."); the test in `welcome`; `asked` in `move_to`.
+/// `goodbye` in `move_to` (nobody reads who left); `may_give` in `welcome`; `asked` in `move_to`.
 #[test]
 fn the_host_leaves_and_the_others_play_on() {
     with_seats("takeover-leaves", 4, |mut seats, assets| {

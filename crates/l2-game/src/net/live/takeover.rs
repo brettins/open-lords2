@@ -98,10 +98,9 @@ impl Live {
         self.takeover.settling.is_none_or(|(old, _)| old == slot)
     }
 
-    /// C260's line for a player taken back, unless it would hide who left.
+    /// C260's line for a player taken back. `[D]` C403: none for the others after a change of host: they never left.
     pub(super) fn welcome(&self, game: &mut Game, slot: PlayerSlot) {
-        let shown = game.net.notice.as_ref().map(|n| &n.0);
-        if self.takeover.goodbye.is_none() || shown != self.takeover.goodbye.as_ref() {
+        if self.may_give(slot) {
             game.net.notice = Some((format!("{} is back.", name_of(game, slot)), NOTICE));
         }
     }
@@ -233,7 +232,6 @@ impl Live {
             if !waits {
                 self.to_computer(game, old);
             }
-            self.takeover.goodbye = Some(line.clone());
             game.net.notice = Some((line, NOTICE));
         }
     }
@@ -254,7 +252,6 @@ impl Live {
         // By the new host's world, which decided it: this seat's own may be some ticks off.
         let given = r.retired.iter().any(|&(s, _)| s == old) && !words::fallen(game, old);
         let goodbye = self.takeover.goodbye.take().map(|_| words::left(&name_of(game, old), !given));
-        next.takeover.goodbye = goodbye.clone();
         next.takeover.settling = (old != r.authority).then_some((old, SETTLE));
         *self = next;
         game.net.hosting = false;
@@ -263,7 +260,9 @@ impl Live {
         game.net.by_code = by_code;
         game.net.installs.clear();
         game.net.roster = r.roster.clone();
-        game.net.notice = Some((goodbye.unwrap_or_else(|| "Connected again.".into()), NOTICE));
+        // `[D]` C403: a new host is not announced.
+        let again = (old == r.authority).then(|| "Connected again.".to_string());
+        game.net.notice = goodbye.or(again).map(|line| (line, NOTICE));
         eprintln!("network: back in the game at tick {}, hosted by {}", r.next.0, name_of(game, r.authority));
     }
 }

@@ -1480,7 +1480,7 @@ have enabled.
   or waited for (*A seat that goes*, below); a host that leaves or is lost is followed by the next
   player (*The next host*, below, C403). With no next host known or none found the joiner's game stops. Each joiner's frozen world gives
   every other seat's realm to the AI (`is_human = false`, which `ai::steps` skips), and the
-  stopped box offers *Continue alone* and *Leave game*; when the host ended the game, *To the lobby*
+  stopped box offers *Continue against the computer* and *Leave game*; when the host ended the game, *To the lobby*
   takes *Leave game*'s place (C342). C240's halt on any seat's drop is gone.
 - **No loading in a network game** (C245). Replacing the world is one
   peer's act, so the save box's Load refuses under `net.lockstep`, and the File menu no

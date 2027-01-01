@@ -92,21 +92,23 @@ fn a_host_that_waits_tells_the_players_it_holds() {
     assert!(heard.is_some());
 }
 
-/// A seat back before the others still reads who left. Ablations: `welcome` on `Message::Back`; the
-/// comparison in it.
+/// A change of host is not seen: only the old host was away. Ablations: `welcome` on `Message::Back`; the
+/// `may_give` in it.
 #[test]
-fn who_left_stays_on_screen_while_the_others_come_back() {
+fn nobody_is_called_back_who_never_left() {
     use super::super::Live;
     let mut game = crate::Game::new(1);
     game.seats = (0..3).map(|s| (PlayerSlot::new(s), s + 1)).collect();
     game.net.me = Some(PlayerSlot::new(1));
     let mut live = Live::new(TcpTransport::empty(), &mut game, 1).expect("a seat");
-    let left = "Richard left.".to_string();
-    live.takeover.goodbye = Some(left.clone());
-    game.net.notice = Some((left.clone(), 5));
-    live.from_host(&mut game, PeerId(0), Message::Back(PlayerSlot::new(2)));
-    assert_eq!(game.net.notice.as_ref().unwrap().0, left);
-    game.net.notice = None;
-    live.from_host(&mut game, PeerId(0), Message::Back(PlayerSlot::new(2)));
-    assert!(game.net.notice.unwrap().0.ends_with("is back."));
+    let mut told = |live: &mut Live, slot| {
+        game.net.notice = None;
+        live.from_host(&mut game, PeerId(0), Message::Back(PlayerSlot::new(slot)));
+        game.net.notice.take().is_some_and(|n| n.0.ends_with("is back."))
+    };
+    live.takeover.settling = Some((PlayerSlot::new(0), 5));
+    assert!(!told(&mut live, 2));
+    assert!(told(&mut live, 0));
+    live.takeover.settling = None;
+    assert!(told(&mut live, 2), "dropped later");
 }
