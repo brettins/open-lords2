@@ -59,6 +59,13 @@ fn the_siege_pack_row_turns_its_events_off_and_on() {
         assert_eq!(press_and_wait(&mut screen, &mut game, &assets, x, y), Transition::Stay);
         assert_eq!(game.kingdom.options.siege_pack_events, on);
     }
+    // Ablation: the `lockstep` arm of `toggle`.
+    game.net.lockstep = true;
+    for (hosting, orders) in [(false, 0), (true, 1)] {
+        game.net.hosting = hosting;
+        press_and_wait(&mut screen, &mut game, &assets, x, y);
+        assert_eq!(game.net.outbox.len(), orders, "only the host's press is sent");
+    }
 }
 
 #[test]

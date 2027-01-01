@@ -34,11 +34,7 @@ pub fn checksum(kingdom: &Kingdom) -> u64 {
 /// The oldest version this build reads. [D] ours, C239 as amended by #326: never above the
 /// `VERSION` of the last `v*` tag; an older save is upgraded on load. Refusing the last
 /// release's format needs the maintainer's OK before the merge.
-/// 37: version 38 only appends `alliance_offers`, which a 37 save reads as no offer; 39 appends
-/// `merge_targets` and mends the castle link (C311); 40 appends `ai_rally`, which an older save reads as none;
-/// 41 appends `dwellings`, which an older save finds again from the map's plot bits (#429); 42 appends
-/// `castle_ruins`, which an older save reads as none (#515); 43 appends `castles_building`, which an older
-/// save counts from its counties (C397); 44 appends `siege_pack_events`, which an older save's game type decides (C455).
+/// What each later version appends, and what an older save reads for it: `VERSION`'s list.
 pub const MIN_READABLE: u32 = 37;
 
 pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
@@ -125,9 +121,7 @@ pub fn decode(bytes: &[u8], tables: Tables) -> Result<Kingdom, LoadError> {
         }
     }
     decode_castles_building(&mut kingdom, &mut reader, version)?;
-    if version >= 44 {
-        kingdom.options.siege_pack_events = reader.bool()?;
-    }
+    kingdom.options.siege_pack_events = version < 44 || reader.bool()?;
     reader.finish()?;
     kingdom.tables = tables;
     if version < 39 {

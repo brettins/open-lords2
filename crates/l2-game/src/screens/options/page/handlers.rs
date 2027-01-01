@@ -222,6 +222,8 @@ pub fn toggle(setting: Setting, ctx: &mut Ctx) {
         Setting::ArmyForaging => ctx.issue(rule(GameOption::ArmyForaging)),
         Setting::Exploration => ctx.issue(rule(GameOption::Exploration)),
         Setting::FightHumansOnly => ctx.issue(rule(GameOption::FightHumansOnly)),
+        // [D] C455: the host's, as `Menu_AdvancedOptions` (0x004344F2) keeps the original's four rules for the master.
+        Setting::SiegePackEvents if ctx.game.net.lockstep && !ctx.game.net.hosting => {}
         Setting::SiegePackEvents => ctx.issue(rule(GameOption::SiegePackEvents)),
         Setting::Music => ctx.game.prefs.music = !on,
         Setting::SoundEffects => ctx.game.prefs.effects = !on,

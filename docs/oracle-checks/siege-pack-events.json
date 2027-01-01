@@ -1,0 +1,12 @@
+{ "reviewed": "e3f2c33372df21f17f691286350f630b83d67b8a",
+  "date": "2027-01-01",
+  "behaviours": [
+    { "file": "crates/l2-kingdom/src/event/deck.rs", "line": 62, "address": "0x00448819", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/event/deck.rs", "line": 109, "address": "0x00448819", "verdict": "departure", "note": "C455 [D]: the original has no such test; with the option off a slot of id 0x12E or more is skipped, and an earlier unread event keeps its letter where the original overwrites it." },
+    { "file": "crates/l2-kingdom/src/event/mod.rs", "line": 129, "address": "0x004D6108", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/victory.rs", "line": 203, "address": "0x00448819", "verdict": "departure", "note": "C455 [D]: the original tests isHuman, the year and the slot, never the game type or the track." },
+    { "file": "crates/l2-game/src/saved_campaign.rs", "line": 79, "address": "0x0055302C", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/saved_campaign.rs", "line": 81, "address": "0x00433461", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/items.rs", "line": 98, "address": "0x00433461", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/setup/ui/render/render/launch.rs", "line": 100, "address": "0x00499E5D", "verdict": "departure", "note": "C455 [D]: Campaign_LoadEntry has no such option; the next map keeps the last one's." }
+  ] }

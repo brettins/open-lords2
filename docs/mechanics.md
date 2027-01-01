@@ -429,7 +429,7 @@ is `FUN_0046826C`, keyed on the castle's level and build percentage
 committed and a plot on the ground.
 
 ### The wider game
-433: - ✅ Random events: a 256-slot deck, 24 distinct, and the bug that exempts even-numbered counties
+433: - ✅ Random events: a 256-slot deck, 24 distinct (sixteen of them off in the original campaign, C455), and the bug that exempts even-numbered counties
 - 📖 The AI's fourteen-step turn, its four personalities and tax ladders
 435: - 📖 **The four lords are the Knight, the Baron, the Countess and the Bishop** — `L2.eng`
   436: group 7, and the `Kt`/`Bn`/`Ct`/`Bp` prefixes on 448 shipped voice files. Four

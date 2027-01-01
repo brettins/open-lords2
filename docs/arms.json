@@ -4031,7 +4031,7 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 6, 'The original's bugs': a button that opens the quirks page (ours/options-quirks-page) over the panel.",
+      "what": "Advanced options row 9, 'The original's bugs': a button that opens the quirks page (ours/options-quirks-page) over the panel.",
       "why": "C283: the quirks page was reachable only from the developer index. The original's five-item Options menu (g_menuBarItems 0x004DC428) is left as it is.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
