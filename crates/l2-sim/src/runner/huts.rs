@@ -21,7 +21,7 @@ impl BattleRunner {
         }
     }
 
-    /// A group offset that falls on a hut goes to the clicked cell: only the click names a hut. `[I]` ours, C442.
+    /// An engine's place in a group (C437) that falls on a hut goes to the clicked cell: only the click names a hut. `[I]` ours, C442.
     pub(super) fn off_the_huts(&self, at: (u8, u8), dests: &mut [(u8, u8)]) {
         for d in dests {
             if self.is_hut(d.1 as usize * DIM + d.0 as usize) {

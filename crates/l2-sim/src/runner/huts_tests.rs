@@ -132,19 +132,32 @@ fn two_units() -> (BattleRunner, [usize; 2]) {
     (r, mine)
 }
 
-/// Ablate `off_the_huts` in `command`: one unit's place in the group is the hut, and it burns.
+/// C437 sends the men to the click and lines engines up beside it. Ablate `off_the_huts` in `command`: the catapults' place
+/// is a hut, and an order at it. Ablate `|| self.is_hut` in `group_dests`: an order at a hut sends them beside it.
 #[test]
 fn a_place_in_a_group_that_falls_on_a_hut_is_no_order_to_burn_it() {
-    let (mut r, mine) = two_units();
-    let (dx, dy) = (r.units.get(mine[0]).x as i32 - 21, r.units.get(mine[0]).y as i32 - 41);
-    hut_at(&mut r, (40 + dx) as u8 - 1, (41 + dy) as u8 - 1);
-    r.command(ME, &men(&r, &mine), Verb::Move, (40, 41), None, false).unwrap();
-    run_counting_burns(&mut r, mine[0], 1_200);
-    assert_eq!(standing(&r), 9);
+    let place_of_the_engines = |hut: Option<(u8, u8)>, at: (u8, u8)| {
+        let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Catapults, 2)], &[(Troop::Pikemen, 4)]);
+        r.siege.is_siege = true;
+        let mine = [unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Catapults)];
+        for (unit, y) in mine.into_iter().zip([36, 46]) {
+            put(&mut r, unit, 20, y);
+            r.units.get_mut(unit).side = SIDE_B;
+        }
+        if let Some((x, y)) = hut {
+            hut_at(&mut r, x - 1, y - 1);
+        }
+        r.command(ME, &men(&r, &mine), Verb::Move, at, None, false).unwrap();
+        let u = r.units.get(mine[1]);
+        ((u.target_x as u8, u.target_y as u8), r.ordered_hut(mine[1]).is_some())
+    };
+    let (beside, _) = place_of_the_engines(None, (40, 41));
+    assert_ne!(beside, (40, 41));
+    assert_eq!(place_of_the_engines(Some(beside), (40, 41)), ((40, 41), false));
+    assert_eq!(place_of_the_engines(Some((40, 41)), (40, 41)), ((40, 41), true));
 }
 
-/// Ablate `|| self.is_hut` in `group_dests`: an offset takes both units off the hut. Ablate `order_unit` in
-/// `burn_ordered_huts`: the second still has the first's order.
+/// Ablate `order_unit` in `burn_ordered_huts`: the second still has the first's order.
 #[test]
 fn two_units_sent_at_one_hut_burn_it_and_both_stop() {
     let (mut r, mine) = two_units();

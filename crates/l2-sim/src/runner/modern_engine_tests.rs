@@ -69,7 +69,7 @@ fn an_attack_move_at_a_driving_ram_breaks_it() {
     }
 }
 
-/// Ablation: `engine` in `group_dests`; each unit keeps its offset from the ram and stops to one side of it.
+/// [I] ours, C437: both units are sent to the ram's cell. `group_dests`' own line: `an_enemy_pointed_at_is_everyones_place`.
 #[test]
 fn two_units_pointed_at_one_ram_break_it() {
     for verb in [Verb::Move, Verb::AttackMove] {

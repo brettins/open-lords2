@@ -72,23 +72,6 @@ fn a_command_naming_another_realms_unit_is_refused_whole() {
     assert!(!r.modern.plays(ME));
 }
 
-/// Ablate the `inside` arm and the units pile on one cell; ablate the offset and they all go to `at`.
-#[test]
-fn a_group_move_keeps_the_units_relative_positions_unless_it_lands_inside_them() {
-    let mut r = duel(&[(Troop::Swordsmen, 4), (Troop::Pikemen, 4)], &[(Troop::Peasants, 1)]);
-    let (a, b) = (unit_of_troop(&r, Troop::Swordsmen), unit_of_troop(&r, Troop::Pikemen));
-    put(&mut r, a, 10, 20);
-    put(&mut r, b, 10, 30);
-    let (ay, by) = (r.units.get(a).y as i32, r.units.get(b).y as i32);
-    r.command(ME, &men(&r, &[a, b]), Verb::Move, (50, 50), None, false);
-    let (ta, tb) = (r.units.get(a).target_y as i32, r.units.get(b).target_y as i32);
-    assert_eq!(tb - ta, by - ay, "ten cells apart before, ten after");
-    assert_eq!((ta + tb) / 2, 50, "centred on the click");
-    r.command(ME, &men(&r, &[a, b]), Verb::Move, (11, 25), None, false);
-    let t = |u: usize| (r.units.get(u).target_x, r.units.get(u).target_y);
-    assert_eq!((t(a), t(b)), ((11, 25), (11, 25)), "a click between them gathers them");
-}
-
 /// The nearest men stand `gap - 3` cells apart (C430). Ablate `self.engages(unit)` in `join_melee`'s caller `engage` and the sword unit stands.
 #[test]
 fn an_idle_modern_unit_charges_an_enemy_unit_within_nine_cells_and_a_classic_one_stands() {

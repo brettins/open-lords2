@@ -56,7 +56,7 @@ default** (Q270); Modern is opt-in.
    input defects because it does not run classic's input code (B100 is `Battle_UpdateHover`'s
    gate). Rule defects (B45–B50, B76, B267) stay under `docs/bugs.md` §6 in both schemes.
 4. **A new order composes the original's primitives and names them.** Behaviour with no
-   original equivalent (shift-queue, group-move offsets) is `[I] ours` with its C-number.
+   original equivalent (shift-queue, one block for several units) is `[I] ours` with its C-number.
 5. **Determinism is untouched.** Selection, groups, camera and keys are presentation: out of
    the digest, never sent. Every order is one canonical `BattleOp` (`docs/netcode.md` §4, D-10).
 
@@ -76,10 +76,16 @@ BattleOp::Command { men: Vec<u8>, verb: Verb, at: (u8, u8), target: Option<usize
 Verb = Move | AttackMove | Stop | Hold | Line | Column | Merge
 ```
 
-* **Group move keeps relative positions** (SC2's rule): `at` outside the selection's bounding
-  box sends each unit to `at + (its centre − the group's centre)`, clamped, where it forms up
-  with its own `Formation_ComputeRect`; `at` inside it converges them. One `BattleUnit_Order`
-  per unit; no unit is created or merged. [I] ours.
+* **Units moved together form one block** (#653, C437), about twice as wide as deep, centred on `at`:
+  every unit's destination is `at` (siege engines excepted), and the reform gives each man a place in
+  one rectangle over all the units sent there (`runner/modern_block.rs`). Water, walls and other units cut the
+  rectangle, and the men left over take the nearest cells they can walk to; a click on a rock takes the nearest open
+  cell. Siege engines line up behind the block, or in front of it at the map's edge. A man stopped by a comrade already
+  in place trades places with him. Line and Column turn the units within 8 cells of the selection's middle as one block.
+  Stop and Hold leave a block that stands as it is, and gather a moving one round the middle of its men, within the same 8 cells. A stopped block
+  that leaves to fight comes back to its place. No unit is created or merged. The original has one
+  unit and one rectangle (`BattleUnits_RegroupSelection` `0x00478987`, `Formation_ComputeRect` `0x0048A1C9`) [V];
+  the rest is [I] ours.
 * **The keep's flag is the exception, for the besieger** (#239). One man's step at the flag's
   cell wins the siege (`docs/battle.md` §14.3a), so a group order on that cell converges, and
   while a unit's destination is that cell `keep_men_on_the_flag` sends it the unit's man
@@ -195,7 +201,7 @@ opposite ends of an 80-cell field, and a player sees 15 × 14 of it.
 
 | phase | delivers | needs | size |
 |---|---|---|---|
-| P0 | the C-entry; the `BattleControls` pref; the modern key table; `BattleOp::Command` and the group-move offsets in `l2-sim`, with codec, purity and determinism tests | — | small |
+| P0 | the C-entry; the `BattleControls` pref; the modern key table; `BattleOp::Command` and group moves (one block, C437) in `l2-sim`, with codec, purity and determinism tests | — | small |
 | P1 | Tier 1 rows 1–8 on today's 640 × 480 screen, the right column reused for unit tiles and verbs | P0 | medium |
 | P2 | Tier 2 | P0 | medium |
 | P3 | HUD mock, then built; Tier 1 row 9 | P1 | medium |
@@ -292,7 +298,7 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
 ## 9. Built so far (branch `agent/battle-controls`)
 
 * **P0, P2 sim** — `l2-sim` `runner/modern.rs`: `BattleRunner::command` (Move, AttackMove, Stop, Hold,
-  Line, Column, Merge; Shift-queue of 8; SC2 group-move offsets), the engaging stance
+  Line, Column, Merge; Shift-queue of 8; group moves in one block, C437), the engaging stance
   (`modern_sweep` after `Battle_UpdateAllUnits`; `BattleUnit_JoinMelee` without the `human` skip for a
   Modern realm's engaging unit), `Modern` in the runner's save and digest. Empty until a seat commands,
   so a Classic frame is untouched. `BattleOp::Command` and its codec in `l2-game`.
