@@ -187,7 +187,7 @@ fn a_siege_tower_is_sent_at_the_wall_cell_once_the_approach_scores_seven() {
 /// `Formation_SendFigure` (`0x00489B8D`, `00480000.c:3921-3923`) zeroes `+0x18F`, `+0x18E` and `+0x190`: a man sent back to the moat
 /// walks to it. Ablation: `f.moat_cell = None` in `send_figure`; he shovels at (21, 20) from ten cells off.
 #[test]
-fn a_digger_ordered_again_forgets_the_ditch_cell_he_left() {
+fn a_digger_ordered_again_forgets_the_moat_cell_he_left() {
     for water in [true, false] {
         let (mut r, man) = digger();
         wet(&mut r, 21, 20);
@@ -204,7 +204,7 @@ fn a_digger_ordered_again_forgets_the_ditch_cell_he_left() {
 }
 
 /// [D] C462. A man in another state keeps his cell, or a resync (`l2-game` `net/resync.rs`) would change a battle the host plays on.
-/// Ablation: the `FillingMoat` loop in `BattleRunner::decode`; its state test.
+/// Ablation: the `FillingMoat` loop in `BattleRunner::decode`, and its state filter.
 #[test]
 fn a_loaded_digger_keeps_his_moat_cell_only_beside_it() {
     use l2_net::{Canonical, Decode, Reader};
