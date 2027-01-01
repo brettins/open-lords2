@@ -16,16 +16,16 @@ const COLS: i32 = 0x16;
 const X: i32 = 0x40;
 const Y: i32 = 0x70;
 const HEAD_DY: i32 = 0x14;
-/// `[V]` the heading face's capitals start two rows above the line they are drawn at.
-const CAPS_DY: i32 = HEAD_DY - 2;
+/// `[V]` a capital of `Fntl2_22.pl8` inks its first row, and `Ui_DrawText` (`0x00402637`) embosses one above.
+const CAPS_DY: i32 = HEAD_DY - 1;
 const TEXT_DY: i32 = 0x30;
-/// The parchment between the rolls starts this far below the window's top, and stops this far above its foot, in `BOX_SET`'s art.
-const ROLL: (i32, i32) = (14, 16);
+/// `[V]` `Panels.pl8` frames 208 to 231: the rolls' thin edge lines are row 14 and the last cell's row 0; clear parchment lies between.
+const ROLL: (i32, i32) = (15, 16);
 /// `[D]` the least parchment over the heading and under the list.
-const EDGE: i32 = 8;
+const EDGE: i32 = 9;
 const INSET_DX: i32 = 0x18;
-/// `[D]` odd, so that what is spare is even and halves.
-const GAP: i32 = 11;
+/// `[D]` even, so that what is spare is even and halves.
+const GAP: i32 = 10;
 const NAME_PAD: i32 = 8;
 /// `[D]` the face has blank rows under its letters, so a name goes this much lower: midway between one with a descender and one without.
 const NAME_DY: i32 = 2;
@@ -60,7 +60,7 @@ impl ChoiceBox {
     /// The heading's first inked row to the list frame's last.
     fn content_h(&self) -> i32 {
         let text = if self.names { 4 + self.text_h() + 2 * NAME_PAD } else { self.text_h() };
-        TEXT_DY - CAPS_DY + text + GAP + self.list_h() + 1
+        TEXT_DY - CAPS_DY + text + GAP + self.list_h()
     }
 
     fn list_h(&self) -> i32 {

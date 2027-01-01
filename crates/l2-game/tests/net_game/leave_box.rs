@@ -19,10 +19,10 @@ pub fn keeps_its_words_and_list_apart(screen: &mut dyn Screen, ctx: &Ctx, layout
     let out: Vec<_> = ink.iter().filter(|p| p.0 < left || p.0 >= right || p.1 < top || p.1 >= bottom).collect();
     assert!(out.is_empty(), "{who}: {} pixels off the parchment, first {:?}", out.len(), out[0]);
 
-    // The rolls' art ends 14 below the window's top and starts again 16 above its foot.
+    // The rolls' edge lines are row 14 of the window and row 0 of its last cell.
     let (first, last) = (ink.iter().map(|p| p.1).min().unwrap(), ink.iter().map(|p| p.1).max().unwrap());
-    let (above, below) = (first - y - 14, y + rows * 16 - 16 - last - 1);
-    assert!(above == below && (8..=16).contains(&above), "{who}: {above} over the heading, {below} under the list");
+    let (above, below) = (first - y - 15, y + rows * 16 - 16 - last - 1);
+    assert!(above == below && (9..=16).contains(&above), "{who}: {above} over the heading, {below} under the list");
 
     let list = layout.list().y;
     assert!(ink.iter().all(|p| !(list - 8..list).contains(&p.1)), "{who}: text within 8 of the list at y {list}");
@@ -62,7 +62,7 @@ fn the_leave_box_keeps_its_words_and_list_apart_and_on_the_parchment() {
     }
 }
 
-/// Ablation: `LABEL_DX` 0x50 in `choice_box.rs` (the host's "Save, then end the game" meets its arrow).
+/// Ablation: `LABEL_DX` 0x90 in `choice_box.rs` (a label meets its arrow).
 #[test]
 fn every_leave_label_stops_short_of_its_arrow() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
