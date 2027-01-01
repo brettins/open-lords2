@@ -53,39 +53,66 @@ fn merchants_walk_their_routes_on_the_first_turn_after_a_load_when_fixed() {
     let _ = std::fs::remove_dir_all(&scratch);
 }
 
-/// Only a load reads B108, so its row on the bugs page is the player's own even in a game that holds other fixes.
-/// Ablation: `LOAD_READS` in `set_quirk` or `quirk_reproduced`.
+/// C464: whatever a save was written under, its game and the next one play by the player's own fixes, and the bugs page and
+/// the Classic or Enhanced box agree. Ablation: `take_the_players_fixes` out of `SaveLoadScreen::confirm`; the `prefs` line of `set_quirk`.
 #[test]
-fn the_row_ticked_in_a_game_with_other_fixes_reaches_the_next_load() {
-    use crate::screens::options::{quirk_reproduced, quirk_rows, set_quirk};
-    use l2_net::Quirk;
-    let mut game = Game::new(1);
-    game.prefs.fixes = l2_kingdom::Quirks::FAITHFUL;
-    game.kingdom.options.quirks = game.prefs.fixes;
-    game.kingdom.options.quirks.set_reproduced(Quirk::EmpireTaxHappinessWraps, false);
-    for q in [Quirk::LoadKeepsLastMoveCosts, Quirk::FullHealthBandsGood] {
-        let row = quirk_rows().into_iter().find(|r| r.entry == q.entry()).expect("a row");
-        assert!(quirk_reproduced(row, &game));
-        set_quirk(row, false, &mut game);
-        assert!(!quirk_reproduced(row, &game));
+fn a_loaded_game_plays_by_the_players_own_fixes() {
+    use crate::game::{Experience, Quirks};
+    use crate::screens::options::{quirk_choice, quirk_rows, quirk_ticked, set_quirk_choice};
+    let scratch = std::env::temp_dir().join(format!("l2-ownfixes-{}", std::process::id()));
+    let _scope = saves::scoped_dir(&scratch);
+    let assets = Assets::placeholder();
+    let load = |game: &mut Game, name: &str| {
+        let mut screen = SaveLoadScreen::new(Mode::Load);
+        screen.set_name(name);
+        screen.confirm(&mut Ctx { game, assets: &assets });
+        assert_eq!(game.kingdom.turn_count, 7, "{name} was not loaded");
+    };
+    let mut saved = Game::new(1);
+    saved.kingdom.turn_count = 7;
+    for (name, rules) in [("kept", l2_kingdom::Quirks::FAITHFUL), ("all", l2_kingdom::Quirks::FIXED)] {
+        saved.kingdom.options.quirks = rules;
+        saves::write(name, &saved).expect("write a save");
     }
-    assert!(game.prefs.fixes.is_fixed(Quirk::LoadKeepsLastMoveCosts));
-    assert!(game.prefs.fixes.reproduces(Quirk::FullHealthBandsGood), "the save's own rule");
-    game.kingdom.options.quirks = l2_kingdom::Quirks::FAITHFUL;
-    let row = quirk_rows().into_iter().find(|r| r.entry == "B108").expect("a row");
-    assert!(!quirk_reproduced(row, &game), "a save from before C427");
+    for card in Experience::ALL {
+        for name in ["kept", "all"] {
+            let mut game = Game::new(1);
+            card.apply(&mut game.prefs);
+            let own = game.prefs;
+            load(&mut game, name);
+            assert_eq!(game.prefs, own, "a load changed the player's choice");
+            assert_eq!((game.kingdom.options.quirks, game.presentation_quirks), (own.fixes, own.screen_fixes), "{card:?} {name}");
+            assert!(quirk_rows().into_iter().all(|r| quirk_ticked(r, &game) == (own_has(&own, r))), "the page says otherwise");
+
+            set_quirk_choice(1, &mut game);
+            assert_eq!((game.prefs.fixes, game.prefs.screen_fixes), (l2_kingdom::Quirks::FAITHFUL, Quirks::default()));
+            assert_eq!(quirk_choice(&game), Some(1));
+            set_quirk_choice(0, &mut game);
+            assert_eq!(Experience::of(&game.prefs), Some(card), "its rule changes came back");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&scratch);
 }
 
-/// A save from before C427 differs from its player's own set in B108 alone. Ablation: the `held.set_reproduced` line in `set_quirk`.
+fn own_has(p: &crate::game::Prefs, row: crate::screens::options::QuirkRow) -> bool {
+    match row.home {
+        crate::screens::options::Home::Behavioural(q) => p.fixes.is_fixed(q),
+        crate::screens::options::Home::Presentation(f) => p.screen_fixes.is_fixed(f),
+    }
+}
+
+/// B99 fixed: a save written before the player's phase gives the turn its whole limit, by the player's fixes and not the save's.
+/// Ablation: `restart_after_load` out of `take_the_players_fixes`.
 #[test]
-fn an_older_save_still_passes_a_tick_on_to_the_players_own_set() {
-    use crate::screens::options::{quirk_rows, set_quirk};
-    use l2_net::Quirk;
-    let mut game = Game::new(1);
-    game.prefs.fixes = l2_kingdom::Quirks::PLAIN;
-    game.kingdom.options.quirks = game.prefs.fixes;
-    game.kingdom.options.quirks.set_reproduced(Quirk::LoadKeepsLastMoveCosts, true);
-    let row = quirk_rows().into_iter().find(|r| r.entry == Quirk::HarvestIgnoresLabourCap.entry()).expect("a row");
-    set_quirk(row, false, &mut game);
-    assert!(game.prefs.fixes.is_fixed(Quirk::HarvestIgnoresLabourCap));
+fn the_turn_clock_restarts_by_the_players_fixes() {
+    let at = |own: l2_kingdom::Quirks, saves: l2_kingdom::Quirks| {
+        let mut game = Game::new(1);
+        game.kingdom.options.quirks = saves;
+        game.prefs.fixes = own;
+        game.kingdom.turn.phase = l2_kingdom::phase::Phase::SeasonEnd;
+        crate::save::take_the_players_fixes(&mut game);
+        game.turn_clock.restarts_after_load()
+    };
+    let (kept, fixed) = (l2_kingdom::Quirks::FAITHFUL, l2_kingdom::Quirks::PLAIN);
+    assert_eq!((at(fixed, kept), at(kept, fixed)), (true, false));
 }

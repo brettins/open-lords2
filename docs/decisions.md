@@ -13818,23 +13818,20 @@ only Enhanced's side. C444 reversed this for the plain bugs.
 **The bugs page (Options ▸ Advanced) is kept between runs.** `Prefs::fixes` and `Prefs::screen_fixes`, written
 as `Fixes=` in `prefs.ini`, a list of `docs/bugs.md` entry ids. Before this a fix lasted until the program
 closed, so a choice asked once could not have held it. A new game and a hosted game take the
-prefs' rules; a loaded save keeps its own. The screen fixes go with the prefs into every new
-`Game` (`Game::keep_prefs`). The bugs page writes the prefs only while the game plays the
-player's own set (`options::set_quirk`): a change made in a loaded save is that save's.
-"In use" is read off the prefs, so over a loaded save it names the player's choice, not that
-save's rules.
+prefs' rules, and so does a loaded save (C464; it kept its own until 2027-01-01). The screen fixes go with the prefs into every new
+`Game` (`Game::keep_prefs`). The bugs page writes the prefs (`options::set_quirk`), and "In use" is read off them.
 **A fix joining Enhanced does not strand the player who chose it** (#404, #437). `prefs.ini` also writes
 `Experience=` (the card the rows read as when saved, or `Custom`) and `FixesFrom=` (`Enhanced` when the fix list
 alone was Enhanced's when saved, or `Custom`). `game::carry_forward` runs at load: a list saved as Enhanced's and
 within today's gets today's, whatever the view rows and the controls say, and only the fixes are written.
-`carry_forward` leaves `FixesFrom=Custom` alone; C464 adds the rule changes it never saw. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
+`carry_forward` leaves `FixesFrom=Custom` alone; C464 turns on the rule changes newer than that file when its ticks are closer to Enhanced. In a file from before `FixesFrom=`, `Experience=Enhanced` is taken as Enhanced's list.
 With `Experience=Custom` or no `Experience=`, the list is taken as Enhanced's only when it is exactly one of the three
 in `PAST_ENHANCED` (2026-12-22 to 2026-12-24), and under `Custom` only when a view row or the controls differ from Enhanced's too.
 `[D]` Two guesses remain where the file cannot tell. A list taken as Enhanced's may have had a fix switched off by hand, which is
 switched back on. A `Custom` file whose other rows are all Enhanced's is taken as changed by hand; one whose list
 was skipped for a changed view row before `FixesFrom=` existed, and whose row was then changed back, reads the same and misses the fix.
 
-**A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369). A skirmish saved before #369 loads with the world's rules it stored, not the player's.
+**A skirmish takes the prefs' rules too** (`own_quirks()` written into the world's rules at `SetupScreen`'s skirmish start) [D]. Its battle, the bugs page and a save all hold that set, so a load plays it as any save does (#369).
 **A pick in a game** sets the running game's rules too, by `SetQuirk` (`options::quirks_follow_prefs`).
 In a network game it does not: the rules there are the host's (#300, `docs/netcode.md`), so
 only the view rows, the controls and the screen fixes change, and the rule fixes wait for the
@@ -13883,8 +13880,8 @@ its words and never over its own row. At half size the list is two columns and a
 A group's heading has a box of its own: a press ticks the whole group, or clears it when all it can move are ticked, and a bar in the box
 marks a group ticked in part (the maintainer's word: each group is switched as one). In a network game a press on a held row, on a group wholly held, or on a group with a held row it would
 move, says why (`QUIRK_HELD`); the page itself no longer does. The list is at half size only
-at an even window scale; at an odd one half a pixel is not a whole number of screen pixels (#639). The page moves left
-where centring would put it over the side panel (`Frame::ClearOfPanel`).
+at an even window scale; at an odd one half a pixel is not a whole number of screen pixels (#639). The page's middle is where the options
+boxes have theirs, the middle of the map area (`Frame::OnMap`); a 640-wide window has no room for that, and there the page covers the side panel.
 **Older copies are asked once.** A `prefs.ini` with no `ExperienceAsked=` opens the Classic or Enhanced screen at the
 first start (C414's screen).
 **Not here.** Retreat (B76) keeps the original's rule: a fix would change what retreating is worth.
@@ -13892,15 +13889,23 @@ first start (C414's screen).
 **C464 — A rule change newer than the player's settings joins the ticks they have. Ours.**
 The maintainer, 2027-01-01: a player who took Enhanced keeps what was selected after an update, and has "the new thing selected as well". C315 did that
 only while the fix list was exactly Enhanced's. One tick changed by hand made it `FixesFrom=Custom`, and no rule change that joined Enhanced
-later reached that player: B349 was off in a file with every box ticked.
+later reached that player: B349 (an army called fed in a county with no food) was off in a file with every box ticked.
 `prefs.ini` now writes `LeftOff=`, the rule changes left unticked. One in neither `Fixes=` nor `LeftOff=` is newer than the file and
 takes Enhanced's value when more than half of Enhanced's rule changes the file knew are ticked (`fixes::join_newer`), else Classic's, which is off. A tick
 outside Enhanced's list is as far from both and does not count. Every other tick stays. Plain bugs need none of this: `KeptBugs=` (C444) does it.
-`[D]` In a file from before `LeftOff=`, B349 alone is taken as newer. No nightly or numbered version had it, so only a build of `main` from
-2027-01-01 can have switched it off by hand, and there it comes back on once.
-A save holds `Quirk`s and not the screen's switches, and each of Enhanced's `Quirk`s is older than the fault, so no save misses one. A rule change that
+`[D]` In a file from before `LeftOff=`, every rule change but the seven of Enhanced's that the nightly and numbered versions had is taken as newer. B349 switched
+off by hand comes back on, if most of Enhanced's others are ticked, once after a build of `main` from 2027-01-01, and each time a version from before `LeftOff=` has saved the file since.
+`[D]` One of today's rule changes that joins Enhanced later stays off in a Custom file, which names it in `LeftOff=`: that player saw it and left it off.
+A save holds `Quirk`s and not the screen's switches, and all seven of Enhanced's `Quirk`s were on its list by 2026-12-22 (`PAST_ENHANCED`), so no save misses one. A rule change that
 joins Enhanced as a `Quirk` later will need its own mark in the save.
-Tests: `game/fixes.rs`, `prefs_tests.rs` `an_update_turns_its_new_fixes_on_and_keeps_every_other_choice`, each ablated.
+**A save one player loads plays by the player's own fixes.** This replaces C315's *"a loaded save keeps its own"*, which was ours: a game loaded from
+before the player took Enhanced ran on its old rules, and the bugs page (the game's rules) and the Classic or Enhanced box (`prefs.ini`) disagreed. `saveload` calls
+`save::take_the_players_fixes` after `Save_Read`'s half, as an original `.sav` already took them. Every one of these rules could already be switched during a game. A
+tick outside a network game is now always the player's own, so a set of rules for one save alone is no longer kept. A network game keeps its host's rules, and a player who goes on alone after it has their own back.
+**"Keep every original bug" sets the rule changes aside**, `SetAside=` in `prefs.ini`, and *Fix the bugs* ticks them again; taking a card forgets them.
+**The page.** `Frame::OnMap` puts it and the Classic or Enhanced box in the middle of the map area. Its rows are sorted once: a pointer move cost 5 ms, and a press
+after 300 moves in half a second was acted on 1.08 s late (15 ms now, measured at 1920x1080). The second of two quick presses in one place counts.
+Tests: `game/fixes.rs`, `prefs_tests.rs`, `saveload/first_turn_tests.rs`, `page_quirks/detail_tests.rs`, `machine/drawing.rs`, each ablated.
 
 **C414 — The Classic or Enhanced cards show a battle each way, and the one in use is outlined. Ours.**
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not

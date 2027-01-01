@@ -207,6 +207,12 @@ const WORST_FIRST: &[&str] = &[
 
 /// [D] #153: by group, in `Section::ALL`'s order, then by [`WORST_FIRST`].
 pub fn quirk_rows() -> Vec<QuirkRow> {
+    // Sorting them at each call made a pointer move over the page cost 5 ms.
+    static ROWS: std::sync::LazyLock<Vec<QuirkRow>> = std::sync::LazyLock::new(sorted_rows);
+    ROWS.clone()
+}
+
+fn sorted_rows() -> Vec<QuirkRow> {
     let mut rows: Vec<QuirkRow> = PRESENTATION
         .iter()
         .map(|(field, entry, section)| QuirkRow { entry, home: Home::Presentation(field), section: if crate::game::Quirks::changes_play(field) { l2_kingdom::Section::RuleChanges } else { *section } })
@@ -235,6 +241,11 @@ pub enum QuirkItem {
 }
 
 pub fn quirk_items() -> Vec<QuirkItem> {
+    static ITEMS: std::sync::LazyLock<Vec<QuirkItem>> = std::sync::LazyLock::new(grouped_items);
+    ITEMS.clone()
+}
+
+fn grouped_items() -> Vec<QuirkItem> {
     let rows = quirk_rows();
     let mut items = Vec::new();
     for (i, row) in rows.iter().enumerate() {
@@ -248,7 +259,6 @@ pub fn quirk_items() -> Vec<QuirkItem> {
 
 pub fn quirk_reproduced(row: QuirkRow, game: &crate::Game) -> bool {
     match row.home {
-        Home::Behavioural(LOAD_READS) if !game.net.lockstep => game.prefs.fixes.reproduces(LOAD_READS),
         Home::Behavioural(q) => game.kingdom.options.quirks.reproduces(q),
         Home::Presentation(field) => !game.presentation_quirks.is_fixed(field),
     }
@@ -267,9 +277,7 @@ pub fn quirk_fixed_online(row: QuirkRow, game: &crate::Game) -> bool {
 /// [D] #300: what a click on a held rule row says, as `battlefield::ZOOM_HELD`.
 pub const QUIRK_HELD: &str = "The host chose this game's fixes.";
 
-/// [D] C427: only a load reads B108, and from `prefs`, so its row shows and sets the player's own setting.
-const LOAD_READS: l2_net::Quirk = l2_net::Quirk::LoadKeepsLastMoveCosts;
-
+/// [D] C464: a tick outside a network game is the player's own choice, for every game.
 pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
     if quirk_locked(row, game) {
         game.net.notice = Some((QUIRK_HELD.into(), crate::net::NOTICE));
@@ -277,16 +285,8 @@ pub fn set_quirk(row: QuirkRow, reproduced: bool, game: &mut crate::Game) {
     }
     match row.home {
         Home::Behavioural(q) => {
-            // C315: prefs keep the change while this game plays the player's own set; a save's is its own.
-            // #300: after `net::continue_alone` the box reaches `Link::own_fixes`, so prefs take it too.
-            // C427: `LOAD_READS` is left out of the comparison; an older save has it unfixed whatever its player chose.
-            let mut held = game.kingdom.options.quirks;
-            held.set_reproduced(LOAD_READS, game.prefs.fixes.reproduces(LOAD_READS));
-            let own = game.net.own_fixes.is_some() || held == game.prefs.fixes || q == LOAD_READS;
             game.issue(crate::command::SetQuirk { quirk: q, reproduced });
-            if own {
-                game.prefs.fixes.set_reproduced(q, reproduced);
-            }
+            game.prefs.fixes.set_reproduced(q, reproduced);
         }
         Home::Presentation(field) => {
             game.presentation_quirks.set_fixed(field, !reproduced);
@@ -329,10 +329,23 @@ pub fn quirk_choice(game: &crate::Game) -> Option<usize> {
 }
 
 /// [D] C444: the first choice fixes the plain bugs and leaves the rule changes as they are; the second is the original, whole.
+/// C464: the second sets the ticked rule changes aside, and the first puts them back.
 pub fn set_quirk_choice(i: usize, game: &mut crate::Game) {
+    let before = game.prefs;
     for row in quirk_rows() {
         if i == 1 || !quirk_changes_play(row) {
             set_quirk(row, i == 1, game);
+        }
+    }
+    if i == 1 && !crate::game::fixes::changes_taken(&before).is_empty() {
+        game.prefs.set_aside = Some((before.fixes, before.screen_fixes));
+    } else if let Some((fixes, screen)) = game.prefs.set_aside.take_if(|_| i == 0) {
+        let taken = |r: &QuirkRow| match r.home {
+            Home::Behavioural(q) => fixes.is_fixed(q),
+            Home::Presentation(field) => screen.is_fixed(field),
+        };
+        for row in quirk_rows().into_iter().filter(|r| quirk_changes_play(*r) && !quirk_locked(*r, game) && taken(r)).collect::<Vec<_>>() {
+            set_quirk(row, false, game);
         }
     }
 }

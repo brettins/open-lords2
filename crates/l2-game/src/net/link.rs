@@ -359,8 +359,7 @@ pub fn restore_own(game: &mut Game) {
 }
 
 /// `[D]` the session is over: this world is single-player from here (C240).
-/// #300: the game keeps the fixes it was played with, as a loaded save does; the player's
-/// own stay in `own_fixes` for their next game (`Game::own_quirks`).
+/// #300, C464: from here it plays by the player's own fixes, as a save they load does.
 pub fn continue_alone(game: &mut Game) {
     let (identity, own_fixes) = (game.net.identity.take(), game.net.own_fixes);
     let reports = std::mem::take(&mut game.net.reports);
@@ -371,5 +370,9 @@ pub fn continue_alone(game: &mut Game) {
         b.deferred = false;
         b.outbox.clear();
         b.awaiting.clear();
+    }
+    restore_own(game);
+    if let Some(b) = game.battle.as_deref_mut() {
+        b.runner.ai.quirks = game.kingdom.options.quirks;
     }
 }

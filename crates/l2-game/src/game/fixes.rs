@@ -57,20 +57,25 @@ fn rule_changes(p: &Prefs) -> Vec<(&'static str, bool, bool)> {
     rules.chain(screen).collect()
 }
 
+/// [D] C464: the rule changes ticked, as `SetAside=` holds them.
+pub fn changes_taken(p: &Prefs) -> String {
+    rule_changes(p).iter().filter(|(_, on, _)| *on).map(|(id, _, _)| *id).collect::<Vec<_>>().join(",")
+}
+
 /// [D] C464: the rule changes left unticked, as `LeftOff=` holds them: one in neither list is newer than the file.
 pub fn left_off(p: &Prefs) -> String {
     rule_changes(p).iter().filter(|(_, on, _)| !on).map(|(id, _, _)| *id).collect::<Vec<_>>().join(",")
 }
 
-/// [D] C464: Enhanced's rule changes that no numbered release before `LeftOff=` had.
-const BEFORE_LEFT_OFF: [&str; 1] = ["B349"];
+/// [D] C464: Enhanced's rule changes in the nightly and numbered versions from before `LeftOff=`. Never add to it.
+const BEFORE_LEFT_OFF: [&str; 7] = ["B2", "B3", "B4", "B10", "B42", "B109", "B279"];
 
 /// [D] C464: a rule change newer than the file takes the value of the choice its ticks are closer to. Classic ticks
 /// none, so a tick outside Enhanced's list is as far from both, and most of Enhanced's own decide it.
 pub fn join_newer(p: &mut Prefs, left_off: Option<&str>) {
     let rows = rule_changes(p);
-    let listed: Option<Vec<&str>> = left_off.map(|l| l.split(',').map(str::trim).collect());
-    let is_newer = |id: &str| listed.as_ref().map_or_else(|| BEFORE_LEFT_OFF.contains(&id), |l| !l.contains(&id));
+    let seen: Vec<&str> = left_off.map_or(BEFORE_LEFT_OFF.to_vec(), |l| l.split(',').map(str::trim).collect());
+    let is_newer = |id: &str| !seen.contains(&id);
     let of_enhanced = rows.iter().filter(|(_, _, enhanced)| *enhanced);
     let (newer, known): (Vec<_>, Vec<_>) = of_enhanced.partition(|(id, on, _)| !on && is_newer(id));
     let ticked = known.iter().filter(|(_, on, _)| *on).count();
@@ -112,7 +117,7 @@ mod tests {
         assert_eq!(p, Prefs::default());
     }
 
-    /// Every rule change Enhanced had before B349, and the five it keeps.
+    /// Every rule change Enhanced had before B349, and five of the seven it keeps (not B8 or B14).
     const ALL_TICKED: &str = "B1,B2,B3,B4,B10,B17,B42,B109,B279,B309,B276,B280";
 
     fn ticked(list: &str) -> Prefs {
@@ -121,7 +126,7 @@ mod tests {
         p
     }
 
-    /// C464. Ablation: drop `BEFORE_LEFT_OFF`'s entry, or make `is_newer` true where `LeftOff=` names the id.
+    /// C464. Ablation: name B349 in `BEFORE_LEFT_OFF`, or make `is_newer` true where `LeftOff=` names the id.
     #[test]
     fn a_rule_change_newer_than_the_file_joins_the_ticks_and_one_left_off_stays_off() {
         let on = |p: &Prefs| p.screen_fixes.is_fixed("army_panel_says_when_food_is_short");

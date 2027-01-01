@@ -153,8 +153,8 @@ pub fn item_text(ctx: &Ctx, menu: usize, item: usize) -> String {
         let n = m.items.iter().position(|r| r.1 == index).unwrap_or(0);
         m.item_fallbacks[n].to_string()
     } else {
-        // [D] ours: group 3 index 6 is "Manage each turn.?" in `L2.eng` [V], the only caption with both marks.
-        s.replace(".?", "?")
+        // [D] ours: group 3 index 6 is "Manage each turn.?" in `L2.eng` [V], and the three captions above it have no full stop.
+        if (m.group, index) == (3, 6) { s.replace(".?", "?") } else { s.to_string() }
     }
 }
 

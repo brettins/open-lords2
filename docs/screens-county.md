@@ -1792,8 +1792,8 @@ Four items, five items, seven items; groups 1, 2 and 3 hold exactly four, five a
 strings after their label. The `y` column is 0, 20, 40, … with no gaps, the string indices
 are 1, 2, 3, … with no gaps.
 Nothing here was chosen by us.
-`[D]` Ours draws 3.6 as *"Manage each turn?"*, in Classic too: the full stop is a typo in `L2.eng` `[V]`, and the three lines
-above it have none (`menubar/items.rs`, `item_text`).
+`[D]` Ours draws 3.6, *"Manage each turn.?"* in `L2.eng` `[V]`, as *"Manage each turn?"*, in Classic too: the full stop is a typo, and
+the three lines above it have none (`menubar/items.rs`, `item_text`). No switch: no play or picture depends on it.
 
 **`Menu_ScrollSpeed` is the row that proves the table.** It passes `&g_optScrollSpeed` — a
 global named earlier for unrelated reasons — and the caption above it is *"Scroll Speed"*.

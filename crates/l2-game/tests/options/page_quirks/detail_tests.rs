@@ -53,6 +53,20 @@ fn the_two_choices_fix_the_plain_bugs_and_give_the_whole_original_back() {
     assert_eq!(options::quirk_choice(&game), None, "one bug fixed is neither");
 }
 
+/// C464: the second of two quick presses in one place reaches the page as a double click. Ablation: `DoubleClick` out of the page's arm.
+#[test]
+fn two_quick_presses_on_a_bug_are_two_presses() {
+    let (mut game, assets) = world();
+    let mut screen = OptionsScreen::new(Page::Quirks);
+    let (x, y) = mid(OptionsScreen::quirk_hit(false, 0, 1));
+    let row = options::quirk_rows()[0];
+    let before = options::quirk_ticked(row, &game);
+    click(&mut screen, &mut game, &assets, x, y);
+    assert_ne!(options::quirk_ticked(row, &game), before);
+    screen.handle(Event::DoubleClick { x, y }, &mut Ctx { game: &mut game, assets: &assets });
+    assert_eq!(options::quirk_ticked(row, &game), before);
+}
+
 /// #276: a press on a row's words ticks it, as a press on its box does.
 /// C444: and its tip is the one up. Ablation: `quirk_hit`'s width back to the box; `self.hover` out of the click arm.
 #[test]
