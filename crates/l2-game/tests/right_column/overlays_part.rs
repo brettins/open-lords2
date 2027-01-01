@@ -18,6 +18,12 @@ pub(super) fn world() -> (Game, Assets) {
     (g, Assets::placeholder())
 }
 
+/// The middle of the small map, in the columns of a frame `fw` wide.
+pub(super) fn raster(fw: i32) -> (i32, i32) {
+    let r = l2_view::chrome::minimap_hit_area();
+    ((r.x0 + r.x1) / 2 + fw - 640, (r.y0 + r.y1) / 2)
+}
+
 fn overlays() -> Vec<(&'static str, ScreenId)> {
     vec![
         ("information panel 0x04", ScreenId::Info(info::Target::Tile(0))),
@@ -58,17 +64,16 @@ fn no_overlay_swallows_the_campaign_minimap() {
 /// raster (`00420000.c:7206-7318`). Ablation: drop the raster test from the panel's `handle` and it closes.
 #[test]
 fn the_county_panels_leave_the_raster_dead() {
-    let raster = l2_view::chrome::minimap_hit_area();
-    let at = ((raster.x0 + raster.x1) / 2, (raster.y0 + raster.y1) / 2);
     for fw in [640, 960] {
-        for panel in [county::Panel::Population, county::Panel::Tax, county::Panel::Happiness, county::Panel::Ration] {
+        for panel in county::PANELS {
             let (mut g, mut a) = world();
             a.frame_w = fw;
             let id = ScreenId::County(1, panel);
             let mut m = Machine::new(ScreenId::Campaign);
             m.push(id);
             let mut ctx = Ctx { game: &mut g, assets: &a };
-            m.handle(Event::Click { x: at.0 + fw - 640, y: at.1 }, &mut ctx);
+            let (x, y) = raster(fw);
+            m.handle(Event::Click { x, y }, &mut ctx);
             assert_eq!(m.top_id(), Some(id), "{id:?} at {fw}");
         }
     }

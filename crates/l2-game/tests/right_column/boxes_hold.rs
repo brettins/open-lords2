@@ -1,14 +1,12 @@
 //! C465: `Prefs::boxes_hold`, an open box takes the presses `Screen_FrameInput` (`0x0042FF10`) lets past it.
 
-use super::overlays_part::world;
+use super::overlays_part::{raster, world};
 use l2_game::game::Assets;
 use l2_game::input::Event;
 use l2_game::message::{category, Record};
 use l2_game::screen::{Ctx, Machine, ScreenId};
-use l2_game::screens::{confirm::Ask, county::Panel, info, map, options::Page};
+use l2_game::screens::{confirm::Ask, county, info, map, options::Page};
 use l2_game::Game;
-
-const COUNTY_PAGES: [Panel; 4] = [Panel::Population, Panel::Tax, Panel::Happiness, Panel::Ration];
 
 fn world_with(holds: bool, fw: i32) -> (Game, Assets) {
     let (mut g, mut a) = world();
@@ -19,11 +17,6 @@ fn world_with(holds: bool, fw: i32) -> (Game, Assets) {
 
 fn click(m: &mut Machine, g: &mut Game, a: &Assets, x: i32, y: i32) {
     m.handle(Event::Click { x, y }, &mut Ctx { game: g, assets: a });
-}
-
-fn raster(fw: i32) -> (i32, i32) {
-    let r = l2_view::chrome::minimap_hit_area();
-    ((r.x0 + r.x1) / 2 + fw - 640, (r.y0 + r.y1) / 2)
 }
 
 /// A letter up over the map, as `Msg_Pump` (`0x00472E46`) raises it.
@@ -73,7 +66,7 @@ fn a_box_over_the_map_keeps_the_small_maps_press() {
 /// The village and the county panels keep the side panel. Ablation: `!boxes_hold` in `CountyScreen::handle`.
 #[test]
 fn the_side_panels_own_pages_keep_all_of_it() {
-    let pages = COUNTY_PAGES.map(|p| ScreenId::County(1, p)).into_iter().chain([ScreenId::Village(1)]);
+    let pages = county::PANELS.map(|p| ScreenId::County(1, p)).into_iter().chain([ScreenId::Village(1)]);
     for id in pages {
         for fw in [640, 960] {
             let (mut g, a) = world_with(true, fw);
