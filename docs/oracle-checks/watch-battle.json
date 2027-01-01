@@ -1,0 +1,14 @@
+{
+ "reviewed": "cef3fa985eb0bb4e0febae38bca914c0291be574",
+ "date": "2027-01-01",
+ "behaviours": [
+  {"file": "crates/l2-game/src/screen/machine/watch.rs", "line": 26, "address": "0x00444A9B", "verdict": "departure", "note": "C476: a button opens the field and one goes back to the map; the original puts every seat on 0x29 and has no way back"},
+  {"file": "crates/l2-game/src/screen/machine/watch.rs", "line": 16, "address": "0x0041C208", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/screen/machine/watch.rs", "line": 99, "address": "0x00476E95", "verdict": "departure", "note": "C476: our words in ToolTip_Draw's colours and outline, tool tips on or off, the plate sized to them; the original draws L2.eng 220, only with g_optToolTips, in steps of 16 pixels"},
+  {"file": "crates/l2-game/src/screens/battle/mod.rs", "line": 164, "address": "0x00422D22", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/screens/battlefield/view/outcome.rs", "line": 11, "address": "0x00423241", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/screens/battlefield/view/outcome.rs", "line": 15, "address": "0x00423241", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/screens/battlefield/mod.rs", "line": 357, "address": "0x00423241", "verdict": "match", "note": ""},
+  {"file": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs", "line": 71, "address": "0x0042FF10", "verdict": "departure", "note": "C476: the field and the menu bar take no press from a seat that watches; the original's 0x29 arm runs both for every seat"}
+ ]
+}
