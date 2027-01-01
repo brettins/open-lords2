@@ -189,6 +189,7 @@ impl BattleRunner {
         let is_siege = self.siege.is_siege;
         let human = self.sim.figures[self.fighters[i].sim].owner_is_human;
         let plays_modern = self.modern.plays(self.sim.figures[self.fighters[i].sim].owner);
+        let left_behind = plays_modern && self.all_bows(self.unit_of(i));
         let f = &mut self.fighters[i];
         f.hold = 64;
         f.reroutes = f.reroutes.saturating_add(1);
@@ -208,6 +209,10 @@ impl BattleRunner {
             // `holdIt = 64` above is what holds him. **[V]**.
             f.target = (f.x, f.y);
             f.path.clear();
+            // [I] ours, C459: `barred` 4 marks a Modern archer left behind, whom the 500-frame reform sends again
+            if left_behind {
+                f.barred = 4;
+            }
             return;
         }
         match search.outcome {
@@ -280,7 +285,9 @@ impl BattleRunner {
         }
         // [I] ours, C437: two men of one Modern block and one troop swap too; other troops are stepped around.
         let paired = self.fighters[i].troop == self.fighters[other].troop && self.block_mates(i, other);
-        if self.is_alive(other) && (self.unit_of(i) == self.unit_of(other) || paired) {
+        // [I] ours, C459: an archer who shoots the enemy he was pointed at keeps his place; the original's `BattleMen_SwapPlaces` (`0x0049005F`) would move him [V].
+        let swaps = (self.unit_of(i) == self.unit_of(other) || paired) && !self.shoots_his_pick(other);
+        if self.is_alive(other) && swaps {
             // `cur.onRoute = 0`, `00480000.c:6444`, ahead of the call.
             self.fighters[i].drop_route();
             let own = self.fighters[i].y as usize * DIM + self.fighters[i].x as usize;

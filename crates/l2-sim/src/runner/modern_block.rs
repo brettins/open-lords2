@@ -65,6 +65,7 @@ impl BattleRunner {
         self.block_mates(i, other)
             && idle(i)
             && idle(other)
+            && !self.shoots_his_pick(other)
             && self.at_rest(other)
             && self.fighters[i].target != self.fighters[other].target
     }
@@ -119,9 +120,7 @@ impl BattleRunner {
                 .filter(|&(x, y)| {
                     let cell = self.field.at(x as usize, y as usize);
                     // `Formation_SlotIsUsable` (`0x0048A672`): men sent to a rampart stay on it `[V]`
-                    !cell.impassable()
-                        // [I] ours, C442: no man is given a place in a fire
-                        && !crate::fire::burns_men(cell.surface)
+                    self.may_be_given(x, y)
                         && !taken[y as usize * DIM + x as usize]
                         && (!rampart || cell.surface == SURFACE_RAMPART_WALK)
                         && !(garrison && !self.in_castle(y as usize * DIM + x as usize))
@@ -141,6 +140,12 @@ impl BattleRunner {
             return Some(found);
         }
         None
+    }
+
+    /// A cell a man can be sent to. Not one in a fire: `[I]` ours, C442.
+    pub(super) fn may_be_given(&self, x: i32, y: i32) -> bool {
+        let cell = self.field.at(x as usize, y as usize);
+        !cell.impassable() && !crate::fire::burns_men(cell.surface)
     }
 
     /// `at`, or the nearest cell to it that is not `path_blocked`. `[I]` ours, C437.

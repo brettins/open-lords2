@@ -230,7 +230,7 @@ fn archers_who_win_their_fights_all_shoot_again() {
 }
 
 /// C452: with no enemy picked by the player, an archer shoots the nearest, so turns on one who comes up beside him; with one picked, he stays on him.
-/// Ablation: `filter(|_| !aims)` out of `aim_within`.
+/// Ablations: `filter(|_| !aims)` out of `aim_within`; `shoots_his_pick` out of `touched`.
 #[test]
 fn an_archer_turns_on_an_enemy_who_comes_up_beside_him_unless_told_whom_to_shoot() {
     for told in [false, true] {
@@ -256,6 +256,7 @@ fn an_archer_turns_on_an_enemy_who_comes_up_beside_him_unless_told_whom_to_shoot
         put(&mut r, near, 19, 40);
         r.run(120);
         let want = r.fighters[if told { him } else { beside }].sim;
-        assert_eq!((r.sim.figures[archer].state, r.sim.figures[archer].target), (State::Shooting, Some(want)), "told {told}");
+        let state = if told { State::Idle } else { State::Shooting };
+        assert_eq!((r.sim.figures[archer].state, r.sim.figures[archer].target), (state, Some(want)), "told {told}");
     }
 }

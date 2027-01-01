@@ -290,6 +290,8 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
   charges (`Order_ChargeNearest`), bows and crossbows shoot in weapon range and do not walk,
   and a struck archer or crossbowman fights hand to hand, then shoots again (C441);
   with no enemy picked by the player, each shoots the nearest, looking again before every shot (C452);
+  a unit of archers and crossbowmen alone, pointed at one enemy by a right-click or `A` and a click: those in range
+  stand and shoot him, and the others walk until they are in range (C459);
   the unit stops and reforms when no enemy is left within that radius ([I] ours: a charged AI
   unit's chase has no range limit, `Melee_ChooseChaseTarget`). With no attack-move point, its
   siege engines stay at their work through that reform (`[I]` ours, C384).

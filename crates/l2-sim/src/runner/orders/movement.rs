@@ -285,11 +285,12 @@ impl BattleRunner {
         if idle {
             // [I] ours, C373: a Modern man at rest strikes an enemy man beside him, under every stance
             let modern = self.is_modern(self.unit_of(i));
-            let touched = modern && self.enemy_to_meet(i, false).is_some();
+            let shoots_on = self.shoots_his_pick(i);
+            let touched = modern && !shoots_on && self.enemy_to_meet(i, false).is_some();
             // `BattleMan_Step` clears `+0x18D` (`00480000.c:6420`): a man sent to his own cell takes one first (`:3920`, `:1357`), a
             // digger put in state 5 (`:1730`) does not [V]
             self.fighters[i].just_ordered &= standing && !reached && !modern;
-            if !touched && !(reached && self.engine_to_meet(i)) {
+            if !touched && (shoots_on || !(reached && self.engine_to_meet(i))) {
                 self.stand(i);
                 self.fire_tick(i);
                 return;
@@ -366,7 +367,7 @@ impl BattleRunner {
     }
 
     /// `BattleMan_Step` on `Cell_TryEnter`'s 999 for the enemy, or pot, his look found: `00480000.c:6416`, `:6476-6498` [V]
-    fn meet(&mut self, i: usize, other: usize) {
+    pub(crate) fn meet(&mut self, i: usize, other: usize) {
         let (ox, oy) = (self.fighters[other].x as i32, self.fighters[other].y as i32);
         let f = &mut self.fighters[i];
         if let Some(fc) = facing_from_delta(ox - f.x as i32, oy - f.y as i32) {

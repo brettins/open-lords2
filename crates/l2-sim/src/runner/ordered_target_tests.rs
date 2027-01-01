@@ -134,20 +134,14 @@ fn a_modern_attack_goes_to_the_ordered_enemys_unit_and_not_the_nearer_one() {
     let far = r.fighters[far].sim;
     assert!(went.len() > 3 && went.iter().all(|&t| t == far), "{went:?}, the ordered man is {far}");
 
-    // Ablation: the `aim_within` call.
+    // Out of range he is followed. Ablation: `press_attack`'s walk.
     let man = r.fighters.iter().position(|f| f.sim == far).expect("him");
-    let place = |r: &mut BattleRunner, y| {
-        movement::place(r, man, 40, y);
-        r.fighters[man].target = (40, y);
-        r.settle();
-    };
-    place(&mut r, 70);
-    let near = r.fighters[near].sim;
-    let went = shots(&mut r, s, 400);
-    assert!(went.len() > 3 && went.iter().all(|&t| t == near), "out of range: {went:?}");
-    place(&mut r, 49);
-    let went = shots(&mut r, s, 400);
-    assert!(went.len() > 3 && went.iter().all(|&t| t == far), "back in range: {went:?}");
+    movement::place(&mut r, man, 40, 70);
+    r.fighters[man].target = (40, 70);
+    r.settle();
+    let went = shots(&mut r, s, 900);
+    assert!(went.len() > 3 && went.iter().all(|&t| t == far), "{went:?}");
+    assert_eq!(r.fighters[s].y, 55, "15 cells from him, and no nearer");
 }
 
 /// `00470000.c:4361`. Ablation: the `None` in `order_full`'s woodland arm.
@@ -172,9 +166,9 @@ fn a_modern_click_on_an_enemy_is_shot_at() {
     assert!(went.len() > 3 && went.iter().all(|&t| t == far), "{went:?}, the ordered man is {far}");
 }
 
-/// `[I]` ours: `range - 2` is 13 for a bow and 6 for a crossbow. Ablation: `aim_within` with the first man's reach.
+/// C459: a bow reaches 15 cells and a crossbow 8 `[V]`. Ablation: `full_range` of the unit's first man.
 #[test]
-fn a_crossbowman_among_archers_shoots_within_his_own_range() {
+fn a_crossbowman_among_archers_walks_to_his_own_range() {
     let mut r = BattleRunner::deploy_armies(
         blank_field(),
         0x5EED,
@@ -193,8 +187,9 @@ fn a_crossbowman_among_archers_shoots_within_his_own_range() {
     r.units.get_mut(foe).halted = true;
     r.command(1, &[bows[0] as u8, bows[1] as u8], Verb::Stop, (40, 40), None, false);
     r.units.get_mut(unit).ordered_target = Some(r.fighters[foes[1]].sim as u16);
-    let (went, near) = (shots(&mut r, bows[1], 600), r.fighters[foes[0]].sim);
-    assert!(went.len() > 2 && went.iter().all(|&t| t == near), "{went:?}, in his range is {near}");
+    let (went, pick) = (shots(&mut r, bows[1], 600), r.fighters[foes[1]].sim);
+    assert!(went.len() > 2 && went.iter().all(|&t| t == pick), "{went:?}, the pick is {pick}");
+    assert_eq!([r.fighters[bows[0]].x, r.fighters[bows[1]].x], [40, 42]);
 }
 
 /// `[D]` a damaged save's unit number. Ablations: `ordered_by`'s bound; the one beside `NO_TARGET_RESET`; `is_modern`'s.
