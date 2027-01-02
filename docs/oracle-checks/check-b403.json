@@ -1,0 +1,17 @@
+{ "reviewed": "e26e509a7ccac082e4ca56de6dd6d4fa1ae53c29",
+  "date": "2027-01-02",
+  "behaviours": [
+    {"file":"crates/l2-kingdom/src/trade/engine.rs","line":117,"address":"0x004284CE","verdict":"departure","note":"[D] in the code, C480, B403: a person's trade also pays their castles outside the county traded in; the original pays that county's alone (00420000.c:3167)"},
+    {"file":"crates/l2-kingdom/src/trade/engine.rs","line":119,"address":"0x004508DE","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/trade/engine.rs","line":119,"address":"0x00448648","verdict":"departure","note":"[D] in the code, C480: Merchant_Trade does not call FUN_00448648; ours forecasts every smithy of the realm again after any person's trade, whether or not a castle was paid"},
+    {"file":"crates/l2-kingdom/src/trade/engine.rs","line":129,"address":"0x00450E46","verdict":"departure","note":"[D] in the code, C480: a castle still short is not dealt again, so workers put there by hand stay; the original deals the county traded in again whatever is owed (00420000.c:3171-3176)"},
+    {"file":"crates/l2-game/src/command/run.rs","line":28,"address":"0x00436D02","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/command/run.rs","line":70,"address":"0x004284CE","verdict":"match","note":""},
+    {"file":"crates/l2-game/src/screens/county/strip/draw/rows.rs","line":234,"address":"0x004107D1","verdict":"departure","note":"[D] in the code, B354, C480: a bill the store covers draws the seasons and no idle ring, in place of 71/18; the seasons are a byte, as 00410000.c:190"},
+    {"file":"crates/l2-game/src/screens/job/castle.rs","line":96,"address":"0x004107D1","verdict":"departure","note":"[D] B354, C440, C480: the strip's castle cell asks the panel's switch and store test; the original never reads the store"},
+    {"file":"crates/l2-game/src/screens/job/castle.rs","line":11,"address":"0x0041DEDB","verdict":"departure","note":"[D] B354, C440, C480: with builders there, 71/8 counts the seasons as if the bill were paid; the original's +0x1A6 is 100"},
+    {"file":"crates/l2-kingdom/src/industry/castles.rs","line":252,"address":"0x0044F6E7","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/industry/castles.rs","line":260,"address":"0x00450E46","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/industry/castles.rs","line":267,"address":"0x004508DE","verdict":"match","note":""},
+    {"file":"crates/l2-kingdom/src/industry/castles.rs","line":268,"address":"0x0044F699","verdict":"match","note":""}
+  ] }
