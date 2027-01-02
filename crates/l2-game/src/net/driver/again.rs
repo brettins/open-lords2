@@ -14,15 +14,18 @@ impl Driver {
         Driver { reach, relay: mates.relay, ..Driver::over(Some(mates.transport), lobby) }
     }
 
-    /// The host's room, `lobby` holding its own seat, with everyone still connected in it.
-    pub fn reopen(mates: Mates, lobby: Lobby, installs: &[(PlayerSlot, InstallId)]) -> Driver {
+    /// The host's room, `lobby` holding its own seat, with everyone still connected in it. `[D]` C403: a
+    /// host that took over played in slot `host`; whoever had the room's slot 0 gets that one.
+    pub fn reopen(mates: Mates, lobby: Lobby, installs: &[(PlayerSlot, InstallId)], host: PlayerSlot) -> Driver {
+        let first = lobby.local_slot();
+        let place = |s| if s == host { first } else if s == first { host } else { s };
         let here = mates.players.clone();
         let mut d = Driver::on(mates, lobby);
         for (peer, p) in &here {
-            d.lobby.seat_again(*peer, p.slot, &p.name, p.shield);
+            d.lobby.seat_again(*peer, place(p.slot), &p.name, p.shield);
         }
         let seated = |s: PlayerSlot| d.lobby.roster().get(s).is_some();
-        d.installs = installs.iter().copied().filter(|&(s, _)| seated(s)).collect();
+        d.installs = installs.iter().map(|&(s, i)| (place(s), i)).filter(|&(s, _)| seated(s)).collect();
         d.ask_router(d.local_addr());
         d
     }

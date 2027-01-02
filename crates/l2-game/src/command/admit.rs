@@ -19,7 +19,7 @@ pub enum Claim {
     /// An army, a county and a tile a split into a castle names.
     CastleSplit(usize, u8, (u8, u8)),
     NotNegative(i32),
-    /// The host is slot 0: `Driver::host` seats it there. [I]
+    /// The seat that hosts: slot 0, where `Driver::host` seats it, or the one that took over. `[D]` C403.
     Host,
     /// A network game's screens never send it.
     Withheld,
@@ -57,7 +57,7 @@ impl Game {
             Tile((x, y)) => usize::from(x.max(y)) < l2_kingdom::map::MAP_DIM,
             CastleSplit(army, c, tile) => self.offers_castle_split(army, c, tile),
             NotNegative(n) => n >= 0,
-            Host => self.realm_of(l2_net::PlayerSlot::new(0)) == Some(self.player),
+            Host => self.realm_of(self.net.host.unwrap_or(l2_net::PlayerSlot::new(0))) == Some(self.player),
             Withheld => false,
             Chooser => crate::turn::pending_question(self).is_none_or(|q| {
                 self.chooses(q.choice_for(self, self.player), (q.attacker_owner, q.defender_owner))
@@ -132,7 +132,8 @@ claims! {
     // `Sidebar_Button` (`0x0043AE30`) opens 0x18 and 0x17 only when `owner == g_localPlayer`.
     SendSupplies |o| vec![OwnCounty(o.from.into()), County(o.to.into())];
     // [D] C257: the room sets Advanced Farming; `options/page/handlers.rs` withholds it.
-    ToggleOption |o| if o.option == GameOption::AdvancedFarming { vec![Withheld] } else { vec![] };
+    // [D] #719: the other four are the host's: `Menu_AdvancedOptions` (`0x004344F2`) opens the page for the master alone.
+    ToggleOption |o| if o.option == GameOption::AdvancedFarming { vec![Withheld] } else { vec![Host] };
     SetQuirk |_o| vec![];
     RankRealms |_o| vec![];
     SetTaxRate |o| vec![OwnCounty(o.county.into())];
@@ -169,7 +170,9 @@ claims! {
         BattleOp::Order { target: Some(t), .. } => vec![EnemyFigure(t)],
         BattleOp::Formation { unit, .. } => vec![OwnBattleUnit(unit)],
         BattleOp::Sally => vec![Garrison],
-        BattleOp::Autocalc => vec![BattleChooser],
+        // `g_battleChoiceOwner == 1`: Battle_AutocalcButton 0x0043BD67, Battle_RetreatButton 0x0043BA29 [V].
+        // Both also refuse a network skirmish's defender (`DAT_0057A0F0`, `DAT_0053EF5C`), and ours has no network skirmish.
+        BattleOp::Autocalc | BattleOp::Retreat => vec![BattleChooser],
         _ => vec![],
     };
     SendLetter |o| vec![Realm(o.to), NotNegative(o.gold)];

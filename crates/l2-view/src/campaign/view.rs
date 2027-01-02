@@ -2,6 +2,25 @@ use super::*;
 use super::assets::*;
 use l2_formats::maps::MapSlot;
 use crate::canvas::{Canvas, Clip, Tags};
+use crate::fine::Ratio;
+
+/// C469 `[D]` ours: the frame's row the map starts at, the column its east edge scrolls to and the column
+/// it is drawn to, the side panel on top. `Map_DrawArmies` (`0x00408438`)'s clip is fixed: rows from 0x18, columns to 0x1DE [V].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Around {
+    pub top: i32,
+    pub east: i32,
+    pub edge: i32,
+}
+
+impl Around {
+    /// The 480 columns from y 24, drawn to [`PANEL_X`].
+    pub const ORIGINAL: Around = Around { top: TOP_BAR_H, east: 480, edge: PANEL_X };
+
+    const fn is_original(&self) -> bool {
+        self.top == Self::ORIGINAL.top && self.east == Self::ORIGINAL.east && self.edge == Self::ORIGINAL.edge
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Zoom {
@@ -17,6 +36,12 @@ pub struct Zoom {
     pub view_x: i32,
     pub view_y: i32,
     pub scroll_step: i32,
+    /// C422 `[D]` ours: this view's pixels to the frame's; [`Zoom::reduced`].
+    pub ratio: Ratio,
+    /// C469 `[D]` ours: what stands round this view; [`Zoom::around`].
+    pub around: Around,
+    /// C469: how many of `cols` lie right of the side panel's left edge, past what scrolls.
+    pub spill: i32,
     /// `Gfx_LoadCountyMode` loads exactly these five, in this order, from
     /// consecutive `g_resourceTable` entries starting at
     /// `(zoom == 2 ? 0x20 : 0) + (season - 1) * 8`. This array **is** those
@@ -64,6 +89,9 @@ pub const NEAR: Zoom = Zoom {
     view_x: 0,
     view_y: 9,
     scroll_step: 1,
+    ratio: Ratio::ONE,
+    around: Around::ORIGINAL,
+    spill: 0,
     banks: [
         ["Base1a.pl8", "Mtns1a.pl8", "Roads1a.pl8", "Town1a.pl8", "Castle1a.pl8"],
         ["Base1b.pl8", "Mtns1b.pl8", "Roads1b.pl8", "Town1b.pl8", "Castle1b.pl8"],
@@ -93,6 +121,9 @@ pub const FAR: Zoom = Zoom {
     view_x: 0,
     view_y: 21,
     scroll_step: 4,
+    ratio: Ratio::ONE,
+    around: Around::ORIGINAL,
+    spill: 0,
     banks: [
         ["Base2a.pl8", "Mtns2a.pl8", "Roads2a.pl8", "Town2a.pl8", "Castle2a.pl8"],
         ["Base2a.pl8", "Mtns2a.pl8", "Roads2a.pl8", "Town2a.pl8", "Castle2a.pl8"],
@@ -118,7 +149,8 @@ impl Zoom {
 
     pub const fn bottom(&self) -> i32 {
         let b = self.view_y + self.row_step * (self.rows + 1);
-        if b > FRAME_H { FRAME_H } else { b }
+        let foot = self.ratio.to_plane_up(FRAME_H);
+        if b > foot { foot } else { b }
     }
 
     pub const fn right(&self) -> i32 {
@@ -126,11 +158,11 @@ impl Zoom {
     }
 
     pub const fn clip(&self) -> Clip {
-        Clip::new(self.view_x, self.top(), PANEL_X, self.bottom())
+        Clip::new(self.view_x, self.top(), self.ratio.to_plane_up(self.around.edge), self.bottom())
     }
 
     pub const fn max_col(&self) -> i32 {
-        let m = 64 - self.cols;
+        let m = 64 - (self.cols - self.spill);
         if m < 0 { 0 } else { m }
     }
 
@@ -147,15 +179,66 @@ impl Zoom {
         if z.cols + n <= 64 {
             return Zoom { view_x: z.view_x - n * z.pitch, cols: z.cols + n, ..z };
         }
-        let area = z.right() + extra;
-        Zoom { view_x: -extra + (area - 64 * z.pitch) / 2, cols: 64, ..z }
+        Zoom { view_x: z.whole_map_x(-extra, z.right()), cols: 64, ..z }
+    }
+
+    /// C422 `[D]` ours, #638: this zoom's art, `ratio` of its pixels to a frame's, over a frame `extra`
+    /// columns wider and down to the frame's last line. At [`Ratio::ONE`] it is [`Zoom::widened`].
+    pub const fn reduced(self, extra: i32, ratio: Ratio) -> Zoom {
+        if ratio.num == ratio.den {
+            return self.widened(extra);
+        }
+        self.laid(extra, ratio, Around::ORIGINAL)
+    }
+
+    /// C469 `[D]` ours: [`Zoom::reduced`] with a smaller bar or panel round it. The original's far view keeps
+    /// its own rows, moved up half of what the bar gives back.
+    pub const fn around(self, extra: i32, ratio: Ratio, around: Around) -> Zoom {
+        if around.is_original() {
+            return self.reduced(extra, ratio);
+        }
+        let z = self.laid(extra, ratio, around);
+        if self.id == FAR.id {
+            let view_y = self.view_y - (Around::ORIGINAL.top - around.top) / 2;
+            return Zoom { view_y, rows: self.rows, ..z };
+        }
+        z
+    }
+
+    const fn laid(self, extra: i32, ratio: Ratio, around: Around) -> Zoom {
+        let (left, right) = (-ratio.to_plane_up(extra), ratio.to_plane_up(around.east));
+        let view_y = ratio.to_plane(around.top) - self.row_step;
+        let rows = self.rows_to(view_y, ratio.to_plane_up(FRAME_H));
+        let fit = (right - left + self.pitch - 1) / self.pitch;
+        let (cols, view_x) =
+            if fit <= 64 { (fit, right - fit * self.pitch) } else { (64, self.whole_map_x(left, right)) };
+        let spill = (ratio.to_plane_up(around.edge) - right + self.pitch - 1).div_euclid(self.pitch);
+        let spill = if spill < 0 || cols == 64 { 0 } else { spill };
+        let whole = ratio.num == ratio.den;
+        let scroll_step = if whole { self.scroll_step } else { 2 * self.scroll_step };
+        Zoom { view_x, view_y, cols: cols + spill, spill, rows, scroll_step, ratio, around, ..self }
+    }
+
+    /// C305, C422: the rows from `view_y` down to `foot`, the last one clipped.
+    const fn rows_to(&self, view_y: i32, foot: i32) -> i32 {
+        (foot - view_y + self.row_step - 1) / self.row_step - 1
+    }
+
+    /// C282: the map's 64 columns in the middle of `left..right`.
+    const fn whole_map_x(&self, left: i32, right: i32) -> i32 {
+        left + (right - left - 64 * self.pitch) / 2
+    }
+
+    /// C422: how many rows of [`Zoom::reduced`]'s view stand above the original's, which is in its middle.
+    pub const fn rows_above(&self) -> i32 {
+        (self.rows - self.base().rows) / 2 & !1
     }
 
     /// [D] C305, #165: on a wide frame the view runs to the frame's last line, a part-row
     /// clipped; the original stops at 474, `Clip_Vertical(0x18, 0x1DA)` in `Map_DrawPathMarker`
     /// (`0x004081A6`). FAR already shows all 128 rows, so it keeps its 408.
     const fn filled(self) -> Zoom {
-        let rows = (FRAME_H - self.view_y + self.row_step - 1) / self.row_step - 1;
+        let rows = self.rows_to(self.view_y, FRAME_H);
         if rows > self.rows && rows <= 128 { Zoom { rows, ..self } } else { self }
     }
 
@@ -166,7 +249,7 @@ impl Zoom {
 
     /// C282: half the columns [`Zoom::widened`] added, the left of the middle a centred view starts at.
     pub const fn half_added(&self) -> i32 {
-        (self.cols - self.base().cols) / 2
+        (self.cols - self.spill - self.base().cols) / 2
     }
 
     /// C282: how many columns [`Zoom::widened`] added on the left.
@@ -177,7 +260,11 @@ impl Zoom {
     /// `Map_ClampScroll` (`0x00429B1D`) `0x80 - g_mapViewRows`, with the original's rows: at the
     /// south limit row 127 stays whole and C305's filled part-row is the map's edge `[D]`.
     pub const fn max_row(&self) -> i32 {
-        128 - self.base().rows
+        if self.ratio.num == self.ratio.den && self.around.is_original() || self.id == FAR.id {
+            return 128 - self.base().rows;
+        }
+        // C422: the first even row that has row 127 whole.
+        (128 - (self.bottom() - self.view_y - self.tile_h) / self.row_step) & !1
     }
 }
 
@@ -240,7 +327,7 @@ impl Viewport {
 
     pub fn centred_on_cell(row: i32, col: i32, zoom: &Zoom) -> Viewport {
         // `Map_CentreOnTile` (`0x0043278B`) 00430000.c:366: `col - 4`; C282 adds half the widened columns.
-        Viewport { row: (row & !1) - 12, col: col - 4 - zoom.half_added() }.clamped(zoom)
+        Viewport { row: (row & !1) - 12 - zoom.rows_above(), col: col - 4 - zoom.half_added() }.clamped(zoom)
     }
 
     pub fn centred_on_tile(x: usize, y: usize, zoom: &Zoom) -> Viewport {

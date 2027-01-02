@@ -1,5 +1,5 @@
-//! C260: a network game waits for a dropped player (C262: or a silent one). Every seat sees the names; the
-//! host's way on is *Let the computer play*, a joiner's is to leave. `[D]` ours:
+//! C260: a network game waits for a dropped player (C262: or a silent one). Every seat sees the names; any
+//! seat's way on is *Let the computer play* (#359). `[D]` ours:
 //! `L2.eng` has no group for it (C243). The box is [`super::choice_box`] (C359,
 //! `Diplo_DrawScreen` `0x00416CF3`); the screen takes every event,
 //! Escape too, and `Machine::keep_halt_on_top` holds it over anything opened under it.
@@ -36,13 +36,10 @@ impl NetWaitScreen {
         NetWaitScreen
     }
 
-    /// `[D]` the host keeps the game or ends it; a joiner can only go.
+    /// `[D]` #359: any seat may stop waiting, or go. While `Link::host_silent`, a seat can only go.
     pub fn answers(ctx: &Ctx) -> Vec<Answer> {
-        if ctx.game.net.hosting {
-            vec![Answer::ComputerPlays, Answer::Then(Choice::SaveAndEnd)]
-        } else {
-            vec![Answer::Then(Choice::Leave)]
-        }
+        let go = Answer::Then(Choice::Leave);
+        if ctx.game.net.host_silent { vec![go] } else { vec![Answer::ComputerPlays, go] }
     }
 
     /// C359 `[D]`: the heading face has no room for four names; [`NetWaitScreen::names`] lists them.

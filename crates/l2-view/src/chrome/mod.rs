@@ -32,6 +32,31 @@ pub mod panels {
     pub const SET_B: usize = 0xCC;
     pub const CELL: i32 = 16;
     pub const STRIP_CELL: i32 = 24;
+
+    /// `[V]` `Ui_DrawBoxBorder` (`0x00409934`), without the style's frame base; `None` inside the box.
+    pub(crate) fn border(r: i32, c: i32, rows: i32, cols: i32) -> Option<usize> {
+        let along = |i: i32| (i as usize - 1) % EDGE_LEN;
+        Some(match (r == 0, r == rows - 1, c == 0, c == cols - 1) {
+            (true, _, true, _) => CORNER_TL,
+            (true, _, _, true) => CORNER_TR,
+            (_, true, true, _) => CORNER_BL,
+            (_, true, _, true) => CORNER_BR,
+            (true, ..) => EDGE_TOP + along(c),
+            (_, true, ..) => EDGE_BOTTOM + along(c),
+            (_, _, true, _) => EDGE_LEFT + along(r),
+            (_, _, _, true) => EDGE_RIGHT + along(r),
+            _ => return None,
+        })
+    }
+
+    /// `[V]` `Ui_DrawBoxInterior` (`0x00409C93`).
+    pub(crate) fn texture(r: i32, c: i32) -> usize {
+        TEXTURE + c as usize % TEXTURE_DIM + (r as usize % TEXTURE_DIM) * TEXTURE_DIM
+    }
+
+    pub fn cell(r: i32, c: i32, rows: i32, cols: i32) -> usize {
+        border(r, c, rows, cols).unwrap_or_else(|| texture(r - 1, c - 1))
+    }
 }
 
 
@@ -139,6 +164,8 @@ pub mod system {
     /// (`0x004DDBE0`). **[V]**
     pub const SCROLL_UP: usize = 35;
     pub const SCROLL_DOWN: usize = 37;
+    /// 10 by 17: `Screen_RaiseArmy` (`0x00418653`) draws it on the levy's slider, `00410000.c:3256`. `[V]`
+    pub const SMALL_ARROW: usize = 79;
     pub const OK: usize = 0x33;
     pub const OK_ALT: usize = 0x10;
     pub const OK_DIM: i32 = 24;

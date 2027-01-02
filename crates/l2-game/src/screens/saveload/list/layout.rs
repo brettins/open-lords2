@@ -1,7 +1,10 @@
 //! C410 `[D]`: the box's places in the 640 x 480 frame.
 
 use super::super::Mode;
+use l2_view::Canvas;
+
 use crate::input::Rect;
+use crate::shell::{font, Pen};
 
 pub const BOX: (i32, i32, i32, i32) = (16, 40, 38, 25);
 /// [I] `Panels2.pl8`'s border is 12 pixels of bevel, measured from a picture of it.
@@ -41,12 +44,13 @@ pub const YES: Rect = Rect::new(SIDE_R - 2 * HAND - 8, BOTTOM - HAND, HAND, HAND
 pub const NO: Rect = Rect::new(SIDE_R - HAND, BOTTOM - HAND, HAND, HAND);
 pub const STATUS: (i32, i32) = (LEFT + EDGE + PAD, BOTTOM + 12);
 
-pub const ASK_BOX: (i32, i32, i32, i32) = (160, 160, 20, 10);
-pub const ASK_LIST: Rect = Rect::new(ASK_BOX.0 + (ASK_BOX.2 * 16 - LIST_W) / 2, ASK_BOX.1 + 54, LIST_W, ROW + 2 * EDGE);
+/// [D] C471: the question and the hands stand as far from the stone's rim (`shell::RIM`) as the list does at its sides.
+pub const ASK_BOX: (i32, i32, i32, i32) = (160, 152, 20, 11);
+pub const ASK_LIST: Rect = Rect::new(ASK_BOX.0 + (ASK_BOX.2 * 16 - LIST_W) / 2, ASK_BOX.1 + 62, LIST_W, ROW + 2 * EDGE);
 pub const ASK_ROW: Rect = Rect::new(ASK_LIST.x + EDGE, ASK_LIST.y + EDGE, LIST_W - 2 * EDGE, ROW);
 /// [D] C410: right of the whole list, so a quick extra press on a row or its bin answers nothing.
-pub const ASK_YES: Rect = Rect::new(ASK_LIST.x + LIST_W - 2 * HAND - 8, ASK_BOX.1 + 102, HAND, HAND);
-pub const ASK_NO: Rect = Rect::new(ASK_LIST.x + LIST_W - HAND, ASK_BOX.1 + 102, HAND, HAND);
+pub const ASK_YES: Rect = Rect::new(ASK_LIST.x + LIST_W - 2 * HAND - 8, ASK_BOX.1 + 112, HAND, HAND);
+pub const ASK_NO: Rect = Rect::new(ASK_LIST.x + LIST_W - HAND, ASK_BOX.1 + 112, HAND, HAND);
 
 pub const fn page_rows(mode: Mode) -> usize {
     match mode {
@@ -79,13 +83,39 @@ pub const fn down_box() -> Rect {
 }
 
 pub const fn rail_box(mode: Mode) -> Rect {
-    let up = up_box(mode);
-    Rect::new(RAIL_X + 7, up.y + ARROW + 4, 10, down_box().y - up.y - ARROW - 8)
+    rail_between(up_box(mode), down_box())
+}
+
+pub const fn rail_between(up: Rect, down: Rect) -> Rect {
+    Rect::new(up.x + 7, up.y + ARROW + 4, 10, down.y - up.y - ARROW - 8)
 }
 
 /// The part of the rail that stands for the rows in view.
 pub fn grip_box(mode: Mode, top: usize, rows: usize) -> Rect {
-    let (rail, page) = (rail_box(mode), page_rows(mode));
+    grip_on(rail_box(mode), page_rows(mode), top, rows)
+}
+
+/// C410: a press on the bar above or below its grip is a page.
+pub fn rail_step(grip: Rect, y: i32, page: usize) -> i32 {
+    if y < grip.y {
+        -(page as i32)
+    } else if y >= grip.y + grip.h {
+        page as i32
+    } else {
+        0
+    }
+}
+
+pub fn draw_rail(canvas: &mut Canvas, pen: &Pen, rail: Rect, grip: Rect) {
+    pen.outline(canvas, rail.x, rail.y, rail.w, rail.h, font::TEXT);
+    canvas.fill_rect(grip.x, grip.y, grip.w, grip.h, font::TEXT);
+}
+
+pub fn scrolled(top: usize, by: i32, rows: usize, page: usize) -> usize {
+    (top as i32 + by).clamp(0, rows.saturating_sub(page) as i32) as usize
+}
+
+pub fn grip_on(rail: Rect, page: usize, top: usize, rows: usize) -> Rect {
     let rows = rows.max(page) as i32;
     let h = (rail.h * page as i32 / rows).max(12);
     let room = (rows - page as i32).max(1);

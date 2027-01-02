@@ -45,6 +45,11 @@ impl Roster {
         self.players.iter().map(|p| p.slot).collect()
     }
 
+    /// C403: `slot` hosts from here on.
+    pub fn set_host(&mut self, slot: PlayerSlot) {
+        self.players.iter_mut().for_each(|p| p.is_host = p.slot == slot);
+    }
+
     pub fn host(&self) -> Option<&Player> {
         self.players.iter().find(|p| p.is_host)
     }

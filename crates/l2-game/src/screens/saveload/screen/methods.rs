@@ -117,6 +117,10 @@ impl SaveLoadScreen {
         Rect::new(r.x + self.shift.0, r.y + self.shift.1, r.w, r.h)
     }
 
+    pub(crate) fn let_go(&mut self) {
+        self.press.release();
+    }
+
     pub fn mode(&self) -> Mode {
         self.mode
     }
@@ -293,6 +297,8 @@ impl SaveLoadScreen {
                         ctx.game.music_cues = cues;
                         ctx.game.keep_prefs(prefs);
                         crate::save::take_the_players_fixes(ctx.game);
+                        // C468: the fixes go in by an order, which is none of the player's.
+                        ctx.game.unsaved = false;
                         Self::landing(ctx)
                     }
                     // [D] C239: a version mismatch keeps the in-game box up too.
@@ -314,15 +320,12 @@ impl SaveLoadScreen {
                 // tests `g_battlePhase` — and the original's `.sav` is a memory
                 // dump, so the battle goes into it. `crate::save::battle` now
                 // writes it, and the refusal that stood here is gone.
-                // [D] C257: the host's save is the game's; a joiner keeps no copy.
-                if ctx.game.net.lockstep && !ctx.game.net.hosting {
-                    self.status = Status::NetworkGame;
-                    return Transition::Stay;
-                }
                 let name = self.name.text().trim().to_string();
                 // SaveLoad_Tick 0x004AD9F0 :5756-5760: `g_screenId = g_screenIdSaved;
                 // DAT_00591548 = Save_Write(..)`; Menu_SaveGame 0x00433F49 clears that latch
                 // before anything reads it, so a failed write closes the box and says nothing. [V]
+                // [V] that is one player's arm: a network game sends command 0x17 and every machine writes
+                // (`NetCmd_WriteSaveGame` 0x00442D00). [D] C403: ours writes this player's file alone.
                 // [D] Save_Write takes any name; ours refuses one that is not a safe file name.
                 if saves::is_valid_name(&name) {
                     let wrote = saves::write(&name, ctx.game);
@@ -330,6 +333,9 @@ impl SaveLoadScreen {
                     if let (Err(e), true) = (&wrote, self.list.is_some()) {
                         self.status = Status::Failed(e.to_string());
                         return Transition::Stay;
+                    }
+                    if wrote.is_ok() {
+                        ctx.game.unsaved = false;
                     }
                 }
                 Transition::Pop
@@ -357,10 +363,10 @@ impl SaveLoadScreen {
         let Some(path) = self.path_of(&name) else {
             return Transition::Pop;
         };
-        let read = saves::read_path_with(&path, ctx.game.kingdom.tables, ctx.assets.custom_maps());
+        let read = saves::read_as_saved(&path, ctx.game.kingdom.tables, ctx.assets.custom_maps());
         match (read, std::fs::read(&path)) {
             (Ok(game), Ok(bytes)) => {
-                let mut resume = crate::net::Resume::of(&game, bytes);
+                let mut resume = crate::net::Resume::of(&game, bytes, &ctx.assets.shell);
                 resume.map_file = ctx.assets.custom_map(game.map_slot).map(|c| c.bytes.clone());
                 ctx.game.net.resume = Some(Box::new(resume));
                 Transition::Pop

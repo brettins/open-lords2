@@ -6,7 +6,7 @@ use l2_net::Quirk;
 
 /// C315, the maintainer's list on #133: what Enhanced changes in how the original plays, on top of C444's plain fixes.
 /// Kept: B1, B8, B14, B17, B276, B280 and B309 (B280 is `even_game_speed`).
-const ENHANCED: [Quirk; 7] = [
+const ENHANCED: [Quirk; 8] = [
     Quirk::AnyAleFillsATinyVillage,
     Quirk::SplitShortfallGoesUneaten,
     Quirk::EventDeckParityLocksOutEvenCounties,
@@ -14,6 +14,7 @@ const ENHANCED: [Quirk; 7] = [
     Quirk::EmpireTaxHappinessWraps,
     Quirk::UpgradeForgivesUnpaidCastle,
     Quirk::MercenaryBandOvershoots,
+    Quirk::GivingUpIgnoresTheBattle,
 ];
 
 /// [D] C429: [`ENHANCED`] for the screen's half. B349.
@@ -29,6 +30,16 @@ pub fn enhanced_changes_screen(field: &str) -> bool {
     SCREEN_ENHANCED.contains(&field)
 }
 
+/// C471: `to`, and the rule changes fixed in `from` that Enhanced does not make.
+fn with_extras(mut to: (l2_net::Quirks, Quirks), from: (l2_net::Quirks, Quirks)) -> (l2_net::Quirks, Quirks) {
+    for (id, on, enhanced) in super::fixes::rule_changes(&from.0, &from.1) {
+        if on && !enhanced {
+            super::fixes::fix(&mut to.0, &mut to.1, id);
+        }
+    }
+    to
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Experience {
     Classic,
@@ -41,8 +52,10 @@ struct Rows {
     wide: bool,
     save_list: bool,
     castle_opens: bool,
+    boxes_hold: bool,
+    season_scroll: bool,
+    exit_to_menu: bool,
     battle_zoomed_out: bool,
-    minimap_view: bool,
     battle_controls: BattleControls,
     fixes: l2_net::Quirks,
     screen_fixes: Quirks,
@@ -53,8 +66,10 @@ impl Rows {
         p.wide = self.wide;
         p.save_list = self.save_list;
         p.castle_opens = self.castle_opens;
+        p.boxes_hold = self.boxes_hold;
+        p.season_scroll = self.season_scroll;
+        p.exit_to_menu = self.exit_to_menu;
         p.battle_zoomed_out = self.battle_zoomed_out;
-        p.minimap_view = Some(self.minimap_view);
         p.battle_controls = self.battle_controls;
         p.fixes = self.fixes;
         p.screen_fixes = self.screen_fixes;
@@ -65,8 +80,10 @@ impl Rows {
             wide: p.wide,
             save_list: p.save_list,
             castle_opens: p.castle_opens,
+            boxes_hold: p.boxes_hold,
+            season_scroll: p.season_scroll,
+            exit_to_menu: p.exit_to_menu,
             battle_zoomed_out: p.battle_zoomed_out,
-            minimap_view: p.minimap_view_on(),
             battle_controls: p.battle_controls,
             fixes: p.fixes,
             screen_fixes: p.screen_fixes,
@@ -84,32 +101,25 @@ impl Experience {
         }
     }
 
-    /// C315: the card's words, in the order of `Rows`; `castle_opens` has none (C454).
-    pub fn lines(self) -> [String; 6] {
-        let own: [&str; 6] = match self {
-            Experience::Classic => [
-                "4:3 picture, as in 1996",
-                "Save screen as in 1996",
-                "Battles at original size",
-                "Battle minimap as in 1996",
-                "Classic battle controls",
-                "Bugs fixed, original rules",
-            ],
-            Experience::Enhanced => [
-                "Wide screen",
-                "Save screen with maps",
-                "Battles open zoomed out",
-                "Battle minimap, white box",
-                "Modern battle controls",
-                "",
-            ],
-        };
-        let mut lines = own.map(String::from);
-        if self == Experience::Enhanced {
-            lines[5] = format!("Bugs fixed, {} rules changed", ENHANCED.len() + SCREEN_ENHANCED.len());
+    /// C477: the card's words.
+    pub fn lines(self) -> [&'static str; 2] {
+        match self {
+            Experience::Classic => ["The original,", "with all its bugs"],
+            Experience::Enhanced => ["The same game with a wide", "screen and modern controls"],
         }
-        lines
     }
+
+    /// C477: every row of [`Rows`] but the fixes: what it is, in Classic, in Enhanced.
+    pub const DIFFERENT: [[&'static str; 3]; 8] = [
+        ["Picture shape", "4:3", "Wide"],
+        ["Battle controls", "Classic", "Modern"],
+        ["Battles open", "Close up", "Zoomed out"],
+        ["List of saved games", "Names only", "With maps"],
+        ["County letters each season", "One by one", "On one scroll"],
+        ["Clicking the small map with a box open", "Closes the box", "Does nothing"],
+        ["Clicking your castle", "Starts or stops work", "Opens its panel"],
+        ["Leaving a game", "Closes the program", "Opens the main menu"],
+    ];
 
     fn rows(self) -> Rows {
         let on = self == Experience::Enhanced;
@@ -122,22 +132,43 @@ impl Experience {
             wide: on,
             save_list: on,
             castle_opens: on,
+            boxes_hold: on,
+            season_scroll: on,
+            exit_to_menu: on,
             battle_zoomed_out: on,
-            minimap_view: on,
             battle_controls: if on { BattleControls::Modern } else { BattleControls::Classic },
             fixes,
             screen_fixes,
         }
     }
 
+    /// C471: rule changes the player ticked outside Enhanced's list stay in Enhanced; Classic puts them away.
     pub fn apply(self, p: &mut Prefs) {
+        let none = Prefs::default().set_aside;
+        let own = [p.put_away, p.set_aside, (p.fixes, p.screen_fixes)].into_iter().fold(none, with_extras);
         self.rows().write(p);
-        p.set_aside = Prefs::default().set_aside;
+        (p.set_aside, p.put_away) = (none, none);
+        match self {
+            Experience::Classic => p.put_away = own,
+            Experience::Enhanced => (p.fixes, p.screen_fixes) = with_extras((p.fixes, p.screen_fixes), own),
+        }
+        // C469: `of` does not read the sizes; changing one keeps the Experience.
+        (p.small_menus, p.small_panel) = match self {
+            Experience::Classic => (Some(false), false),
+            Experience::Enhanced => (None, false),
+        }
     }
 
-    /// C315: read off the rows; `None` is neither.
+    /// C315: read off the rows; `None` is neither. C471: Enhanced with the player's own rule changes is still Enhanced.
     pub fn of(p: &Prefs) -> Option<Experience> {
-        Experience::ALL.into_iter().find(|e| e.rows() == Rows::of(p))
+        let have = Rows::of(p);
+        let mut enhanced = Experience::Enhanced.rows();
+        (enhanced.fixes, enhanced.screen_fixes) =
+            with_extras((enhanced.fixes, enhanced.screen_fixes), (p.fixes, p.screen_fixes));
+        if have == enhanced {
+            return Some(Experience::Enhanced);
+        }
+        (have == Experience::Classic.rows()).then_some(Experience::Classic)
     }
 
     pub fn from_name(name: &str) -> Option<Experience> {
@@ -225,6 +256,19 @@ mod tests {
         assert!(!first_start(&asked, None));
     }
 
+    /// C477: a row added to `Rows` needs a line in `DIFFERENT`. Ablation: any line of it.
+    #[test]
+    fn more_info_has_a_line_for_every_row_but_the_fixes() {
+        let Rows {
+            wide: _, save_list: _, castle_opens: _, boxes_hold: _, season_scroll: _, exit_to_menu: _,
+            battle_zoomed_out: _, battle_controls: _, fixes: _, screen_fixes: _,
+        } = Experience::Enhanced.rows();
+        assert_eq!(Experience::DIFFERENT.len(), 8);
+        let named = Experience::ALL.map(|e| e.rows().battle_controls.name());
+        assert!(Experience::DIFFERENT.contains(&["Battle controls", named[0], named[1]]));
+        assert!(Experience::DIFFERENT.iter().all(|[_, classic, enhanced]| classic != enhanced));
+    }
+
     /// Ablation: drop any one assignment in `apply` and that preset reads `None`.
     #[test]
     fn a_choice_applied_reads_back_as_that_choice() {
@@ -256,10 +300,13 @@ mod tests {
             back.wide = before.wide;
             back.save_list = before.save_list;
             back.castle_opens = before.castle_opens;
+            back.boxes_hold = before.boxes_hold;
+            back.season_scroll = before.season_scroll;
+            back.exit_to_menu = before.exit_to_menu;
             back.battle_zoomed_out = before.battle_zoomed_out;
-            back.minimap_view = before.minimap_view;
             back.battle_controls = before.battle_controls;
             back.fixes = before.fixes;
+            (back.small_menus, back.small_panel) = (before.small_menus, before.small_panel);
             back.screen_fixes = before.screen_fixes;
             assert_eq!(back, before, "{e:?}");
         }
@@ -267,19 +314,19 @@ mod tests {
 
     /// The maintainer's list on #133, and C444. Ablation: drop an entry of `ENHANCED` or `SCREEN_ENHANCED`, or add B1 to it; add B267 to `Quirk::changes_play`.
     #[test]
-    fn both_fix_the_plain_bugs_and_enhanced_eight_rules_more() {
+    fn both_fix_the_plain_bugs_and_enhanced_nine_rules_more() {
         let mut p = Prefs::default();
         Experience::Enhanced.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Modern);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B349,B354,B357,B359,B360,B387"
+            "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B76,B381,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B349,B354,B357,B359,B360,B387"
         );
         Experience::Classic.apply(&mut p);
         assert_eq!(p.battle_controls, BattleControls::Classic);
         assert_eq!(
             crate::game::fixes::ids(&p),
-            "B15,B16,B51,B52,B53,B267,B274,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B354,B357,B359,B360,B387"
+            "B15,B16,B51,B52,B53,B267,B274,B294,B275,B277,B278,B295,B322,B325,B340,B341,B342,B358,B102,B97,B339,B347,B84,B104,B99,B108,B76,B13,B62,B63,B64,B79,B81,B89,B94,B101,B105,B107,B293,B298,B299,B300,B302,B324,B329,B343,B344,B348,B354,B357,B359,B360,B387"
         );
     }
 
@@ -287,12 +334,34 @@ mod tests {
     #[test]
     fn a_fix_or_the_controls_changed_by_hand_reads_custom() {
         let mut p = Prefs::default();
-        Experience::Enhanced.apply(&mut p);
-        p.fixes.set_reproduced(l2_net::Quirk::HarvestIgnoresLabourCap, false);
-        assert_eq!(Experience::of(&p), None);
+        for q in [Quirk::AnyAleFillsATinyVillage, Quirk::DeadArcherKeepsShooting] {
+            Experience::Enhanced.apply(&mut p);
+            p.fixes.set_reproduced(q, true);
+            assert_eq!(Experience::of(&p), None, "{q:?}");
+        }
+        Experience::Classic.apply(&mut p);
+        p.fixes.set_reproduced(Quirk::HarvestIgnoresLabourCap, false);
+        assert_eq!(Experience::of(&p), None, "Classic changes no rule");
         Experience::Enhanced.apply(&mut p);
         p.battle_controls = BattleControls::Classic;
         assert_eq!(Experience::of(&p), None);
+    }
+
+    /// C471. Ablation, run: `with_extras` out of `of`; out of `apply`'s Enhanced arm; `p.put_away = own` in its Classic arm.
+    #[test]
+    fn the_players_own_rule_changes_stay_in_enhanced_and_come_back_to_it_after_classic() {
+        let mut p = Prefs::default();
+        p.fixes.set_reproduced(Quirk::HarvestIgnoresLabourCap, false);
+        p.screen_fixes.set_fixed("even_game_speed", true);
+        let own = |p: &Prefs| (p.fixes.is_fixed(Quirk::HarvestIgnoresLabourCap), p.screen_fixes.even_game_speed);
+        for _ in 0..2 {
+            Experience::Enhanced.apply(&mut p);
+            assert_eq!(Experience::of(&p), Some(Experience::Enhanced));
+            assert_eq!(own(&p), (true, true));
+            Experience::Classic.apply(&mut p);
+            assert_eq!(Experience::of(&p), Some(Experience::Classic));
+            assert_eq!(own(&p), (false, false));
+        }
     }
 
     const BEFORE_B94: &str = "B2,B3,B4,B10,B15,B16,B42,B51,B52,B53,B267,B109,B274,B279,B294,B275,B64,B293,B298,B299,B300";

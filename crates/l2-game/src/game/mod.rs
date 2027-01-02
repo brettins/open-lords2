@@ -323,16 +323,14 @@ pub struct Game {
     /// **The message ring and the window over it.** `g_messageQueue`,
     /// `g_messageGroup`, `g_messageTimer` and their cursors.
     ///
-/// Here and **out of the digest on purpose**:
+    /// Out of the digest: `Msg_Enqueue` keeps a record only when `to == 0 || to == g_localPlayer`, so two
+    /// peers of one game hold different rings. See [`crate::message`].
     ///
-    /// `Msg_Enqueue` keeps a record only when `to == 0 || to == g_localPlayer`,
-    /// so two peers of one game hold different rings by construction. See
-    /// [`crate::message`], which has the whole argument.
-    ///
-    /// not-encoded: per-peer display state. The original saves from the campaign
-    /// map with `Msg_Pump` running,
-    /// never during one.
+    /// not-encoded: per-peer display state.
     pub messages: crate::message::MessageQueue,
+    /// C451: the season's letters about this seat's counties.
+    /// not-encoded: per-peer display state, read off `last_report` on a load.
+    pub season: crate::message::SeasonLetters,
     /// **The tip screens** — `g_tipShown`, the twenty-frame re-arm, whether
     /// `g_screenId` is the tip's `0x27`, and the invasion flag. See
     /// [`crate::tip`].
@@ -345,12 +343,10 @@ pub struct Game {
     /// `g_startingGoldChosen` (`0x0053F278`), not-encoded: per run, like [`Self::tips`].
     /// Setup_CommitOptions 0x00499DC3 sets it; FUN_0049C995 0x0049C995 reads it earlier. [V]
     pub chosen_gold: i32,
-    /// **`g_multiplayer`** (`0x00553030`): set by `net::start`, `net::resume` and `net::resync`,
-    /// cleared by `net::link`.
+    /// **`g_multiplayer`** (`0x00553030`): set by `net::start`, `net::resume` and `net::resync`, cleared by `net::link`.
     /// not-encoded: a property of the session, not of the world.
     pub multiplayer: bool,
-    /// Lobby slot → realm, from `lobby::Start`; empty in single player, where
-    /// slot 0 is [`Self::player`]. `docs/netcode.md` §5. Not in the save.
+    /// Lobby slot → realm, from `lobby::Start`; empty in single player, where slot 0 is [`Self::player`]. `docs/netcode.md` §5.
     /// not-encoded: dealt from the lobby's Start on every peer; turn::wind's encode_progress hashes it.
     pub seats: Vec<(l2_net::PlayerSlot, u8)>,
     /// C257: realm and the install that played it, so a resumed network game seats by it.
@@ -361,6 +357,8 @@ pub struct Game {
     pub season_save: Option<Vec<u8>>,
     /// not-encoded: C447, the save after a battle; the app writes it.
     pub after_battle: crate::turn::AfterBattle,
+    /// not-encoded: C468, an order was given since the game began, was loaded, or was last saved by the player.
+    pub unsaved: bool,
     /// not-encoded: the Shift key as the window last reported it; a Modern battle reads it, C272.
     pub shift_held: bool,
     /// not-encoded: the Ctrl key likewise; a Modern battle's click reads it, issue 201.

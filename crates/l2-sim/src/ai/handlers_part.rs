@@ -81,11 +81,14 @@ pub fn update_all_units(
     positions: &[(u8, u8)],
     field: &AiField,
     ai: &mut Ai,
+    mut second: Option<&mut Ai>,
 ) -> Vec<usize> {
-    ai.advantage_timer += 1;
-    if ai.advantage_timer > ADVANTAGE_INTERVAL - 1 {
-        ai.update_strength_advantage(figures);
-        ai.advantage_timer = 0;
+    for ai in std::iter::once(&mut *ai).chain(second.as_deref_mut()) {
+        ai.advantage_timer += 1;
+        if ai.advantage_timer > ADVANTAGE_INTERVAL - 1 {
+            ai.update_strength_advantage(figures);
+            ai.advantage_timer = 0;
+        }
     }
 
     let mut reform = Vec::new();
@@ -94,6 +97,11 @@ pub fn update_all_units(
             continue;
         }
         units.recentre(cur, figures, positions);
+        let owner = units.get(cur).owner;
+        let ai = match second.as_deref_mut() {
+            Some(s) if s.leads(owner, false) => s,
+            _ => &mut *ai,
+        };
         if !units.get(cur).human {
             let slot = handler_for(ai.is_siege, units.get(cur).side, units.get(cur).category);
             if let Some(slot) = slot {

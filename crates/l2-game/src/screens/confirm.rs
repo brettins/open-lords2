@@ -15,24 +15,25 @@
 //! g_setupPage = 1;` — out to the front end. Any other game counts `DAT_0053F644` up to three and,
 //! for each of the first three exits, shows `lom.256` on screen `0x45`
 //! (`FUN_004AF767`) before `g_quitRequest = 1`; the fourth is `g_quitRequest =
-//! 3` with no picture. **Screen `0x45` and its counter are not built** — ours
-//! quits on the yes, which is `g_quitRequest` without the send-off. Separately,
+//! 3` with no picture. **Screen `0x45` and its counter are not built** — Classic
+//! quits on the yes, which is `g_quitRequest` without the send-off; Enhanced goes to the main menu (C468). Separately,
 //! `ExitConfirm_Draw` (`0x00414790`) draws a second, three-line box — `L2.eng`
 //! group 48, *"Exit the game?"* / *"Save the game and exit ?"* / *"Return to
 //! the game ?"*, a `0x12 × 9` window at `(0x80, 0xA0)` with its lines at
 //! `x 0x90`, `y 0xB8/0xE0/0x108`. **No caller reaches it** in the xref, and
-//! neither quit path above leads to it; it is recorded here and left alone
+//! neither quit path above leads to it; `exit_menu` (C468) follows its three lines
 
-use l2_view::chrome::system;
 use l2_view::Canvas;
 
+use crate::battlefield::BattleOp;
 use crate::input::{Event, Rect};
-use crate::press::Press;
+use crate::press::{Press, Widget};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::battlefield::{
-    CONFIRM_BOX, CONFIRM_COLS, CONFIRM_ROWS, CONFIRM_WIDGETS, GROUP_CONFIRM,
+    CONFIRM_BOX, CONFIRM_COLS, CONFIRM_NO, CONFIRM_ROWS, CONFIRM_WIDGETS, CONFIRM_YES, GROUP_CONFIRM,
 };
-use crate::shell::{font, Pen};
+use crate::screens::saveload::{draw_hands, CANCEL, CONFIRM};
+use crate::shell::{font, Pen, WINDOW_SHEET};
 
 /// `L2.eng` group 10 index 0, *"Exit the game?"* — `Menu_Quit`'s prompt.
 pub const QUIT_PROMPT: usize = 0;
@@ -41,10 +42,29 @@ pub const NEW_GAME_PROMPT: usize = 1;
 
 const PROMPT_INSET: i32 = 0x20;
 
+/// [D] C466: CONFIRM_BOX's size, centred on the page.
+pub const STONE_BOX: (i32, i32, i32, i32) = (208, 176, CONFIRM_COLS, CONFIRM_ROWS);
+/// [D] C466: thumb up, thumb down, as far apart as the save scroll's.
+pub const STONE_WIDGETS: [Widget; 2] = [
+    Widget::new(Rect::new(280, 240, 32, 32), CONFIRM_WIDGETS[0].kind),
+    Widget::new(Rect::new(280 + CANCEL.0 - CONFIRM.0, 240, 32, 32), CONFIRM_WIDGETS[1].kind),
+];
+
+/// [D] C468: CONFIRM_WIDGETS 8 to the left, so the pair is centred in the box.
+pub const MENU_WIDGETS: [Widget; 2] = [
+    Widget::new(Rect::new(CONFIRM_YES.x - 8, CONFIRM_YES.y, 32, 32), CONFIRM_WIDGETS[0].kind),
+    Widget::new(Rect::new(CONFIRM_NO.x - 8, CONFIRM_NO.y, 32, 32), CONFIRM_WIDGETS[1].kind),
+];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ask {
     /// `Menu_Quit` → `FUN_0043441C`.
     Quit,
+    /// [D] C466: Quit from a setup page; App_WndProc 0x004B29BE sets g_quitRequest = 1 unasked. [V]
+    QuitSetup,
+    /// [D] C468: Quit to the main menu with no save offered, as there is nothing to save or the world would not load
+    /// (`link_check`); `exit_menu` is the box that offers one.
+    ToMenu,
     /// `Menu_NewGame` → `FUN_00433DEB`.
     NewGame,
     /// `Battle_AutocalcButton` 0x0043BD67 → `FUN_0043BDCD`, 10/9.
@@ -71,7 +91,7 @@ impl Ask {
     /// The `L2.eng` group 10 index `Ui_OpenConfirm` was passed.
     pub fn prompt(self) -> usize {
         match self {
-            Ask::Quit => QUIT_PROMPT,
+            Ask::Quit | Ask::QuitSetup | Ask::ToMenu => QUIT_PROMPT,
             Ask::NewGame => NEW_GAME_PROMPT,
             Ask::Autocalc => 9,
             Ask::Surrender => 11,
@@ -99,7 +119,8 @@ impl Ask {
     /// fallback.
     fn ours(self) -> &'static str {
         match self {
-            Ask::Quit => "Exit the game?",
+            Ask::Quit | Ask::QuitSetup => "Exit the game?",
+            Ask::ToMenu => crate::screens::exit_menu::HEADING,
             Ask::NewGame => "Start a new game?",
             Ask::Autocalc => "Autocalc battle?",
             Ask::Surrender => "Surrender castle?",
@@ -128,6 +149,24 @@ pub struct ConfirmScreen {
 impl ConfirmScreen {
     pub fn new(ask: Ask) -> ConfirmScreen {
         ConfirmScreen { ask, press: Press::default(), redraw: true, spoke: false, locked: false }
+    }
+
+    fn widgets(&self) -> &'static [Widget; 2] {
+        match self.ask {
+            Ask::QuitSetup => &STONE_WIDGETS,
+            Ask::ToMenu => &MENU_WIDGETS,
+            _ => &CONFIRM_WIDGETS,
+        }
+    }
+
+    /// [D] C466: the load page's stone (`FUN_004148E4`) and hands (`Widget_Draw` `0x0040CFD2`, 004b0000.c:7067).
+    fn draw_stone(&self, ctx: &Ctx, canvas: &mut Canvas) {
+        let p = Pen { shadow: Some(font::SHADOW_GATEWAY), ..Pen::for_screen(ctx) };
+        let (x, y, cols, rows) = STONE_BOX;
+        p.window_from(canvas, WINDOW_SHEET, x, y, cols, rows);
+        let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
+        p.body_centred(canvas, x, y + 34, cols * 16, &s, font::TEXT);
+        draw_hands(ctx, canvas, true, &self.press, STONE_WIDGETS.map(|w| w.rect));
     }
 
     /// `Ui_ConfirmClicked` (`0x00434E1F`) is `g_confirmAnswer = g_uiHotspotId;
@@ -163,7 +202,8 @@ impl ConfirmScreen {
             return if self.locked { Transition::Stay } else { Transition::Pop };
         }
         match self.ask {
-            Ask::Quit => Transition::Quit,
+            Ask::Quit | Ask::QuitSetup => Transition::Quit,
+            Ask::ToMenu => crate::screens::exit_menu::to_menu(ctx),
             // FUN_0043BAF9 / FUN_0043BB68 / FUN_0043BDCD: `g_screenId = g_screenIdSaved;`, then on
             // yes `Battle_GiveUp` 0x0043BE65. [I] ours settles on the battlefield's next frame.
             // [V] Retreat/surrender's yes also writes `DAT_005653F4 = 1`/`2` (00430000.c:6783/6762):
@@ -171,9 +211,9 @@ impl ConfirmScreen {
             // NetAct_GiveUpDeferred 0x0044829F ignores; Battle_GiveUp does not read it. Not kept.
             // `DAT_00553ED8 = 1` on either answer is FUN_00423530's men-panel redraw count.
             Ask::Autocalc | Ask::Surrender | Ask::Retreat => {
-                if let Some(live) = ctx.game.battle.as_deref_mut() {
-                    live.confirm_autocalc();
-                }
+                // `BattleOrder` writes an Autocalc's casualties back; `LiveBattle::act` cannot. C445.
+                let op = if self.ask == Ask::Autocalc { BattleOp::Autocalc } else { BattleOp::Retreat };
+                ctx.game.send(crate::command::BattleOrder { op });
                 Transition::Pop
             }
             // [V] FUN_00433DEB 0x00433DEB `00430000.c:1225-1232`: `DAT_0057a0f0 != 0` is
@@ -210,6 +250,10 @@ impl Screen for ConfirmScreen {
         crate::screen::Frame::Centred
     }
 
+    fn darkens(&self) -> bool {
+        self.ask == Ask::QuitSetup
+    }
+
     // [V] Screen_HandleInput 0x004BA9C8 `004b0000.c:7311` runs Widget_Test over g_confirmWidgets; kind 5
     // plays Sound_RestartSlot(1) (`00400000.c:7627`), Press::press_delayed's click.
     fn take_clicks(&mut self) -> u8 {
@@ -222,7 +266,8 @@ impl Screen for ConfirmScreen {
         // [V] B300, not fixed: `Menu_Quit` 0x004343F8 runs again over the box: `Ui_OpenConfirm` 0x0040E6F2 saves
         // `g_screenId` (`0x1E`), and writes the exit prompt and callback over this box's own.
         if event == Event::KeyDown(crate::input::Key::Escape) {
-            let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open;
+            // C466, C468: B300 is `Menu_Quit`'s, which neither of these is.
+            let fixed = ctx.game.presentation_quirks.escape_closes_what_is_open || matches!(self.ask, Ask::QuitSetup | Ask::ToMenu);
             if fixed && self.press.busy() {
                 return Transition::Stay;
             }
@@ -230,17 +275,18 @@ impl Screen for ConfirmScreen {
             if fixed {
                 return self.answer(ctx, false);
             }
-            // [V] `FUN_0043441C` leaves for setup or quits on Yes only. [D] ours, C257, C316, #355: the leave box
+            // [V] `FUN_0043441C` leaves for setup or quits on Yes only. [D] ours, C257, C316, #355: the leave box, or C468's,
             // goes over the question, where the original's exit box replaces it, so No comes back to it.
-            if ctx.game.net.lockstep && self.ask != Ask::Quit {
-                return Transition::Push(ScreenId::Leave);
+            let out = crate::screens::exit_menu::ask(ctx.game);
+            if out != ScreenId::Confirm(Ask::Quit) && self.ask != Ask::Quit {
+                return Transition::Push(out);
             }
             self.ask = Ask::Quit;
             self.locked = true;
             self.spoke = false;
             return Transition::Stay;
         }
-        let fired = self.press.event(&CONFIRM_WIDGETS, event);
+        let fired = self.press.event(self.widgets(), event);
         if fired.is_some() || self.press.busy() {
             self.redraw = true;
         }
@@ -256,10 +302,7 @@ impl Screen for ConfirmScreen {
         // sfx: FUN_004b36c0#1
         if !self.spoke {
             self.spoke = true;
-            if let Some(&line) = crate::audio::names::speech::CONFIRM_PROMPT.get(self.ask.prompt())
-            {
-                ctx.game.spoken = (ctx.game.spoken.0.wrapping_add(1), line);
-            }
+            speak(ctx.game, self.ask.prompt());
         }
         if let Some(widget) = self.press.tick(&mut ctx.game.pulses).next() {
             self.redraw = true;
@@ -275,29 +318,29 @@ impl Screen for ConfirmScreen {
     }
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        if self.ask == Ask::QuitSetup {
+            return self.draw_stone(ctx, canvas);
+        }
         let p = Pen::for_screen(ctx);
         p.window(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y, CONFIRM_COLS, CONFIRM_ROWS, crate::shell::BOX_SET);
         // Rule 6: the player's own `L2.eng` group 10 says the words.
         // Screen_ConfirmBox 0x0040CCFA: `Eng_DrawString(10, g_confirmPrompt, …)` draws the group's bytes as
         // they are; the `to_uppercase` that stood here widened *"Exit the
         // game?"* past the box's own right edge at `0x90 + 14 * 16`.
-        let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
-        p.body(canvas, CONFIRM_BOX.x + PROMPT_INSET, CONFIRM_BOX.y + PROMPT_INSET, &s, font::TEXT);
-        draw_gauntlets(&p, canvas, ctx, &self.press);
+        if self.ask == Ask::ToMenu {
+            p.body_centred(canvas, CONFIRM_BOX.x, CONFIRM_BOX.y + PROMPT_INSET, CONFIRM_BOX.w, self.ask.ours(), font::TEXT);
+        } else {
+            let s = ctx.assets.shell.text_or(GROUP_CONFIRM, self.ask.prompt(), self.ask.ours());
+            p.body(canvas, CONFIRM_BOX.x + PROMPT_INSET, CONFIRM_BOX.y + PROMPT_INSET, &s, font::TEXT);
+        }
+        // `g_confirmWidgets` (`0x004DD310`): frames 29 and 31.
+        draw_hands(ctx, canvas, false, &self.press, self.widgets().map(|w| w.rect));
     }
 }
 
-/// The two pictures of `g_confirmWidgets` (`0x004DD310`): frames 29 and 31,
-/// `Widget_Draw` (`0x0040CFD2`) drawing `base + 1` while one is held.
-fn draw_gauntlets(p: &Pen, canvas: &mut Canvas, ctx: &Ctx, press: &Press) {
-    for (i, (w, label)) in CONFIRM_WIDGETS.iter().zip(["YES", "NO"]).enumerate() {
-        let frame = if i == 0 { system::THUMB_UP } else { system::THUMB_DOWN };
-        let frame = if press.is_pressed(i) { frame + 1 } else { frame };
-        let drawn = p.chrome.is_some_and(|c| c.draw_system(canvas, frame, w.rect.x, w.rect.y));
-        if !drawn {
-            let r: Rect = w.rect;
-            crate::widget::button(canvas, &ctx.assets.ink, r, label, false);
-        }
+pub(crate) fn speak(game: &mut crate::Game, prompt: usize) {
+    if let Some(&line) = crate::audio::names::speech::CONFIRM_PROMPT.get(prompt) {
+        game.spoken = (game.spoken.0.wrapping_add(1), line);
     }
 }
 
@@ -306,6 +349,25 @@ mod tests {
     use super::*;
     use crate::screens::battlefield::BattlefieldScreen;
     use l2_sim::{runner::Army, Troop};
+
+    /// FUN_0043BAF9, FUN_0043BB68, FUN_0043BDCD. Ablation: either `BattleOp` in `answer`.
+    #[test]
+    fn each_battle_question_queues_its_own_order() {
+        let field = l2_sim::terrain::build(&vec![0u8; l2_sim::terrain::CELLS], 1);
+        let army = |owner| Army { troops: &[(Troop::Peasants, 8u16)], owner, human: true };
+        let runner = l2_sim::runner::BattleRunner::deploy_armies(field, 1, army(2), army(1));
+        let mut b = crate::battlefield::LiveBattle::new(runner, 0, 0, 0, None, 1, 1);
+        b.skirmish = true;
+        let mut game = crate::Game::new(1);
+        game.battle = Some(Box::new(b));
+        game.net.lockstep = true;
+        let assets = crate::game::Assets::placeholder();
+        for ask in [Ask::Autocalc, Ask::Surrender, Ask::Retreat] {
+            ConfirmScreen::new(ask).answer(&mut Ctx { game: &mut game, assets: &assets }, true);
+        }
+        let sent = [BattleOp::Autocalc, BattleOp::Retreat, BattleOp::Retreat];
+        assert_eq!(game.net.outbox, sent.map(|op| crate::command::BattleOrder { op }.into()));
+    }
 
     /// #225, FUN_00433DEB 0x00433DEB. Ablation: the `Ask::NewGame if … skirmish` arm in `answer`
     /// (title page), and `if !live.abandoned` in `BattlefieldScreen::settle` (survivors written).

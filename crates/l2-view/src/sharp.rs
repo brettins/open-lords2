@@ -53,6 +53,9 @@ impl Canvas {
         let Some(s) = self.sharp.as_mut() else { return };
         for y in y0..y1 {
             s.on[y * w + x0..y * w + x1].fill(true);
+            if let Some(small) = self.small.as_mut() {
+                small.on[y * w + x0..y * w + x1].fill(false);
+            }
         }
     }
 
@@ -71,35 +74,41 @@ impl Canvas {
         }
     }
 
+    /// Every plane's blocks that show in place of the frame's pixels.
+    fn covers(&mut self) -> impl Iterator<Item = &mut Vec<bool>> {
+        let fine = self.fine.iter_mut().chain(&mut self.field).map(|f| &mut f.on);
+        self.sharp.iter_mut().map(|s| &mut s.on).chain(fine).chain(self.small.iter_mut().map(|s| &mut s.on))
+    }
+
     #[inline]
     pub(crate) fn touch(&mut self, i: usize) {
-        if let Some(s) = self.sharp.as_mut() {
-            s.on[i] = false;
-        }
-        for f in self.fine.iter_mut().chain(&mut self.field) {
-            f.on[i] = false;
+        self.covers().for_each(|on| on[i] = false);
+        if let Some(d) = self.drawn.as_mut() {
+            d[i] = true;
         }
     }
 
     /// [`Canvas::touch`] for `n` pixels from `i`.
     pub(crate) fn touch_run(&mut self, i: usize, n: usize) {
-        if let Some(s) = self.sharp.as_mut() {
-            s.on[i..i + n].fill(false);
+        self.covers().for_each(|on| on[i..i + n].fill(false));
+        if let Some(d) = self.drawn.as_mut() {
+            d[i..i + n].fill(true);
         }
-        for f in self.fine.iter_mut().chain(&mut self.field) {
-            f.on[i..i + n].fill(false);
+    }
+
+    /// [`Canvas::touch`] for the pixels from `i` that `opaque` marks.
+    pub(crate) fn touch_masked(&mut self, i: usize, opaque: &[bool]) {
+        let run = i..i + opaque.len();
+        self.covers().for_each(|on| on[run.clone()].iter_mut().zip(opaque).for_each(|(on, &o)| *on &= !o));
+        if let Some(d) = self.drawn.as_mut() {
+            d[run].iter_mut().zip(opaque).for_each(|(d, &o)| *d |= o);
         }
     }
 
     /// The plane copied from `other`, and every block off.
     pub fn copy_plane(&mut self, other: &Canvas) {
         self.pixels.copy_from_slice(&other.pixels);
-        if let Some(s) = self.sharp.as_mut() {
-            s.on.fill(false);
-        }
-        for f in self.fine.iter_mut().chain(&mut self.field) {
-            f.on.fill(false);
-        }
+        self.covers().for_each(|on| on.fill(false));
     }
 
     /// The physical index at (px, py) of a [`SCALE`] x picture.

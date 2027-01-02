@@ -37,6 +37,7 @@ macro_rules! world {
 pub fn draw<S: Screen>(screen: &mut S, game: &mut Game, assets: &Assets) -> Canvas {
     let mut canvas = Canvas::screen();
     let ctx = Ctx { game, assets };
+    screen.draw_on_panel(&ctx, &mut canvas);
     screen.draw(&ctx, &mut canvas);
     canvas
 }

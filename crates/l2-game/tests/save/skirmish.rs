@@ -46,7 +46,7 @@ fn half_fought(side: Side) -> Game {
 
 /// `Battle_CheckOutcome`'s skirmish arm, reached by the autocalc button's yes.
 fn finish(game: &mut Game) {
-    game.battle.as_mut().expect("a battle").confirm_autocalc();
+    assert!(game.issue(l2_game::command::BattleOrder { op: l2_game::battlefield::BattleOp::Autocalc }));
     let assets = Assets::placeholder();
     let t = BattlefieldScreen::new().update(&mut Ctx { game, assets: &assets });
     assert_eq!(t, Transition::Replace(ScreenId::Ratings));
@@ -80,7 +80,7 @@ fn a_loaded_skirmish_rates_as_one_played_through() {
 #[test]
 fn a_version_13_skirmish_counts_from_the_men_standing_in_it() {
     let game = half_fought(SIDE_B);
-    let old = as_version(&save::encode(&game), 13, 1 + 1 + 2 * 7 * 2 + 2 + 1);
+    let old = as_version(&save::encode(&game), 13, 1 + 1 + 2 * 7 * 2 + 2 + 1 + 1);
     let back = save::decode(&old, Tables::DEFAULT).expect("13 loads");
     let runner = &back.battle.as_ref().expect("the battle").runner;
     let last = back.battle_master.last;
@@ -93,7 +93,7 @@ fn a_version_13_skirmish_counts_from_the_men_standing_in_it() {
 #[test]
 fn a_version_14_skirmish_keeps_the_armies_it_started_with() {
     let game = half_fought(SIDE_B);
-    let old = as_version(&save::encode(&game), 14, 2 + 1);
+    let old = as_version(&save::encode(&game), 14, 2 + 1 + 1);
     let back = save::decode(&old, Tables::DEFAULT).expect("14 loads");
     assert_eq!(back.battle_master, game.battle_master);
 }
@@ -109,4 +109,22 @@ fn a_loaded_skirmish_enters_its_score_in_a_full_table() {
     assert_eq!(top.len(), 10);
     assert!(top.iter().any(|e| e.score == score(&back.battle_master.last).0));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// C453, B381: `FUN_0042C64F` (`00420000.c:4934`) gives the side that withdrew nothing. Ablation: `live.skirmish` in `side_owner`.
+#[test]
+fn a_retreat_from_a_skirmish_is_rated_as_a_withdrawal() {
+    for side in [SIDE_A, SIDE_B] {
+        let mut game = half_fought(side);
+        game.kingdom.options.quirks.set_reproduced(l2_net::Quirk::GivingUpIgnoresTheBattle, false);
+        assert!(game.issue(l2_game::command::BattleOrder { op: l2_game::battlefield::BattleOp::Retreat }));
+        let b = game.battle.as_deref_mut().unwrap();
+        assert!(!b.autocalc && b.conclusion.is_some_and(|c| c.winner != side));
+        b.skip_outcome();
+        game.prefs.animations = false;
+        let assets = Assets::placeholder();
+        let t = BattlefieldScreen::new().update(&mut Ctx { game: &mut game, assets: &assets });
+        assert_eq!(t, Transition::Replace(ScreenId::Ratings));
+        assert_eq!(score(&game.battle_master.last).0, 0, "side {side}");
+    }
 }

@@ -132,7 +132,16 @@ impl ApplicationHandler for App {
                     machine.focus_lost(&mut Ctx { game, assets });
                 }
             }
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                let App { game, assets, machine, .. } = self;
+                if !machine.holds_close(&Ctx { game, assets }) {
+                    // [D] C402: a fallen host's goodbye to those who play on behind the room.
+                    if let Some(d) = self.net.as_mut() {
+                        d.leave_behind();
+                    }
+                    event_loop.exit();
+                }
+            }
             WindowEvent::Resized(size) => {
                 if let Some(p) = self.pixels.as_mut() {
                     if let Err(e) = p.resize_surface(size.width.max(1), size.height.max(1)) {

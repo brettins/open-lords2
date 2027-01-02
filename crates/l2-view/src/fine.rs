@@ -31,6 +31,11 @@ impl Ratio {
         }
     }
 
+    /// Whether `k` has a smaller whole size.
+    pub fn zooms(k: u32) -> bool {
+        Ratio::zoomed(k) != Ratio::ONE
+    }
+
     pub const fn to_plane(self, v: i32) -> i32 {
         (v * self.num).div_euclid(self.den)
     }
@@ -47,6 +52,20 @@ impl Ratio {
 
     pub const fn to_frame(self, v: i32) -> i32 {
         v * self.den / self.num
+    }
+
+    /// One axis of the plane over `n` frame pixels with logical 0 at `origin`: its length, its
+    /// own origin and [`Fine::phase`].
+    pub(crate) fn axis(self, n: usize, origin: i32) -> (usize, i32, i32) {
+        let at = self.to_plane_up(origin);
+        let phase = at * self.den - origin * self.num;
+        ((n * self.num as usize + phase as usize).div_ceil(self.den as usize), at, phase)
+    }
+
+    /// #638: a canvas as large as [`Canvas::fine_plane_at`]'s plane over a frame `w` x `h`.
+    pub fn canvas(self, w: usize, h: usize, origin: i32) -> Canvas {
+        let (across, at, _) = self.axis(w, origin);
+        Canvas { origin: at, ..Canvas::new(across, self.axis(h, 0).0) }
     }
 }
 
@@ -81,10 +100,8 @@ impl Canvas {
     /// #639: the plane at `r` x the frame's pixels.
     pub fn fine_plane_at(&mut self, r: Ratio) -> &mut Canvas {
         let blocks = self.width * self.height;
-        let (origin, origin_y) = (r.to_plane_up(self.origin), r.to_plane_up(self.origin_y));
-        let phase = (origin * r.den - self.origin * r.num, origin_y * r.den - self.origin_y * r.num);
-        let size = |n: usize, phase: i32| (n * r.num as usize + phase as usize).div_ceil(r.den as usize);
-        let (w, h) = (size(self.width, phase.0), size(self.height, phase.1));
+        let ((w, origin, phase_x), (h, origin_y, phase_y)) = (r.axis(self.width, self.origin), r.axis(self.height, self.origin_y));
+        let phase = (phase_x, phase_y);
         let (slot, _) = slots(r, &mut self.fine, &mut self.field);
         if slot.as_ref().is_none_or(|f| f.ratio != r || f.plane.width != w || f.plane.height != h) {
             let on = vec![false; blocks];
@@ -133,12 +150,19 @@ impl Canvas {
         }
         for y in y0..y1 {
             let line = &f.plane.pixels[Fine::at(f.ratio, f.phase.1, y, 1) * f.plane.width..];
-            for x in x0..x1 {
-                self.pixels[y * w + x] = line[Fine::at(f.ratio, f.phase.0, x, 1)];
+            let row = &mut self.pixels[y * w + x0..y * w + x1];
+            if f.ratio == Ratio::FINE {
+                // C473: `Fine::at` with no phase, which a whole ratio never has.
+                row.iter_mut().zip(line[x0 * FINE..].chunks_exact(FINE)).for_each(|(p, c)| *p = c[0]);
+            } else {
+                row.iter_mut().zip(x0..).for_each(|(p, x)| *p = line[Fine::at(f.ratio, f.phase.0, x, 1)]);
             }
             f.on[y * w + x0..y * w + x1].fill(true);
             if let Some(o) = other.as_mut() {
                 o.on[y * w + x0..y * w + x1].fill(false);
+            }
+            if let Some(s) = self.small.as_mut() {
+                s.on[y * w + x0..y * w + x1].fill(false);
             }
         }
     }
@@ -162,12 +186,14 @@ impl Canvas {
     }
 
     pub fn has_fine(&self) -> bool {
-        self.fine.iter().chain(&self.field).any(|f| f.on.contains(&true))
+        self.small_shows() || self.fine.iter().chain(&self.field).any(|f| f.on.contains(&true))
     }
 
-    /// #639: the least scale at which [`Canvas::field`] shows in whole screen pixels.
+    /// #639: the least scale at which [`Canvas::field`], and C469's small plane, show in whole screen pixels.
     pub fn fine_scale(&self) -> usize {
-        self.field.as_ref().filter(|f| f.on.contains(&true)).map_or(FINE, |f| f.ratio.num as usize)
+        let field = self.field.as_ref().filter(|f| f.on.contains(&true)).map(|f| f.ratio);
+        let small = self.small.as_ref().filter(|_| self.small_shows()).map(|s| s.ratio);
+        field.into_iter().chain(small).map(|r| r.num as usize).max().unwrap_or(FINE)
     }
 
     #[inline]
@@ -250,6 +276,31 @@ mod tests {
             for x in 0..size {
                 let [was, now] = [&shots[0], &shots[1]].map(|s| s[x * 4]);
                 assert_eq!(now, if page.contains(&x) { 250 } else if edge.contains(&x) { 251 } else { was }, "frame {w} at {k}, column {x}");
+            }
+        }
+    }
+
+    /// #232: the claim and the fill, which C473 does a row at a time, against a pixel at a time, off every edge.
+    /// Ablations, run on C473's loops: `c[1]` for `c[0]` in `fine_claim_at`; `fill_rect` without `touch_run`.
+    #[test]
+    fn a_claim_and_a_fill_by_rows_are_the_pixel_at_a_time_ones() {
+        for r in [Ratio::FINE, Ratio::zoomed(3)] {
+            let mut c = Canvas::new(9, 7);
+            (c.origin, c.origin_y) = (3, 1);
+            let p = c.fine_plane_at(r);
+            p.pixels.iter_mut().enumerate().for_each(|(i, p)| *p = (i % 251) as u8);
+            c.fine_claim_at(r, Clip::new(-5, -3, 5, 20));
+            let f = slots(r, &c.fine, &c.field).0.as_ref().unwrap();
+            for (i, &got) in c.pixels.iter().enumerate() {
+                let (x, y) = (i % 9, i / 9);
+                let src = Fine::at(r, f.phase.1, y, 1) * f.plane.width + Fine::at(r, f.phase.0, x, 1);
+                assert_eq!(got, if x < 8 { f.plane.pixels[src] } else { 0 }, "{r:?} ({x}, {y})");
+            }
+            for (x, y, w, h) in [(-4, -3, 5, 6), (3, 2, 90, 20), (4, 4, -2, 3), (0, 0, 3, -1)] {
+                let mut slow = c.clone();
+                (y..y + h).for_each(|y| (x..x + w).for_each(|x| slow.put(x, y, 77)));
+                c.fill_rect(x, y, w, h, 77);
+                assert!(c == slow, "{r:?} fill {x}, {y}, {w} x {h}");
             }
         }
     }

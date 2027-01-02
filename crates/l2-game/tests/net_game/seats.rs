@@ -128,6 +128,17 @@ fn a_network_game_deals_the_same_lords_on_every_map() {
     }
 }
 
+/// A realm in the host's message that no game has is refused, not looked up. Ablation: the check in `resume::build`.
+#[test]
+fn a_continued_game_with_an_impossible_seat_is_refused() {
+    let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+    let mut start = lobbies(Quirks::FAITHFUL).0.expect("the lobby starts");
+    start.save = l2_game::save::encode(&Game::new(1));
+    (start.roster.players[0].realm, start.roster.players[1].realm) = (1, 200);
+    let why = net::new_game(&assets, &start, PlayerSlot::new(0), Tables::DEFAULT).err().map(|e| e.to_string());
+    assert!(why.as_ref().is_some_and(|w| w.contains("a seat has a realm")), "{why:?}");
+}
+
 /// #300, D-12: every peer's world plays the fixes in the host's roster.
 /// Ablation: `fixes(&start.roster)` in `net::new_game`.
 #[test]

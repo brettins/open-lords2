@@ -4,7 +4,7 @@ use l2_kingdom::map::CampaignMap;
 impl MapScreen {
     // Map_DrawFrame 0x004050F6 00400000.c:2844: `if (best != g_selectedCounty && g_mapZoom == 0)`.
     pub(super) fn reselect_busiest(&self, ctx: &mut Ctx) {
-        if self.zoom.id != NEAR.id {
+        if self.zoom.id != NEAR.id || self.keep_county {
             return;
         }
         // C314 [D]: the original's 8 by 30 only; the columns and rows C282 adds are not tallied.
@@ -42,7 +42,7 @@ pub(super) fn busiest_county(map: &CampaignMap, view: Viewport, zoom: &Zoom, sel
     }
     for dr in 1..zoom.rows {
         let first = dr & 1;
-        for dc in first..zoom.cols {
+        for dc in first..zoom.cols - zoom.spill {
             let Some((x, y)) = campaign::cell_to_tile(view.row + dr, view.col + dc) else { continue };
             let t = l2_kingdom::map::index(x as u8, y as u8);
             let add = if map.flags.get(t).is_some_and(|f| f & 0x40 != 0) { 5 } else { 1 };

@@ -8,6 +8,8 @@ use std::net::IpAddr;
 pub const ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 pub const CODE_LEN: usize = 6;
 pub const TOKEN_LEN: usize = 8;
+/// 80 bits: who holds it may take the code over (C403).
+pub const KEY_LEN: usize = 16;
 pub const LINE_MAX: usize = 64;
 pub const VERSION: u32 = 1;
 /// A PROXY protocol v1 line, its `\r\n` included, is at most 107 bytes (haproxy
@@ -21,6 +23,10 @@ pub enum Request {
     Host,
     Join(String),
     Accept(String),
+    /// A code and its [`Answer::Key`]: the host is gone and this one goes on (C403).
+    Take(String, String),
+    /// `[D]` C403: on a control connection, a new key, since a player who holds the old one will not take over.
+    NewKey,
     Ping,
     Pong,
     /// The operator's three (C409).
@@ -54,6 +60,8 @@ pub enum Answer {
     Ok,
     Code(String),
     Join(String),
+    /// After `CODE`, on a line of its own: v0.4.0 reads `CODE` alone and skips lines it does not know (C403).
+    Key(String),
     No(String),
     Ping,
     Pong,
@@ -84,6 +92,7 @@ pub fn parse_request(line: &str) -> Option<Request> {
     let request = match verb {
         "PING" => Request::Ping,
         "PONG" => Request::Pong,
+        "KEY" => Request::NewKey,
         "HOST" if version_ok(words.next()) => Request::Host,
         "STATUS" if version_ok(words.next()) => Request::Status,
         "FINISH" if version_ok(words.next()) => Request::Finish,
@@ -95,6 +104,10 @@ pub fn parse_request(line: &str) -> Option<Request> {
                 return None;
             }
             Request::Accept(token.to_string())
+        }
+        "TAKE" if version_ok(words.next()) => {
+            let code = as_code(words.next()?)?;
+            Request::Take(code, words.next().filter(|k| in_alphabet(k, KEY_LEN))?.to_string())
         }
         _ => return None,
     };
@@ -127,6 +140,7 @@ pub fn parse_answer(line: &str) -> Option<Answer> {
         "PONG" if rest.is_empty() => Answer::Pong,
         "CODE" => Answer::Code(as_code(rest)?),
         "JOIN" if is_token(rest) => Answer::Join(rest.to_string()),
+        "KEY" if in_alphabet(rest, KEY_LEN) => Answer::Key(rest.to_string()),
         "NO" => Answer::No(rest.to_string()),
         "STATUS" => {
             let [codes, pairs, connections, word] = words(rest)?;
@@ -151,6 +165,7 @@ impl Answer {
             Answer::Ok => "OK".into(),
             Answer::Code(c) => format!("CODE {c}"),
             Answer::Join(t) => format!("JOIN {t}"),
+            Answer::Key(k) => format!("KEY {k}"),
             Answer::No(why) => format!("NO {why}"),
             Answer::Ping => "PING".into(),
             Answer::Pong => "PONG".into(),
@@ -168,8 +183,10 @@ impl Request {
             Request::Host => format!("HOST {VERSION}"),
             Request::Join(c) => format!("JOIN {VERSION} {c}"),
             Request::Accept(t) => format!("ACCEPT {VERSION} {t}"),
+            Request::Take(c, k) => format!("TAKE {VERSION} {c} {k}"),
             Request::Ping => "PING".into(),
             Request::Pong => "PONG".into(),
+            Request::NewKey => "KEY".into(),
             Request::Status => format!("STATUS {VERSION}"),
             Request::Finish => format!("FINISH {VERSION}"),
             Request::Resume => format!("RESUME {VERSION}"),

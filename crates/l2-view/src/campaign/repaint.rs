@@ -43,6 +43,9 @@ impl Ground {
     }
 
     fn at(&self, row: i32, col: i32) -> Cell {
+        // [D] C469: past the map's east corner, its surround again: rows 0 to 31 hold no tile from column 49 on.
+        let east = col >= LATTICE_W as i32 && (0..LATTICE_H as i32).contains(&row);
+        let (row, col) = if east { (row & 31, 49 + col % 16) } else { (row, col) };
         if row < 0 || col < 0 || row >= LATTICE_H as i32 || col >= LATTICE_W as i32 {
             return Cell::default();
         }

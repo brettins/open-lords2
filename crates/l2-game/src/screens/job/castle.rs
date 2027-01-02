@@ -1,4 +1,5 @@
 use super::*;
+use l2_kingdom::siege::CASTLE_DEGRADED_DAMAGED;
 use l2_kingdom::Kingdom;
 use l2_kingdom::tables::{
     Tables, JOB_CASTLE_BUILDING,
@@ -60,8 +61,10 @@ pub fn castle_status_block(
             say(pen, ctx, canvas, CASTLE_GROUP, index, at, y);
         }
     }
-    if paid {
-        pen.body(canvas, left, top + 0xB0, NO_BUILDERS_YET, BODY_INK);
+    // [D] C450: with no builders to come the original's line stands. `+0x1C3` is 2 after `Siege_RecordCastleDamage` (`0x004784CA`), 1 after `Castle_Order` (`0x00436D02`) [V].
+    if paid && l2_kingdom::industry::paid_castle_gets_builders(t, c) {
+        let starts = if c.castle_degraded == CASTLE_DEGRADED_DAMAGED { REPAIRS_NEXT } else { BUILDING_NEXT };
+        pen.body(canvas, left, top + 0xB0, starts, BODY_INK);
         return;
     }
 
@@ -80,8 +83,10 @@ pub fn castle_status_block(
 pub const STONE_PAID: &str = "of stone due at season end,";
 /// [D] ours, B354, C440: in place of 71/7, *"of wood needed."*
 pub const WOOD_PAID: &str = "of wood due at season end.";
-/// [D] ours, B354, C440: in place of the 71/8 line, which counts 100 seasons.
-pub const NO_BUILDERS_YET: &str = "No builders until next season.";
+/// [D] ours, B354, C450: in place of the 71/8 line, which counts 100 seasons.
+pub const REPAIRS_NEXT: &str = "Repairs start next season.";
+/// [D] ours, B354, C450: the same, for a new castle or an upgrade.
+pub const BUILDING_NEXT: &str = "Building starts next season.";
 
 /// B354: too little has arrived for `Castle_BuildEstimate` (`0x00450E46`) to let builders on, and the store covers it.
 fn paid_at_season_end(k: &Kingdom, id: usize) -> bool {

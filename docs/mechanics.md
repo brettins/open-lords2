@@ -616,7 +616,8 @@ like optional content and it holds the button that creates the army. C61.
   *Garrison castle?* from `Map_ConfirmMoveOrder` (`0x004A9252`), with its refusals.
 - ✅ **The turn stops under the original's pausing screens and an open letter** —
   `FUN_004BB978`'s table (battle prompt and result, conquest, menus, options, save/load,
-  films), and not under the confirm box. C197, amended.
+  films), and not under the confirm box. C197, amended. In Enhanced the only letters that stop it are a
+  yes or no question and the ending's (C451).
 - ✅ **The season turn closes every screen above the map** (`FUN_0043AD25`, `g_screenId = 0`),
   a film included, and ends move mode.
 - ✅ **The mouse pointer changes shape**: the seven `RT_GROUP_CURSOR` resources are read from

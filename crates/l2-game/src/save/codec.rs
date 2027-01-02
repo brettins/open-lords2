@@ -106,8 +106,7 @@ pub(super) fn encode_prefix(game: &Game, owners: &[(u8, crate::net::InstallId)],
 
 fn encode_messages(out: &mut Canonical, game: &Game) {
     out.section("messages");
-    let q = &game.messages;
-    let open = q.open().copied();
+    let (q, open) = (&game.messages, game.messages.open().copied());
     out.u8(u8::from(open.is_some()));
     if let Some(r) = open {
         encode_record(out, &r);
@@ -156,8 +155,7 @@ fn decode_messages(input: &mut Reader<'_>) -> Result<crate::message::MessageQueu
         return Err(bad_count(input, count, "queued messages"));
     }
     for _ in 0..count {
-        let r = decode_record(input)?;
-        q.restore(r);
+        q.restore(decode_record(input)?);
     }
     Ok(q)
 }
@@ -274,7 +272,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u
         owners,
         leaving: None,
         map_import: Default::default(),
-        season_save: None, after_battle: Default::default(),
+        season_save: None, after_battle: Default::default(), unsaved: false,
         shift_held: false,
         ctrl_held: false,
         net: Default::default(),
@@ -311,6 +309,7 @@ pub(super) fn decode_prefix(input: &mut Reader<'_>, kingdom: Kingdom, version: u
         realm_colour,
         player_names,
         selected,
+        season: Default::default(),
         event_posted,
         anchor_x,
         anchor_y,

@@ -19,7 +19,7 @@ macro_rules! world {
 /// A map screen `fw` wide at `view`, its ground painted.
 fn at(game: &mut crate::Game, assets: &crate::game::Assets, fw: i32, view: Viewport) -> MapScreen {
     let mut s = MapScreen::new();
-    s.fit(fw);
+    s.fit(fw, Ratio::ONE);
     s.opened = true;
     s.view = view.clamped(&s.zoom);
     s.ensure(&Ctx { game, assets });

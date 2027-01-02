@@ -85,6 +85,22 @@ impl Event {
         }
     }
 
+    /// C469: the pointer's place mapped by `f`; an event without a pointer is unchanged.
+    pub fn map_at(self, f: impl Fn(i32, i32) -> (i32, i32)) -> Event {
+        match self {
+            Event::Pointer { x, y }
+            | Event::Click { x, y }
+            | Event::RightClick { x, y }
+            | Event::DoubleClick { x, y }
+            | Event::Release { x, y }
+            | Event::RightPress { x, y } => {
+                let at = f(x, y);
+                self.map_x(|_| at.0).map_y(|_| at.1)
+            }
+            _ => self,
+        }
+    }
+
     /// C306: the event in a screen's own rows, for a screen the machine moves down.
     pub fn map_y(self, f: impl Fn(i32) -> i32) -> Event {
         match self {

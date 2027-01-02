@@ -3,6 +3,7 @@ use l2_view::{text, Canvas};
 use crate::input::Event;
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::confirm;
+use crate::screens::options::Page;
 use crate::screens::saveload::Mode;
 use crate::shell::font;
 
@@ -44,8 +45,17 @@ impl DropdownScreen {
             // 0x1E. The quit is the box's yes, not this item.
             //
             // arm: 0x0040DECA/file-quit left-press
-            Item::Quit => Transition::Replace(ScreenId::Confirm(confirm::Ask::Quit)),
+            // [D] C468: with `exit_to_menu`, the way out to the main menu.
+            Item::Quit => Transition::Replace(crate::screens::exit_menu::ask(ctx.game)),
+            // #687: `Menu_AdvancedOptions` (`0x004344F2`) opens when `g_multiplayer == 0 || g_netIsMaster != 0`, else posts 0xE3 and sets `DAT_0052afa4`.
+            Item::Options(Page::Advanced) if ctx.game.net.is_joiner() => {
+                crate::message::tell_player(ctx.game, crate::message::group::NO_ACCESS);
+                ctx.game.map_click_latch = true;
+                Transition::Pop
+            }
             // arm: 0x0040DECA/options-and-help-pages left-press
+            // C471: `Menu_OpenDropdown` has no sixth or seventh Options record; those two are ours.
+            // arm: ours/options-menu-ours left-press
             Item::Options(page) => Transition::Replace(ScreenId::Options(page)),
             // arm: 0x0040DECA/options-sliders left-press
             // Menu_GameSpeed 0x00434CBE / Menu_ScrollSpeed 0x00434CEE → Ui_OpenSlider 0x0040E761, screen 0x21.
@@ -79,13 +89,11 @@ impl DropdownScreen {
             }
             // arm: 0x0040DECA/help-about left-press
             Item::About => Transition::Replace(ScreenId::About),
-            // C315: ours, as `Item::LeaveGame` is; `Menu_OpenDropdown` has no sixth Options record.
-            Item::Experience => Transition::Replace(ScreenId::Experience(false)),
-            // Issue 205: ours, as `Item::Experience` is.
+            // Issue 205: ours; `Menu_OpenDropdown` has no eighth Help record.
             // arm: ours/battle-keys-open left-press
             Item::BattleKeys => Transition::Replace(ScreenId::BattleKeys),
             // C257: `Menu_Quit`'s place in a network game, its own box.
-            Item::LeaveGame | Item::EndGame => Transition::Replace(ScreenId::Leave),
+            Item::LeaveGame => Transition::Replace(ScreenId::Leave),
         }
     }
 
@@ -163,6 +171,9 @@ impl Screen for DropdownScreen {
         // `FUN_0040C725`'s picked arm: `DAT_005aea40 = 1; FUN_004b414a(…);
         // Eng_DrawString(…, 0x18); DAT_005aea40 = 0;` — flat. [V]
         let flat = crate::shell::Pen { shadow: None, ..pen };
+
+        // `Ui_DrawMenuTitles` (`0x0040C5B0`)'s `local_1c == DAT_00522cb4` arm: the open menu's word, 0x18 on a 0x3F plate. [V]
+        draw_titles(ctx, canvas, Some(self.menu));
 
         // `FUN_00409429(x, y + 0x12, 0x0C, (count * 0x15) / 16 + 2)` — the
         // original's own plate. It used to be a `widget::panel` of ours, on the

@@ -36,10 +36,11 @@ fn the_menu_bar_is_live_on_the_battlefield() {
     assert_eq!(m.top_id(), Some(ScreenId::MenuBar(0)), "File did not open over the battle");
 
     let (mut g2, mut m2) = skirmish();
-    let gap = (titles[2].x + titles[2].w + 16, titles[2].y + titles[2].h / 2);
+    let help = menubar::title_blocks(&titles, 0)[2];
+    let gap = (help.x + help.w, titles[2].y + titles[2].h / 2);
     send(&mut m2, &mut g2, &assets, Event::Pointer { x: gap.0, y: gap.1 });
     send(&mut m2, &mut g2, &assets, Event::Click { x: gap.0, y: gap.1 });
-    assert_eq!(m2.top_id(), Some(ScreenId::Battlefield), "the gap between titles opened a menu");
+    assert_eq!(m2.top_id(), Some(ScreenId::Battlefield), "the bar past Help opened a menu");
 }
 
 #[test]

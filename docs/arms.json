@@ -242,7 +242,7 @@
       "note": "THIS GROUP DID NOT EXIST, AND THE THREE DEFECTS THAT PRODUCED IT ALL LIVED IN IT. A player reported three things about selection on the campaign map -- an army that could not be deselected, a yellow outline round the selected county, and a click on grass opening the tax window. All three were fixed (C61 and C132) and NOT ONE of the arms involved was in this file: `right-column` covers x >= 478 and stops there, so Map_Click -- 1,263 bytes, the only writer of g_screenId = 2 in the binary, and the whole of what a left click on the map does -- scored zero WITHOUT EVER APPEARING AS A MISS. That is the _note's own \"the denominator is a PLACE, not a category\" happening to the campaign map, which is the screen the game opens on. `complete: false` because the enumeration here is Map_Click's own ladder, the 0x10 arm and the two screen-0 clauses either side of the Map_Click call; the rest of the screen-0 ladder is the `right-column` group's and the message scroll's. docs/decisions.md C139."
     },
     "options-panels": {
-      "what": "g_screenId 0x39, 0x42, 0x43 and 0x31 -- the four options panels, both places their input lives, and the fifth page that is ours",
+      "what": "g_screenId 0x39, 0x42, 0x43 and 0x31 -- the four options panels, both places their input lives, and the two pages that are ours",
       "complete": true,
       "note": "Enumerated from both sides. Screen_HandleInput's four Widget_Test calls name g_advancedOptWidgets, g_soundOptWidgets, g_displayOptWidgets and g_helpOptWidgets: twelve records, EVERY ONE KIND 5 and frame 25, and ours acted on the click on every row -- the yes/no gauntlets' defect on a screen nobody had inventoried, found while wiring Opt_ToggleTipScreens. Screen_FrameInput's four arms are the right release and Ui_OkButtonClicked on all four (ours closed on the press), and 0x39 alone has the sync latch. options.rs was one of the modules the file's own note named as carrying no marker. Reading the twelve handlers against what reads their flags in this engine found three rows that flip a field nothing reads (Exploration, Animations, Tool tips), one that was missing its whole second half (Army foraging's re-run of the ration pass), and one that did nothing where the original closes the panel and posts a message (Full screen). Also here: our Escape, our quirks page, and the orphaned kind-4 table beside the four tables that no call site tests."
     },
@@ -395,7 +395,7 @@
       "screen": "0x32",
       "gesture": "hover",
       "addr": "0x0040DD92",
-      "what": "FUN_0040E099 recomputes DAT_00522CB0, the highlighted row, every frame the button is up. The row is x .. x + 0x90 -- 144 pixels wide WHATEVER THE CAPTION SAYS -- and 15 tall in a 20-pixel pitch, so the five pixels between two rows highlight nothing.",
+      "what": "FUN_0040E099 recomputes DAT_00522CB0, the highlighted row, every frame the button is up. The row is x .. x + 0x90 -- 144 pixels wide WHATEVER THE CAPTION SAYS -- and 15 tall in a 20-pixel pitch, so the five pixels between two rows highlight nothing. [D] Ours: 192 x 20 rows that meet (C470, B395).",
       "note": "The only hover arm in the whole management interface. Every other screen in this group acts on a press or a release.",
       "ours": "crates/l2-game/src/screens/menubar/mod.rs",
       "evidence": "V"
@@ -465,7 +465,7 @@
       "gesture": "left-press",
       "addr": "0x0040DECA",
       "what": "L2.eng 1.4: Menu_Quit -> Ui_OpenConfirm(0, ...), 'Exit the game?'.",
-      "note": "Raises the yes/no box (screen 0x1E, screens/confirm.rs, since 2026-09-14) with group 10 prompt 0; the quit is the box's yes, as Menu_Quit 0x004343F8 -> Ui_OpenConfirm(0, 0xA0, 0xA0, FUN_0043441C).",
+      "note": "Raises the yes/no box (screen 0x1E, screens/confirm.rs, since 2026-09-14) with group 10 prompt 0; the quit is the box's yes, as Menu_Quit 0x004343F8 -> Ui_OpenConfirm(0, 0xA0, 0xA0, FUN_0043441C). [D] C468: in Enhanced the item asks for the main menu instead (screens/exit_menu.rs).",
       "ours": "crates/l2-game/src/screens/menubar/mod.rs",
       "evidence": "V"
     },
@@ -510,7 +510,7 @@
       "screen": "0x00",
       "gesture": "left-press",
       "addr": "0x0040DECA",
-      "what": "Menu_OpenDropdown(&g_menuBarItems, 3). Menu_HitTitle (0x0040E00A) picks the title under the pointer; on a hit it saves g_screenId into g_menuPrevScreen, writes 0x32 and calls Menu_SaveBackdrop. The titles are MEASURED, not placed: Ui_DrawMenuTitles writes each caption's pen-after into the record and the next title starts 32 pixels further on, so a title's hit box is exactly the width of its own word in the 14-pixel body font and the gap between two titles is dead.",
+      "what": "Menu_OpenDropdown(&g_menuBarItems, 3). Menu_HitTitle (0x0040E00A) picks the title under the pointer; on a hit it saves g_screenId into g_menuPrevScreen, writes 0x32 and calls Menu_SaveBackdrop. The titles are MEASURED, not placed: Ui_DrawMenuTitles writes each caption's pen-after into the record and the next title starts 32 pixels further on, so a title's hit box is exactly the width of its own word in the 14-pixel body font and the gap between two titles is dead. [D] Ours splits that gap between them and answers over the bar's whole height (C470, B395).",
       "note": "This is the arm docs/screens.md and crates/l2-game/src/screens/map/mod.rs both carried as 'not reproduced' in a table row -- one row for nineteen arms. It sits INSIDE the turn-ended gate while Sidebar_ButtonClicked, two guards above it, sits outside: the sidebar keeps working after End Turn and the menu bar does not.",
       "ours": "crates/l2-game/src/screens/map/events/mod.rs",
       "evidence": "V"
@@ -741,7 +741,7 @@
       "screen": "0x14, 0x15, 0x16, 0x19",
       "gesture": "left-press",
       "addr": "0x0042FF10",
-      "what": "The four county panels' arms run the six sidebar guards, then the OK button or the right release, and end goto LAB_00431f25 (00420000.c:7206-7318). None of the six covers the raster for a left press, so a press there does nothing: the panel stays and no county is selected.",
+      "what": "The four county panels' arms run the six sidebar guards, then the OK button or the right release, and end goto LAB_00431f25 (00420000.c:7206-7318). None of the six covers the raster for a left press, so a press there does nothing: the panel stays and no county is selected. C465 [D] ours: with Prefs::boxes_hold (Enhanced) the press goes to the map, as under the village.",
       "ours": "crates/l2-game/src/screens/county/draw/screen/screen_impl.rs",
       "evidence": "V"
     },
@@ -1077,7 +1077,7 @@
       "gesture": "left-press",
       "addr": "0x0042FF10",
       "what": "Screen_FrameInput's epilogue (00420000.c:7702-7712) runs Minimap_Click on a press the screen's arm did not take. Twelve screen ids have an arm that falls through to it on a press in the raster: 0x04 information panel, 0x0F job popup, 0x11 army division, 0x1C conquest page, 0x1D siege page, 0x1E yes/no box, 0x25 About, 0x2E ratings, 0x31 Help, 0x39 Advanced, 0x42 Sound and 0x43 Display option pages. Every other arm ends goto LAB_00431f25, past it.",
-      "note": "Read arm by arm, 00420000.c:6830-7700, and against Screen_HandleInput's tables (004b0000.c:7148): none of the twelve screens' tables reaches x 480..607, y 25..152. Not in the list: 0x02, which passes the right column down itself; 0x2F, reached only with no map under it; 0x12, which the epilogue names; the battle ids, where FUN_004323FE calls BattleMap_Click.",
+      "note": "Read arm by arm, 00420000.c:6830-7700, and against Screen_HandleInput's tables (004b0000.c:7148): none of the twelve screens' tables reaches x 480..607, y 25..152. Not in the list: 0x02, which passes the right column down itself; 0x2F, reached only with no map under it; 0x12, which the epilogue names; the battle ids, where FUN_004323FE calls BattleMap_Click. C465 [D] ours: with Prefs::boxes_hold (Enhanced) none of the twelve lets it through.",
       "ours": "crates/l2-game/src/turn_clock/screens.rs",
       "evidence": "V"
     },
@@ -1376,7 +1376,7 @@
       "gesture": "left-press",
       "addr": "0x00432443",
       "what": "BattleMap_Click: the 160x160 panel at (480, 24), two pixels a cell over the whole 80x80 field. Left button with a selection, no oil selected and unpaused ORDERS to that cell; anything else, the right button included, puts the camera there. Reached from Screen_FrameInput's EPILOGUE, so it is live on 0x29, 0x2A and 0x2B alike, and under every box minimap-under-the-fall-through-arms lists and the tip, 0x27. g_battlePhase is 2, so the box stays up (00420000.c:7708).",
-      "note": "Under a box: Machine::minimap_press asks turn_clock::passes_the_overview_press (#494). No record of those boxes' tables reaches x 480..639, y 24..183 (tests/right_column/press_order.rs).",
+      "note": "Under a box: Machine::minimap_press asks turn_clock::passes_the_overview_press (#494). No record of those boxes' tables reaches x 480..639, y 24..183 (tests/right_column/press_order.rs). C465 [D] ours: with Prefs::boxes_hold (Enhanced) a box or the tip keeps the press.",
       "ours": "crates/l2-game/src/battlefield/mod.rs",
       "evidence": "V"
     },
@@ -3201,7 +3201,7 @@
       "gesture": "hover",
       "addr": "0x00476E95",
       "what": "The tool tip, once a frame from Battle_Frame after the turn timer, gated on g_optToolTips. With no tip up, FUN_00477131: if g_mouseInputChanged is clear and 999 < timeGetTime() - _DAT_004EA830, stamp now, resolve an id through FUN_004772B6 and place the box at pointer + (0x1E, 0x1E), or - 0xDC / - 0x1E past x 0x141 / y 0xF1, clamped to 0 .. 0x1B8 by FUN_00477249; on a changed frame, stamp now. With a tip up, FUN_004770B8 hides it on any changed frame WITHOUT stamping. The draw: L2.eng group 220 at the id, flat, wrapped at 0xB4, then a 0x20 fill of (0xC - (0xB0 - widest)/16) * 16 by 0x16 (one line) or 0x28, the text again wrapped at 0xB0, and a 0x3F outline through FUN_00403CF4.",
-      "note": "Not a record and not a kind byte: g_mouseInputChanged is set by FUN_004B191E for a move or either button changing, never by a key. One second is 63 of our 16 ms ticks. Because the hide does not stamp, a tip up for a second and nudged for one frame returns on the next still frame. Opt_ToggleToolTips (0x004347C7) and Map_InitMode (0x00498270) both write the stamp to 0, so the next still frame shows a tip at once; ours sees the first as a flip of g_optToolTips and the second as the campaign map arriving on the stack.",
+      "note": "Not a record and not a kind byte: g_mouseInputChanged is set by FUN_004B191E for a move or either button changing, never by a key. One second is 63 of our 16 ms ticks. Because the hide does not stamp, a tip up for a second and nudged for one frame returns on the next still frame. Opt_ToggleToolTips (0x004347C7) and Map_InitMode (0x00498270) both write the stamp to 0, so the next still frame shows a tip at once; ours sees the first as a flip of g_optToolTips and the second as the campaign map arriving on the stack. [D] C465: with Prefs::boxes_hold no tip shows where an open box keeps the press (Machine::tips_reach).",
       "evidence": "V",
       "ours": "crates/l2-game/src/tooltip/mod.rs"
     },
@@ -3405,7 +3405,7 @@
       "addr": "0x004B29BE",
       "what": "App_WndProc's VK_ESCAPE case: `if (g_appPhase == 3) Menu_Quit(); else g_quitRequest = 1; return 0;`. g_appPhase is 1 through the start-up films and 2 on the front end, so Escape during the intro QUITS THE PROGRAM -- after setting DAT_004EABB4, which would otherwise have skipped the film.",
       "ours": "crates/l2-game/src/screen/machine.rs",
-      "note": "C444: B300's fix (escape_closes_what_is_open) is on by default, so Escape closes an open menu, box or panel first. The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); the front-end half (g_quitRequest = 1, quitting the program) is built on the setup pages 2026-12-05 (#96, screens/setup/ui/screen.rs) and not during the films: ours skips the film on Escape as on any key.",
+      "note": "C444: B300's fix (escape_closes_what_is_open) is on by default, so Escape closes an open menu, box or panel first. The g_appPhase == 3 half is built 2026-09-14: Escape raises the exit box over every in-game screen, taken in Machine::handle (2026-09-23; screens/confirm.rs, Menu_Quit 0x004343F8); [D] C466: in the front-end half (g_quitRequest = 1, quitting the program) ours asks \"Exit the game?\" first on the setup pages (#96, screens/setup/ui/screen.rs), and a second Escape answers no. [D] C468: in Enhanced the in-game half leads to the title page, with a save offered (screens/exit_menu.rs). During the films ours skips the film on Escape as on any key.",
       "evidence": "V"
     },
     {
@@ -3887,6 +3887,17 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
+      "id": "ours/letter-holds-the-screen",
+      "status": "invention",
+      "removed": false,
+      "group": "messages",
+      "screen": "every",
+      "gesture": "left-press",
+      "what": "With Prefs::boxes_hold (Enhanced), a press the letter did not take stops there. A plain letter leaves the map its click, which closes it unless it is diplomatic. A lord's request over the map (alliance, pay for help, help, attack), with B357 fixed, leaves the side panel, End turn excepted: another screen sets the letter aside and it comes back. With B357 kept, over any other screen, and for the garrison question, the letter holds everything. The floating label of a switched industry holds nothing.",
+      "why": "C465. Msg_HandleInput 0x0047685D returns 0 for a press outside its own buttons and Screen_FrameInput 0x0042FF10 goes on to the screen beneath [V].",
+      "ours": "crates/l2-game/src/screen/machine/hold.rs"
+    },
+    {
       "id": "ours/map-arrow-scroll",
       "status": "invention",
       "removed": true,
@@ -3942,6 +3953,28 @@
       "ours": "crates/l2-game/src/edge_scroll.rs"
     },
     {
+      "id": "ours/map-zoom-key",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "key",
+      "what": "Z zooms the county map out and back about the place under the pointer; zoomed out, an art pixel takes half as many screen pixels, rounded up; Prefs::map_zoomed_out (MapZoomedOut= in prefs.ini) remembers it. Not at the original's far zoom, not in the season's fade, and not in a window under 1280x960. The selected county stays.",
+      "why": "C422, #638. Map_SetZoom (0x00451FCC) has a middle case, zoom 1, that no caller asks for, so the original goes from the near view to the far one [V]. App_WndProc 0x004B29BE reads no Z (ours/battle-zoom-key) [V].",
+      "ours": "crates/l2-game/src/screens/map/reduced.rs"
+    },
+    {
+      "id": "ours/map-zoom-wheel",
+      "status": "invention",
+      "removed": false,
+      "group": "campaign-map",
+      "screen": "0x00",
+      "gesture": "wheel",
+      "what": "The wheel turned down zooms the county map out as Z does, turned up zooms it in. Only with the map on top.",
+      "why": "C422, #638. App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
+      "ours": "crates/l2-game/src/screens/map/reduced.rs"
+    },
+    {
       "id": "ours/message-keyboard-dismiss",
       "status": "invention",
       "removed": true,
@@ -3953,13 +3986,97 @@
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
     },
     {
+      "id": "ours/more-info-close",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "key",
+      "what": "Escape or the right button closes More info.",
+      "why": "C477. The page is ours.",
+      "ours": "crates/l2-game/src/screens/experience_info.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/more-info-keys",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "key",
+      "what": "Up and Down move More info's list a line.",
+      "why": "C477. App_WndProc 0x004B29BE has no VK_UP or VK_DOWN case.",
+      "ours": "crates/l2-game/src/screens/experience_info.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/more-info-ok",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "left-release",
+      "what": "More info's OK picture closes it on the release.",
+      "why": "C477. The page is ours; Ui_OkButtonClicked (0x0040E7E4) tests g_mouseLeftReleased.",
+      "ours": "crates/l2-game/src/screens/experience_info.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/more-info-open",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "left-press",
+      "what": "More info, on the Classic or Enhanced page, opens the list of what each choice changes.",
+      "why": "C477. The page is ours (C315).",
+      "ours": "crates/l2-game/src/screens/experience.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/more-info-rail",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "left-press",
+      "what": "A press on the bar above or below its grip moves More info's list a page.",
+      "why": "C477, as ours/saves-rail.",
+      "ours": "crates/l2-game/src/screens/experience_info.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/more-info-scroll",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "left-press-repeat",
+      "what": "More info's two arrows move its list a line, again while held.",
+      "why": "C477. SaveLoad_Scroll 0x00434346's arrows are kind 4.",
+      "ours": "crates/l2-game/src/screens/experience_info.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/more-info-wheel",
+      "status": "invention",
+      "removed": false,
+      "group": "front-end",
+      "screen": "ours",
+      "gesture": "wheel",
+      "what": "The wheel moves More info's list three lines a notch.",
+      "why": "C477. App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
+      "ours": "crates/l2-game/src/screens/experience_info.rs",
+      "evidence": "V"
+    },
+    {
       "id": "ours/opt-battle-controls",
       "status": "invention",
       "removed": false,
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 6, 'Battle controls' Classic/Modern: Prefs::battle_controls, per seat, out of the digest.",
+      "what": "Enhanced options row 2, 'Battle controls' Classic/Modern: Prefs::battle_controls, per seat, out of the digest.",
       "why": "C283: C272's scheme had only BattleControls= in prefs.ini.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
@@ -3971,20 +4088,8 @@
       "group": "options-panels",
       "screen": "0x43",
       "gesture": "left-press-delayed",
-      "what": "Battlefield view page (ours, no screen id) row 1, 'Zoom out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key). C307 moved it here from Display's row 5.",
+      "what": "Display options row 6, 'Battle zoom-out (Z)' Yes/No: Prefs::battle_zoomed_out, the same switch as Z on the battlefield (ours/battle-zoom-key). C467 moved it back here from a page of ours.",
       "why": "C291: a key alone is hidden; the setting needs a row, which names the key.",
-      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
-      "evidence": "V"
-    },
-    {
-      "id": "ours/opt-battlefield-view",
-      "status": "invention",
-      "removed": false,
-      "group": "options-panels",
-      "screen": "0x43",
-      "gesture": "left-press-delayed",
-      "what": "Display options row 5, 'Battlefield view': a button that opens the Battlefield view page, a page of ours drawn over the Display panel's box, holding 'Zoom out (Z)' and 'Minimap box, drag'.",
-      "why": "C307, C291: Display had no room left, so the battlefield's rows of ours sit one press down. Screen_DisplayOptions 0x004152EA has two rows and no such page.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -3995,32 +4100,32 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options, the row under WASD scrolls map, 'Keep mouse in game' Yes/No: Prefs::keep_pointer (KeepMouse= in prefs.ini; the first build's 1 Full screen and 2 Always both load as Yes). Yes by default. Full screen holds on focus; a window holds from the first left press after focus (#286). The word reads 'Unavailable' while the setting is Yes and the desktop refuses. Nothing on the page names a key.",
+      "what": "Enhanced options row 4, 'Keep mouse in game' Yes/No: Prefs::keep_pointer (KeepMouse= in prefs.ini; the first build's 1 Full screen and 2 Always both load as Yes). Yes by default. Full screen holds on focus; a window holds from the first left press after focus (#286). The word reads 'Unavailable' while the setting is Yes and the desktop refuses. Nothing on the page names a key.",
       "why": "#192: every setting has a row. Display_Init 0x0042E5C0 forces exclusive full screen, where the pointer cannot pass Map_EdgeScroll 0x00432221's outermost pixel; ours is a window on a desktop that may have a second monitor. The maintainer, having played it in full screen on KDE Wayland: 'alt tab is the primary method for escaping, also I think it should be on by default'; so two states, on in a window too, where Alt-Tab reaches the title bar and the desktop. #133 will fold it into its Classic or Enhanced choice.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
     {
-      "id": "ours/opt-minimap-view",
+      "id": "ours/opt-map-zoom",
       "status": "invention",
       "removed": false,
       "group": "options-panels",
       "screen": "0x43",
       "gesture": "left-press-delayed",
-      "what": "Battlefield view page row 2, 'Minimap box, drag' On/Off: Prefs::minimap_view (MinimapView= in prefs.ini). Unset, it is On with Modern battle controls and Off with Classic; a press makes it the player's own choice.",
-      "why": "C307, issue #169: the outline and the drag are ours, so one switch turns both off and the panel is the original's again.",
+      "what": "Display options row 5, 'Map zoom-out (Z)' Yes/No: Prefs::map_zoomed_out, the same switch as Z on the county map (ours/map-zoom-key).",
+      "why": "C422: the row shows the key.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
     {
-      "id": "ours/opt-original-bugs",
+      "id": "ours/opt-mode",
       "status": "invention",
       "removed": false,
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 9, 'The original's bugs': a button that opens the quirks page (ours/options-quirks-page) over the panel.",
-      "why": "C283: the quirks page was reachable only from the developer index. The original's five-item Options menu (g_menuBarItems 0x004DC428) is left as it is.",
+      "what": "Enhanced options row 1, 'Mode' Enhanced/Classic: Experience::apply; Custom when the settings are neither.",
+      "why": "C471: the switch for C315's choice. g_options (0x0053F1E0) holds no such field.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4043,8 +4148,32 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options row 5, 'Siege Pack events' Yes/No: Options::siege_pack_events, a rule every peer shares.",
+      "what": "Enhanced options row 3, 'Siege Pack events' Yes/No: Options::siege_pack_events, a rule every peer shares.",
       "why": "C455: the original campaign plays without the Siege Pack's sixteen events until switched on; Event_RollAll 0x00448819 has no such test.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-small-menus",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Enhanced options row 6, 'Menus' Small/Normal: Prefs::small_menus (SmallMenus= in prefs.ini), the menu bar, its menus, and the boxes, letters and county pages over the campaign map, small.",
+      "why": "C469: at 3840x2160 the original's 24-pixel bar and 448-pixel boxes stand four screen pixels to one. Until pressed, Enhanced follows the window, small from 2560x1440 up; Classic is Normal.",
+      "ours": "crates/l2-game/src/screens/options/page/mod.rs",
+      "evidence": "V"
+    },
+    {
+      "id": "ours/opt-small-panel",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x39",
+      "gesture": "left-press-delayed",
+      "what": "Enhanced options row 7, 'Side panel' Small/Normal: Prefs::small_panel (SmallPanel= in prefs.ini), the campaign map's side panel, small, the map in the room it leaves.",
+      "why": "C469: its own row, because a player may want small menus and a Normal side panel. Normal in both modes.",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
     },
@@ -4067,7 +4196,7 @@
       "group": "options-panels",
       "screen": "0x39",
       "gesture": "left-press-delayed",
-      "what": "Advanced options, the row under Battle controls, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
+      "what": "Enhanced options row 5, 'WASD scrolls map' On/Off: Prefs::wasd_pan (WasdPan= in prefs.ini), the switch for ours/map-wasd-pan.",
       "why": "#155: every setting has a row. Beside Battle controls, the other keyboard scheme; Classic or Enhanced sets neither (C315).",
       "ours": "crates/l2-game/src/screens/options/page/mod.rs",
       "evidence": "V"
@@ -4090,11 +4219,23 @@
       "group": "options-panels",
       "screen": "0x31, 0x39, 0x42, 0x43, ours",
       "gesture": "key",
-      "what": "Escape closes all five pages.",
+      "what": "Escape closes all six pages.",
       "note": "No key reaches 0x31, 0x39, 0x42 or 0x43 in the original: the window procedure's Escape arm is Menu_Quit or the main-loop exit flag. Enter and Space do nothing, as they do nothing in the original.",
       "removed": true,
       "evidence": "V",
       "removal": "Removed 2026-09-23: App_WndProc 0x004B29BE case 0x1b is ungated by g_screenId -- `if (g_appPhase == 3) Menu_Quit();` -- so in a game Escape raises the exit box (Ui_OpenConfirm(0), screen 0x1E) over this screen and closes nothing; ours closed it, shadowing that arm. The Enter arm is Edit_Confirm 0x00401C5B + FUN_0043600C, a text-field commit, and closes nothing either. Escape is now taken in Machine::handle (0x004B29BE/escape-quits-outside-the-game)."
+    },
+    {
+      "id": "ours/options-menu-ours",
+      "status": "invention",
+      "removed": false,
+      "group": "options-panels",
+      "screen": "0x32",
+      "gesture": "left-press",
+      "what": "Options drop-down rows 6 and 7, 'Enhanced' and 'Original bugs': they open Enhanced options and the quirks page (ours/options-quirks-page).",
+      "why": "C471. g_menuBarItems (0x004DC428) has five Options records and L2.eng group 2 five item strings; the two rows stand after them.",
+      "ours": "crates/l2-game/src/screens/menubar/dropdown.rs",
+      "evidence": "V"
     },
     {
       "id": "ours/options-quirks-keys",
@@ -4114,7 +4255,7 @@
       "group": "options-panels",
       "screen": "ours",
       "gesture": "left-press",
-      "what": "The fifth page: two choice buttons and one row per switchable defect across both homes, answered on the press anywhere on the row, with a highlight whose explanation is drawn in a box beside the row, or over or under it where the list is one column (C444). A group's heading is a row too: it switches the whole group and has no explanation. Drawn fine, the list is two columns and shows whole. In one column QUIRK_ROWS lines show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll it a line at a time.",
+      "what": "The Original bugs page: two choice buttons and one row per switchable defect across both homes, answered on the press anywhere on the row, with a highlight whose explanation is drawn in a box beside the row, or over or under it where the list is one column (C444). A group's heading is a row too: it switches the whole group and has no explanation. Drawn fine, the list is two columns and shows whole. In one column QUIRK_ROWS lines show at once; the help viewer's two arrows (System.pl8 35/37, kind Repeat) at (0x248, 0x38) and (0x248, 0x58) scroll it a line at a time.",
       "note": "KEPT. The original has no such page and could not -- to it these are not settings. docs/decisions.md C62. Counted so that the markers in options.rs describe the whole module.",
       "removed": false,
       "ours": "crates/l2-game/src/screens/options/mod.rs",
@@ -4139,8 +4280,8 @@
       "group": "battlefield",
       "screen": "0x29",
       "gesture": "hover",
-      "what": "With 'Minimap box, drag' on: a left press on the overview that looks (not one that orders) is held, and while the button is down the view follows the pointer, the outline's middle under it, stopped at the field's edges, on or off the panel, until the release. The release, a right click meanwhile and the frame's edges do nothing. No command is sent. The same switch draws a one-pixel outline in index 0x20 round the cells in view.",
-      "why": "C307, issue #169. BattleMap_Click 0x00432443 runs from Screen_FrameInput's epilogue on g_mouseLeftPressed or g_mouseRightPressed (00420000.c:7702), one jump a press, and Overview_DrawRows 0x004BC51A outlines the view in chequer, not a line (C192) [V]. The maintainer asked for both.",
+      "what": "Modern battle controls: a left press on the overview that looks (not one that orders) is held, and while the button is down the view follows the pointer, the outline's middle under it, stopped at the field's edges, on or off the panel, until the release. The release, a right click meanwhile and the frame's edges do nothing. No command is sent.",
+      "why": "C307, issue #169. BattleMap_Click 0x00432443 runs from Screen_FrameInput's epilogue on g_mouseLeftPressed or g_mouseRightPressed (00420000.c:7702), one jump a press, and no drag [V]. The maintainer asked for it; C467 keeps it with Modern controls.",
       "ours": "crates/l2-game/src/screens/battlefield/view/screen/screen.rs"
     },
     {
@@ -4368,6 +4509,39 @@
       "what": "The wheel moves the list three rows a notch.",
       "why": "Issue 310, C410. App_WndProc 0x004B29BE has no WM_MOUSEWHEEL case [V].",
       "ours": "crates/l2-game/src/screens/saveload/list/input.rs"
+    },
+    {
+      "id": "ours/season-list-reopens",
+      "status": "invention",
+      "removed": false,
+      "group": "messages",
+      "screen": "0x00",
+      "gesture": "left-press",
+      "what": "The small arrow before the year opens the season's scroll again.",
+      "why": "C451. The original keeps no list of a season's letters: Msg_Pump 0x00472E46 empties each ring slot as it opens it.",
+      "ours": "crates/l2-game/src/screens/map/events/methods/screen_impl.rs"
+    },
+    {
+      "id": "ours/season-list-scroll",
+      "status": "invention",
+      "removed": false,
+      "group": "messages",
+      "screen": "none",
+      "gesture": "left-press-repeat",
+      "what": "The two arrows under a list too long for the scroll.",
+      "why": "C451. The original keeps no list of a season's letters: Msg_Pump 0x00472E46 empties each ring slot as it opens it.",
+      "ours": "crates/l2-game/src/screens/message/season.rs"
+    },
+    {
+      "id": "ours/season-row-visits",
+      "status": "invention",
+      "removed": false,
+      "group": "messages",
+      "screen": "none",
+      "gesture": "left-press-delayed",
+      "what": "A row's arrow goes to the county and opens its letters.",
+      "why": "C451. The original keeps no list of a season's letters: Msg_Pump 0x00472E46 empties each ring slot as it opens it.",
+      "ours": "crates/l2-game/src/screens/message/season.rs"
     },
     {
       "id": "ours/setup-key-activate",

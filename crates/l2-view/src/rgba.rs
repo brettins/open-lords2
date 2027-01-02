@@ -4,6 +4,7 @@
 use crate::canvas::Canvas;
 use crate::fine::{Fine, FINE};
 use crate::sharp::{area, taps, SCALE};
+use crate::small::Small;
 
 type Lut = [[u8; 4]; 256];
 
@@ -64,6 +65,9 @@ impl Canvas {
         // #639: `field`'s column under each of the screen's.
         let field = self.field.as_ref();
         let cols: Vec<usize> = field.map_or(vec![], |f| (0..w).map(|x| Fine::at(f.ratio, f.phase.0, x, k)).collect());
+        // C469: over every other plane.
+        let small = self.small.as_deref();
+        let small_cols: Vec<usize> = small.map_or(vec![], |s| (0..w).map(|x| Small::at(s.ratio, s.phase, x, k)).collect());
         // A multiple of FINE copies the plane, `q` screen pixels a plane pixel.
         let q = if k % FINE == 0 { k / FINE } else { 0 };
         for (dy, band) in out.chunks_exact_mut(row * k).enumerate().take(self.height.saturating_sub(y0)) {
@@ -118,6 +122,17 @@ impl Canvas {
                 for x in (0..lw).filter(|&x| s.on[line.start + x]) {
                     let src = |sx: usize, sy: usize| lut[s.hi[(y * SCALE + sy) * lw * SCALE + x * SCALE + sx] as usize];
                     area(&sharp_taps, SCALE, src, |oy, ox, c| band[at(oy, ox, x)..][..4].copy_from_slice(&c));
+                }
+            }
+            if let Some(s) = small.filter(|s| s.on[line.clone()].contains(&true)) {
+                for oy in 0..k {
+                    let from = Small::at(s.ratio, 0, y * k + oy, k) * s.width;
+                    let (src, shown) = (&s.pixels[from..from + s.width], &s.shown[from..from + s.width]);
+                    for sx in (0..lw).filter(|&x| s.on[line.start + x]).flat_map(|x| x * k..x * k + k) {
+                        if shown[small_cols[sx]] != 0 {
+                            put(&mut band[oy * row..], sx, 1, lut[src[small_cols[sx]] as usize]);
+                        }
+                    }
                 }
             }
         }

@@ -30,15 +30,16 @@ fn the_wait_box_holds_every_name_on_the_parchment() {
     for name in LONG {
         assert!(name.len() <= NAME_MAX_TYPED && pen.body_width(name) <= NAME_MAX_PIXELS, "{name}");
     }
-    for hosting in [false, true] {
+    // While the host is the one awaited the box has one button.
+    for (hosting, silent) in [(false, false), (true, false), (false, true)] {
         for away in 1..=4 {
             for lost in 0..=away {
                 let mut game = Game::new(1);
-                (game.net.lockstep, game.net.hosting) = (true, hosting);
+                (game.net.lockstep, game.net.hosting, game.net.host_silent) = (true, hosting, silent);
                 (game.net.waiting, game.net.quiet) = (some(lost), some(away)[lost..].to_vec());
                 let ctx = Ctx { game: &mut game, assets: &assets };
                 let layout = NetWaitScreen::layout(&ctx);
-                let who = format!("hosting {hosting}, {lost} of {away} lost");
+                let who = format!("hosting {hosting}, silent {silent}, {lost} of {away} lost");
                 keeps_its_words_and_list_apart(&mut NetWaitScreen::new(), &ctx, &layout, away as i32, &who);
                 let (_, y, _, rows) = layout.window();
                 assert!(y + rows * 16 <= 480, "{who}: the box ends at {}", y + rows * 16);

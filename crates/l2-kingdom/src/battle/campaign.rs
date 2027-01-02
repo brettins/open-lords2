@@ -131,6 +131,12 @@ pub fn return_to_campaign(
     if survives {
         if let Some(l) = units.get_mut(loser) {
             l.besieging_county = 0;
+            // [D] C453: a garrison that came out and retreated has left its castle, `vacate` above.
+            l.besieged_by = 0;
+        }
+        // [D] C453: the original only lets a besieger leave, whose winner has no path; an attacker's led onto this tile.
+        if let Some(w) = units.get_mut(winner).filter(|w| w.path.first() == Some(&loser_unit.tile())) {
+            w.path.clear();
         }
         if let Some(g) = counties.get(county as usize).map(|c| c.garrison_unit()) {
             if let Some(g) = units.get_mut(g) {

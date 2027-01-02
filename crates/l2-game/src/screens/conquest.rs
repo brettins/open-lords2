@@ -168,7 +168,7 @@ impl ConquestScreen {
 
 /// `g_screenId = 0; DAT_005c9274 = 1` (00420000.c:7522, 7530). [V] After a win or loss
 /// film `Smk_OnFinished` 0x0042E060 runs `Net_LeaveGame` 0x004B743B (00420000.c:5688-5689). Its
-/// DirectPlay arm closes the session, so `App_IdleFrame` 0x0040E8BB (00400000.c:8173) runs
+/// DirectPlay arm closes this machine's connection, so `App_IdleFrame` 0x0040E8BB (00400000.c:8173) runs
 /// `FUN_00497A34(0)`, the title; its `g_sigs` arm sets the title page itself. With no film
 /// (Animations off, or it cannot open) `FUN_00497A34(1)` sets `g_setupPage = 4`, session open.
 /// [D] C342: ours goes to the room, session open, film or no film.
@@ -176,7 +176,7 @@ impl ConquestScreen {
 fn leave_ending(ctx: &mut Ctx) -> Transition {
     let net = &ctx.game.net;
     if net.lockstep && (net.hosting || net.room || net.halted.is_none()) {
-        return leave::to_room(ctx);
+        return leave::to_room(ctx, Leaving::Over);
     }
     if net.lockstep {
         ctx.game.leaving = Some(Leaving::Leave);

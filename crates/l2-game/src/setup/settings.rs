@@ -300,6 +300,19 @@ pub fn carry_battle_markers(game: &mut Game, before: BattleProcess) {
     c.battle_selectors.0 = 0;
 }
 
+/// What is the process's and not the game's, from `from` to the world taking its place.
+pub fn carry_process(from: &Game, to: &mut Game) {
+    // `Game_NewGame` does not call `FUN_00476A5D`: a tip seen in the last game stays seen. `crate::tip`.
+    to.tips = from.tips;
+    // Only start-up zeroes g_battleTrackField/Siege (`FUN_00497500`), and this game's autosave holds them. [V] C381
+    to.battle_music = from.battle_music;
+    to.worlds = from.next_world();
+    carry_battle_markers(to, battle_process(from));
+    // g_options is a global `Game_NewGame` does not touch: `g_optTipScreens` has two writers in the image
+    // (`Options_SetDefaults` 004a0000.c:6090, `Opt_ToggleTipScreens` `0x00434787` 00430000.c:1716). `crate::prefs`.
+    to.keep_prefs(from.prefs);
+}
+
 /// The battle globals no new game clears: markers, (lane, rally), `g_battleCounty`.
 pub type BattleProcess = (l2_kingdom::kingdom::BattleMarkers, (u8, u8), u8);
 

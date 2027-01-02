@@ -1,6 +1,6 @@
 use super::*;
 use l2_view::{text, Canvas};
-use crate::press::Widget;
+use crate::press::{Press, Widget};
 use crate::input::Rect;
 use crate::saves;
 use crate::screen::Ctx;
@@ -21,7 +21,7 @@ pub(super) fn widgets(shift: (i32, i32)) -> [Widget; 4] {
 }
 
 /// `Widget_Draw` `0x0040CFD2`: `g_systemSheet`, which the front end fills from `System2.pl8`. [V]
-pub(super) fn draw_widget(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, r: Rect, frame: usize) {
+pub(in crate::screens) fn draw_widget(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, r: Rect, frame: usize) {
     let drawn = if front_end {
         let f = ctx.assets.shell.sheet(FRONT_END_SYSTEM).and_then(|s| s.frame(frame));
         f.map(|f| canvas.blit(&f, r.x, r.y)).is_some()
@@ -30,6 +30,13 @@ pub(super) fn draw_widget(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, r: Re
     };
     if !drawn {
         crate::shell::button_recess(canvas, r.x, r.y, r.w, r.h);
+    }
+}
+
+/// `Widget_Draw` (`0x0040CFD2`): the thumb up and the thumb down, frame + 1 while held.
+pub(crate) fn draw_hands(ctx: &Ctx, canvas: &mut Canvas, front_end: bool, press: &Press, at: [Rect; 2]) {
+    for (i, frame) in [system::THUMB_UP, system::THUMB_DOWN].into_iter().enumerate() {
+        draw_widget(ctx, canvas, front_end, at[i], frame + usize::from(press.is_pressed(i)));
     }
 }
 
@@ -55,7 +62,7 @@ pub fn mismatch_lines(found: u32, expected: u32) -> [String; 2] {
 
 /// [D] C245: no L2.eng string says this.
 pub const NETWORK_LINES: [&str; 2] =
-    ["Only the host saves a network game.", "Continue one from Multiple players."];
+    ["A network game cannot load a save.", "Continue one from Multiple players."];
 
 /// What a failed load leaves on the box; `None` closes it.
 pub fn load_failure(e: &saves::Error, front: bool) -> Option<Status> {

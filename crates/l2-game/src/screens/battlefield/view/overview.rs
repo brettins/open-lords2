@@ -35,8 +35,8 @@ pub(crate) struct Overview {
     entered: bool,
     /// `g_mapRedraw`, for this panel.
     redraw: u8,
-    /// `None` before the first frame, else the view whose edge cells hold flag 2 of `+2`, if outlined.
-    edge: Option<Option<Cells>>,
+    /// The view whose edge cells hold flag 2 of `+2`; `None` before the first frame.
+    edge: Option<Cells>,
 }
 
 impl Overview {
@@ -59,11 +59,11 @@ impl Overview {
     /// A moved view gets two full passes: one draws the old edge a last time, one clears it. [V] An
     /// overview press and a recalled group write `g_mapRedraw` 2 (00420000.c:7711, `0x0043C910`); a
     /// scroll writes 1 and again 1 after the painter (00430000.c:102, 004b0000.c:6759). [V] [D] Our
-    /// own zoom, width or *Minimap box* switch writes 2 too. The original also writes it on a
+    /// own zoom or width writes 2 too. The original also writes it on a
     /// pause, an order given on the overview, a changed selection and a screen redraw [V]; ours does
     /// not [D]: only the men's dots would catch up sooner.
-    pub(crate) fn frame(&mut self, live: &LiveBattle, occupants: &[u8], sheets: &OverviewSheets, cam: Camera, outlined: bool) {
-        let view = outlined.then(|| view_cells(cam));
+    pub(crate) fn frame(&mut self, live: &LiveBattle, occupants: &[u8], sheets: &OverviewSheets, cam: Camera) {
+        let view = view_cells(cam);
         if self.edge.is_some_and(|edge| edge != view) {
             self.redraw = 2;
         }
@@ -94,7 +94,7 @@ impl Overview {
     }
 
     fn on_edge(&self, x: i32, y: i32) -> bool {
-        self.edge.flatten().is_some_and(|((x0, x1), (y0, y1))| {
+        self.edge.is_some_and(|((x0, x1), (y0, y1))| {
             (x0..=x1).contains(&x) && (y0..=y1).contains(&y) && (x == x0 || x == x1 || y == y0 || y == y1)
         })
     }

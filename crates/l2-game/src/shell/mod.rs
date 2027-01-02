@@ -220,6 +220,8 @@ pub const FILL_CELL: i32 = 16;
 /// `FUN_00409346` takes the front end's and the conquest scroll's window out of it, and
 /// `FUN_0041F1DD` page 4's five shields, frames 0xCD, 0xCF, … 0xD5. **[V]**
 pub const WINDOW_SHEET: &str = "Panels2.pl8";
+/// The stone's rim on a [`WINDOW_SHEET`] box: its outer ring of 16-pixel cells.
+pub const RIM: i32 = 16;
 
 /// The portraits: `lord * 3 - 3`, 12 for a human.
 pub const FACES: &str = "Faces.pl8";

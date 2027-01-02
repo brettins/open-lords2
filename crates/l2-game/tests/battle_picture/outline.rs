@@ -110,26 +110,21 @@ fn an_overview_press_takes_the_outline_with_it() {
     assert!(stale.is_empty(), "rows {stale:?}");
 }
 
-/// [D] C307: our *Minimap box* stands in the original outline's place.
-/// Ablation: `outlined` true in `step_overview`.
+/// C467: one outline for both schemes, round what the frame draws, zoomed out too (C291).
+/// Ablation: `Wide::NONE.camera(..)` in place of `camera_at` in `step_overview`.
 #[test]
-fn our_minimap_box_replaces_the_chequer() {
-    let mut p = panel!((20, 20));
-    p.frames(1 + SWEEP);
-    p.g.prefs.minimap_view = Some(true);
-    p.frames(2);
-    let b = bf::view_box(live(&p.g).camera_at(640, l2_view::fine::Ratio::ONE));
-    let stale: Vec<_> = p.stale(|_, _| false);
-    let boxed: Vec<_> = (0..80).filter(|y| (b.y..b.y + b.h).contains(&(bf::OVERVIEW.y + *y as i32 * 2))).collect();
-    assert_eq!(stale, boxed, "the box's rows and no others");
-    // The box is one pixel wide, so the inner half of its left cells is ground.
-    let ground = expected_panel(&p.g, &p.bat1, &p.spri, |_, _| false);
-    for y in 4..20 {
-        let (px, py) = ((b.x - bf::OVERVIEW.x) as usize + 1, (b.y - bf::OVERVIEW.y) as usize + y);
-        assert_eq!(p.c.at(b.x as usize + 1, b.y as usize + y), ground[py * 160 + px], "line {y}");
+fn modern_and_classic_outline_the_cells_drawn_at_either_zoom() {
+    for controls in [BattleControls::Classic, BattleControls::Modern] {
+        // Cells from the camera's own: 15 x 14, or 30 x 28 round the same middle.
+        for (out, (left, right), (up, down)) in [(false, (0, 14), (0, 13)), (true, (-8, 21), (-7, 20))] {
+            let mut p = panel!((20, 20));
+            p.g.prefs.battle_controls = controls;
+            (p.g.prefs.battle_zoomed_out, p.a.window_scale) = (out, 2);
+            p.frames(1 + SWEEP);
+            let cam = live(&p.g).cam;
+            let ((x0, x1), (y0, y1)) = ((cam.0 + left, cam.0 + right), (cam.1 + up, cam.1 + down));
+            let stale = p.stale(|x, y| (x0..=x1).contains(&x) && (y0..=y1).contains(&y) && (x == x0 || x == x1 || y == y0 || y == y1));
+            assert!(stale.is_empty(), "{controls:?}, zoomed out {out}, camera {cam:?}: rows {stale:?}");
+        }
     }
-    p.g.prefs.minimap_view = Some(false);
-    p.frames(2);
-    let stale = p.stale(|x, y| view_edge((20, 20), x, y));
-    assert!(stale.is_empty(), "off, the chequer is back; rows {stale:?}");
 }

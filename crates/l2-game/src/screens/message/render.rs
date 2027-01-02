@@ -30,12 +30,16 @@ pub(crate) use crate::screens::county::county_name;
 /// into `g_playerNames`, so falling back to it *is* reconstructing what the
 /// front end would have put there. **[V]**
 pub fn lord_name(ctx: &Ctx, realm: u8) -> String {
-    let named = ctx.game.player_names.get(realm as usize).map(|n| n.as_str()).unwrap_or_default();
+    realm_name(ctx.game, &ctx.assets.shell, realm)
+}
+
+pub fn realm_name(game: &crate::Game, shell: &shell::ShellAssets, realm: u8) -> String {
+    let named = game.player_names.get(realm as usize).map(|n| n.as_str()).unwrap_or_default();
     if !named.is_empty() {
         return named;
     }
-    let lord = ctx.game.kingdom.realms.get(realm as usize).map_or(0, |r| r.lord);
-    let title = shell::lord_title(&ctx.assets.shell, lord);
+    let lord = game.kingdom.realms.get(realm as usize).map_or(0, |r| r.lord);
+    let title = shell::lord_title(shell, lord);
     if title.is_empty() {
         format!("REALM {realm}")
     } else {
@@ -290,6 +294,11 @@ pub(super) fn draw_garrison(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &
 /// `FUN_00448D7E`, which `Machine::update` runs once a frame for
 /// `Game::selected`
 pub(super) fn draw_event(pen: &Pen, ctx: &Ctx, canvas: &mut Canvas, record: &Record, f: message::Frame) {
+    let line = county_line(ctx);
+    if line != 0 {
+        pen.heading_centred(canvas, f.x + 0x10, f.y + 0x20, f.w - 0x20, &county_name(ctx, record.county), font::TEXT);
+    }
+    let f = message::Frame { y: f.y + line, ..f };
     pen.heading_centred(
         canvas,
         f.x + 0x10,
@@ -404,9 +413,16 @@ pub fn repaint_clickables(ctx: &Ctx, canvas: &mut Canvas, record: &Record) {
     }
 }
 
+/// [D] C451: an event's letter is `0x20` taller for its county's line, which the original leaves out [V].
+fn county_line(ctx: &Ctx) -> i32 {
+    if ctx.game.prefs.season_scroll { 0x20 } else { 0 }
+}
+
 pub fn window_frame(ctx: &Ctx, record: &Record) -> Option<message::Frame> {
     match record.shape() {
         Shape::Paragraphs(n) => Some(tip_layout(ctx, record, n).0.frame),
+        Shape::Season => Some(super::season::layout(&ctx.game.season.rows(), 0).frame),
+        Shape::Event => message::frame_of(record).map(|f| message::Frame { h: f.h + county_line(ctx), ..f }),
         _ => message::frame_of(record),
     }
 }

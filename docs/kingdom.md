@@ -1903,7 +1903,7 @@ closest pair of dealt slots is eight apart.
 
 > **Ours, C455.** The sixteen ids from `0x12E` on are the Siege Pack's **[I]**: the DOS `L2.ENG` stops at
 > group 299, and the pack's manual announces "More random events". Lords2.exe 2.03 deals them in every game.
-> Ours leaves them out of the original campaign until *Siege Pack events* is switched on in Advanced options
+> Ours leaves them out of the original campaign until *Siege Pack events* is switched on in Enhanced options
 > (`Options::siege_pack_events`); a slot that held one deals nothing, so the other eight keep their odds.
 
 **The 24 handlers.** Each id is its own `L2.eng` group; the *name* column below is that

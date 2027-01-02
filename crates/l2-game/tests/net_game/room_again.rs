@@ -61,10 +61,7 @@ fn another_game() {
     assert_eq!(second.unseated_gold, chosen, "`carry_chosen_gold`'s, from the first game");
     assert_eq!(seats[0].game.net.installs, installs);
     kit::until(&mut seats, &assets, "the second game runs", |s| s.iter().all(|x| x.tick() > 300));
-    let t = kit::common_tick(&seats);
-    assert!(seats[0].hash_at(t).is_some());
-    assert!(seats.iter().all(|s| s.hash_at(t) == seats[0].hash_at(t)), "the seats disagree at {t:?}");
-    assert_eq!(seats.iter().map(|s| s.live().session.divergences()).sum::<u32>(), 0);
+    kit::agree(&seats);
     while let Some((_, bytes)) = outsider.poll() {
         assert!(!matches!(decode_all(&bytes), Ok(Message::Tick(_))), "an outsider hears no game");
     }
@@ -153,7 +150,7 @@ fn after_a_save() {
     let bytes = l2_game::save::encode(&first[0].game);
     drop(first);
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
-    let (mut host, port) = kit::host_of(&assets, Some(Resume::of(&saved, bytes)));
+    let (mut host, port) = kit::host_of(&assets, Some(Resume::of(&saved, bytes, &assets.shell)));
     // The lobby's save picker names no map (`LobbyScreen::picked`).
     host.game.net.identity.as_mut().unwrap().setup.map = saved.map_slot as u8 + 1;
     let mut seats = vec![host, Seat::joiner("Matilda", 1, port)];

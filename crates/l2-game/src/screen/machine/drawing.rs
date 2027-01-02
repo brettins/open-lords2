@@ -1,14 +1,27 @@
 use super::super::*;
+use super::Boxes;
 use l2_view::Canvas;
 
 impl Machine {
     pub fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let from = self.base();
         let placed = self.placed(canvas.width as i32);
+        canvas.small_off();
+        let nav = self.nav(ctx.game, ctx.assets);
+        self.boxes = Boxes::default();
         for i in from..self.stack.len() {
             canvas.origin = placed.origins[i];
             canvas.origin_y = self.stack[i].origin_y();
-            self.stack[i].draw(ctx, canvas);
+            if self.stack[i].darkens() {
+                canvas.remap(&l2_view::dim::table(&self.set_palette(ctx.assets)));
+            }
+            match nav.filter(|_| i > from) {
+                Some(nav) => self.draw_box(&nav, i, placed.origins[i], ctx, canvas),
+                None => {
+                    self.stack[i].draw_on_panel(ctx, canvas);
+                    self.stack[i].draw(ctx, canvas);
+                }
+            }
             if i == from {
                 self.draw_chat(ctx, canvas);
             }
@@ -16,7 +29,10 @@ impl Machine {
         canvas.origin_y = 0;
         let (timer, net, left) = self.marks(canvas.width as i32);
         canvas.origin = timer;
-        self.draw_turn_timer(ctx, canvas);
+        match nav {
+            Some(nav) => nav.on_the_panel(canvas, |c| self.draw_turn_timer(ctx, c)),
+            None => self.draw_turn_timer(ctx, canvas),
+        }
         canvas.origin = self.tip_origin(canvas.width as i32);
         // `FUN_00476E95` comes after `FUN_0041A639` in `Battle_Frame`.
         crate::tooltip::draw(ctx, &self.tooltips, canvas);

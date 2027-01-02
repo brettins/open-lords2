@@ -126,7 +126,7 @@ pub fn take_the_field(game: &mut Game) -> bool {
 
 /// * **it ended** — `Battle_CheckOutcome` (`0x00477DFC`) —
 ///   the simulation produced are written back;
-/// * **the player retreated or autocalculated** — `FUN_0043BE65`, which runs
+/// * **the player gave up with B381 kept, or autocalculated with B76 kept too** — `FUN_0043BE65`, which runs
 ///   `Battle_AutoResolve` and **never calls `Battle_WriteBackCasualties`**. So
 /// every man killed so far is unkilled,
 ///   armies as they walked on. Reproduced by dropping the runner on the floor
@@ -140,7 +140,8 @@ pub fn take_the_field(game: &mut Game) -> bool {
 /// single-player arm of the same `if` calls `FUN_0043BE65` and writes nothing
 /// back. So **the same Autocalc button keeps the casualties in a network game
 /// and throws them away in a solo one**; the Retreat confirms have no such arm
-/// at all and discard in both. `docs/bugs.md` B76.
+/// at all and discard in both. `docs/bugs.md` B76. Ours writes a network
+/// Autocalc's casualties, and a single-player one's with B76 or B381 fixed (C445), back when the order lands ([`write_back`]), before this runs. C417.
 ///
 /// It is worth stating what this does *not* mean,
 /// and wrong. A battle fought to its conclusion writes back — that is
@@ -150,14 +151,8 @@ pub fn take_the_field(game: &mut Game) -> bool {
 /// into the campaign records as its whole purpose. **Only the early exit
 /// discards**, and only here. `docs/decisions.md` C71.
 pub fn finish_battle(game: &mut Game) -> TurnStep {
+    hold_question(game);
     let Some(live) = game.battle.take() else { return TurnStep::Stuck };
-    // A battle loaded from a save has no turn in hand; FUN_004782C5 0x004782C5 still runs
-    // Battle_ReturnToCampaign(1) and screen 0x13 (`00470000.c:3452-3459`) [V].
-    if game.turn.is_none() {
-        let q = question_for(game, live.attacker, live.defender, live.castle_level);
-        let question = Some(Question { county: live.county, ..q });
-        game.turn = Some(TurnProgress { idle: true, question, ..TurnProgress::default() });
-    }
     if live.autocalc {
         return answer_battle(game, Answer::Decline);
     }
@@ -179,6 +174,29 @@ pub fn finish_battle(game: &mut Game) -> TurnStep {
     }
     record(game, report);
     advance(game, Resume::Start, true)
+}
+
+/// A battle loaded from a save has no turn in hand; FUN_004782C5 0x004782C5 still runs
+/// Battle_ReturnToCampaign(1) and screen 0x13 (`00470000.c:3452-3459`) [V].
+fn hold_question(game: &mut Game) {
+    let Some(live) = game.battle.as_deref().filter(|_| game.turn.is_none()) else { return };
+    let county = live.county;
+    let q = question_for(game, live.attacker, live.defender, live.castle_level);
+    game.turn = Some(TurnProgress { idle: true, question: Some(Question { county, ..q }), ..TurnProgress::default() });
+}
+
+/// `Battle_WriteBackCasualties` (`0x0047F474`) with the battle still in hand. The question keeps the
+/// armies that marched on for the report, as `DAT_00568420` / `DAT_0056843C` do [V]. C417.
+pub(crate) fn write_back(game: &mut Game) {
+    // [D] ours: a skirmish has no campaign records here. The original fills `g_units[1]` and `[2]`
+    // (`FUN_0042BA40`, 0x0042BA40; the men, `Skirmish_FillArmies`, 0x0042BF46) and writes them back without a test of `DAT_0057A0F0` [V].
+    if game.battle.as_deref().is_none_or(|b| b.skirmish) {
+        return;
+    }
+    hold_question(game);
+    if let Some(b) = game.battle.as_deref() {
+        engagement::write_casualties(&mut game.kingdom, b.attacker, b.defender, &b.runner);
+    }
 }
 
 pub fn dismiss_report(game: &mut Game) -> TurnStep {
@@ -239,7 +257,10 @@ fn advance(game: &mut Game, resume: Resume, interactive: bool) -> TurnStep {
         // world, `DAT_004E31B0[0x13]` is 1, for five seconds at most, `Battle_ReportTimedOut` (`0x004BBF15`) [V].
         if interactive && game.multiplayer {
             if let Some(r) = game.turn.as_mut().and_then(|p| p.unseen.take()) {
-                game.net.reports.push(r);
+                // C403: a seat set back a few ticks by a new host meets its last battle again.
+                if !game.net.reports.contains(&r) {
+                    game.net.reports.push(r);
+                }
                 continue;
             }
         }

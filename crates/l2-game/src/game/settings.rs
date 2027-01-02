@@ -111,10 +111,22 @@ pub struct Prefs {
     pub save_list: bool,
     /// C454, `[D]` ours: a click on your castle opens the information panel, `0x04`; off is `Map_Click`'s (`0x0043CE1A`) building switch.
     pub castle_opens: bool,
+    /// C465, `[D]` ours: an open box takes the presses that `Screen_FrameInput` (`0x0042FF10`) lets past it; off is the original's.
+    pub boxes_hold: bool,
+    /// C451, `[D]` ours: a season's letters about your counties as one scroll, the county named on each, and the map moving
+    /// behind a letter; off is `Msg_Pump` (`0x00472E46`) and `FUN_004BB978` (`0x004BB978`).
+    pub season_scroll: bool,
+    /// C468, `[D]` ours: in a game, Escape and File, Quit lead to the main menu; off is `Menu_Quit`'s (`0x004343F8`) end of the program.
+    pub exit_to_menu: bool,
     /// C291, `[D]` ours: the battlefield at 16-pixel cells, `FUN_004BC142`'s unused size. Off by default.
     pub battle_zoomed_out: bool,
-    /// #169, C307, `[D]` ours: the view's outline on the battle overview and its drag. Unset, it follows `battle_controls`: on with Modern.
-    pub minimap_view: Option<bool>,
+    /// C422, `[D]` ours: the county map zoomed out. Off by default, and no row of a Classic or Enhanced card.
+    pub map_zoomed_out: bool,
+    /// C469, `[D]` ours: the menu bar, its menus, and the boxes, letters and pages over the map, small. Unset, they
+    /// follow the window ([`Prefs::menus_small`]), which is Enhanced's start; Classic's is off.
+    pub small_menus: Option<bool>,
+    /// C469, `[D]` ours: the side panel, small. Off by default.
+    pub small_panel: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// C315, `[D]` ours: the bugs page's choices, kept between runs; `Fixes=` in `prefs.ini`.
@@ -123,6 +135,8 @@ pub struct Prefs {
     pub screen_fixes: crate::game::Quirks,
     /// C464, `[D]` ours: the rule changes *Keep every original bug* took off and *Fix the bugs* ticks again; `SetAside=` in `prefs.ini`.
     pub set_aside: (l2_net::Quirks, crate::game::Quirks),
+    /// C471, `[D]` ours: the player's own rule changes that Classic took off and Enhanced ticks again; `PutAway=` in `prefs.ini`.
+    pub put_away: (l2_net::Quirks, crate::game::Quirks),
     /// C301, `[D]` ours: each tip screen once, ever. On by default, the maintainer's choice against
     /// the original. Off is the original: `App_WinMain` calls `FUN_00476A5D` (`00400000.c:8251`)
     /// and `g_tipShown` is outside `g_options`.
@@ -186,12 +200,18 @@ impl Default for Prefs {
             wide: true,
             save_list: false,
             castle_opens: false,
+            boxes_hold: false,
+            season_scroll: false,
+            exit_to_menu: false,
             battle_zoomed_out: false,
-            minimap_view: None,
+            map_zoomed_out: false,
+            small_menus: Some(false),
+            small_panel: false,
             battle_controls: BattleControls::Classic,
             fixes: l2_net::Quirks::PLAIN,
             screen_fixes: crate::game::Quirks::plain(),
             set_aside: (l2_net::Quirks::FAITHFUL, crate::game::Quirks::default()),
+            put_away: (l2_net::Quirks::FAITHFUL, crate::game::Quirks::default()),
             tips_once: true,
             tips_read: 0,
             wasd_pan: true,
@@ -205,9 +225,10 @@ impl Default for Prefs {
 }
 
 impl Prefs {
-    /// C307: the player's own choice, or on with Modern battle controls.
-    pub fn minimap_view_on(&self) -> bool {
-        self.minimap_view.unwrap_or(self.battle_controls == BattleControls::Modern)
+    /// C469: small menus at `window_scale`: the player's own choice, or where small ones stay two screen pixels to
+    /// one of the font's, from 2560x1440 up.
+    pub fn menus_small(&self, window_scale: u32) -> bool {
+        self.small_menus.unwrap_or(window_scale >= 3)
     }
 
     /// The eleven settings both speed spinners step through.

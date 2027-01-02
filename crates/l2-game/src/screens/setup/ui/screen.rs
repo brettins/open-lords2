@@ -2,6 +2,7 @@ use super::*;
 use l2_view::Canvas;
 use crate::input::{Event, Key, Rect};
 use crate::screen::{Ctx, Screen, ScreenId, Transition};
+use crate::screens::confirm::Ask;
 use crate::shell::{self, font, Pen};
 use crate::text;
 
@@ -63,7 +64,12 @@ impl Screen for SetupScreen {
         // [D] C410: the save list is a box of ours, and Escape closes it.
         let listing = self.page == SetupPage::Load && ctx.game.prefs.save_list;
         if event == Event::KeyDown(Key::Escape) && !listing {
-            return Transition::Quit;
+            // [D] C466: the question gets the button's release, so let go here.
+            self.press.release();
+            if let Some(load) = self.load.as_mut() {
+                load.let_go();
+            }
+            return Transition::Push(ScreenId::Confirm(Ask::QuitSetup));
         }
         self.read_prefs(ctx);
         self.note_pointer(event);

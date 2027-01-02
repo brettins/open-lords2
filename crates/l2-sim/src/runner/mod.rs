@@ -59,6 +59,8 @@ pub use modern::{Modern, Queued, UnitMode, Verb, QUEUE_MAX};
 #[cfg(test)]
 mod modern_tests;
 #[cfg(test)]
+mod tests_lead_both;
+#[cfg(test)]
 mod modern_order_tests;
 #[cfg(test)]
 mod modern_engine_tests;
@@ -337,6 +339,9 @@ pub struct BattleRunner {
     pub fighters: Vec<Fighter>,
     pub units: Units,
     pub ai: Ai,
+    /// [D] ours, C445: the second side's globals while [`BattleRunner::lead_both`] has the computer lead both.
+    /// not-encoded: `lead_as_one` clears it in the call that set it.
+    pub second_ai: Option<Ai>,
     pub ai_field: AiField,
     /// not-encoded: `sync_positions` is its only writer and copies
     /// `fighters[i].x`/`.y`.

@@ -176,10 +176,22 @@ impl Game {
         l2_net::trace!("order", 0, "GameCommand", slot = format!("{slot:?}"), cmd = format!("{command:?}"));
         let me = std::mem::replace(&mut self.player, realm);
         match self.refusal(command) {
-            None => command.clone().run(self),
+            None => {
+                self.unsaved = true;
+                command.clone().run(self)
+            }
             Some(claim) => self.log_refusal(slot, command, claim),
         }
         self.player = me;
+    }
+
+    /// [`Game::issue`] with no reply, so a network game does not run the order on a copy first (C445).
+    pub fn send<O: Order>(&mut self, order: O) {
+        if self.net.lockstep {
+            self.net.outbox.push(order.into());
+        } else {
+            self.issue(order);
+        }
     }
 
     /// Single player applies at once; the reply is what the screen reads.
@@ -188,6 +200,7 @@ impl Game {
     pub fn issue<O: Order>(&mut self, order: O) -> O::Reply {
         if !self.net.lockstep {
             l2_net::trace!("order", 0, "GameCommand", slot = -1, cmd = format!("{:?}", Into::<GameCommand>::into(order.clone())));
+            self.unsaved = true;
             return order.run(self);
         }
         self.net.outbox.push(order.clone().into());

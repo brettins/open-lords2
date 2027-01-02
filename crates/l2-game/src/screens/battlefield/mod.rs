@@ -199,10 +199,8 @@ impl BattlefieldScreen {
         let Some(frame_w) = frame_w else {
             return self.overview.enter(live, &occupants, sheets);
         };
-        // [D] C307: our own *Minimap box* stands in the outline's place.
-        let outlined = !ctx.game.prefs.minimap_view_on();
         let cam = live.camera_at(frame_w, self.zoom_of(ctx));
-        self.overview.frame(live, &occupants, sheets, cam, outlined);
+        self.overview.frame(live, &occupants, sheets, cam);
         true
     }
 
@@ -273,9 +271,7 @@ impl BattlefieldScreen {
             }
             let (a, b) = crate::screens::ratings::score(&ctx.game.battle_master.last);
             let realms = ctx.game.battle_master.last.realms;
-            let name = |r: u8| {
-                ctx.game.player_names.get(r as usize).map_or(String::new(), |n| n.as_str().into())
-            };
+            let name = |r: u8| crate::screens::message::lord_name(ctx, r);
             let (mine_name, foe_name) = (name(realms.0), name(realms.1));
             // Score_Defaults (0x0042D179) fills the table once, at App_WinMain; our load builds a fresh `Game` without it. #457
             ctx.game.battle_master.seed_defaults(&ctx.assets.shell);
@@ -380,7 +376,7 @@ fn outcome_banner(game: &crate::Game, live: &LiveBattle) -> usize {
 
 
 #[cfg(test)]
-mod modern_screen_tests;
+pub(crate) mod modern_screen_tests;
 #[cfg(test)]
 mod frame_tests;
 #[cfg(test)]

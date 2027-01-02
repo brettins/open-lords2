@@ -7,10 +7,10 @@ use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
 use l2_relay::client::{self, Fault};
-use l2_relay::protocol::{self, parse_answer, parse_request, read_line, write_line, Answer, Request};
+use l2_relay::protocol::{self, parse_answer, parse_request, write_line, Answer, Request};
 use l2_relay::{Config, Relay, ALPHABET, CODE_LEN, LINE_MAX, TOKEN_LEN};
 
-use kit::{relay, T};
+use kit::{answer, relay, T};
 
 fn quiet() -> Config {
     Config { log: false, ..Config::default() }
@@ -42,7 +42,7 @@ fn a_wrong_code_is_refused_by_name() {
 }
 
 fn read_join_token(ctl: &mut TcpStream) -> String {
-    match parse_answer(&read_line(ctl).expect("a line on the control connection")) {
+    match answer(ctl) {
         Some(Answer::Join(token)) => token,
         other => panic!("{other:?}"),
     }
@@ -162,8 +162,8 @@ fn the_control_connection_answers_ping_and_pings_an_idle_host() {
     let at = relay(Config { ping: Duration::from_millis(100), ..quiet() });
     let (mut ctl, _code) = client::host(&at, T).unwrap();
     write_line(&mut ctl, &Request::Ping.line()).unwrap();
-    assert_eq!(parse_answer(&read_line(&mut ctl).unwrap()), Some(Answer::Pong));
-    assert_eq!(parse_answer(&read_line(&mut ctl).unwrap()), Some(Answer::Ping));
+    assert_eq!(answer(&mut ctl), Some(Answer::Pong));
+    assert_eq!(answer(&mut ctl), Some(Answer::Ping));
 }
 
 /// Red on ablation of `config.silence` ignored in `session::host`.

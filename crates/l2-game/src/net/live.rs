@@ -1,13 +1,16 @@
-//! The lockstep session under a played game: the app loop's half, run between
-//! frames (D-5). `docs/netcode.md` §4 (input delay, stalling), §6 (dump, resync,
-//! C256), §8 *A seat that goes* (C260, which replaced C240's halt).
+//! The lockstep session under a played game: the app loop's half, run between frames (D-5).
+//! `docs/netcode.md` §4 (input delay, stalling), §6 (dump, resync, C256), §8 *A seat that goes* (C260).
 
 mod again;
 mod chat;
+mod heir;
+mod search;
 mod seats;
+mod takeover;
 
 use super::replay::{self, Origin, Recording};
 use super::sim::{encode_net, step_game};
+use super::words;
 use crate::command::GameCommand;
 use crate::game::Game;
 use l2_net::{
@@ -15,8 +18,8 @@ use l2_net::{
     Pace, PeerId, PlayerSlot, Resync, Session, Simulation, TcpTransport, Tick, Transport,
 };
 pub use again::Mates;
+pub use l2_net::{CATCH_UP, KEEP};
 pub use seats::name_of;
-use super::words;
 use std::path::PathBuf;
 
 /// Pumps waiting before the stall is shown. `[I]` ours: §4's "short grace period".
@@ -28,8 +31,7 @@ pub const QUIET: u32 = (5_000_000_000 / crate::clock::TICK_NS) as u32;
 pub const TIMEOUT: u32 = (60_000_000_000 / crate::clock::TICK_NS) as u32;
 /// Pumps between a stalled host's signs of life: one second. `[D]` ours, C389.
 pub const BEAT: u32 = QUIET / 5;
-pub use l2_net::{CATCH_UP, KEEP};
-/// Pumps a resync notice stays up: three seconds. `[I]` ours, C256.
+/// Pumps a notice stays up: three seconds. `[I]` ours, C256.
 pub const NOTICE: u32 = (3_000_000_000 / crate::clock::TICK_NS) as u32;
 
 /// The world as the session steps it: the game and the dropped-payload count.
@@ -67,7 +69,7 @@ pub struct Live {
     pub resyncs: u32,
     pub resynced_at: Option<Tick>,
     origin: Option<(Origin, PlayerSlot, u64)>,
-    /// Set by [`Live::record_to`]; the replay is written there on halt and drop.
+    /// The replay is written there on halt and drop.
     replay_dir: Option<PathBuf>,
     pub replay_path: Option<PathBuf>,
     /// C260: the join-code service, kept so a dropped player can come back by code.
@@ -84,6 +86,9 @@ pub struct Live {
     quiet: Vec<PlayerSlot>,
     /// #28: joiners already reported for a packet naming another seat.
     refused: Vec<PeerId>,
+    /// C403: where this joiner's connection goes.
+    host_at: Option<std::net::SocketAddr>,
+    takeover: takeover::Takeover,
     /// [D] #172: the host's own words for why it closed this seat, shown in place of a lost connection.
     told: Option<String>,
     /// `[D]` #26: the host's clock and delay; a joiner's goes unused.
@@ -108,6 +113,7 @@ impl Live {
         if let Some(h) = host.filter(|h| slots.contains(h)) {
             session.set_authority(h);
         }
+        game.net.host = Some(session.authority());
         let mut live = Live::with(session, transport, malformed, origin);
         live.peers = game.net.seat_peers.clone();
         // #28: a connection the room never seated is a stranger, one from an earlier game
@@ -122,6 +128,7 @@ impl Live {
 
     fn with(session: Session, mut transport: TcpTransport, malformed: u32, origin: Option<(Origin, PlayerSlot, u64)>) -> Live {
         let _ = transport.take_joined();
+        let host_at = transport.peers().first().and_then(|&p| transport.peer_addr(p));
         Live {
             session,
             transport,
@@ -146,6 +153,8 @@ impl Live {
             waiting: Vec::new(),
             quiet: Vec::new(),
             refused: Vec::new(),
+            host_at,
+            takeover: Default::default(),
             told: None,
             pace: Pace::default(),
         }
@@ -176,9 +185,10 @@ impl Live {
     pub fn pump(&mut self, game: &mut Game) {
         self.control(game);
         self.say(game);
-        if !self.session.is_halted() {
+        if !self.session.is_halted() && !self.seek(game) {
+            self.name_heir(game);
             self.stage(game);
-            // `[D]` #26: the host runs what its clock owes; a joiner, what the host's packets allow.
+            // `[D]` #26: the host runs what its clock owes; a joiner, what is in.
             let budget = if self.is_host() { self.pace.owe().min(CATCH_UP) } else { CATCH_UP };
             let mut ran = 0;
             while ran < budget {
@@ -198,8 +208,10 @@ impl Live {
             self.diverged(game);
             self.admit(game);
         }
-        game.net.waiting = self.waiting.iter().map(|&s| name_of(game, s)).collect();
+        let (moving, away): (Vec<_>, Vec<_>) = self.waiting.iter().partition(|&&s| self.is_moving(s));
+        (game.net.moving, game.net.waiting) = (!moving.is_empty(), away.iter().map(|&s| name_of(game, s)).collect());
         game.net.quiet = self.quiet.iter().map(|&s| name_of(game, s)).collect();
+        game.net.host_silent = self.seeks() || self.settles() || self.quiet.contains(&self.session.authority());
         if let Some((_, left)) = &mut game.net.notice {
             *left = left.saturating_sub(1);
             if *left == 0 {
@@ -256,7 +268,7 @@ impl Live {
         }
         let gone = self.transport.take_disconnected();
         if !gone.is_empty() {
-            self.dropped(&gone);
+            self.dropped(game, &gone);
         }
     }
 
@@ -284,11 +296,13 @@ impl Live {
             }
             // [D] #172: a joiner's own protocol halt is a lost connection: the host waits and may rejoin it.
             Message::Halt(HaltReason::Protocol { .. }) if self.is_seated(peer) => {
-                self.hold(peer);
+                self.hold(game, peer);
             }
             Message::Join(j) => self.knock(game, peer, &j),
             Message::Leaving if self.is_seated(peer) => self.leaving(game, peer),
             Message::Finished => self.finished(game, peer),
+            Message::ComputerPlays(slot) if self.is_seated(peer) => self.stop_waiting(game, slot),
+            Message::Open(at) if self.is_seated(peer) => self.opened(peer, at),
             Message::Chat(line) if self.is_seated(peer) => self.pass_on(game, peer, line.text),
             _ => {}
         }
@@ -305,8 +319,19 @@ impl Live {
                     self.session.halt(HaltReason::Protocol { detail: e.to_string() });
                 }
             }
-            Message::Halt(reason) => self.session.halt(reason),
+            Message::Halt(reason) => {
+                if reason == HaltReason::Left {
+                    self.lose_host(game, HaltReason::Left, true);
+                    if self.seeks() || self.is_host() {
+                        return;
+                    }
+                    self.told = Some(words::left(&name_of(game, self.session.authority())));
+                }
+                self.session.halt(reason);
+            }
             Message::Chat(line) => super::chat::hear(game, &line),
+            Message::Heir(heir) => self.inherit(game, peer, *heir),
+            Message::Ways(ways) => self.heard_ways(ways),
             Message::NoSeat(why) => {
                 self.told = Some(words::no_seat(why));
                 self.session.halt(HaltReason::Left);
@@ -318,15 +343,11 @@ impl Live {
                 self.session.retire(slot, from);
                 self.waiting.retain(|&s| s != slot);
                 self.quiet.retain(|&s| s != slot);
-                let own = slot == self.session.local_slot();
-                if let Some(line) = words::handed_over(&name_of(game, slot), words::fallen(game, slot)).filter(|_| !own) {
-                    game.net.notice = Some((line, NOTICE));
-                }
             }
             Message::Away(slot) if !self.waiting.contains(&slot) => self.waiting.push(slot),
             Message::Back(slot) => {
                 self.waiting.retain(|&s| s != slot);
-                game.net.notice = Some((format!("{} is back.", name_of(game, slot)), NOTICE));
+                self.welcome(game, slot);
             }
             _ => {}
         }
@@ -350,7 +371,7 @@ impl Live {
                 true
             }
             Advance::Waiting { missing, .. } => {
-                self.silent(&missing);
+                self.silent(game, &missing);
                 false
             }
             Advance::Resyncing { at } => self.resync(game, at),
@@ -372,7 +393,7 @@ impl Live {
         let Some(r) = self.pending.take_if(|r| r.tick == at) else {
             self.stalled += 1;
             if self.stalled >= TIMEOUT {
-                self.session.halt(HaltReason::Timeout);
+                self.lose_host(game, HaltReason::Timeout, false);
             }
             return false;
         };
@@ -422,9 +443,8 @@ impl Live {
             }
             HaltReason::Ended => {
                 game.net.room = true;
-                let beaten = words::fallen(game, self.session.authority());
                 hand_to_ai(game);
-                words::ended(&host, beaten)
+                words::ended(&host)
             }
             HaltReason::Protocol { detail } => format!("The connection to the other players failed ({detail})."),
         };
@@ -460,14 +480,11 @@ fn seat_battle(game: &mut Game) {
 }
 
 /// Beside the saves, never the install.
-fn dump_home() -> Option<PathBuf> {
-    Some(crate::saves::dir()?.parent()?.join("desync"))
-}
+fn dump_home() -> Option<PathBuf> { Some(crate::saves::dir()?.parent()?.join("desync")) }
 
 fn write_dump(dir: &std::path::Path, dump: &DesyncDump) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
     let name = format!("desync-t{}-slot{}.l2dd", dump.divergence.tick.0, dump.author.index());
     let path = dir.join(name);
-    std::fs::write(&path, Canonical::bytes_of(dump))?;
-    Ok(path)
+    std::fs::write(&path, Canonical::bytes_of(dump)).map(|()| path)
 }

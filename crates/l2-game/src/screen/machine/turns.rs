@@ -12,6 +12,7 @@ impl Machine {
         ctx.game.films.speech_wait = ctx.game.films.speech_wait.saturating_sub(1);
         self.chat_frame(ctx.game);
         self.update_screens(ctx);
+        crate::net::tell_who_took(ctx.game, ctx.assets);
         self.keep_halt_on_top(ctx.game);
     }
 
@@ -26,8 +27,12 @@ impl Machine {
             || (net.lockstep && l2_kingdom::victory::opponents_in_play(&game.kingdom.realms, game.player) == 0);
         let stopped = net.halted.is_some() && net.after_halt.is_none();
         let halt = stopped && !over;
-        let awaited = net.awaits();
+        let awaited = net.names_missing();
         let wait = !stopped && !over && net.lockstep && awaited && game.leaving.is_none();
+        if halt {
+            // [D] C474: the stopped box has its own way out, and a game played on alone has the exit box.
+            self.keep_on_top(ScreenId::Leave, false);
+        }
         self.keep_on_top(ScreenId::NetWait, wait);
         self.keep_on_top(ScreenId::NetHalt, halt);
     }
@@ -76,7 +81,8 @@ impl Machine {
         // Turn_Tick 0x0049A010 00490000.c:4787 counts DAT_005440C8 down inside the tick [V].
         // A network game's clock is `net::frame`'s, on the session's tick.
         if !ctx.game.net.lockstep {
-            self.run_turn_clock(ctx, withheld);
+            // [D] C451: with `season_scroll` the map moves behind a letter; the turn's time limit does not run under one.
+            self.run_turn_clock(ctx, withheld || (ctx.game.messages.is_open() && !ctx.game.multiplayer));
         } else {
             // Screen_FrameInput 0x0042FF10 force_close, per seat off the shared clock [I]
             if let Some(closed) = crate::turn_clock::seat_saw_expiry(ctx.game, &mut self.clock_seen) {
@@ -199,7 +205,7 @@ impl Machine {
         let byte = self.stack.iter().rev().find(|s| s.id() != ScreenId::Message).and_then(|s| {
             s.mode_screen_id().or_else(|| crate::turn_clock::screen_byte(s.id()))
         });
-        tick_gate::withheld(byte, game.messages.is_open(), game.multiplayer)
+        tick_gate::withheld(byte, tick_gate::holds_the_world(game), game.multiplayer)
     }
 
     fn wind_turn(&mut self, ctx: &mut Ctx, withheld: bool) -> bool {

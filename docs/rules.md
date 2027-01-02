@@ -354,7 +354,7 @@ other two are just as capable of losing you the harvest:
   ploughed under since: the cut applies only while you have fewer grain fields than you sowed.
   The map still draws every late field at the stage of the sown ones, so it looks as if it
   grows, and it takes no extra farmers. With *Advanced Farming* on it costs fertility like any
-  grain field. `docs/bugs.md` B294. The list of the original's bugs (Options, Advanced, *The original's bugs*) can turn
+  grain field. `docs/bugs.md` B294. The list of the original's bugs (Options, *Original bugs*) can turn
   this off.
 
 None of this shows up if you leave the labour dials alone, because the game recomputes how

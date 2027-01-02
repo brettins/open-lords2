@@ -58,8 +58,10 @@ pub enum ScreenId {
     MenuBar(usize),
     /// Ours, C257: leaving or ending a network game. [`crate::screens::leave`].
     Leave,
-    /// Ours, C315: Classic or Enhanced; `true` when asked before the intro. [`crate::screens::experience`].
-    Experience(bool),
+    /// Ours, C468: leaving a game for the main menu. [`crate::screens::exit_menu`].
+    ExitToMenu,
+    /// Ours, C315: Classic or Enhanced, asked before the intro. [`crate::screens::experience`].
+    Experience,
     About,
     Court,
     /// The category being looked at is **not** part of the identity, for
@@ -178,9 +180,9 @@ impl ScreenId {
         matches!(self, ScreenId::SaveLoad(_) | ScreenId::Lobby | ScreenId::Setup(crate::screens::setup::SetupPage::Load))
     }
 
-    /// [D] C410, C444: a save list and the bugs page scroll on the wheel; `App_WndProc` (`0x004B29BE`) has no wheel arm [V].
+    /// [D] C410, C444, C422: a save list, the bugs page and C477's list scroll on the wheel and the county map zooms; `App_WndProc` (`0x004B29BE`) has no wheel arm [V].
     pub fn takes_wheel(self) -> bool {
-        self.has_save_list() || matches!(self, ScreenId::Options(page) if page.is_quirks())
+        self.has_save_list() || matches!(self, ScreenId::Campaign | ScreenId::Experience) || matches!(self, ScreenId::Options(page) if page.is_quirks())
     }
 
     /// [D] C410: a held Enter would answer the question its own first press opened; Escape never repeats (C443, `input::delivers`).
@@ -200,6 +202,7 @@ impl ScreenId {
             ScreenId::Setup(page) => Box::new(crate::screens::setup::SetupScreen::new(page)),
             ScreenId::Lobby => Box::new(crate::screens::lobby::LobbyScreen::new()),
             ScreenId::Leave => Box::new(crate::screens::leave::LeaveScreen::new()),
+            ScreenId::ExitToMenu => Box::new(crate::screens::exit_menu::ExitMenuScreen::default()),
             ScreenId::NetHalt => Box::new(crate::screens::net_halt::NetHaltScreen::new()),
             ScreenId::NetWait => Box::new(crate::screens::net_wait::NetWaitScreen::new()),
             ScreenId::Confirm(ask) => Box::new(crate::screens::confirm::ConfirmScreen::new(ask)),
@@ -252,9 +255,7 @@ impl ScreenId {
             ScreenId::MenuBar(title) => {
                 Box::new(crate::screens::menubar::DropdownScreen::new(title))
             }
-            ScreenId::Experience(first) => {
-                Box::new(crate::screens::experience::ExperienceScreen::new(first))
-            }
+            ScreenId::Experience => Box::new(crate::screens::experience::ExperienceScreen::new()),
             ScreenId::About => Box::new(crate::screens::about::AboutScreen::new()),
             ScreenId::Court => Box::new(crate::screens::court::CourtScreen::new()),
             ScreenId::Nobles => Box::new(crate::screens::nobles::NoblesScreen::new()),

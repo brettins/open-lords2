@@ -223,7 +223,7 @@ SC2's key where SC2 has the verb; classic's where it does not collide.
 | right | move, or attack the enemy or burn the castle hut under the cursor (C442); a siege engine by any part of it (B399) |
 | A, then left | attack-move, on the field or the minimap; the attack cursor shows while A is armed (#168) |
 | right or Escape, while A is armed | cancel attack-move; nothing is sent, and the next Escape opens the quit box |
-| left on the minimap, held | the view follows the pointer, shown as an outline on the minimap; nothing is sent. Either scheme, with *Minimap box, drag* on (#169, C307) |
+| left on the minimap, held | the view follows the pointer, shown by the original's chequered outline on the minimap; nothing is sent (#169, C307, C467) |
 | S / H | stop / hold (classic's `H` is line; modern moves line to `L`) |
 | L / C | line / column; `V` stays an alias for column |
 | M | merge the selected units |
@@ -275,7 +275,7 @@ lords2-hd's Modern scheme selects whole groups on a click and has no way to hold
 * **The 80-unit ceiling** (`docs/battle.md` §5.4) is under less pressure than in classic,
   which creates a unit with nearly every box.
 * **Left alone:** combat, movement, the pathfinder, the battle AI, every classic arm, and the
-  battle's rules: it starts paused, one charge, retreat is the autocalc (B76), the drawbridge.
+  battle's rules: it starts paused, one charge, retreat is the autocalc (B76) unless B381 is fixed (C453), the drawbridge.
 
 ## 8. Open questions
 

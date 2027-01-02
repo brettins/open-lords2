@@ -158,3 +158,28 @@ fn escape_speaks_the_exit_prompt() {
     );
 }
 
+/// C466: the setup pages' question is spoken too. Ablation: as above.
+#[test]
+fn escape_on_a_setup_page_speaks_the_exit_prompt() {
+    use l2_game::screens::{confirm::Ask, setup::SetupPage};
+    let Some(dir) = l2_testkit::install_dir() else {
+        l2_testkit::skip!("no game install, so no S010 lines");
+    };
+    let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
+    let assets = Assets::placeholder();
+    let want = l2_game::audio::names::speech::CONFIRM_PROMPT[0].to_ascii_lowercase();
+    for page in [SetupPage::Title, SetupPage::Skirmish] {
+        let mut audio = Audio::headless(&platform.vfs);
+        let mut director = audio::Director::welcomed();
+        let mut game = world();
+        let mut machine = Machine::new(ScreenId::Setup(page));
+        director.listen(&mut audio, &machine, &game);
+        assert!(!audio.heard().contains(&want.as_str()), "{page:?}");
+        send(&mut machine, &mut game, &assets, Event::KeyDown(Key::Escape));
+        assert_eq!(machine.top_id(), Some(ScreenId::Confirm(Ask::QuitSetup)));
+        machine.update(&mut Ctx { game: &mut game, assets: &assets });
+        director.listen(&mut audio, &machine, &game);
+        assert!(audio.heard().contains(&want.as_str()), "{page:?}: heard {:?}", audio.heard());
+    }
+}
+

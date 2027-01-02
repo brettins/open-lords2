@@ -62,8 +62,17 @@ fn paired(mut stream: TcpStream, request: &Request, wait: Duration) -> Result<Tc
 
 /// `HOST 1` → `CODE <code>` (C254).
 pub fn host(relay: &str, timeout: Duration) -> Result<(TcpStream, String), Fault> {
+    control(relay, &Request::Host, timeout)
+}
+
+/// `TAKE 1 <code> <key>` → `CODE <code>`: the game goes on from here (C403).
+pub fn take(relay: &str, code: &str, key: &str, timeout: Duration) -> Result<(TcpStream, String), Fault> {
+    control(relay, &Request::Take(code.into(), key.into()), timeout)
+}
+
+fn control(relay: &str, request: &Request, timeout: Duration) -> Result<(TcpStream, String), Fault> {
     let mut stream = open(relay, timeout)?;
-    match ask(&mut stream, &Request::Host)? {
+    match ask(&mut stream, request)? {
         Answer::Code(code) => Ok((stream, code)),
         Answer::No(why) => Err(Fault::Refused(why)),
         other => Err(Fault::Protocol(other.line())),

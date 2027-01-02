@@ -137,10 +137,15 @@ pub(crate) fn host_name(link: &Link) -> Option<String> {
     link.roster.host().map(|p| crate::text::shown_name(&p.name).to_string())
 }
 
+/// C342, C402: this seat's game is over and the others' is not.
+pub(super) fn waits(link: &Link) -> bool {
+    link.back_to.is_some() || link.others_play
+}
+
 pub(super) fn items(link: &Link, host: bool) -> Vec<Item> {
     match &link.phase {
         Phase::Failed(_) => vec![Item::Leave],
-        _ if link.back_to.is_some() => vec![Item::Leave],
+        _ if waits(link) => vec![Item::Leave],
         _ if host => vec![Item::Start, Item::Leave],
         _ => {
             let me = link.me.and_then(|s| link.roster.get(s));
@@ -198,7 +203,7 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
     let roster_y = roster_top(ctx, pens, host);
     if let Phase::Failed(why) = &link.phase {
         pens.body.body_wrapped(canvas, LEFT, ROSTER_Y, WIDTH, why, font::TEXT);
-    } else if link.back_to.is_some() {
+    } else if waits(link) {
         pens.body.body_wrapped(canvas, LEFT, ROSTER_Y, WIDTH, STILL_PLAYED, font::TEXT);
     } else {
         match (&link.code, host) {
@@ -233,12 +238,14 @@ pub(super) fn draw(ctx: &Ctx, canvas: &mut Canvas, pens: &Pens, host: bool, sele
         let y = turned_y(roster_y, seated, high, blocker(link).is_some());
         pens.body.body_centred(canvas, LEFT, y, WIDTH, &one_row(&pens.body, line), font::TEXT);
     }
-    for (i, (item, r)) in items(link, host).iter().zip(rects(link, host)).enumerate() {
+    let shown = items(link, host);
+    for (i, (item, r)) in shown.iter().zip(rects(link, host)).enumerate() {
         let enabled = *item != Item::Start || blocker(link).is_none();
         let look = match (enabled, Some(i) == selected) {
             (false, _) => Look::Disabled,
-            (true, true) => Look::Selected,
-            (true, false) => Look::Plain,
+            // `[D]` a page's only button needs no mark of which one Enter presses.
+            (true, true) if shown.len() > 1 => Look::Selected,
+            _ => Look::Plain,
         };
         draw::button(canvas, &pens.body, r, item.label(), look);
         if *item == Item::Start {

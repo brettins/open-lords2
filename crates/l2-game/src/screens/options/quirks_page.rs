@@ -7,7 +7,7 @@ use crate::shell::{self, font, Face, Pen};
 use l2_view::Canvas;
 
 /// [D] #276: the rows of a `Fntl2_9.pl8` glyph, so a descender stays clear of the next line.
-const QUIRK_ROW_H: i32 = 14;
+pub(in crate::screens) const QUIRK_ROW_H: i32 = 14;
 const QUIRK_BOX_X: i32 = 0x20;
 /// [D] C283, #276: the drawn box; the press is the whole row, [`OptionsScreen::quirk_hit`].
 const QUIRK_BOX: i32 = 12;
@@ -23,7 +23,7 @@ pub const QUIRK_TEXT_RIGHT: i32 = QUIRK_SCROLL[0].0 - 8;
 pub const QUIRK_LOCK: &str = "  (fixed online)";
 pub const TITLE: &str = "Original bugs";
 /// [D] C444: from the tip's outline to its text, and the clear rows between its parts, in the list's pixels.
-const TIP_PAD: i32 = 6;
+pub(in crate::screens) const TIP_PAD: i32 = 6;
 const TIP_GAP: i32 = 5;
 /// [D] #276: the group headings' ink, which no row is drawn in: index 4 is (0, 0, 0x20) in
 /// `Base01.256`, `T32_bat1.256` and `T32_stn1.256` [V], the campaign's, the battle's and the siege's.
@@ -71,7 +71,7 @@ pub(super) fn toggle_item(item: QuirkItem, game: &mut crate::Game) {
 /// heading that is not the first of its column; `lines` and `w` are one column's, `cols` the columns' x.
 pub struct QuirkLay {
     y: i32,
-    pitch: i32,
+    pub pitch: i32,
     gap: i32,
     pub lines: usize,
     w: i32,
@@ -101,7 +101,7 @@ pub fn quirk_lay(fine: bool) -> &'static QuirkLay {
 }
 
 /// [D] #276: the drawn pixels to one of the frame's.
-fn fine_k(fine: bool) -> i32 {
+pub(in crate::screens) fn fine_k(fine: bool) -> i32 {
     if fine { l2_view::fine::FINE as i32 } else { 1 }
 }
 
@@ -127,6 +127,33 @@ fn line_at(fine: bool, top: usize, slot: usize) -> (i32, i32) {
     let (col, slot, top) = if slot < first { (0, slot, top) } else { (1, slot - first, top + first) };
     let gaps = items.iter().skip(top + 1).take(slot).filter(|it| matches!(it, QuirkItem::Heading(_))).count();
     (lay.cols[col.min(lay.cols.len() - 1)], lay.y + slot as i32 * lay.pitch + gaps as i32 * lay.gap)
+}
+
+/// [D] C444: the tip's width and height round `words` wrapped to `room`, and its lines, each with its y.
+pub(in crate::screens) fn quirk_tip_text(words: &[String], plain: &Pen, room: i32) -> (i32, i32, Vec<(i32, String)>) {
+    let (mut lines, mut y) = (Vec::new(), TIP_PAD);
+    for part in words {
+        for line in plain.wrap_in(Face::Small, part, room) {
+            lines.push((y, line));
+            y += QUIRK_ROW_H;
+        }
+        y += TIP_GAP;
+    }
+    let w = lines.iter().map(|(_, s)| plain.width_in(Face::Small, s)).max().unwrap_or(0) + 2 * TIP_PAD;
+    (w, y - TIP_GAP + TIP_PAD, lines)
+}
+
+/// [D] #276: a tip `h` high under its row, or over it where the foot is too near.
+pub(in crate::screens) fn tip_y(top: i32, under: i32, h: i32, foot: i32) -> i32 {
+    if under + 2 + h <= foot { under + 2 } else { top - 2 - h }
+}
+
+/// [D] C444: the plate and the lines of [`quirk_tip_text`]; `k` drawn pixels to one of the frame's.
+pub(in crate::screens) fn draw_quirk_tip(on: &mut Canvas, plain: &Pen, r: Rect, lines: &[(i32, String)], k: i32) {
+    crate::tooltip::plate(on, r, k);
+    for (y, line) in lines {
+        plain.text_in(Face::Small, on, r.x + TIP_PAD, r.y + y, line, font::TEXT);
+    }
 }
 
 impl OptionsScreen {
@@ -238,22 +265,12 @@ impl OptionsScreen {
         // A single column's tip starts at the words and ends with the row, short of the arrows and OK.
         let indent = if lay.cols.len() == 1 { words_x(k, 0) } else { 0 };
         let room = lay.w * k - indent - 2 * TIP_PAD;
-        let (mut lines, mut y) = (Vec::new(), TIP_PAD);
-        for part in words {
-            for line in plain.wrap_in(Face::Small, part, room) {
-                lines.push((y, line));
-                y += QUIRK_ROW_H;
-            }
-            y += TIP_GAP;
-        }
-        let h = y - TIP_GAP + TIP_PAD;
-        let w = lines.iter().map(|(_, s)| plain.width_in(Face::Small, s)).max().unwrap_or(0) + 2 * TIP_PAD;
+        let (w, h, lines) = quirk_tip_text(words, plain, room);
         let (top, foot) = (row.y * k, (list.y + list.h) * k);
         let (x, y) = match lay.cols {
             [_, second] if row.x < *second => (second * k, top.min(foot - h)),
             [_, second] => (second * k - 2 * TIP_PAD - w, top.min(foot - h)),
-            _ if top + row.h + 2 + h <= foot => (words_x(k, row.x), top + row.h + 2),
-            _ => (words_x(k, row.x), top - 2 - h),
+            _ => (words_x(k, row.x), tip_y(top, top + row.h, h, foot)),
         };
         (Rect::new(x, y, w, h), lines)
     }
@@ -338,10 +355,7 @@ impl OptionsScreen {
         }
         if let Some((i, slot)) = self.quirk_highlight().and_then(|i| Some((i, self.quirk_slot(i)?))) {
             let (r, lines) = OptionsScreen::quirk_tip(fine, self.top, slot, &quirk_words(rows[i]), plain);
-            crate::tooltip::plate(on, r, k);
-            for (y, line) in lines {
-                say(on, r.x + TIP_PAD, r.y + y, &line, font::TEXT);
-            }
+            draw_quirk_tip(on, plain, r, &lines, k);
         }
         if fine {
             canvas.fine_claim(area);

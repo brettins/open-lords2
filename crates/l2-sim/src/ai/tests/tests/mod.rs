@@ -82,6 +82,7 @@ impl Fixture {
             &self.positions,
             &self.field,
             &mut self.ai,
+            None,
         )
     }
 

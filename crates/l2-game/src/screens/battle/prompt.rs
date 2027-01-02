@@ -151,7 +151,8 @@ impl Screen for BattlePromptScreen {
     fn handle(&mut self, event: Event, ctx: &mut Ctx) -> Transition {
         let Some(q) = BattlePromptScreen::question(ctx) else { return Transition::Pop };
         let sent = ctx.game.net.asked.is_some_and(|(of, _, sent)| of == q && sent);
-        if q.choice_for(ctx.game, ctx.game.player) != 1 || sent {
+        // [D] C403: no box covers the prompt while players move to a new host.
+        if q.choice_for(ctx.game, ctx.game.player) != 1 || sent || ctx.game.net.awaits() {
             return Transition::Stay;
         }
         let fired = self.press.event(&prompt_widgets(), event);

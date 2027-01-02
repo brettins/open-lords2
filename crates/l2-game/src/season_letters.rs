@@ -6,7 +6,7 @@
 use l2_kingdom::report::{Notice, Reader, SeasonReport};
 
 use crate::game::Game;
-use crate::message::Record;
+use crate::message::{about_a_county, name_the_county, scroll, Record, SeasonLetters};
 
 /// `Msg_Enqueue(0, to, group, variant, category, county, spare, 0)` (`0x00472BC5`) as `player`'s peer
 /// sees the call: `None` where the site's own `g_localPlayer` test skips it.
@@ -32,12 +32,28 @@ pub fn record(n: &Notice, player: u8) -> Option<Record> {
 /// The season's notices in the order the passes made them; `enqueue` drops another realm's.
 /// Not called for a new game: `Game_NewGame` (`0x00497CED`) runs `Msg_Reset` after its
 /// `Season_Advance`, `00490000.c:3384-3387` `[V]`.
+/// [D] C451: with `season_scroll`, two letters or more about the seat's counties become one scroll in the
+/// first one's place, and a letter alone names its county.
 pub fn post(game: &mut Game, report: &SeasonReport) {
     let player = game.player;
+    // [D] C451: last season's scroll, open or waiting, goes with its season.
+    game.messages.drop_season_scroll();
+    game.season = SeasonLetters::of(report, player, &game.kingdom.counties);
+    let named = game.prefs.season_scroll;
+    let as_one = named && game.season.letters.len() > 1;
+    let mut due = as_one;
     for n in &report.notices {
-        if let Some(r) = record(n, player) {
+        let Some(r) = record(n, player).filter(|r| r.to == 0 || r.to == player) else { continue };
+        if !(named && about_a_county(n)) {
             game.messages.enqueue(r, player);
+        } else if !as_one {
+            game.messages.enqueue(name_the_county(r, n.about), player);
+        } else if std::mem::take(&mut due) {
+            game.messages.enqueue(scroll(player), player);
         }
+    }
+    if due {
+        game.messages.enqueue(scroll(player), player);
     }
 }
 

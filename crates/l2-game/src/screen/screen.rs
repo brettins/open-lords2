@@ -94,6 +94,11 @@ pub trait Screen {
         None
     }
 
+    /// [D] C466: what is under this screen is drawn darker ([`l2_view::dim`]).
+    fn darkens(&self) -> bool {
+        false
+    }
+
     /// C306: how far down the machine draws this screen and maps its pointer; 0 for the
     /// original's fixed places.
     fn origin_y(&self) -> i32 {
@@ -128,6 +133,9 @@ pub trait Screen {
     /// C282, C286: where this screen's 640 sits in a wider frame, and whether it draws over the
     /// screen beneath.
     fn frame(&self) -> Frame;
+
+    /// C469: what it draws over the campaign map's side panel, in the original's place for that; before [`Screen::draw`].
+    fn draw_on_panel(&mut self, _ctx: &Ctx, _canvas: &mut Canvas) {}
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas);
 }
@@ -205,6 +213,7 @@ impl Placement {
     }
 
     /// C282: the top screen's x 0.
+    #[cfg(test)]
     pub(crate) fn top(&self) -> i32 {
         self.origins.last().copied().unwrap_or(0)
     }

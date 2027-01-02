@@ -144,21 +144,12 @@ impl Kingdom {
         if u.besieging_county != 0 {
             return false;
         }
-        let (owner, my_x, order, here) = (u.owner, u.x, u.dest_county, u.county);
+        let (owner, order, here) = (u.owner, u.dest_county, u.county);
         let ally = self.realms.get(owner as usize).map_or(0, |r| r.ally);
 
         let (d, other) = nearest_enemy_army(&self.campaign.units, unit);
-        if d < SEEK_ENEMY_RADIUS {
-            if let Some(o) = other.and_then(|o| self.campaign.units.get(o)) {
-                if (o.mission != Mission::SEEK_ENEMY || my_x < o.x) && ally != o.owner {
-                    let tile = o.tile();
-                    if let Some(u) = self.campaign.units.get_mut(unit) {
-                        u.needs_destination = false;
-                        u.dest = Some(tile);
-                    }
-                    return true;
-                }
-            }
+        if d < SEEK_ENEMY_RADIUS && self.goes_to_meet(unit, other, ally) {
+            return true;
         }
 
         if order != 0
@@ -205,27 +196,35 @@ impl Kingdom {
         true
     }
 
+    /// `[V]` `FUN_004A5B1F`, `FUN_004A5F0A`: a target already on mission 2 is chased only from its west.
+    fn goes_to_meet(&mut self, unit: usize, other: Option<usize>, ally: u8) -> bool {
+        let units = &mut self.campaign.units;
+        let Some((mission, x, owner, tile)) =
+            other.and_then(|o| units.get(o)).map(|o| (o.mission, o.x, o.owner, o.tile()))
+        else {
+            return false;
+        };
+        let Some(u) = units.get_mut(unit) else { return false };
+        if (mission == Mission::SEEK_ENEMY && u.x >= x) || ally == owner {
+            return false;
+        }
+        u.needs_destination = false;
+        u.dest = Some(tile);
+        true
+    }
+
     /// [`Mission::HOLD_HOME`] — `FUN_004A5F0A`.
     fn mission_hold_home(&mut self, unit: usize) -> bool {
         let Some(u) = self.campaign.units.get(unit) else { return false };
         if u.besieging_county != 0 {
             return false;
         }
-        let (owner, my_x, home) = (u.owner, u.x, u.home_county);
+        let (owner, home) = (u.owner, u.home_county);
         let ally = self.realms.get(owner as usize).map_or(0, |r| r.ally);
         let (d, other) =
             nearest_attackable_army_in_county(&self.campaign.units, &mut self.realms, unit, home);
-        if d < HOLD_HOME_RADIUS {
-            if let Some(o) = other.and_then(|o| self.campaign.units.get(o)) {
-                if (o.mission != Mission::SEEK_ENEMY || my_x < o.x) && ally != o.owner {
-                    let tile = o.tile();
-                    if let Some(u) = self.campaign.units.get_mut(unit) {
-                        u.needs_destination = false;
-                        u.dest = Some(tile);
-                    }
-                    return true;
-                }
-            }
+        if d < HOLD_HOME_RADIUS && self.goes_to_meet(unit, other, ally) {
+            return true;
         }
         self.aim_at_county(unit, home);
         true

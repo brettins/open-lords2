@@ -68,6 +68,11 @@ impl App {
         use l2_game::screen::ScreenId;
         use l2_game::screens::setup::SetupPage;
         let alone = self.net.is_none() && self.live.is_none() && !self.game.net.lockstep;
+        // [D] C466: the update box waits while the question is up, so No goes back to the title as it was.
+        let asked = ScreenId::Confirm(l2_game::screens::confirm::Ask::QuitSetup);
+        if alone && self.machine.ids() == [ScreenId::Setup(SetupPage::Title), asked] {
+            return false;
+        }
         let title = alone && self.machine.ids() == [ScreenId::Setup(SetupPage::Title)];
         let before = self.game.updates.clone();
         let restart = self.updates.tick(&mut self.game.updates, title);
@@ -325,7 +330,7 @@ impl App {
                     Some(r) => match l2_game::net::Live::rejoin(t, &mut self.game, &r) {
                         Ok(live) => Some(live),
                         Err(e) => {
-                            self.game.net.halted = Some(format!("Your seat could not be taken back: {e}."));
+                            self.game.net.halted = Some(l2_game::net::words::seat_lost(&e));
                             None
                         }
                     },
@@ -343,9 +348,10 @@ impl App {
     }
 
     /// C257: the host's season save, and a seat that left or ended its game; the
-    /// leave box has already put the front end up.
+    /// leave box has already put the front end up. C402's game behind the room ticks here.
     pub(super) fn end_session(&mut self) {
-        if l2_game::net::end_session(&mut self.live, &mut self.net, &mut self.game) {
+        let opened = l2_game::net::play_on(&mut self.net);
+        if l2_game::net::end_session(&mut self.live, &mut self.net, &mut self.game) || opened {
             self.machine.mark_dirty();
         }
     }

@@ -41,6 +41,10 @@ pub const AGGRESSION_THRESHOLD: i32 = 5;
 /// `g_aiSortieThreshold` (`0x00552FF0`) = **260**. **[V]**
 pub const SORTIE_THRESHOLD: i32 = 260;
 
+/// What a cautious army short of bows adds to `g_aiCommitCounter` when struck: `+ 0x14`, `UnitOrder_FieldFoot`
+/// (`0x0048ACD2`, `00480000.c:4396-4397`). **[V]**
+pub const COMMIT_THOUGHTS: i32 = 20;
+
 /// Frames between one unit's decisions, in 15 of the 17 handlers. **[D]**
 pub const THINK_INTERVAL: i16 = 200;
 

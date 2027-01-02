@@ -19,6 +19,10 @@ impl Machine {
     /// `[D]` C296: the raster is tested where the player sees it, in the columns
     /// of the nearest page at or below the deciding screen, or the map's.
     pub(super) fn minimap_press(&mut self, event: Event, at: &[i32], ctx: &mut Ctx) -> bool {
+        // [D] C465: an open box takes this press; the village and the county panels pass it down themselves.
+        if ctx.game.prefs.boxes_hold {
+            return false;
+        }
         // The scroll's buttons never reach the raster or the overview and it passes the rest
         // (`message-ok-dismiss`), so the tip's host decides, as in `tip_origin`.
         let Some(top) = self.stack.iter().rposition(|s| s.id() != ScreenId::Message) else {
@@ -42,7 +46,7 @@ impl Machine {
             return false;
         }
         let base = (map..=top).rev().find(|&i| !self.stack[i].frame().is_overlay()).unwrap_or(map);
-        let mx = x - at[base];
+        let (mx, y) = self.map_place((x, y), at[base], ctx);
         if !l2_view::chrome::minimap_hit_area().contains(mx, y) {
             return false;
         }
