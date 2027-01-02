@@ -408,15 +408,20 @@ pub fn quirk_detail(row: QuirkRow) -> &'static str {
     }
 }
 
+/// C444: a rule change Enhanced makes.
+pub fn quirk_enhanced(row: QuirkRow) -> bool {
+    match row.home {
+        Home::Behavioural(q) => crate::game::enhanced_changes(q),
+        Home::Presentation(field) => crate::game::enhanced_changes_screen(field),
+    }
+}
+
 /// [D] C444: which choice turns a rule change on; a plain bug says nothing, both fix it.
 pub fn quirk_why(row: QuirkRow) -> Option<String> {
     if !quirk_changes_play(row) {
         return None;
     }
-    let (enhanced, online) = match row.home {
-        Home::Behavioural(q) => (crate::game::enhanced_changes(q), q.fixed_online()),
-        Home::Presentation(field) => (crate::game::enhanced_changes_screen(field), false),
-    };
-    let on = if enhanced { "Fixed in Enhanced only." } else { "Not fixed in Classic or Enhanced." };
+    let online = matches!(row.home, Home::Behavioural(q) if q.fixed_online());
+    let on = if quirk_enhanced(row) { "Fixed in Enhanced only." } else { "Not fixed in Classic or Enhanced." };
     Some(format!("{on}{}", if online { " Always fixed in network games." } else { "" }))
 }

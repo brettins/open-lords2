@@ -42,7 +42,7 @@ fn enter_and_escape_both_take_the_lit_card() {
     assert!(game.prefs.experience_asked);
 }
 
-/// Ablation, run: `CARD_X` 48.
+/// C477, C450: even gaps inside the rim. Ablation: `CARD_X` 48; `GAP` out of `HEADING_Y` or `FOOT_Y`.
 #[test]
 fn the_cards_lie_inside_the_box_and_apart() {
     let (bx, by, cols, rows) = BOX;
@@ -52,7 +52,11 @@ fn the_cards_lie_inside_the_box_and_apart() {
         assert!(inside.contains(r.x, r.y) && inside.contains(r.x + r.w - 1, r.y + r.h - 1), "{r:?}");
     }
     assert!(a.x + a.w <= b.x);
-    assert!(a.x - inside.x >= 8 && inside.x + inside.w - (b.x + b.w) >= 8, "clear of the bevel (C414)");
+    let gaps = [a.x - inside.x, b.x - (a.x + a.w), inside.x + inside.w - (b.x + b.w), HEADING_Y - inside.y];
+    assert_eq!(gaps, [GAP; 4]);
+    // `Fntl2_9.pl8`'s letters are 14 rows.
+    assert!((inside.y + inside.h - (FOOT_Y + 14) - GAP).abs() <= 2);
+    assert!(a.y + a.h < MORE_BUTTON.y && MORE_BUTTON.y + MORE_BUTTON.h < FOOT_Y);
 }
 
 /// `Sim_StepsThisFrame` (`0x004BB978`, `004b0000.c:7646`) holds the ticks under every panel the drop-down opens.

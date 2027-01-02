@@ -13972,7 +13972,18 @@ tick outside a network game is now always the player's own, so a set of rules fo
 after 300 moves in half a second was acted on 1.08 s late (15 ms now, measured at 1920x1080). The second of two quick presses in one place counts.
 Tests: `game/fixes.rs`, `prefs_tests.rs`, `saveload/first_turn_tests.rs`, `page_quirks/detail_tests.rs`, `machine/drawing.rs`, each ablated.
 
-**C414 — The Classic or Enhanced cards show a battle each way, and the lit one is outlined. Ours.**
+**C477 — The Classic or Enhanced cards have one sentence each, and *More info* lists the rest. Ours.**
+The maintainer, 2027-01-01: five clipped lines a card said too much and explained too little, and a player should be able to read what is fixed. All `[D]`:
+* **The cards** say *"The original, with all its bugs"* and *"The same game with a wide screen and modern controls"*. The first is the maintainer's wording;
+  both choices fix the plain bugs (C444), and the list says so. The lit card is pressed in, not outlined (C414). Every gap is measured from inside `shell::RIM` (C450).
+* **One list for both sides** (`screens/experience_info.rs`): `Experience::DIFFERENT`, a line for each view row a choice sets, then the rule changes only Enhanced fixes,
+  then the bugs both fix, by section. The bugs, their words, the counts and the box that explains the one pointed at are the bugs page's. It changes nothing: single bugs are chosen in Options, *Original bugs*.
+* **Parchment.** Embossed on the stone, the small letters were still hard to read. `Gateway.256` has no parchment colours (drawn with it the sheet is pink) `[V]`, so the page takes `SKIRMISH.256` while the list
+  is open and the title picture is drawn in it at 40 percent (`dim::between`). `FUN_0042150B` opens a parchment file list over the skirmish page `[V]`.
+* **Scrolling** is the saves list's (C410): arrows, bar, wheel, Up and Down. Enter does nothing there, so a held Enter cannot close the list and then take a card.
+Tests: `screens/experience_info_tests.rs`, `tests/options/experience_cards.rs`, each with its ablation.
+
+**C414 — The Classic or Enhanced cards show a battle each way, and the lit one is outlined. Ours.** C477 replaced the outline and the cards' lines.
 The maintainer could not tell what the two grey diagrams were, nor which card was in use, and the rest of each name did not
 line up with its first letter. All `[D]`:
 * **The pictures are the battle screen itself.** `screens/experience_preview.rs` stages one small battle, both sides charging, in a `Game` of its own, draws
