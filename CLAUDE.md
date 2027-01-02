@@ -7,7 +7,8 @@ agent, so it stays short. Read the linked document before working in that area.
 ## Rules that must never be broken
 
 1. **Never commit game assets** — no `.pl8`, `.256`, `.smk`, `.wav`, or extracted images.
-   `.gitignore` enforces it; don't weaken it.
+   `.gitignore` enforces it; don't weaken it. Only the website's three screenshots in
+   `site/shots/` are excepted, each by name (C412).
 2. **The game installs are read-only.** Never write to `$LORDS2_DIR`
    or `$LORDS2_DOS_DIR`.
 3. **This project is MIT; the useful prior art is GPL-3.** Format *facts* are free. Never

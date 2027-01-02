@@ -5,8 +5,10 @@ This project is an independent reimplementation of the *engine* of Lords of
 the Realm II. It is licensed under the MIT License; see LICENSE.
 
 **It contains no code, art, sound, music, video or data from the original
-game.** None of the publisher's assets are distributed here, and none ever
-will be. To play, you must own and supply your own copy of Lords of the
+game, apart from the art visible in three screenshots.** The screenshots, in
+`site/shots/`, show this engine running and are used only on the project's
+website. No release of the game contains them. None of the publisher's own files are
+distributed here, and none ever will be. To play, you must own and supply your own copy of Lords of the
 Realm II; the engine reads that installation and never writes to it.
 
 Lords of the Realm II is copyright Sierra On-Line / Impressions Games and its

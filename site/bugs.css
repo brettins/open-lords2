@@ -1,0 +1,47 @@
+.bugs nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+#tools{margin-top:22px}
+#views{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+#views .b{gap:10px;text-align:left;line-height:1.3;cursor:pointer}
+#views b{font-size:22px;line-height:1;min-width:2ch}
+#views [aria-pressed=true]{background:var(--blue);color:#fff;text-decoration:underline;text-underline-offset:3px;box-shadow:inset 2px 2px #101a33,inset -2px -2px #66758c}
+#find{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
+#find>*{width:100%;font:inherit;color:inherit;background:#e0d9ca;border:2px solid var(--ink);border-radius:0;min-height:44px;padding:8px 12px;box-shadow:inset 2px 2px var(--line)}
+#find ::placeholder{color:var(--dim);opacity:1}
+#what{margin:20px 0 8px}
+.head,summary{display:grid;grid-template-columns:56px minmax(0,1fr) 126px 126px 156px;gap:14px;align-items:start}
+.head{font-weight:700;padding:8px 0;border-bottom:2px solid var(--ink)}
+#list{font-size:15px;line-height:1.5}
+details{border-bottom:2px solid var(--line);scroll-margin-top:12px}
+summary{padding:11px 0;cursor:pointer;list-style:none}
+summary:hover{background:#cfc7b6}
+summary::-webkit-details-marker{display:none}
+.id,.topic,.lab{color:#40372e}
+.t{font-weight:700}
+.t::after{content:" +"}
+[open] .t::after{content:" \2212"}
+.s{position:relative;padding-left:32px}
+.s::before{content:"";position:absolute;left:0;top:0;width:24px;height:24px;background:url(art/marks.png) -72px 0/96px 24px}
+.s.f::before{background-position:0 0}
+.s.k::before{background-position:-24px 0}
+.s.x::before{background-position:-48px 0}
+.s.f{font-weight:700}
+summary .lab{display:none}
+.more{padding:0 0 16px 70px}
+.more p{margin-bottom:8px}
+#pages{display:flex;align-items:center;gap:18px;margin-top:18px}
+#pages .b{cursor:pointer}
+.bugs [hidden]{display:none}
+.key{margin-top:48px}
+.marks{display:flex;flex-wrap:wrap;gap:8px 28px}
+@media(max-width:860px){
+#views{grid-template-columns:1fr 1fr}
+.head{display:none}
+summary{grid-template-columns:52px minmax(0,1fr);gap:4px 8px}
+summary .s{grid-column:2}
+summary .lab{display:inline;font-weight:400}
+.more{padding-left:60px}
+}
+@media(max-width:480px){
+#find{grid-template-columns:1fr}
+#views .b{flex-direction:column;align-items:flex-start;gap:4px;font-size:15px}
+}

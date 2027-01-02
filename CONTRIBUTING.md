@@ -40,6 +40,7 @@ prints how many of the gated tests your setup satisfies.
 
 - **Never commit game files.** No `.pl8`, `.256`, `.smk`, `.wav`, extracted images or
   decompiled code. `.gitignore` blocks the common ones; please don't work around it.
+  The only exceptions are the website's three screenshots, which `.gitignore` lists by name.
 - **The original is the authority.** `Lords2.exe` decides what the game does. When you
   implement or change a behaviour, cite the function in the binary it comes from
   (`docs/symbols.md` names them) next to the code. "Seemed right" is not enough;

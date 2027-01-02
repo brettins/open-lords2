@@ -6,8 +6,11 @@ Linux and macOS.
 
 [![Join codes](https://github.com/brettins/open-lords2/actions/workflows/relay-check.yml/badge.svg)](tools/relay/README.md#is-it-up)
 
-**You must own a copy of the game.** No assets are distributed here and none ever will be —
-see [NOTICE](NOTICE). The engine reads an installation you supply and never writes to it.
+**You must own a copy of the game.** None of its files are distributed here and none ever
+will be; see [NOTICE](NOTICE). The engine reads an installation you supply and never writes to it.
+
+**Website:** <https://brettins.github.io/open-lords2/>, with
+[a list of the original's bugs and what we do with each one](https://brettins.github.io/open-lords2/bugs.html).
 
 ## Download and play
 
@@ -140,6 +143,6 @@ setup can turn join codes off. [`tools/run/privacy.txt`](tools/run/privacy.txt),
 
 MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-This is an independent reimplementation containing no code, art, sound or data from the
-original. Lords of the Realm II is copyright Sierra On-Line / Impressions Games and its
+This is an independent reimplementation containing no code, sound or data from the
+original, and no art but what the website's three screenshots show. Lords of the Realm II is copyright Sierra On-Line / Impressions Games and its
 present rights holders, who are not affiliated with this project and do not endorse it.

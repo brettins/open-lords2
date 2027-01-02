@@ -1,0 +1,78 @@
+@font-face{font-family:"Pirata One";src:url(fonts/pirata-one-latin-400-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--px:3px;--ink:#1b1820;--line:#7d7465;--lit:#e0d9ca;--dim:#575146;--blue:#1d2f57;--gold:#c8a048}
+*{box-sizing:border-box;min-width:0}
+html{background:#716b5f url(art/slab.png) 50% 0/calc(256*var(--px))}
+body{margin:0;color:var(--ink);font:16px/1.6 Verdana,"DejaVu Sans",Geneva,sans-serif;overflow-x:clip}
+img,.b,.panel,html,.art,.flag,.s::before{image-rendering:pixelated}
+h1,h2{font-family:"Pirata One",Georgia,serif;font-weight:400;line-height:1;margin:0}
+h1 img{display:block;height:calc(28*var(--px))}
+h2{font-size:45px;margin-bottom:12px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:var(--blue);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--gold)}
+ol{margin:0}
+
+.panel{background:#c3bbab url(art/plate.png) 0 0/calc(256*var(--px));border:var(--px) solid;border-color:var(--lit) var(--dim) var(--dim) var(--lit);outline:var(--px) solid var(--ink);padding:26px 30px}
+.b{display:flex;align-items:center;min-height:44px;padding:6px 14px;background:#cfc7b6;color:var(--ink);text-decoration:none;font:inherit;border:2px solid var(--ink);border-radius:0;box-shadow:inset 2px 2px var(--lit),inset -2px -2px var(--dim)}
+.b:hover{background:#ddd6c6}
+.b:active,.b[aria-pressed=true]{box-shadow:inset 2px 2px var(--dim),inset -2px -2px var(--lit)}
+.b.gold{background:var(--gold);font-weight:700}
+.b.gold:hover{background:#d9b45f}
+
+.scene{position:relative;border-bottom:var(--px) solid var(--ink);box-shadow:0 var(--px) var(--lit);height:calc(232*var(--px));overflow:hidden}
+.scene.low{height:calc(104*var(--px))}
+.scene:not(.low) .art{margin-top:calc(-12*var(--px))}
+.art{position:absolute;top:0;left:50%;width:calc(640*var(--px));margin-left:calc(-320*var(--px))}
+.art img{display:block;width:100%;height:auto}
+.flag{position:absolute;left:calc(438*var(--px));top:calc(13*var(--px));width:calc(24*var(--px));height:calc(14*var(--px));background:url(art/flag.png) 0 0/400% 100%;animation:wave .8s steps(4) infinite}
+@keyframes wave{to{background-position:133.333% 0}}
+.over{position:relative;max-width:1180px;margin:auto;padding:36px 24px}
+.start{width:630px;margin-top:14px;padding:8px 22px 0}
+.start p{margin-bottom:12px}
+.start h2{font-size:36px;margin-bottom:8px;scroll-margin-top:60px}
+.start ol{margin-bottom:4px}
+.start .b{justify-content:center;font-size:18px;margin-top:8px}
+.small{font-size:14px}
+
+.desk{max-width:1180px;margin:auto;padding:36px 24px}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
+.answers h2{font-size:36px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-bottom:36px}
+.shots figure:first-child{grid-column:1/-1}
+figure.panel{margin:0;padding:12px}
+figure a{display:block;border:var(--px) solid;border-color:var(--dim) var(--lit) var(--lit) var(--dim)}
+figure img{display:block;width:100%;height:auto;image-rendering:auto}
+figcaption{padding:10px 4px 0}
+section{scroll-margin-top:36px}
+ol{padding-left:28px;margin-bottom:14px}
+li{padding:0 0 10px 6px;max-width:66ch}
+footer{width:calc(100% - 48px);max-width:1132px;margin:0 auto 48px;font-size:14px}
+footer p:last-child{margin:0}
+.home .over{padding-top:22px}
+.lost{min-height:100vh;display:grid;place-content:center;padding:20px}
+.lost h1{font-size:72px;color:var(--ink);margin-bottom:14px}
+
+@media(min-width:1921px){:root{--px:4px}}
+@media(max-width:900px){
+.scene:not(.low){height:auto;background:#484b50}
+.scene:not(.low) .art{position:relative;height:calc(108*var(--px));margin-top:0;margin-left:calc(-437*var(--px));overflow:hidden}
+.scene:not(.low) .over{position:static;padding:0}
+.scene:not(.low) h1{position:absolute;top:14px;left:0;right:0}
+.scene:not(.low) h1 img{margin:auto}
+.start{width:auto;margin:0}
+.flag{display:none}
+.scene.low .art{margin-left:calc(-430*var(--px))}
+}
+@media(max-width:700px){
+footer{width:auto}
+:root{--px:2px}
+.panel{border-width:var(--px) 0;padding:18px 16px}
+.over{padding:16px}
+.desk{padding:24px 0}
+.answers,.shots{grid-template-columns:minmax(0,1fr)}
+.shots{gap:16px;margin-bottom:24px}
+figure.panel{padding:0 0 12px}
+figure a{border-width:0 0 var(--px)}
+figcaption{padding:10px 16px 0}
+}
+@media(prefers-reduced-motion:reduce){.flag{animation:none}}

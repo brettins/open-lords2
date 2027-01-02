@@ -1,0 +1,43 @@
+name: Website
+
+# site/ on GitHub Pages (site/README.md). The Release run is listened for because both
+# pages name the latest numbered release.
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: build and publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      # Fails until Settings > Pages > Source is "GitHub Actions".
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build
+        run: node tools/site/build.js "$RUNNER_TEMP/site" "${{ steps.pages.outputs.base_url }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@v4

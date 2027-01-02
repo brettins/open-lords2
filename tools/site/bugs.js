@@ -1,0 +1,42 @@
+const TOPICS_WITHOUT_A_SWITCH = ["Computer lords", "Moving on the map", "Saving and network"];
+// site/bugs.json names a topic by v0.4.1's headings; C444 renamed them for v0.4.2.
+const RENAMED = {
+  "Armies and battles": "Battles and sieges", "Screen and sound": "Drawing and sound", "Winning": "Winning and losing",
+  "Farming and food": "Counties and castles", "Counties and people": "Counties and castles", "Trade and building": "Counties and castles",
+};
+const NETWORK = { always: "Always fixed", host: "Host's choice", own: "Your own choice", none: "No effect" };
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const number = id => Number(id.match(/\d+/)[0]);
+const order = (a, b) => a.id[0].localeCompare(b.id[0]) || number(a.id) - number(b.id) || a.id.localeCompare(b.id);
+
+/// `words` is site/bugs.json, one file for every version: a switch in the source wins over a row there.
+function rows(facts, words) {
+  const problems = [], out = [], topics = [...facts.topics, ...TOPICS_WITHOUT_A_SWITCH];
+  for (const id of facts.ids) {
+    const s = facts.switches[id], places = ["kept", "never", "left_out"].filter(k => words[k][id]);
+    if (s) { out.push({ id, kind: "switch", ...s }); continue; }
+    if (places.length !== 1) {
+      problems.push(places.length ? `${id} is in ${places.join(" and ")}` : `${id} is in docs/bugs.md and has no line in site/bugs.json: add ["topic", "title", "what happens"] under "kept" (our game copies it), or a title alone under "never" (it does not), or a reason under "left_out"`);
+      continue;
+    }
+    if (places[0] !== "kept") continue;
+    const [named, title, bug] = words.kept[id], topic = facts.topics.includes(named) ? named : RENAMED[named] || named;
+    if (!topics.includes(topic)) problems.push(`${id}: "${topic}" is not a topic (${topics.join(", ")})`);
+    out.push({ id, kind: "kept", topic, title, bug, classic: false, enhanced: false, network: null });
+  }
+  for (const id of Object.keys(facts.switches)) if (!facts.ids.includes(id)) problems.push(`${id} has a switch and no entry in docs/bugs.md`);
+  if (problems.length) throw new Error(`the bug page and docs/bugs.md disagree:\n  ${problems.join("\n  ")}`);
+  return out.sort(order);
+}
+
+const fixed = on => on ? "Fixed" : "Kept";
+
+function html(row) {
+  const cell = (label, word) => `<span class="s${word === NETWORK.none ? " x" : /fixed/i.test(word) ? " f" : word === "Kept" ? " k" : ""}"><span class="lab">${label}: </span>${esc(word)}</span>`;
+  return `<details id="${row.id}" data-kind="${row.kind}" data-topic="${esc(row.topic)}"${row.classic ? " data-classic" : ""}${row.enhanced ? " data-enhanced" : ""}${row.network === "always" ? " data-online" : ""}>`
+    + `<summary><span class="id">${row.id}</span><span class="t">${esc(row.title)}</span>${cell("Classic", fixed(row.classic))}${cell("Enhanced", fixed(row.enhanced))}${cell("Network game", row.kind === "switch" ? NETWORK[row.network] : "Kept")}</summary>`
+    + `<div class="more"><p>${esc(row.bug)}</p>${row.fixed ? `<p><b>When fixed:</b> ${esc(row.fixed)}</p>` : ""}<p class="topic">${esc(row.topic)}</p></div></details>`;
+}
+
+module.exports = { rows, html, esc };

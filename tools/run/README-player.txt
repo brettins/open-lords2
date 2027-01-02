@@ -78,7 +78,7 @@ Multiplayer
 Multiple players opens the lobby: Host a game, or Join a game.
 
   Host     pick your shield and the map, press Start. The room shows a
-           six-letter code; tell it to your friends. Start game lights up
+           six-character code; tell it to your friends. Start game lights up
            once everyone has pressed I'm ready.
   Join     type the code your host gave you and press Join, then I'm ready.
 
