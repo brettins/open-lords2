@@ -47,7 +47,7 @@ fn a_garrison_with_the_enemy_inside_fights_on_from_where_it_stands() {
 #[test]
 fn a_garrison_far_ahead_goes_out_to_the_last_of_them() {
     let (mut asked, mut ended) = (0, 0);
-    // A seed picks one of a few battles, so the armies differ too; in some the last archers stand out of reach and are not asked.
+    // A seed picks one of a few battles, so the armies differ too. Only a battle still open with 26 besiegers or fewer is counted.
     for k in 0..24 {
         let Some(mut r) = siege(1, 1000 + k, (2 * k as u32, 20), false) else { l2_testkit::skip!("no castle sheets") };
         while r.men_of_side(SIDE_B) > 26 && r.conclusion().is_none() && r.tick < 20_000 {

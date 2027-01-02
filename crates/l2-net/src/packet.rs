@@ -17,7 +17,7 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` #600: 29 adds battle order 12, Retreat (C417), and the step's B76 and B381 (C445, C453).
 // `[D]` #719: 30, no message changed; `ToggleOption` is refused from a seat that does not host.
 // `[D]` #359: 30 adds `ComputerPlays`, and C403's `Heir`, `Open`, `Ways` and `Held`.
-// `[D]` C405, C458, #710, #715: 31, no message changed; a blocked soldier waits longer, an order ends the wait, a garrison sent at its own wall stays inside, and a route search tries squares in the original's order.
+// `[D]` C405, C458, #715: 31, no message changed; a blocked soldier waits longer, an order ends the wait, a garrison sent at its own wall stays inside, and a route search tries squares in the original's order.
 pub const PROTOCOL_VERSION: u16 = 31;
 
 /// `[D]` ours; any free port serves.

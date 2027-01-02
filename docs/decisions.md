@@ -13896,7 +13896,7 @@ player's garrison goes at the nearest enemy every 200 ticks, C186's stand-in, on
 (`BattleRunner::lead_both`). One set does not do: its strength reading (`0x0047FC01`) compares its men with a human's, so with
 no human both armies hold back, and 300 peasants against 300 stood still for 40,000 ticks. After 1,000 ticks without a wound
 both armies are told to charge; after 2,000 every unit goes at the nearest enemy until blood is drawn.
-**Measured** `[D]`. Equal armies (peasants, mixed, bows) on the 48 battlefields, the player attacking and defending: 139 of 288
+**Measured** `[D]`, before C405's change to the waits (protocol 31). Equal armies (peasants, mixed, bows) on the 48 battlefields, the player attacking and defending: 139 of 288
 won, 76 attacking and 63 defending. C186's stand-in for the player's men alone won 38. Over 1,078 sieges and
 battles on a bare field from four starting moments and 720 on the 48 battlefields, 8 did not end within 40,000 ticks; those are settled by
 the sum with the men still standing. Six of the 8 were sieges.
