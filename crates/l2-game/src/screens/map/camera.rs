@@ -34,7 +34,7 @@ impl MapScreen {
     pub(super) fn zoom_to(&mut self, zoom: Zoom) {
         let extra = Frame::wide_origin(self.frame_w);
         let was = self.zoom.ratio;
-        self.zoom = if zoom.id == NEAR.id { NEAR.reduced(extra, self.ratio) } else { zoom.widened(extra) };
+        self.zoom = if zoom.id == NEAR.id { NEAR.around(extra, self.ratio, self.around) } else { zoom.around(extra, Ratio::ONE, self.around) };
         if self.zoom.ratio != was {
             self.lay_planes();
         }

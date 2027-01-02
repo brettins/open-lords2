@@ -21,6 +21,7 @@ impl Machine {
             clock_seen: None,
             pan_keys: Default::default(),
             msg_took_input: false,
+            boxes: Default::default(),
         }
     }
 
@@ -275,8 +276,8 @@ impl Machine {
             return;
         }
         for depth in (0..self.stack.len()).rev() {
-            let oy = self.stack[depth].origin_y();
-            let t = self.stack[depth].handle(event.map_x(|x| x - placed.origins[depth]).map_y(|y| y - oy), ctx);
+            let seen = self.seen_by(depth, event, &placed, ctx);
+            let t = self.stack[depth].handle(seen, ctx);
             let clicked = self.stack[depth].take_clicks();
             self.clicks = self.clicks.wrapping_add(clicked as u32);
             self.autosave |= self.stack[depth].take_autosave();

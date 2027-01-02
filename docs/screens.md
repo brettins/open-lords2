@@ -983,6 +983,9 @@ into the gitignored `out/` so it can be looked at.
   key here; the arrow keys were ours and were removed 2026-09-23;
 * **`Z` and the mouse wheel** zoom the near view out; ours (C422, `ours/map-zoom-key`,
   `ours/map-zoom-wheel`), off by default;
+* **the menu bar, the boxes and the side panel can be small**, and the map fills the room; ours (C469,
+  `ours/opt-small-menus`, `ours/opt-small-panel`, Options ▸ Enhanced). The coordinates in this document are the
+  original's, which the screens keep at either size (`screen::nav`);
 * **the pointer is kept in the window** while the game has focus, so the edge above is a wall
   as it was in the original's exclusive full screen; ours (#192, `ours/opt-keep-pointer`,
   Options ▸ Enhanced, on by default). Alt-Tab lets it out, as does F10 (`ours/pointer-release`), and

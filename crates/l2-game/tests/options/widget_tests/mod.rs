@@ -4,6 +4,7 @@ mod timing_tests;
 mod sound_tests;
 mod close_tests;
 mod ours_rows_tests;
+mod size_rows_tests;
 mod battlefield_page_tests;
 
 use super::*;

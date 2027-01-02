@@ -142,6 +142,22 @@ fn agreeing(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFor
         c.fine_claim(l2_view::canvas::Clip::new(4, 9, 21, 17));
         shows(&mut card, device, queue, format, &Shot { canvas: &c, palette: &palette, k, origin: (0, 0), shown: (0, 47) })
     });
+    // C469: small art over the frame and a plane between scales, a torn edge off the frame's pixels.
+    let same = same && [2, 3, 4, 5].into_iter().all(|k| {
+        let r = l2_view::fine::Ratio::zoomed(k);
+        let (mut c, mut seed) = (Canvas::new(47, 32), 0x469);
+        c.pixels.iter_mut().for_each(|p| *p = lcg(&mut seed));
+        c.fine_plane_at(r).pixels.iter_mut().for_each(|p| *p = lcg(&mut seed));
+        c.fine_claim_at(r, l2_view::canvas::Clip::new(3, 2, 40, 30));
+        let mut art = Canvas::noting(20, 15);
+        for (x, y) in (0..15).flat_map(|y| (0..20).map(move |x| (x, y))) {
+            if lcg(&mut seed) % 3 != 0 {
+                art.put(x, y, lcg(&mut seed));
+            }
+        }
+        c.small_stamp(r, &art, l2_view::canvas::Clip::new(0, 0, 20, 15), (7, 5));
+        shows(&mut card, device, queue, format, &Shot { canvas: &c, palette: &palette, k, origin: (0, 0), shown: (0, 47) })
+    });
     same.then_some(card)
 }
 

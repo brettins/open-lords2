@@ -13289,6 +13289,17 @@ It is zoom 0 to every rule (`campaign::Zoom::reduced` keeps its id): clicks, rou
 **The selected county.** `Map_DrawFrame` (`0x004050F6`) selects the county that fills the original's 8 x 30 window at zoom 0 `[V]` (C314). Zoomed out, `orig_row` and `orig_col` keep that window in the middle of the view; at the map's edges the window moves on where the view stops, as C314's column does, so the counties there can be selected. A zoom about the pointer moves the window, so `keep_county` holds the selection until the view next moves or the far view is opened.
 Tests: `map/tests/zoomed_out.rs`, `l2_view::campaign` `a_reduced_view_fills_the_map_area_and_reaches_the_last_row`, each ablated.
 
+**C469 — The menus and the side panel have a size each. Ours (#157).**
+The maintainer asked for the menu bar at half its size, then for the side panel apart from it, and approved the design on 2027-01-01. The original has one size, and no option for it in `g_options` (`0x0053F1E0`) `[I]`. All `[D]`:
+- **Two rows of Options ▸ Enhanced**, *Menus* and *Side panel*, each Small or Normal. Menus is the bar, its menus, and every box, letter, county page and the village over the campaign map. Side panel is the panel and its small map. Battles, full pages and films keep their size, and so do the bugs page, already drawn at the finer size (C444), tool tips, and the label on an industry switched on the map.
+- **Small is `Ratio::zoomed`**, C422's size: half at 1920 x 1080 and 3840 x 2160, two thirds at 2560 x 1440, so an art pixel is always a whole number of screen pixels. Below 1280 x 960 there is no smaller size and the rows say Normal.
+- **Where each starts.** Enhanced: Menus small from 2560 x 1440 up, where small text keeps two screen pixels to one of the font's; at 1920 x 1080 it would have one. Side panel Normal. Classic: both Normal. `Prefs::small_menus` is unset until the row is pressed (`SmallMenus=-1`), so another monitor gets its own start. A size is no part of *Mode*: a player who changes one is still in Enhanced. A `prefs.ini` from before the keys starts as Enhanced does unless it says `Experience=Classic`.
+- **The map takes the room** (`campaign::Around`): it starts under the bar, runs beneath the panel's foot, and scrolls until its last column clears the panel. The panel hangs from the bar, so at Normal size under a small bar it stands higher and a strip of map shows below End turn. Columns past the map's 64 draw its surround again. The far view keeps its 128 lattice rows, moved up half of what the bar gives back: 6 frame rows at half, 4 at two thirds.
+- **Places** (`screen::nav`). Each box is drawn on a canvas of its own in the original's coordinates, then put in the middle of the map; the drop-downs hang from their word and a job's box stays on the village. The pointer goes the other way: on the panel, the bar or the box a screen gets the original's coordinates, so no screen's own hit test knows of the sizes. A place on the map where the original has its bar or panel is sent 4,096 rows down, which only the map's own tests read back.
+- **The layer.** `l2_view::small` is a plane over every other, shown pixel by pixel: C424's finer plane is shown by whole frame pixels, which cannot hold a torn edge at two thirds. The card's path has it too. *Sharp text* (C259) needs three screen pixels to one, so small art shows the plain face; what is Normal keeps it.
+Each player's own in a network game; not in the save or the digest.
+Tests: `boxes_tests.rs` presses 12 boxes at 2560 x 1440, and the bar, the panel and two drags at that and 3840 x 2160, and compares the whole game after; tool tips are compared by id; `small_letter_tests.rs` has the letter and the industry label; `nav_tests.rs`, `map/tests/small_nav.rs`, `small_tests.rs`, each ablated.
+
 **C332 — A save made in a skirmish keeps the player's side and both starting armies (#457).**
 `Save_Write` (`0x004ADE93`) stores what the ratings sheet reads `[V]`: `g_units` (block 5), whose records 3 and 4 are the *Before* copies of `FUN_0042C5AD` (`0x0042C5AD`), and `DAT_00553EFC`, `DAT_00553F34` and `DAT_0056D5CC` (blocks 213-215), which name the two records and the opponent (`node tools/kingdom/savedump.js layout`).
 Ours left them out, so a loaded skirmish counted from empty armies: "Killed" was negative and both scores were wrong. `save/skirmish.rs` writes the side and both armies while a skirmish runs (`l2_game::save::VERSION` 14); the opponent follows from the player (`skirmish_opponent`).
@@ -13824,6 +13835,8 @@ Issue #133. The original asks nothing like it: `App_WinMain` goes from `Options_
 | A season's letters about your counties on one scroll (C451) | No | Yes |
 | An open box holds the screen (C465) | No | Yes |
 | Battle zoom-out (Z) (C291) | No | Yes |
+| Menus (C469) | Normal | Small from 2560 x 1440 up |
+| Side panel (C469) | Normal | Normal |
 | Battle controls (C272) | Classic | Modern |
 | The original's bugs (`bugs.md` §6) | plain ones fixed (C444) | fixed, bar the entries named below |
 

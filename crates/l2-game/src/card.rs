@@ -5,7 +5,7 @@
 use l2_view::Canvas;
 use pixels::wgpu;
 
-const UNIFORM_BYTES: u64 = 32;
+const UNIFORM_BYTES: u64 = 48;
 
 /// [D] #298: runs of blocks with at most this many unused rows between them go up as one
 /// copy, since each copy costs a call; 8 is a guess, not measured.
@@ -31,6 +31,9 @@ struct Planes {
     far: wgpu::Texture,
     field_size: Option<(usize, usize)>,
     field: wgpu::Texture,
+    small_size: Option<(usize, usize)>,
+    small: wgpu::Texture,
+    small_shown: wgpu::Texture,
     bind: wgpu::BindGroup,
 }
 
@@ -148,6 +151,8 @@ impl Card {
                 plane(4),
                 plane(5),
                 plane(6),
+                plane(7),
+                plane(8),
             ],
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -190,7 +195,8 @@ impl Card {
         let (size, sharp) = ((canvas.width, canvas.height), canvas.is_sharp());
         let dims = |f: &Option<Box<l2_view::fine::Fine>>| f.as_ref().map(|f| (f.plane.width, f.plane.height));
         let (fine, field) = (dims(&canvas.fine), dims(&canvas.field));
-        if self.planes.as_ref().is_some_and(|p| (p.size, p.sharp, p.fine, p.field_size) == (size, sharp, fine, field)) {
+        let small = canvas.small.as_ref().map(|s| (s.width, s.height));
+        if self.planes.as_ref().is_some_and(|p| (p.size, p.sharp, p.fine, p.field_size, p.small_size) == (size, sharp, fine, field, small)) {
             return self.planes.as_ref().unwrap();
         }
         self.planes = None;
@@ -202,8 +208,9 @@ impl Card {
         let hi = if sharp { texture(device, w * s, h * s, r8) } else { texture(device, 1, 1, r8) };
         let sized = |d: Option<(usize, usize)>| d.map_or_else(|| texture(device, 1, 1, r8), |(w, h)| texture(device, w, h, r8));
         let (far, field_plane) = (sized(fine), sized(field));
+        let (small_plane, small_shown) = (sized(small), sized(small));
         let view = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
-        let views = [view(&frame), view(&mask), view(&hi), view(&far), view(&self.palette), view(&field_plane)];
+        let views = [view(&frame), view(&mask), view(&hi), view(&far), view(&self.palette), view(&field_plane), view(&small_plane), view(&small_shown)];
         let mut entries = vec![wgpu::BindGroupEntry { binding: 0, resource: self.uniform.as_entire_binding() }];
         for (i, v) in views.iter().enumerate() {
             entries.push(wgpu::BindGroupEntry { binding: i as u32 + 1, resource: wgpu::BindingResource::TextureView(v) });
@@ -213,7 +220,7 @@ impl Card {
             layout: &self.layout,
             entries: &entries,
         });
-        self.planes.insert(Planes { size, sharp, fine, field_size: field, frame, mask, hi, far, field: field_plane, bind })
+        self.planes.insert(Planes { size, sharp, fine, field_size: field, frame, mask, hi, far, field: field_plane, small_size: small, small: small_plane, small_shown, bind })
     }
 
     /// The frame's planes and palette, as they stand, to the card.
@@ -240,6 +247,12 @@ impl Card {
                 *m |= (on as u8) << 2;
             }
         }
+        let small = c.small.as_ref().filter(|s| s.on.contains(&true));
+        if let Some(s) = small {
+            for (m, &on) in mask.iter_mut().zip(&s.on) {
+                *m |= (on as u8) << 3;
+            }
+        }
         let p = self.planes(device, c);
         write(queue, &p.frame, &c.pixels, 1);
         write(queue, &p.mask, &mask, 1);
@@ -252,6 +265,10 @@ impl Card {
         if let Some(f) = field {
             write(queue, &p.field, &f.plane.pixels, 1);
         }
+        if let Some(s) = small {
+            write(queue, &p.small, &s.pixels, 1);
+            write(queue, &p.small_shown, &s.shown, 1);
+        }
         self.mask = mask;
         let mut rgba = [0u8; 256 * 4];
         for (i, px) in rgba.chunks_exact_mut(4).enumerate() {
@@ -260,8 +277,11 @@ impl Card {
         }
         write(queue, &self.palette, &rgba, 4);
         // #639: the battlefield's plane's ratio and phase, two 16-bit halves each.
-        let part = field.map_or([0, 0], |f| [(f.ratio.num, f.ratio.den), f.phase].map(|(hi, lo)| (hi as u32) << 16 | lo as u32));
-        let words = [shot.origin.0 as u32, shot.origin.1 as u32, shot.shown.0, shot.shown.1, shot.k.max(1), self.srgb as u32, part[0], part[1]];
+        let halves = |(hi, lo): (i32, i32)| (hi as u32) << 16 | lo as u32;
+        let part = field.map_or([0, 0], |f| [(f.ratio.num, f.ratio.den), f.phase].map(halves));
+        // C469: the small plane's, its rows with no phase.
+        let tiny = small.map_or([0, 0], |s| [(s.ratio.num, s.ratio.den), (s.phase, 0)].map(halves));
+        let words = [shot.origin.0 as u32, shot.origin.1 as u32, shot.shown.0, shot.shown.1, shot.k.max(1), self.srgb as u32, part[0], part[1], tiny[0], tiny[1], 0, 0];
         let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
         queue.write_buffer(&self.uniform, 0, &bytes);
     }

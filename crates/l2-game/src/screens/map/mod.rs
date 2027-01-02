@@ -73,7 +73,7 @@ pub use helpers::*;
 use l2_kingdom::field::FieldType;
 use l2_kingdom::industry;
 use l2_formats::maps::Plane;
-use l2_view::campaign::{self, Dir, Lattice, Viewport, Zoom, FAR, NEAR, PANEL_W, PANEL_X};
+use l2_view::campaign::{self, Around, Dir, Lattice, Viewport, Zoom, FAR, NEAR, PANEL_W, PANEL_X};
 use l2_view::chrome::{self, Minimap, MinimapMode, MinimapTint};
 use l2_view::fine::Ratio;
 use l2_view::{text, Canvas, Clip, Ink, Tags};
@@ -218,6 +218,8 @@ pub struct MapScreen {
     orig_row: i32,
     /// C422: the near view's plane pixels to the frame's; [`Ratio::ONE`] zoomed in.
     ratio: Ratio,
+    /// C469: the bar and panel the view keeps clear of.
+    around: Around,
     /// C422: a zoom keeps the selected county until the view next moves.
     keep_county: bool,
     base: Canvas,

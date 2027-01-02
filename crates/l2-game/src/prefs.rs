@@ -86,6 +86,8 @@ const KEYS: &[(&str, &str)] = &[
     ("KeepMouse", "ours"), // [D] ours: #192 pointer hold.
     ("BattleZoomedOut", "ours"), // [D] ours: C291 the zoomed-out battlefield.
     ("MapZoomedOut", "ours"), // [D] ours: C422 the zoomed-out county map.
+    ("SmallMenus", "ours"), // [D] ours: C469 small menus and boxes; -1 follows the window.
+    ("SmallPanel", "ours"), // [D] ours: C469 a small side panel.
     ("ExperienceAsked", "ours"), // [D] ours: C315 the first-start question, answered.
     ("LookForUpdates", "ours"), // [D] ours: C420.
 ];
@@ -238,6 +240,8 @@ fn value_of(p: &Prefs, key: &str) -> i32 {
         "KeepMouse" => i32::from(p.keep_pointer),
         "BattleZoomedOut" => i32::from(p.battle_zoomed_out),
         "MapZoomedOut" => i32::from(p.map_zoomed_out),
+        "SmallMenus" => p.small_menus.map_or(-1, i32::from),
+        "SmallPanel" => i32::from(p.small_panel),
         "ExperienceAsked" => i32::from(p.experience_asked),
         "LookForUpdates" => i32::from(p.look_for_updates),
         _ => 0,
@@ -268,6 +272,8 @@ fn set(p: &mut Prefs, key: &str, v: i32) {
         "KeepMouse" => p.keep_pointer = v != 0,
         "BattleZoomedOut" => p.battle_zoomed_out = v != 0,
         "MapZoomedOut" => p.map_zoomed_out = v != 0,
+        "SmallMenus" => p.small_menus = (v >= 0).then_some(v != 0),
+        "SmallPanel" => p.small_panel = v != 0,
         "ExperienceAsked" => p.experience_asked = v != 0,
         "LookForUpdates" => p.look_for_updates = v != 0,
         "CampaignMap" => p.kept.campaign_map = v.max(0) as usize,
@@ -327,6 +333,7 @@ pub fn decode(text: &str) -> Prefs {
     let mut fixes_from = None;
     let (mut kept_bugs, mut left_off) = (None, None);
     let (mut save_list, mut castle_opens, mut boxes_hold, mut season_scroll, mut exit_to_menu) = (false, false, false, false, false);
+    let mut small_menus = false;
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
@@ -379,11 +386,12 @@ pub fn decode(text: &str) -> Prefs {
             castle_opens |= key == "CastleOpens";
             boxes_hold |= key == "BoxesHold";
             season_scroll |= key == "SeasonScroll";
+            small_menus |= key == "SmallMenus";
             exit_to_menu |= key == "ExitToMenu";
             set(&mut p, key, v);
         }
     }
-    // C410, C451, C454, C465, C468: a file from before one of these keys takes it unless it chose Classic.
+    // C410, C451, C454, C465, C468, C469: a file from before one of these keys takes it unless it chose Classic.
     let enhanced = card != crate::game::Written::Card(crate::game::Experience::Classic);
     if !save_list {
         p.save_list = enhanced;
@@ -396,6 +404,9 @@ pub fn decode(text: &str) -> Prefs {
     }
     if !season_scroll {
         p.season_scroll = enhanced;
+    }
+    if !small_menus {
+        p.small_menus = if enhanced { None } else { Some(false) };
     }
     if !exit_to_menu {
         p.exit_to_menu = enhanced;
@@ -458,3 +469,7 @@ fn write(p: &Prefs, install: Option<&Path>) -> Result<PathBuf, crate::saves::Err
 #[cfg(test)]
 #[path = "prefs_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "prefs_size_tests.rs"]
+mod size_tests;

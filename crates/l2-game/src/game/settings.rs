@@ -122,6 +122,11 @@ pub struct Prefs {
     pub battle_zoomed_out: bool,
     /// C422, `[D]` ours: the county map zoomed out. Off by default, and no row of a Classic or Enhanced card.
     pub map_zoomed_out: bool,
+    /// C469, `[D]` ours: the menu bar, its menus, and the boxes, letters and pages over the map, small. Unset, they
+    /// follow the window ([`Prefs::menus_small`]), which is Enhanced's start; Classic's is off.
+    pub small_menus: Option<bool>,
+    /// C469, `[D]` ours: the side panel, small. Off by default.
+    pub small_panel: bool,
     /// C272, `[D]` ours: how this seat plays a battle. Classic is the original and the default (Q270).
     pub battle_controls: BattleControls,
     /// C315, `[D]` ours: the bugs page's choices, kept between runs; `Fixes=` in `prefs.ini`.
@@ -200,6 +205,8 @@ impl Default for Prefs {
             exit_to_menu: false,
             battle_zoomed_out: false,
             map_zoomed_out: false,
+            small_menus: Some(false),
+            small_panel: false,
             battle_controls: BattleControls::Classic,
             fixes: l2_net::Quirks::PLAIN,
             screen_fixes: crate::game::Quirks::plain(),
@@ -218,6 +225,12 @@ impl Default for Prefs {
 }
 
 impl Prefs {
+    /// C469: small menus at `window_scale`: the player's own choice, or where small ones stay two screen pixels to
+    /// one of the font's, from 2560x1440 up.
+    pub fn menus_small(&self, window_scale: u32) -> bool {
+        self.small_menus.unwrap_or(window_scale >= 3)
+    }
+
     /// The eleven settings both speed spinners step through.
     pub const SPEED_STEP: i32 = 10;
     pub const SPEED_MIN: i32 = 0;

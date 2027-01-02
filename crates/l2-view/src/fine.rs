@@ -31,6 +31,11 @@ impl Ratio {
         }
     }
 
+    /// Whether `k` has a smaller whole size.
+    pub fn zooms(k: u32) -> bool {
+        Ratio::zoomed(k) != Ratio::ONE
+    }
+
     pub const fn to_plane(self, v: i32) -> i32 {
         (v * self.num).div_euclid(self.den)
     }
@@ -51,7 +56,7 @@ impl Ratio {
 
     /// One axis of the plane over `n` frame pixels with logical 0 at `origin`: its length, its
     /// own origin and [`Fine::phase`].
-    fn axis(self, n: usize, origin: i32) -> (usize, i32, i32) {
+    pub(crate) fn axis(self, n: usize, origin: i32) -> (usize, i32, i32) {
         let at = self.to_plane_up(origin);
         let phase = at * self.den - origin * self.num;
         ((n * self.num as usize + phase as usize).div_ceil(self.den as usize), at, phase)
@@ -156,6 +161,9 @@ impl Canvas {
             if let Some(o) = other.as_mut() {
                 o.on[y * w + x0..y * w + x1].fill(false);
             }
+            if let Some(s) = self.small.as_mut() {
+                s.on[y * w + x0..y * w + x1].fill(false);
+            }
         }
     }
 
@@ -178,12 +186,14 @@ impl Canvas {
     }
 
     pub fn has_fine(&self) -> bool {
-        self.fine.iter().chain(&self.field).any(|f| f.on.contains(&true))
+        self.small_shows() || self.fine.iter().chain(&self.field).any(|f| f.on.contains(&true))
     }
 
-    /// #639: the least scale at which [`Canvas::field`] shows in whole screen pixels.
+    /// #639: the least scale at which [`Canvas::field`], and C469's small plane, show in whole screen pixels.
     pub fn fine_scale(&self) -> usize {
-        self.field.as_ref().filter(|f| f.on.contains(&true)).map_or(FINE, |f| f.ratio.num as usize)
+        let field = self.field.as_ref().filter(|f| f.on.contains(&true)).map(|f| f.ratio);
+        let small = self.small.as_ref().filter(|_| self.small_shows()).map(|s| s.ratio);
+        field.into_iter().chain(small).map(|r| r.num as usize).max().unwrap_or(FINE)
     }
 
     #[inline]

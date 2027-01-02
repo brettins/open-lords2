@@ -9,6 +9,10 @@ struct U {
     srgb: u32,
     ratio: u32,
     phase: u32,
+    small_ratio: u32,
+    small_phase: u32,
+    spare_0: u32,
+    spare_1: u32,
 }
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -18,6 +22,8 @@ struct U {
 @group(0) @binding(4) var fine: texture_2d<u32>;
 @group(0) @binding(5) var pal: texture_2d<u32>;
 @group(0) @binding(6) var field: texture_2d<u32>;
+@group(0) @binding(7) var small: texture_2d<u32>;
+@group(0) @binding(8) var small_shown: texture_2d<u32>;
 
 @vertex
 fn vs_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
@@ -57,6 +63,11 @@ fn blended(plane: u32, s: u32, l: vec2<u32>, o: vec2<u32>) -> vec3<u32> {
     return acc / (s * s);
 }
 
+fn plane_at(p: vec2<i32>, ratio: u32, phase: u32) -> vec2<i32> {
+    let at = vec2<u32>(p) * (ratio >> 16u) / u.k + vec2<u32>(phase >> 16u, phase & 0xffffu);
+    return vec2<i32>(at / (ratio & 0xffffu));
+}
+
 // The target encodes linear to sRGB; this is that encoding's inverse, so the bytes arrive as sent.
 fn to_linear(c: vec3<f32>) -> vec3<f32> {
     let lo = c / 12.92;
@@ -79,12 +90,18 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
                 c = blended(0u, SCALE, l, o);
             } else if (m & 4u) != 0u {
                 // #639: l2_view::fine `Fine::at`.
-                let at = vec2<u32>(p) * (u.ratio >> 16u) / u.k + vec2<u32>(u.phase >> 16u, u.phase & 0xffffu);
-                c = colour(textureLoad(field, vec2<i32>(at / (u.ratio & 0xffffu)), 0).r);
+                c = colour(textureLoad(field, plane_at(p, u.ratio, u.phase), 0).r);
             } else if (m & 2u) != 0u {
                 c = blended(1u, FINE, l, o);
             } else {
                 c = colour(textureLoad(frame, vec2<i32>(l), 0).r);
+            }
+            // C469: over every other plane.
+            if (m & 8u) != 0u {
+                let at = plane_at(p, u.small_ratio, u.small_phase);
+                if textureLoad(small_shown, at, 0).r != 0u {
+                    c = colour(textureLoad(small, at, 0).r);
+                }
             }
         }
     }

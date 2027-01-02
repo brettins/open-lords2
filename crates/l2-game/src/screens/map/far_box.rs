@@ -69,9 +69,11 @@ impl MapScreen {
         if self.zoom.id == FAR.id {
             // C282: the box and its first words from the frame's left edge, in whole cells.
             let dx = -((-self.left() + 15) / 16 * 16);
+            // C469: to the frame's right edge under a small side panel, which stops above it.
+            let right = if self.around.east > Around::ORIGINAL.east { CANVAS_W } else { 480 };
             match &ctx.assets.chrome {
-                Some(c) => c.draw_box(canvas, dx, 412, 30 - dx / 16, 4, 0),
-                None => widget::panel(canvas, ink, Rect::new(dx, 412, 480 - dx, 64)),
+                Some(c) => c.draw_box(canvas, dx, 412, (right - dx) / 16, 4, 0),
+                None => widget::panel(canvas, ink, Rect::new(dx, 412, right - dx, 64)),
             }
             let pen = crate::shell::Pen::for_screen(ctx);
             // `DAT_0058FE2C = 1` over the three heading draws.

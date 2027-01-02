@@ -31,9 +31,9 @@ impl Machine {
         if matches!(event, Event::Release { .. }) {
             return false;
         }
-        let x = x - origins[under];
+        let (x, y) = self.map_place((x, y), origins[under], ctx);
         match letter.answer_widgets() {
-            None => x >= l2_view::campaign::PANEL_X || y < l2_view::campaign::TOP_BAR_H,
+            None => y < crate::screen::nav::UNDER && crate::screen::nav::on_the_frame(x, y),
             Some(prompt) if prompt != Prompt::Garrison && ctx.game.presentation_quirks.letters_wait_to_be_read => {
                 !PANEL.contains(x, y) || END_TURN_BUTTON.contains(x, y)
             }
@@ -56,7 +56,8 @@ impl Machine {
             return false;
         }
         // C451: the top bar's season arrow is the map's own, outside the panel.
-        let panel = x - self.tip_origin(ctx.assets.frame_w) >= l2_view::campaign::PANEL_X;
+        let (x, y) = self.map_place((x, y), self.tip_origin(ctx.assets.frame_w), ctx);
+        let panel = x >= l2_view::campaign::PANEL_X && y < crate::screen::nav::UNDER;
         match self.stack.iter().rev().find(|s| s.id() != ScreenId::Message) {
             Some(s) => match s.id() {
                 ScreenId::Village(_) => panel && s.mode_screen_id() == Some(0x02),

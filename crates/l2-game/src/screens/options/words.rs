@@ -8,6 +8,8 @@ pub enum Words {
     OnOff,
     /// [D] ours, C283: no `L2.eng` group names a control scheme.
     Controls,
+    /// [D] ours, C469: nor a size.
+    Sizes,
 }
 
 impl Words {
@@ -15,7 +17,7 @@ impl Words {
         match self {
             Words::YesNo => Some(YES_NO_GROUP),
             Words::OnOff => Some(GROUP_ON_OFF),
-            Words::Controls => None,
+            Words::Controls | Words::Sizes => None,
         }
     }
 
@@ -23,6 +25,7 @@ impl Words {
     pub fn word(self, a: &crate::shell::ShellAssets, on: bool) -> String {
         match self.group() {
             Some(g) => a.text(g, self.index(on)).to_string(),
+            None if self == Words::Sizes => if on { "Small" } else { "Normal" }.to_string(),
             None => if on { "Modern" } else { "Classic" }.to_string(),
         }
     }

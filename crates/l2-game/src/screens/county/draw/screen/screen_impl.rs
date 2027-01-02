@@ -138,11 +138,12 @@ impl Screen for CountyScreen {
         crate::screen::Frame::Inherit
     }
 
-    fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
-
+    fn draw_on_panel(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         draw_strip(ctx, canvas, self.county, Some(self.panel));
-        self.draw_panel(ctx, canvas);
+    }
 
+    fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
+        self.draw_panel(ctx, canvas);
     }
 }
 

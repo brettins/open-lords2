@@ -10,6 +10,7 @@ impl MapScreen {
             orig_col: view.col,
             orig_row: view.row,
             ratio: Ratio::ONE,
+            around: Around::ORIGINAL,
             keep_county: false,
             base: Canvas::screen(),
             tags: Tags::screen(),

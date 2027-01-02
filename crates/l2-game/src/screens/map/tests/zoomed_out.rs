@@ -7,7 +7,7 @@ use crate::input::Key;
 const Z: Event = Event::KeyDown(Key::Char('Z'));
 const WINDOWS: [(i32, u32); 5] = [(853, 2), (640, 2), (853, 3), (768, 5), (1706, 2)];
 
-fn world() -> Option<(Game, Assets)> {
+pub(super) fn world() -> Option<(Game, Assets)> {
     let dir = l2_testkit::install_dir()?;
     let platform = l2_mods::Platform::builder().base(&dir).build().expect("the install mounts");
     let assets = Assets::art(&platform.vfs).expect("assets load");
@@ -25,7 +25,7 @@ macro_rules! world {
     };
 }
 
-fn window(assets: &mut Assets, (fw, k): (i32, u32)) {
+pub(super) fn window(assets: &mut Assets, (fw, k): (i32, u32)) {
     (assets.frame_w, assets.window_scale) = (fw, k);
 }
 
@@ -34,14 +34,14 @@ fn send(s: &mut MapScreen, e: Event, game: &mut Game, assets: &Assets) {
 }
 
 /// A map at `view`, its original window in the middle.
-fn at(view: (i32, i32), game: &mut Game, assets: &Assets) -> MapScreen {
+pub(super) fn at(view: (i32, i32), game: &mut Game, assets: &Assets) -> MapScreen {
     let mut s = MapScreen::new();
     game.loaded_view = Some(view);
     s.update(&mut Ctx { game, assets });
     s
 }
 
-fn frame(s: &mut MapScreen, game: &mut Game, assets: &Assets) -> Canvas {
+pub(super) fn frame(s: &mut MapScreen, game: &mut Game, assets: &Assets) -> Canvas {
     let mut c = Canvas::new(assets.frame_w as usize, CANVAS_H as usize);
     c.origin = Frame::wide_origin(assets.frame_w);
     s.draw(&Ctx { game, assets }, &mut c);

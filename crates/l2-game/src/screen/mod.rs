@@ -5,6 +5,7 @@ mod dirty;
 pub use dirty::*;
 mod screen;
 pub use screen::*;
+pub mod nav;
 mod machine_struct;
 pub use machine_struct::*;
 
