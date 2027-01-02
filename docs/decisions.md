@@ -14616,7 +14616,7 @@ Tests: `blit_tests.rs`, `fine.rs` and `pathfind/tests_rim.rs`, each with its abl
 **C479 — An army that gets there this season is always asked first.**
 `bugs.md` B401, the original's. `[D]` `Kingdom::arrives` follows the route the order will take, from where the army now stands, and adds up what the march charges: a field square with a merchant, or a unit of the player's or an ally's, on it costs 3 (`Unit_EnterOccupiedTile`, `0x004658C1`) `[V]`.
 `[D]` No switch, in Classic too: the in-game bug list has no room for a line. It decides only whether a box opens before the order, so no network or save version changes.
-Left alone: the route marks. A square entered on a short last step is drawn plain grey, as out of reach, though the army enters it, as in the original (`Map_DrawPathMarker`, `0x004081A6`) `[V]`.
+Left alone: the route marks. Open ground, a road or a field entered on a short last step is drawn plain grey, as out of reach, though the army enters it, as in the original (`Map_DrawPathMarker`, `0x004081A6`) `[V]`.
 Tests: `units_tick/tests/tests/arrives.rs`, `tests/military/marching/last_step.rs`, each ablated.
 
 **C460 — The route marks count every field at 6, as the march does.**

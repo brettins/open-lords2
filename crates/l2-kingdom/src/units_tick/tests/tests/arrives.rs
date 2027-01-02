@@ -11,7 +11,7 @@ fn fields_with(k: &mut Kingdom, kind: UnitKind) {
 
 /// B401: with every number of moves, `arrives` is what the march then does. Ablations: the sum to
 /// `field.cost_to` of the square before (the road row fails), `STEP_COST_OPEN` in `charge` to `i32::MAX`
-/// (the merchant row), `over` to any unit (the transport row), `== ally` dropped (the ally row), and the last square left in the sum (open ground).
+/// (the merchant row), `over` to any unit (the transport row), the `ally` clause dropped (the ally row), and the last square left in the sum (open ground).
 #[test]
 fn arrives_says_where_the_march_ends() {
     type Lay = fn(&mut Kingdom);

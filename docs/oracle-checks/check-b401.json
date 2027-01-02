@@ -1,0 +1,12 @@
+{ "reviewed": "17008b027535fadecbe85f93d6c7f0162daa152c",
+  "date": "2027-01-02",
+  "behaviours": [
+    { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 21, "address": "0x004A8E0B", "verdict": "departure", "note": "[D] B401: the six targets are cleared when the army does not arrive, not by moveAllowance - movesUsed < local_8 (0x004A9152, 004a0000.c:3778)" },
+    { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 23, "address": "0x0046F700", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/map/garrison.rs", "line": 23, "address": "0x00470678", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/movement/order.rs", "line": 39, "address": "0x0046634D", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/movement/order.rs", "line": 39, "address": "0x00465D28", "verdict": "match", "note": "" },
+    { "file": "crates/l2-kingdom/src/movement/order.rs", "line": 41, "address": "0x004A16F7", "verdict": "match", "note": "" },
+    { "file": "crates/l2-view/src/campaign/render/markers.rs", "line": 105, "address": "0x004081A6", "verdict": "match", "note": "" },
+    { "file": "crates/l2-game/src/screens/map/paint/units/helpers.rs", "line": 73, "address": "0x004081A6", "verdict": "match", "note": "" }
+  ] }
