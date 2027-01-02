@@ -8,13 +8,22 @@ use crate::input::Event;
 use l2_view::canvas::{Clip, HEIGHT, WIDTH};
 use l2_view::Canvas;
 
-/// A box's screen, its place and its picture's edges, and the sizes they were placed for.
+type Placed = (ScreenId, Place, Clip);
+
+/// A box's screen, its place and its picture's edges; the sizes they were placed for; and the boxes before them.
 #[derive(Debug, Default)]
-pub(crate) struct Boxes(Vec<(ScreenId, Place, Clip)>, Option<Nav>);
+pub(crate) struct Boxes(Vec<Placed>, Option<Nav>, Vec<Placed>);
 
 impl Boxes {
+    /// None placed yet for `nav`. C469: a box that is open stays where it is when the side panel alone changes.
+    pub(super) fn restart(&mut self, nav: Option<Nav>) {
+        let stay = self.1.zip(nav).is_some_and(|(was, now)| was.but_for_the_panel(&now));
+        let before = std::mem::take(&mut self.0);
+        *self = Boxes(vec![], nav, if stay { before } else { vec![] });
+    }
+
     #[cfg(test)]
-    pub(crate) fn only(&self) -> Option<&(ScreenId, Place, Clip)> {
+    pub(crate) fn only(&self) -> Option<&Placed> {
         self.0.first().filter(|_| self.0.len() == 1)
     }
 }
@@ -55,7 +64,6 @@ impl Machine {
         } else {
             self.stack[i].draw(ctx, canvas);
         }
-        self.boxes.1 = Some(*nav);
         self.boxes.0.push((self.stack[i].id(), place, round));
     }
 
@@ -70,7 +78,10 @@ impl Machine {
         let place = match village {
             Some(under) => under.1,
             None if menu => nav.menu_place(),
-            None if nav.menus => nav.box_place(round),
+            None if nav.menus => match self.boxes.2.iter().find(|b| b.0 == id && b.2 == round) {
+                Some(open) => open.1,
+                None => nav.box_place(round),
+            },
             None => Place { small: false, dx: origin, dy: self.stack[i].origin_y() },
         };
         (art, place, round)
@@ -83,7 +94,7 @@ impl Machine {
         if self.boxes.1 == Some(*nav) && over.iter().map(|&i| self.stack[i].id()).eq(self.boxes.0.iter().map(|b| b.0)) {
             return;
         }
-        self.boxes = Boxes(vec![], Some(*nav));
+        self.boxes.restart(Some(*nav));
         for i in over {
             let (_, place, round) = self.box_art(nav, i, placed.origins[i], ctx);
             self.boxes.0.push((self.stack[i].id(), place, round));

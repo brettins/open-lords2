@@ -3,7 +3,7 @@
 use super::boxes_tests::{open, press, world};
 use crate::message::{category, Record};
 use crate::screen::{nav::UNDER, Ctx, ScreenId};
-use crate::screens::options::Page;
+use crate::screens::options::{Page, Setting};
 
 /// C465: a click anywhere on the map closes a plain letter, also where the original has its panel.
 /// Ablation, run: `y < UNDER` out of `letter_holds`.
@@ -55,4 +55,29 @@ fn a_normal_panel_keeps_its_sharp_text_under_small_menus() {
     m.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
     let on = &canvas.sharp.as_ref().expect("sharp").on;
     assert!((60..480).any(|y| on[y * 853 + 853 - 162..(y + 1) * 853].contains(&true)));
+}
+
+/// Under small menus the options box stays put while *Side panel* changes, so the same spot changes it back,
+/// and takes the middle of the map again when it next opens.
+/// Ablation, run: `stay` false in `Boxes::restart`.
+#[test]
+fn the_open_box_stays_put_when_the_side_panel_changes() {
+    let Some((mut game, mut assets)) = world() else { l2_testkit::skip!("no game install or no battle-before.sav") };
+    game.prefs.small_menus = Some(true);
+    (assets.frame_w, assets.window_scale) = (960, 4);
+    let id = ScreenId::Options(Page::Enhanced);
+    let mut m = open(Some(id), &mut game, &assets);
+    let first = m.boxes.only().expect("one box").1;
+    let r = m.nav(&game, &assets).expect("small").ratio;
+    let row = Page::Enhanced.rows().iter().find(|r| r.setting == Setting::SmallPanel).expect("the row");
+    let arrow = row.widget_at;
+    let spot = (r.to_frame(arrow.0 + 12 + first.dx), r.to_frame(arrow.1 + 12 + first.dy));
+    for small in [true, false, true] {
+        press(&mut m, spot, &mut game, &assets);
+        assert_eq!(game.prefs.small_panel, small);
+        m.draw(&Ctx { game: &mut game, assets: &assets }, &mut l2_view::Canvas::new(960, 480));
+        assert_eq!(m.boxes.only().expect("one box").1, first);
+    }
+    let again = open(Some(id), &mut game, &assets).boxes.only().expect("one box").1;
+    assert_ne!(again, first, "the middle of the wider map");
 }

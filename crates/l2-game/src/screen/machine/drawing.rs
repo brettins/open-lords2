@@ -1,5 +1,4 @@
 use super::super::*;
-use super::Boxes;
 use l2_view::Canvas;
 
 impl Machine {
@@ -8,7 +7,7 @@ impl Machine {
         let placed = self.placed(canvas.width as i32);
         canvas.small_off();
         let nav = self.nav(ctx.game, ctx.assets);
-        self.boxes = Boxes::default();
+        self.boxes.restart(nav);
         for i in from..self.stack.len() {
             canvas.origin = placed.origins[i];
             canvas.origin_y = self.stack[i].origin_y();

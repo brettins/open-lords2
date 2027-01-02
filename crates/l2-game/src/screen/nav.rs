@@ -54,6 +54,10 @@ impl Nav {
         self.menus || self.panel
     }
 
+    pub fn but_for_the_panel(&self, other: &Nav) -> bool {
+        Nav { panel: other.panel, ..*self } == *other
+    }
+
     fn plane_w(&self) -> i32 {
         small::plane_size(self.ratio, self.fw as usize, HEIGHT).0
     }
