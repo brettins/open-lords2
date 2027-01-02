@@ -43,3 +43,35 @@ fn a_trade_naming_no_merchant_moves_nothing() {
         assert_eq!((g.kingdom.realms[1].gold, g.kingdom.counties[1].grain), (10_000, grain));
     }
 }
+
+/// B403, C480, [D] ours. Ablation: `pay_other_castles` in `Trade::run`; the `Receipt::default` test before it.
+#[test]
+fn a_persons_trade_pays_their_castle_in_another_county() {
+    let (mut g, m) = stall(UnitKind::Merchant, 100);
+    let c = &mut g.kingdom.counties[2];
+    (c.owner, c.castle_degraded, c.castle_wood_owed, c.castle_wood_total) = (1, 1, 64, 400);
+    g.kingdom.realms[1].wood = 60;
+    for qty in [0, i32::MAX] {
+        Trade { qty, good: Good::Timber, merchant: m, county: 1 }.run(&mut g).unwrap();
+        assert_eq!((g.kingdom.counties[2].castle_wood_owed, g.kingdom.realms[1].wood), (64, 60), "{qty}");
+    }
+    Trade { qty: 10, good: Good::Timber, merchant: m, county: 1 }.run(&mut g).unwrap();
+    assert_eq!((g.kingdom.counties[2].castle_wood_owed, g.kingdom.realms[1].wood), (0, 6));
+}
+
+/// C480: `Castle_Order` (`0x00436D02`) ends in `Castle_BuildEstimate` and `Labour_Allocate` (`00430000.c:3907-3908`).
+/// Ablations: `refresh_castle`, `allocate`, then `refresh_estimates` in `OrderCastle::run`.
+#[test]
+fn a_castle_paid_at_the_order_gets_its_builders_at_once_and_a_short_one_gets_none() {
+    for (wood, built) in [(400, true), (300, false)] {
+        let (mut g, _) = stall(UnitKind::Merchant, 100);
+        let c = &mut g.kingdom.counties[1];
+        (c.population, c.industry_share, c.industry[0].next_season) = (500, 50, 999);
+        (g.kingdom.realms[1].wood, g.kingdom.realms[1].stone) = (wood, 40);
+        crate::command::OrderCastle { county: 1, castle: 1 }.run(&mut g);
+        let c = &g.kingdom.counties[1];
+        let job = l2_kingdom::tables::JOB_CASTLE_BUILDING;
+        assert_eq!((c.labour[job] > 0, c.labour_useful[job] > 0), (built, built), "{wood}");
+        assert_ne!(c.industry[0].next_season, 999, "the forecasts follow the new deal");
+    }
+}

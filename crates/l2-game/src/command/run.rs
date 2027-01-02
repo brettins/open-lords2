@@ -25,8 +25,12 @@ impl Order for OrderCastle {
         industry::order_castle(&t, &mut counties[self.county as usize], realm, self.castle, options.quirks);
         // `Castle_Order`'s `Tax_RecomputePreview` ends in `Tax_SumEmpireHappiness` (`0x0044B988`).
         l2_kingdom::tax::sum_empire_happiness(&counties[..], realms, owner, *county_count, options.quirks);
+        // `Castle_Order` (`0x00436D02`, `00430000.c:3907-3909`): the estimate, `Labour_Allocate`, `County_RefreshEstimates` [V].
+        industry::refresh_castle(&t, &mut counties[self.county as usize]);
+        l2_kingdom::labour::allocate(&mut counties[self.county as usize]);
         l2_kingdom::map::stamp_castle_terrain(&mut campaign.map, self.county, self.castle);
         l2_kingdom::movement::evict_castle_plot(&campaign.move_cost, &campaign.map, &mut campaign.units, self.county);
+        game.kingdom.refresh_estimates(self.county as usize);
         Castled::Ordered
     }
 }
@@ -62,7 +66,12 @@ impl Order for Trade {
             realm: game.player as usize,
             county: self.county,
         };
-        l2_kingdom::trade::trade(&mut game.kingdom, order)
+        let receipt = l2_kingdom::trade::trade(&mut game.kingdom, order)?;
+        // The original's tail sits inside `qty != 0` (`0x004284CE`) [V]; #160's refused trade moves nothing either.
+        if receipt != l2_kingdom::trade::Receipt::default() {
+            l2_kingdom::trade::pay_other_castles(&mut game.kingdom, order.realm, order.county);
+        }
+        Ok(receipt)
     }
 }
 

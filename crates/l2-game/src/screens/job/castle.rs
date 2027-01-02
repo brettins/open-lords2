@@ -49,7 +49,7 @@ pub fn castle_status_block(
     say(pen, ctx, canvas, CASTLE_GROUP, 0x0C, at, top + 0x78);
 
     // B354 fixed, [D] ours, C440: `L2.eng` 71 has no words for a bill the store covers.
-    let paid = ctx.game.presentation_quirks.castle_panel_says_when_it_is_paid && paid_at_season_end(k, id);
+    let paid = says_paid_at_season_end(ctx, id);
     for (owed, noun, index, ours, y) in [
         (c.castle_stone_owed, noun::STONE, 6, STONE_PAID, top + 0x90),
         (c.castle_wood_owed, noun::WOOD, 7, WOOD_PAID, top + 0xA0),
@@ -62,17 +62,22 @@ pub fn castle_status_block(
         }
     }
     // [D] C450: with no builders to come the original's line stands. `+0x1C3` is 2 after `Siege_RecordCastleDamage` (`0x004784CA`), 1 after `Castle_Order` (`0x00436D02`) [V].
-    if paid && l2_kingdom::industry::paid_castle_gets_builders(t, c) {
+    // C480: builders already there work at this season's end [V], so 71/8 counts them.
+    let builders = c.labour[JOB_CASTLE_BUILDING];
+    if paid && builders == 0 && l2_kingdom::industry::paid_castle_gets_builders(t, c) {
         let starts = if c.castle_degraded == CASTLE_DEGRADED_DAMAGED { REPAIRS_NEXT } else { BUILDING_NEXT };
         pen.body(canvas, left, top + 0xB0, starts, BODY_INK);
         return;
     }
 
-    let seasons = l2_kingdom::industry::castle_seasons_left(t, c) as u8;
+    let seasons = if paid && builders > 0 {
+        l2_kingdom::industry::paid_castle_seasons(t, c)
+    } else {
+        l2_kingdom::industry::castle_seasons_left(t, c)
+    } as u8;
     if seasons == 0 {
         say(pen, ctx, canvas, CASTLE_GROUP, 0x11, left, top + 0xB0);
     } else {
-        let builders = c.labour[JOB_CASTLE_BUILDING];
         let at = count(pen, ctx, canvas, builders, noun::BUILDER, left, top + 0xB0);
         let at = say(pen, ctx, canvas, CASTLE_GROUP, 8, at, top + 0xB0);
         count(pen, ctx, canvas, i32::from(seasons), noun::SEASON, at, top + 0xB0);
@@ -88,11 +93,17 @@ pub const REPAIRS_NEXT: &str = "Repairs start next season.";
 /// [D] ours, B354, C450: the same, for a new castle or an upgrade.
 pub const BUILDING_NEXT: &str = "Building starts next season.";
 
-/// B354: too little has arrived for `Castle_BuildEstimate` (`0x00450E46`) to let builders on, and the store covers it.
+/// B354, C440, C480: the switch, and [`paid_at_season_end`]. The county strip's castle cell (`0x004107D1`) too.
+pub(crate) fn says_paid_at_season_end(ctx: &Ctx, id: usize) -> bool {
+    ctx.game.presentation_quirks.castle_panel_says_when_it_is_paid && paid_at_season_end(&ctx.game.kingdom, id)
+}
+
+/// B354: some of the bill (`+0x1D0`, `+0x1D4`) is still owed, and the store covers it. `Castle_BuildEstimate`
+/// (`0x00450E46`) lets no builders on until then [V].
 fn paid_at_season_end(k: &Kingdom, id: usize) -> bool {
     let c = &k.counties[id];
     c.castle_degraded != 0
-        && l2_kingdom::industry::castle_materials_percent(c) < 100
+        && (c.castle_wood_owed, c.castle_stone_owed) != (0, 0)
         && k.realms.get(usize::from(c.owner)).is_some_and(|r| {
             l2_kingdom::industry::castle_bill_in_store(&k.tables, &k.counties[..=k.county_count], r, id)
         })

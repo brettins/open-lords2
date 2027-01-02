@@ -108,6 +108,31 @@ fn a_paid_castle_says_what_starts_next_season_only_if_builders_will_come() {
     }
 }
 
+/// C480: workers put on a castle build at this season's end, `Castle_BuildTick` (`0x004508DE`) [V], so 71/8 counts them.
+/// Ablation: `builders == 0` in `castle_status_block`.
+#[test]
+fn a_paid_castle_with_builders_counts_them_and_their_seasons() {
+    let (mut game, assets) = england_world!();
+    let (player, f) = (game.player, body(&assets));
+    let id = county_where(&game.kingdom, "the player's, with a keep", |c| c.owner == player && c.castle_type == 3);
+    for c in game.kingdom.counties.iter_mut().filter(|c| c.owner == player) {
+        c.castle_degraded = 0;
+        c.industry[2].next_season = 0;
+    }
+    game.kingdom.realms[player as usize].wood = 64;
+    let c = &mut game.kingdom.counties[id];
+    (c.castle_degraded, c.castle_switch, c.castle_wood_owed, c.castle_wood_total) = (1, true, 64, 400);
+    (c.castle_stone_owed, c.castle_stone_total, c.castle_work_left, c.castle_work_total) = (0, 40, 200, 200);
+    c.labour[JOB_CASTLE_BUILDING] = 81;
+    (c.industry_share, c.labour_share[JOB_CASTLE_BUILDING]) = (50, 100);
+    game.presentation_quirks.castle_panel_says_when_it_is_paid = true;
+    let canvas = draw_job(&mut game, &assets, id, JOB_CASTLE_BUILDING);
+    let at = count_at(&canvas, &assets, 81, 0x26, 0x40, 0xF0);
+    let words = eng(&assets, 71, 8);
+    assert!(is_at(&canvas, f, &words, INK, at, 0xF0), "71/8");
+    count_at(&canvas, &assets, 3, 0x42, at + advance(f, &words), 0xF0);
+}
+
 /// A royal castle's 3,000 stone, the longest bill: its line ends inside the tile panel's frame, `TileInfo_Draw`
 /// (`0x0041C208`)'s well at `0x20`, 400 wide. Ablation: *taken* for *due* in `STONE_PAID`.
 #[test]

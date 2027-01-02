@@ -252,10 +252,27 @@ pub fn refresh_castle(t: &Tables, county: &mut County) {
 /// [D] ours, C450: whether `Labour_Allocate` (`0x0044F6E7`) would send builders once the bill is paid, by this season's people and split.
 /// It sends none with `+0x1B0` off, and can send none after a siege: `Castle_BuildTick` (`0x004508DE`) zeroes a finished castle's share `[V]`.
 pub fn paid_castle_gets_builders(t: &Tables, county: &County) -> bool {
-    let mut c = County { castle_wood_owed: 0, castle_stone_owed: 0, ..county.clone() };
-    refresh_castle(t, &mut c);
+    let mut c = with_castle_paid(t, county);
     crate::labour::allocate(&mut c);
     c.labour[crate::tables::JOB_CASTLE_BUILDING] > 0
+}
+
+/// [D] ours, C480: the county as `Castle_BuildEstimate` (`0x00450E46`) would see it with nothing owed.
+pub fn with_castle_paid(t: &Tables, county: &County) -> County {
+    let mut c = County { castle_wood_owed: 0, castle_stone_owed: 0, ..county.clone() };
+    refresh_castle(t, &mut c);
+    c
+}
+
+/// [D] ours, C480: [`castle_seasons_left`] for a castle the season's end pays. `Castle_BuildTick` (`0x004508DE`) takes the
+/// bill, then works the builders already there; with none, `Labour_AllocateAll` (`0x0044F699`) sends them a season later `[V]`.
+pub fn paid_castle_seasons(t: &Tables, county: &County) -> i32 {
+    let mut c = with_castle_paid(t, county);
+    if c.labour[t.job.castle_building] > 0 {
+        return castle_seasons_left(t, &c);
+    }
+    crate::labour::allocate(&mut c);
+    castle_seasons_left(t, &c) + i32::from(c.labour[t.job.castle_building] > 0)
 }
 
 /// County `+0x280`, `+0x284`, `+0x288` and `+0x28C` — **the four figures

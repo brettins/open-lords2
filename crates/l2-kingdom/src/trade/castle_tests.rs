@@ -64,3 +64,56 @@ fn a_finished_castle_and_an_unowned_county_take_nothing() {
         assert!(k.realms.iter().all(|r| (r.wood, r.stone) == (100, 100)));
     }
 }
+
+/// B403, C480, [D] ours. Ablations in `pay_other_castles`: the call to `deliver_castle_materials`, `settle`, the owner
+/// test, `castle_materials_percent`, and `.rev()` on the counties.
+#[test]
+fn a_persons_trade_elsewhere_pays_their_other_castles_lowest_county_first() {
+    let mut k = Kingdom::new(1);
+    k.county_count = 4;
+    k.realms[1].stone = 1_000;
+    let Kingdom { tables, counties, realms, .. } = &mut k;
+    for id in 1..=4 {
+        let c = &mut counties[id];
+        (c.owner, c.population, c.ration_wanted) = (if id == 4 { 2 } else { 1 }, 500, 3);
+        c.pop_band = c.compute_pop_band();
+        (c.grain, c.industry_share) = (5_000, 50);
+        if id > 1 {
+            assert!(crate::industry::order_castle(tables, c, &mut realms[1], 1, Quirks::FAITHFUL));
+            c.labour[JOB_CASTLE_BUILDING] = 7;
+        }
+    }
+    let state = |k: &Kingdom| [2, 3, 4].map(|i| k.counties[i].castle_wood_owed);
+    k.realms[1].wood = 500;
+    pay_other_castles(&mut k, 1, 2);
+    assert_eq!((state(&k), k.realms[1].wood), ([400, 0, 400], 100), "the county traded in is the trade's own");
+    assert!(k.counties[3].labour[JOB_CASTLE_BUILDING] > 7, "the paid castle gets its builders");
+
+    k.counties[3].castle_wood_owed = 400;
+    k.realms[1].wood = 500;
+    k.counties[3].labour[JOB_CASTLE_BUILDING] = 7;
+    pay_other_castles(&mut k, 1, 1);
+    assert_eq!((state(&k), k.realms[1].wood), ([0, 300, 400], 0));
+    assert_eq!(k.counties[3].labour[JOB_CASTLE_BUILDING], 7, "a castle still short keeps the workers put there");
+}
+
+/// C480: the county traded in is estimated before the other castles take the wood, so `FUN_00448648` runs after them.
+/// Ablation: `refresh_blacksmiths` in `pay_other_castles`.
+#[test]
+fn a_smithy_forecasts_on_the_wood_the_castles_leave() {
+    let mut k = site(400, 40);
+    k.county_count = 2;
+    let weapon = (0..6).find(|&w| k.tables.weapon[w].wood > 0 && k.tables.weapon[w].iron == 0).expect("an all-wood weapon");
+    let c = &mut k.counties[2];
+    (c.owner, c.population, c.ration_wanted, c.industry_share, c.grain, c.weapon_type) = (1, 500, 3, 100, 5_000, weapon);
+    c.pop_band = c.compute_pop_band();
+    c.industry[2].enabled = true;
+    c.labour_share[crate::tables::JOB_BLACKSMITH] = 100;
+    k.counties[1].castle_wood_owed = 400;
+    k.realms[1].wood = 390;
+    let q = quote(&k.tables, Good::Timber, 100);
+    trade(&mut k, Order::buy(Good::Timber, 10, q, 1, 2)).unwrap();
+    assert!(k.counties[2].industry[2].next_season > 0, "setup: a smithy with wood");
+    pay_other_castles(&mut k, 1, 2);
+    assert_eq!((k.realms[1].wood, k.counties[2].industry[2].next_season), (0, 0));
+}

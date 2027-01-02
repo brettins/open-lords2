@@ -114,6 +114,30 @@ pub(crate) fn close(
     crate::labour::settle(t, counties, realms, map, county, r);
 }
 
+/// [D] ours, B403, C480: `Merchant_Trade` (`0x004284CE`) pays the castle of the county traded in alone
+/// (`00420000.c:3167`) `[V]`. A person's other castles are paid too, lowest county first as in `Castle_BuildTick`
+/// (`0x004508DE`) `[V]`, and `FUN_00448648` forecasts the smithies again on the wood that is left.
+pub fn pay_other_castles(kingdom: &mut Kingdom, realm: usize, traded_in: usize) {
+    let r = kingdom.restore();
+    let Kingdom { tables, counties, realms, campaign, county_count, .. } = kingdom;
+    let mut paid = false;
+    for id in (1..=*county_count).filter(|&id| id != traded_in) {
+        let c = &mut counties[id];
+        if usize::from(c.owner) != realm || c.castle_degraded == 0 || (c.castle_wood_owed, c.castle_stone_owed) == (0, 0) {
+            continue;
+        }
+        crate::industry::deliver_castle_materials(c, &mut realms[realm]);
+        paid = true;
+        // [D] C480: dealt again while still short, workers the player put there would leave (`Castle_BuildEstimate`, `0x00450E46`).
+        if crate::industry::castle_materials_percent(c) > 99 {
+            crate::labour::settle(tables, counties, realms, &mut campaign.map, id, r);
+        }
+    }
+    if paid {
+        kingdom.refresh_blacksmiths(realm as u8);
+    }
+}
+
 fn move_stock(kingdom: &mut Kingdom, good: Good, qty: i32, realm: usize, county: usize) -> i32 {
     match good {
         Good::Grain => kingdom.counties[county].grain += qty,

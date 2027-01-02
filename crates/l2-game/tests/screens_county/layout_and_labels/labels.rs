@@ -92,6 +92,47 @@ fn the_castle_cell_puts_its_number_in_font_10_and_its_word_in_fntl2_9() {
     assert!(is_dropped(&canvas, small, &noun, at), "and the word is dropped too");
 }
 
+/// B354, C480: `CountyStrip_DrawCastleIcon` (`0x004107D1`) with a bill the store covers. Ablations: the switch in
+/// `says_paid_at_season_end`; `paid` in `draw_castle_row`; the season added, and `labour > 0`, in `paid_castle_seasons`;
+/// `as u8` in `draw_castle_row`; what is owed put back to `castle_materials_percent` in `paid_at_season_end`.
+#[test]
+fn a_castle_the_store_can_pay_for_counts_its_seasons_instead_of_needed() {
+    let (mut game, assets) = world!();
+    let ten = assets.shell.ten.as_ref().expect("Font_10.pl8");
+    let small = assets.shell.small.as_ref().expect("Fntl2_9.pl8");
+    let (county, job) = (8, l2_kingdom::tables::JOB_CASTLE_BUILDING);
+    game.select(county as u8);
+    let owner = usize::from(game.kingdom.counties[county].owner);
+    for c in game.kingdom.counties.iter_mut().filter(|c| usize::from(c.owner) == owner) {
+        c.castle_degraded = 0;
+        c.industry[2].next_season = 0;
+    }
+    let c = &mut game.kingdom.counties[county];
+    c.industry.iter_mut().for_each(|i| i.enabled = false);
+    (c.castle_degraded, c.castle_switch, c.population, c.industry_share) = (1, true, 400, 50);
+    (c.castle_wood_owed, c.castle_wood_total, c.castle_stone_owed, c.castle_stone_total) = (64, 400, 0, 40);
+    (c.castle_work_left, c.castle_work_total) = (200, 200);
+    c.labour_share[job] = 100;
+    let mut says = |owed: i32, wood: i32, builders: i32, fixed: bool, seasons: &str| {
+        game.kingdom.counties[county].castle_wood_owed = owed;
+        game.kingdom.realms[owner].wood = wood;
+        game.kingdom.counties[county].labour[job] = builders;
+        game.presentation_quirks.castle_panel_says_when_it_is_paid = fixed;
+        let canvas = draw(&mut MapScreen::new(), &mut game, &assets);
+        let needed = find_font_text(&canvas, small, assets.shell.text(71, 18), 0xFA).is_some();
+        (needed, find_font_text(&canvas, ten, seasons, 0xFA).is_some())
+    };
+    assert_eq!(says(64, 64, 81, true, "3 "), (false, true), "200 over 81 builders");
+    assert_eq!(says(64, 63, 81, true, "3 "), (true, false), "one short");
+    assert_eq!(says(64, 64, 81, false, "3 "), (true, false), "the bug kept");
+    assert_eq!(says(64, 64, 0, true, "2 "), (false, true), "200 builders come next season");
+    assert_eq!(says(1, 1, 81, true, "3 "), (false, true), "1 of 400 owed rounds to paid");
+    game.kingdom.counties[county].castle_work_left = 300;
+    game.kingdom.counties[county].labour[job] = 1;
+    let canvas = draw(&mut MapScreen::new(), &mut game, &assets);
+    assert!(find_font_text(&canvas, ten, "44 ", 0xFA).is_some(), "300 seasons in the byte");
+}
+
 /// A player: *"in the original, the text 'END TURN' would disappear when you
 /// click it, until the new turn was ready."* `Screen_DrawEndTurn`
 /// (`0x0041A734`) blits the strip unconditionally and draws the label only when

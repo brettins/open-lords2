@@ -170,7 +170,8 @@ pub(super) fn draw_produce_rows(
 /// readings say otherwise: the dispatch above, and `Unit_TrampleTile`
 /// (`0x0046873F`), whose iron arm zeroes the same `industry + 2` word
 /// `FUN_00410502` draws. `docs/decisions.md` C135.
-pub(super) fn draw_industry_rows(ctx: &Ctx, canvas: &mut Canvas, c: &l2_kingdom::county::County) {
+pub(super) fn draw_industry_rows(ctx: &Ctx, canvas: &mut Canvas, id: usize) {
+    let c = &ctx.game.kingdom.counties[id];
     use l2_kingdom::tables::Commodity;
 
     // The same list `job_row_at` hit-tests, so the picture and the target
@@ -225,7 +226,7 @@ pub(super) fn draw_industry_rows(ctx: &Ctx, canvas: &mut Canvas, c: &l2_kingdom:
             continue;
         }
         if slot == 3 {
-            draw_castle_row(ctx, canvas, c, y, n);
+            draw_castle_row(ctx, canvas, id, y, n);
         }
     }
 }
@@ -258,10 +259,15 @@ pub(super) fn draw_industry_rows(ctx: &Ctx, canvas: &mut Canvas, c: &l2_kingdom:
 fn draw_castle_row(
     ctx: &Ctx,
     canvas: &mut Canvas,
-    c: &l2_kingdom::county::County,
+    id: usize,
     y: i32,
     row: usize,
 ) {
+    let k = &ctx.game.kingdom;
+    // B354 fixed, [D] ours, C480: a bill the store covers is drawn as paid, not 71/18.
+    let paid = crate::screens::job::says_paid_at_season_end(ctx, id)
+        .then(|| l2_kingdom::industry::with_castle_paid(&k.tables, &k.counties[id]));
+    let c = paid.as_ref().unwrap_or(&k.counties[id]);
     if !c.castle_switch {
         return;
     }
@@ -282,7 +288,11 @@ fn draw_castle_row(
         // number the tooltip layer calls *"Seasons left to build castle"*
         // (`L2.eng` 220/22). Zero draws nothing at all, which is the original's
         // own `if (value != 0)`.
-        let seasons = l2_kingdom::industry::castle_seasons_left(&ctx.game.kingdom.tables, c);
+        let seasons = match paid {
+            Some(_) => l2_kingdom::industry::paid_castle_seasons(&k.tables, c),
+            None => l2_kingdom::industry::castle_seasons_left(&k.tables, c),
+        };
+        let seasons = i32::from(seasons as u8); // `+0x1A6` is a byte [V]
         if seasons != 0 {
             // `Ui_DrawNumber(value, ' ', &DAT_004D3D84, 0x23C, …+0x13A,
             // &g_font10, 0xFA)` — and `&DAT_004D3D84` is `" "`. This used to be

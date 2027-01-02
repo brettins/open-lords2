@@ -15,7 +15,8 @@ use crate::command::{Command, PlayerSlot, Tick};
 // `[D]` C460: 27, no message changed; a march order picks another route over bare fields.
 // `[D]` C430, C452, C459, C462, C463: 28, no message changed; Modern archers, drawbridge orders and hit answers follow other rules, and a soldier sent back to the moat walks to it.
 // `[D]` #600: 29 adds battle order 12, Retreat (C417), and the step's B76 and B381 (C445, C453).
-pub const PROTOCOL_VERSION: u16 = 29;
+// `[D]` C480: 39, no message changed; a person's trade pays every castle of theirs, and a castle paid at the order gets its builders then. 30 to 38 are reserved.
+pub const PROTOCOL_VERSION: u16 = 39;
 
 /// `[D]` ours; any free port serves.
 pub const DEFAULT_PORT: u16 = 4712;

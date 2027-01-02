@@ -2929,6 +2929,7 @@ Three of the six could not be written before and now can:
   summed-cost denominators §7.4 left as `[D]`;
 * **the castle**: `Castle_BuildEstimate`'s ceiling follows the materials delivered. `Castle_Order` takes what the
   realm has and records the rest as owed (`+0x1D0`, `+0x1D4`), which a computer lord then buys (C397). **[V]**
+  A trade pays the castle of its own county alone **[V]**; after a person's trade ours pays their other castles too **[D]** (B403, C480).
 
 And one thing that would have made the wiring a **silent no-op**, not a wrong number:
 `Field_ReclaimTick` spends `labour[2]` as a budget (§7.2) and this tree advanced every

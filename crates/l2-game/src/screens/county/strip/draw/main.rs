@@ -145,7 +145,7 @@ pub fn draw_strip(ctx: &Ctx, canvas: &mut Canvas, county: u8, focus: Option<Pane
     // **The right-hand list**, which used to be a box of ours saying
     // `INDUSTRY / NOT DRAWN`. `CountyStrip_Draw` walks the two lists back to
     // back off the same `FUN_0040FEC1`, so they belong together here too.
-    draw_industry_rows(ctx, canvas, c);
+    draw_industry_rows(ctx, canvas, usize::from(county));
 
     if let (Some(p), true) = (focus, ctx.game.prefs.debug_overlay) {
         widget::frame(canvas, p.strip_hotspot(), ink.highlight);
