@@ -30,6 +30,7 @@ const INDENT: i32 = 14;
 const UNDERSCORE_W: i32 = 5;
 
 pub(crate) struct Import {
+    pub(super) browser: super::community::Browser,
     pub(crate) picker: fn() -> Picked,
     picking: Option<Receiver<Picked>>,
     pub(crate) report: Option<Report>,
@@ -37,7 +38,7 @@ pub(crate) struct Import {
 
 impl Default for Import {
     fn default() -> Import {
-        Import { picker: crate::os::pick_map_files, picking: None, report: None }
+        Import { browser: Default::default(), picker: crate::os::pick_map_files, picking: None, report: None }
     }
 }
 
@@ -53,7 +54,7 @@ impl SetupScreen {
         if self.page != SetupPage::Custom {
             return None;
         }
-        if self.import.picking.is_some() {
+        if self.browse_import(event, ctx) || self.import.picking.is_some() {
             return Some(Transition::Stay);
         }
         if let Some(r) = &self.import.report {
@@ -65,6 +66,7 @@ impl SetupScreen {
             };
             if close {
                 self.import.report = None;
+                self.clock_redraw = true;
             }
             return Some(Transition::Stay);
         }
@@ -82,8 +84,10 @@ impl SetupScreen {
 
     /// `map_import::service` answers in `app_frame.rs`.
     pub(crate) fn poll_import(&mut self, ctx: &mut Ctx) {
+        self.poll_community(ctx);
         if let Some(answer) = self.import.picking.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.import.picking = None;
+            self.clock_redraw = true;
             match answer {
                 Picked::Files(paths) => ctx.game.map_import.picked = Some(paths),
                 Picked::Cancelled => {}
@@ -126,7 +130,9 @@ impl SetupScreen {
                     say(canvas, pen.assets.small.as_ref(), TEXT_X + indent, y + 2, s, &style);
                 }
                 Line::NameFile(name, file) => {
-                    let w = say(canvas, pen.assets.body.as_ref(), TEXT_X + INDENT, y, name, &style);
+                    let room = TEXT_W - INDENT - 6 - pen.width_in(crate::shell::Face::Small, &format!("({file})"));
+                    let name = super::community::fit(pen, crate::shell::Face::Body, name, room);
+                    let w = say(canvas, pen.assets.body.as_ref(), TEXT_X + INDENT, y, &name, &style);
                     say(canvas, pen.assets.small.as_ref(), TEXT_X + INDENT + w + 6, y + 2, &format!("({file})"), &style);
                 }
                 Line::Gap => {}

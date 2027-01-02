@@ -40,7 +40,7 @@ l2-net = { path = "../l2-net" }
 # The join-code relay's protocol and its blocking client calls (C254);
 # std-only, like `l2-net`.
 l2-relay = { path = "../l2-relay" }
-# C420: the updater. Its HTTPS is the one part of the game that needs crates for the network.
+# C420: the updater and the HTTPS transport used by the community map catalogue.
 l2-update = { path = "../l2-update" }
 # The films. Ours, MIT and dependency-free (`crates/l2-smk`); here and not in
 # `l2-view` because a film is a clock and a sound track as well as pictures,
@@ -54,6 +54,10 @@ pixels = "0.17.2"
 # 0.4 is the one pixels already builds; `card_check.rs` waits on an error scope with it.
 pollster = "0.4"
 winit = "0.30.13"
+# Optional in-game map catalogue. Keep JSON and image decoding outside the simulation.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+png = "0.18"
 # Sound, and the third thing in the workspace that touches the machine rather
 # than the world. It is here for the same reason `winit` is: `src/audio` opens
 # an output device, and a crate that opens a device is a crate whose behaviour

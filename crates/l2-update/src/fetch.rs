@@ -1,4 +1,4 @@
-//! HTTPS to GitHub. A redirect to plain HTTP is refused; `http://127.0.0.1` is for tests.
+//! HTTPS for GitHub releases and the community catalogue. Plain HTTP is for local updater tests.
 
 use crate::feed::Asset;
 use sha2::{Digest, Sha256};
@@ -29,15 +29,36 @@ impl std::fmt::Display for Fault {
 
 // Deprecated only for lacking post-quantum key exchange; `aws-lc-rs` would add a C build.
 #[allow(deprecated)]
-pub fn agent(plain: bool) -> ureq::Agent {
-    let tls = TlsConfig::builder()
+fn tls() -> TlsConfig {
+    TlsConfig::builder()
         .provider(TlsProvider::Rustls)
         .root_certs(RootCerts::PlatformVerifier)
         .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .build()
+}
+
+/// Read a small HTTPS resource from the exact URL supplied by the game.
+/// Unlike GitHub release assets, catalogue resources must never redirect.
+pub fn get_bounded(url: &str, limit: usize) -> Option<Vec<u8>> {
+    let config = ureq::Agent::config_builder()
+        .https_only(true)
+        .tls_config(tls())
+        .user_agent("open-lords2")
+        .max_redirects(0)
+        .timeout_global(Some(Duration::from_secs(12)))
+        .timeout_connect(Some(Duration::from_secs(5)))
         .build();
+    let mut response = config.new_agent().get(url).call().ok()?;
+    if response.status() != 200 {
+        return None;
+    }
+    response.body_mut().with_config().limit(limit as u64).read_to_vec().ok()
+}
+
+pub fn agent(plain: bool) -> ureq::Agent {
     ureq::Agent::config_builder()
         .https_only(!plain)
-        .tls_config(tls)
+        .tls_config(tls())
         .user_agent("open-lords2")
         .timeout_connect(Some(Duration::from_secs(10)))
         // A dead connection delays *Cancel* this long at most: it is checked between reads.

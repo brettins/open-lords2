@@ -169,7 +169,9 @@ impl SetupScreen {
             }
             Action::Skirmish(arm) => self.skirmish_arm(arm, ctx),
             Action::Import => {
-                self.start_import();
+                self.press.release();
+                self.import.browser.open();
+                self.clock_redraw = true;
                 Transition::Stay
             }
         }

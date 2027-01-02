@@ -65,6 +65,17 @@ A single-player game plays from the front end to victory or defeat:
 [`docs/status.html`](docs/status.html) grades every feature against the original, with the
 evidence for each.
 
+## Community maps
+
+In a single-player custom game, choose **Import → Community maps** to browse
+[Lord Editor](https://lord-editor.200.work/maps/). Pick a map to see its preview,
+then choose **Download** to save it beside your other custom maps and select it.
+Use Up and Down for the list, Left and Right for pages, Enter to confirm and
+Escape or a right click to close. **Import → From a file** works offline.
+
+Opening the catalogue contacts `lord-editor.200.work` over HTTPS. Only Download
+requests a map file. No account is needed and the game sends no local maps.
+
 ## Network play (new)
 
 The original's multiplayer is what this project set out to fix: our games run in

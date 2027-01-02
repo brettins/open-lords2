@@ -84,7 +84,14 @@ pub fn store(dir: &Path, stem: &str, file: &[u8]) -> Option<PathBuf> {
         path = dir.join(format!("{stem} {:08x}.l2map", id_of(file) as u32));
     }
     std::fs::create_dir_all(dir).ok()?;
-    std::fs::write(&path, file).ok()?;
+    // A previous import can already own the suffixed path as well.
+    use std::io::Write;
+    let mut output = std::fs::File::create_new(&path).ok()?;
+    if output.write_all(file).is_err() {
+        drop(output);
+        let _ = std::fs::remove_file(&path);
+        return None;
+    }
     Some(path)
 }
 

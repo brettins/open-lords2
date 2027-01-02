@@ -14,6 +14,7 @@ mod version;
 #[cfg(windows)]
 pub use installed::wide;
 
+pub use fetch::get_bounded;
 pub use folders::show;
 pub use place::{Kind, Place};
 pub use stage::{sweep, Staged};

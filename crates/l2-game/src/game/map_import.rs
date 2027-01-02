@@ -13,7 +13,15 @@ use super::Assets;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Mailbox {
     pub picked: Option<Vec<PathBuf>>,
+    /// Validated Lord Editor download, held in memory until the app owns the assets.
+    pub(crate) downloaded: Option<(String, Vec<u8>)>,
     pub report: Option<Report>,
+}
+
+impl Mailbox {
+    pub fn pending(&self) -> bool {
+        self.picked.is_some() || self.downloaded.is_some()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +119,10 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
             }
         }
     }
+    install(assets, dir, found, report)
+}
+
+fn install(assets: &mut Assets, dir: &Path, found: Vec<Candidate>, mut report: Report) -> Report {
     let known: Vec<u64> = assets.custom_maps().iter().map(|c| c.id).collect();
     let room = custom_maps::MAX_CUSTOM.saturating_sub(known.len());
     let mut batch: Vec<u64> = Vec::new();
@@ -158,6 +170,10 @@ pub fn import(assets: &mut Assets, picked: &[PathBuf], dir: &Path) -> Report {
 }
 
 pub fn service(mailbox: &mut Mailbox, assets: &mut Assets) {
+    if let Some((slug, bytes)) = mailbox.downloaded.take() {
+        mailbox.report = Some(install_download(assets, custom_maps::user_dir().as_deref(), slug, bytes));
+        return;
+    }
     let Some(picked) = mailbox.picked.take() else { return };
     let Some(dir) = custom_maps::user_dir() else {
         let refused = picked.iter().map(|p| (p.to_string_lossy().into_owned(), Reason::Unsaved)).collect();
@@ -165,6 +181,16 @@ pub fn service(mailbox: &mut Mailbox, assets: &mut Assets) {
         return;
     };
     mailbox.report = Some(import(assets, &picked, &dir));
+}
+
+pub(crate) fn install_download(assets: &mut Assets, dir: Option<&Path>, slug: String, bytes: Vec<u8>) -> Report {
+    let picked = "Lord Editor".to_string();
+    let Some(dir) = dir else {
+        return Report { refused: vec![(picked, Reason::Unsaved)], ..Report::default() };
+    };
+    // Prefix keeps device names like "con" out of the Windows file namespace.
+    let file = Candidate { picked, stem: format!("lord-editor-{slug}"), bytes };
+    install(assets, dir, vec![file], Report::default())
 }
 
 #[cfg(test)]
