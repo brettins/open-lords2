@@ -5,7 +5,7 @@ html{background:#716b5f url(art/slab.png) 50% 0/calc(256*var(--px))}
 body{margin:0;color:var(--ink);font:16px/1.6 Verdana,"DejaVu Sans",Geneva,sans-serif;overflow-x:clip}
 img,.b,.panel,html,.art,.flag,.s::before{image-rendering:pixelated}
 h1,h2{font-family:"Pirata One",Georgia,serif;font-weight:400;line-height:1;margin:0}
-h1 img{display:block;height:calc(27*var(--px))}
+h1 img{display:block;height:calc(28*var(--px))}
 h2{font-size:45px;margin-bottom:12px}
 p{margin:0 0 14px;max-width:68ch}
 a{color:var(--blue);text-underline-offset:3px}

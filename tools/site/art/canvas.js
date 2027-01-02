@@ -26,15 +26,6 @@ class Canvas {
     const f = Math.max(0, Math.min(0.9999, v)) * (ramp.length - 1), i = Math.floor(f);
     this.set(x, y, ramp[f - i > BAYER[(Math.round(y) & 3) * 4 + (Math.round(x) & 3)] ? i + 1 : i]);
   }
-  poly(points, paint) {
-    const ys = points.map(p => p[1]);
-    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
-      const cuts = [];
-      points.forEach(([x1, y1], i) => { const [x2, y2] = points[(i + 1) % points.length]; if ((y1 <= y) !== (y2 <= y)) cuts.push(x1 + (y - y1) / (y2 - y1) * (x2 - x1)); });
-      cuts.sort((a, b) => a - b);
-      for (let k = 0; k + 1 < cuts.length; k += 2) for (let x = Math.ceil(cuts[k]); x < cuts[k + 1]; x++) paint(x, y);
-    }
-  }
   // Rows of letters; `key` gives each letter its colour, and any other letter is clear.
   sprite(x, y, rows, key, flip) {
     rows.forEach((r, j) => [...r].forEach((ch, i) => this.set(x + (flip ? r.length - 1 - i : i), y + j, key[ch])));

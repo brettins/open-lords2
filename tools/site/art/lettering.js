@@ -1,5 +1,5 @@
-// The two titles in a blackletter like the original's title screen: UnifrakturCook (SIL Open Font
-// License) set 27 pixels high and kept as dots, so the build needs no font.
+// The two titles in blackletter: UnifrakturCook (SIL Open Font
+// License) set at 27 pixels, 25 rows of dots, and kept that way, so the build needs no font.
 module.exports = {
   "Open Lords 2": [
     "........###..#...............................................................###",

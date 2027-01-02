@@ -18,4 +18,4 @@ show the original's art and are credited in the home page's footer (`NOTICE`). C
   `palette.js`. `scene.js` is the home page's picture, `castle.js` its castle (after the original's royal castle, `Castle5.smk`, drawn by us), `parts.js` the bug list's field, the two stones behind the text and the marks,
   `sprites.js` the figures, `title.js` the lettering.
 - Text never sits on a panel's edge, and each mark in the bug list differs by shape and has its word beside it.
-- Font for headings: Pirata One; the titles are set in UnifrakturCook and kept as dots (`lettering.js`). Both SIL Open Font License. Text is Verdana or the reader's own sans-serif.
+- Font for headings: Pirata One (`fonts/`); the titles are set in UnifrakturCook and kept as dots (`lettering.js`). Both SIL Open Font License. Text is Verdana or the reader's own sans-serif.
