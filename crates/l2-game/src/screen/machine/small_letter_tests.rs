@@ -59,7 +59,7 @@ fn a_normal_panel_keeps_its_sharp_text_under_small_menus() {
 
 /// Under small menus the options box stays put while *Side panel* changes, so the same spot changes it back,
 /// and takes the middle of the map again when it next opens.
-/// Ablation, run: `stay` false in `Boxes::restart`.
+/// Ablations, run: `stay` false in `Boxes::restart`; the boxes before kept when the new list is empty.
 #[test]
 fn the_open_box_stays_put_when_the_side_panel_changes() {
     let Some((mut game, mut assets)) = world() else { l2_testkit::skip!("no game install or no battle-before.sav") };
@@ -78,6 +78,12 @@ fn the_open_box_stays_put_when_the_side_panel_changes() {
         m.draw(&Ctx { game: &mut game, assets: &assets }, &mut l2_view::Canvas::new(960, 480));
         assert_eq!(m.boxes.only().expect("one box").1, first);
     }
-    let again = open(Some(id), &mut game, &assets).boxes.only().expect("one box").1;
-    assert_ne!(again, first, "the middle of the wider map");
+    let close = Page::Enhanced.close_at();
+    press(&mut m, (r.to_frame(close.0 + 12 + first.dx), r.to_frame(close.1 + 12 + first.dy)), &mut game, &assets);
+    assert_eq!(m.ids(), [ScreenId::Campaign]);
+    for id in [None, Some(id)] {
+        id.into_iter().for_each(|id| m.push(id));
+        m.draw(&Ctx { game: &mut game, assets: &assets }, &mut l2_view::Canvas::new(960, 480));
+    }
+    assert_ne!(m.boxes.only().expect("one box").1, first, "the middle of the wider map");
 }
