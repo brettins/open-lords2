@@ -1,3 +1,4 @@
+mod arrives;
 mod field_costs;
 mod marching;
 mod stacking;

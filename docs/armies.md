@@ -531,7 +531,8 @@ is the third independent source on the same object. `docs/decisions.md` C59.
 The hover handler `Map_HoverUnitTarget` (`0x004A8E0B`) runs the same pathfind against the
 tile under the cursor and, when `allowance − used < distance`, **zeroes every interaction
 target it had collected** but still sets `g_moveOrderAvailable`, so an out-of-range click is a plain
-march order with no question (`Map_ConfirmMoveOrder`, `0x004A9252`) `[V]`.
+march order with no question (`Map_ConfirmMoveOrder`, `0x004A9252`) `[V]`. `distance` starts at 1, so an army
+can arrive unasked on its last step `[V]`; ours asks `[D]` (`bugs.md` B401).
 
 Ours prices a player's order and its balls with `CampaignMap::army_cost_map`, every field at 6 (C460).
 
@@ -2145,7 +2146,7 @@ not by inference. Thirteen literal call sites cover indices 0, 1 and 4 … 14.
 **`Map_HoverUnitTarget` collects six targets; `Map_ConfirmMoveOrder` (`0x004A9252`) turns at
 most one of them into a question.** The two functions are a matched pair — the hover writes
 exactly the six globals the confirmer reads, and zeroes exactly those six when the path costs
-more than the unit has left:
+more than the unit has left, by a count that starts at 1 (§2.3, `bugs.md` B401):
 
 | tile under the cursor | condition | global | dialog | callback |
 |---|---|---|---|---|

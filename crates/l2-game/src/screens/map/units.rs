@@ -199,13 +199,12 @@ impl MapScreen {
     pub(super) fn confirm_move_order(&mut self, ctx: &mut Ctx, unit: usize, dest: (u8, u8)) -> Transition {
         let field = self.move_order.as_ref().map(|sel| &sel.field);
         let available = field.and_then(|f| f.cost_to(dest.0, dest.1)).is_some_and(|d| d > 0);
-        let dist = field.map_or(0, |f| super::garrison::hover_distance(f, dest));
         self.cancel_move_selection();
         if !available {
             self.status = "THE ARMY IS ALREADY THERE".into();
             return Transition::Stay;
         }
-        let hover = super::garrison::hover(ctx, unit, dest, dist);
+        let hover = super::garrison::hover(ctx, unit, dest);
         if let Some(ask) = super::garrison::pick(hover, unit, dest) {
             return Transition::Push(ScreenId::Confirm(ask));
         }

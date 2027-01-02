@@ -2,6 +2,7 @@ mod selection_and_orders;
 mod siege_and_garrison;
 mod merging;
 mod garrison_prompt;
+mod last_step;
 mod move_prompts;
 mod movement_and_turn;
 mod rendering;

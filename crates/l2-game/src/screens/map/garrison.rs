@@ -19,10 +19,13 @@ pub(crate) struct Hover {
 }
 
 /// Map_HoverUnitTarget 0x004A8E0B `004a0000.c:3744-3786`: each test reads the target tile only.
-pub(crate) fn hover(ctx: &Ctx, unit: usize, dest: (u8, u8), dist: usize) -> Hover {
+/// [V] `:3778` clears all six when the moves left are below a distance that starts at 1 (`Move_FloodFill`
+/// `0x0046F700`). A distance past 99 is the cheapest neighbour's plus one (`FUN_00470678` `0x00470678`).
+/// [D] B401: ours clears them when the army does not arrive.
+pub(crate) fn hover(ctx: &Ctx, unit: usize, dest: (u8, u8)) -> Hover {
     let mut h = Hover::default();
     let units = &ctx.game.kingdom.campaign.units;
-    let Some(u) = units.get(unit) else { return h };
+    let Some(u) = units.get(unit).filter(|_| ctx.game.kingdom.arrives(unit, dest)) else { return h };
     let m = &ctx.game.kingdom.campaign.map;
     let tile = map::index(dest.0, dest.1);
     let (f, content, county) = (m.flags[tile], m.terrain[tile], m.county[tile]);
@@ -54,10 +57,6 @@ pub(crate) fn hover(ctx: &Ctx, unit: usize, dest: (u8, u8), dist: usize) -> Hove
         if o != unit && mine {
             h.merge = o;
         }
-    }
-    // `:3778`: all six cleared when the moves left fall short.
-    if (u.moves_left().max(0) as usize) < dist {
-        return Hover::default();
     }
     h
 }
@@ -132,27 +131,6 @@ pub(crate) fn answer_siege(
         ctx.issue(crate::command::MoveUnit { unit, dest, merge: 0 }); // `:3968`
     }
     Transition::Pop
-}
-
-/// Map_HoverUnitTarget's `local_8` (`004a0000.c:3729`): g_moveDistLocal at the target, and past
-/// 99 FUN_00470678 0x00470678's least non-zero of it and its eight neighbours, plus one.
-pub(crate) fn hover_distance(field: &l2_kingdom::movement::DistanceField, dest: (u8, u8)) -> usize {
-    let at = field.raw(dest.0, dest.1);
-    if at <= 99 {
-        return at.max(0) as usize;
-    }
-    let mut least = at;
-    for (dx, dy) in [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)] {
-        let (x, y) = (dest.0 as i32 + dx, dest.1 as i32 + dy);
-        if !(0..map::MAP_DIM as i32).contains(&x) || !(0..map::MAP_DIM as i32).contains(&y) {
-            continue;
-        }
-        let d = field.raw(x as u8, y as u8);
-        if d != 0 && d < least {
-            least = d;
-        }
-    }
-    least as usize + 1
 }
 
 /// MoveOrder_ConfirmCombine 0x004A975D: `men[into] + men[unit] < 0x5DD` orders the march with

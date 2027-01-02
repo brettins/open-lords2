@@ -134,6 +134,7 @@ const DISPOSITIONS: &[(&str, Disposition)] = &[
     ("B390", Unswitchable("always fixed: a route mark that lies, and no line on the bug list describes it; C460")),
     ("B395", Unswitchable("always fixed: dead spots round the menu words, and the bug list has no room for a line; C470")),
     ("B40", Unwired("crates/l2-kingdom/src/movement/mod.rs")),
+    ("B401", Unswitchable("always fixed: a question skipped by mistake, and the bug list has no room for a line; C479")),
     ("B41", Unwired("crates/l2-kingdom/src/units_tick/mod.rs")),
     ("B42", Switchable(Behavioural)),
     ("B43", Unwired("the merchant route script and crates/l2-kingdom/src/merchant/mod.rs")),

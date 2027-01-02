@@ -14613,6 +14613,12 @@ Left as they are: a season of the largest map, 15 ms; a save, 0.35 ms, and a loa
 Tests: `blit_tests.rs`, `fine.rs` and `pathfind/tests_rim.rs`, each with its ablation; `battle_picture/cost.rs` holds the frames to a budget in a release build.
 `the_same_battle_fought_twice_gives_the_same_answer` failed, on main too, when another test read `batfield.pl8` between its two battles; it now reads the file first.
 
+**C479 — An army that gets there this season is always asked first.**
+`bugs.md` B401, the original's. `[D]` `Kingdom::arrives` follows the route the order will take, from where the army now stands, and adds up what the march charges: a field square with a merchant, or a unit of the player's or an ally's, on it costs 3 (`Unit_EnterOccupiedTile`, `0x004658C1`) `[V]`.
+`[D]` No switch, in Classic too: the in-game bug list has no room for a line. It decides only whether a box opens before the order, so no network or save version changes.
+Left alone: the route marks. A square entered on a short last step is drawn plain grey, as out of reach, though the army enters it, as in the original (`Map_DrawPathMarker`, `0x004081A6`) `[V]`.
+Tests: `units_tick/tests/tests/arrives.rs`, `tests/military/marching/last_step.rs`, each ablated.
+
 **C460 — The route marks count every field at 6, as the march does.**
 `bugs.md` B390, the original's. Two ways to end it: correct the marks, or charge 3 for bare fields. `[D]` ours corrects the marks, so what a march costs is unchanged.
 `Kingdom::march` and `MapScreen::begin_move_selection` price the route with `CampaignMap::army_cost_map`. A player's route now goes round bare fields where that is cheaper, and a castle, town, village, field or army past the true range gets a plain march order with no question or refusal, as `Map_HoverUnitTarget` (`0x004A8E0B`) does out of range `[V]`.

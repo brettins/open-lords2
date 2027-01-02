@@ -1,14 +1,14 @@
 use super::*;
 use crate::map::terrain::FIELD_STANDING_FROM;
 
-fn fields(k: &mut Kingdom, tiles: &[(u8, u8)], terrain: u8) {
+pub(super) fn fields(k: &mut Kingdom, tiles: &[(u8, u8)], terrain: u8) {
     for &(x, y) in tiles {
         k.campaign.map.set_flags(x, y, flags::FARMLAND);
         k.campaign.map.set_terrain(x, y, terrain);
     }
 }
 
-fn walk(k: &mut Kingdom, id: usize, to: (u8, u8)) -> (u8, u8) {
+pub(super) fn walk(k: &mut Kingdom, id: usize, to: (u8, u8)) -> (u8, u8) {
     let field = crate::station::field_army(&k.campaign.units, id).expect("a field army");
     k.march(field, to, 0).expect("a way");
     for _ in 0..600 {
