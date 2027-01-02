@@ -95,6 +95,7 @@ const UNVERIFIABLE: &[&str] = &[
     "Message (l2-net)",
     "Mismatch (l2-net)",
     "Order (l2-net)",
+    "Way (l2-net)",
 ];
 
 #[test]

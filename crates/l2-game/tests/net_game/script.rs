@@ -18,7 +18,7 @@ pub struct Script {
     idle: u32,
 }
 
-pub fn army(game: &mut Game, owner: u8, x: u8, y: u8, men: i32) -> usize {
+fn army(game: &mut Game, owner: u8, x: u8, y: u8, men: i32) -> usize {
     let mut u = Unit::new(UnitKind::Army, owner, x, y);
     u.men = men;
     u.troops[0] = men;

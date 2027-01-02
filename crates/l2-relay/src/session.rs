@@ -11,7 +11,7 @@ use crate::limits::{source, Pass};
 use crate::protocol::{
     parse_proxy, parse_request, read_line, read_line_within, write_line, Answer, Request, LINE_MAX, PROXY_LINE_MAX,
 };
-use crate::server::{log, Config, HostSide, Joined, Shared};
+use crate::server::{log, Config, Control, HostSide, Joined, Line, Shared, State};
 
 /// A stream that must have said its line by `until`: a read timeout alone
 /// restarts with every byte (#14).
@@ -55,7 +55,14 @@ pub(crate) fn run(mut stream: TcpStream, peer: SocketAddr, mut pass: Pass, share
     }
     let Ok(line) = read_line(&mut hurried) else { return };
     match parse_request(&line) {
-        Some(Request::Host) => host(stream, ip, shared, config),
+        Some(Request::Host) => {
+            let issue = |s: &mut State, ctl: &Control| s.issue_code(ctl.clone(), source(ip), &config);
+            host(stream, ip, &shared, &config, issue)
+        }
+        Some(Request::Take(code, key)) => {
+            let take = |s: &mut State, ctl: &Control| s.take_code(&code, &key, ctl.clone(), source(ip));
+            host(stream, ip, &shared, &config, take)
+        }
         Some(Request::Join(code)) => join(stream, ip, code, shared, config),
         Some(Request::Accept(token)) => accept(stream, pass, token, shared),
         Some(request) => {
@@ -71,26 +78,31 @@ fn refuse(stream: &mut TcpStream, why: &str) {
 }
 
 /// C254: PING is answered PONG, an idle host is pinged every `config.ping`
-/// (20 s), a silent one dropped after `config.silence` (90 s), and the code
-/// lives exactly as long as this connection.
-fn host(mut stream: TcpStream, ip: IpAddr, shared: Shared, config: Config) {
-    let Ok(writer) = stream.try_clone() else { return };
-    let ctl = std::sync::Arc::new(std::sync::Mutex::new(writer));
-    let issued = shared.lock().map(|mut s| s.issue_code(ctl.clone(), source(ip), &config));
-    let code = match issued {
-        Ok(Ok(code)) => code,
+/// (20 s), a silent one dropped after `config.silence` (90 s). The code lives as
+/// long as this connection, and `config.rejoin` more for a `TAKE` (C403). `get` issues it or takes it over.
+fn host(
+    mut stream: TcpStream,
+    ip: IpAddr,
+    shared: &Shared,
+    config: &Config,
+    get: impl FnOnce(&mut State, &Control) -> Result<(String, String), &'static str>,
+) {
+    let Ok(ctl) = Line::new(&stream) else { return };
+    let issued = shared.lock().map(|mut s| get(&mut s, &ctl));
+    let (code, key) = match issued {
+        Ok(Ok(issued)) => issued,
         Ok(Err(why)) => {
-            log(&config, &format!("no code to {}: {why}", ip.to_canonical()));
+            log(config, &format!("no code to {}: {why}", ip.to_canonical()));
             return refuse(&mut stream, why);
         }
         Err(_) => return,
     };
-    let said = ctl.lock().map(|mut w| write_line(&mut *w, &Answer::Code(code.clone()).line()));
-    if !matches!(said, Ok(Ok(()))) {
-        retire(&shared, &code);
+    let lines = format!("{}\n{}", Answer::Code(code.clone()).line(), Answer::Key(key).line());
+    if !ctl.say(&lines) {
+        retire(shared, &code, &ctl);
         return;
     }
-    log(&config, &format!("code issued {code} to {}", ip.to_canonical()));
+    log(config, &format!("code issued {code} to {}", ip.to_canonical()));
     let tick = (config.ping / 2).clamp(Duration::from_millis(10), Duration::from_secs(1));
     let _ = stream.set_read_timeout(Some(tick));
     let (mut heard, mut sent) = (Instant::now(), Instant::now());
@@ -112,8 +124,13 @@ fn host(mut stream: TcpStream, ip: IpAddr, shared: Shared, config: Config) {
                 line.clear();
                 match parse_request(&text) {
                     Some(Request::Ping) => {
-                        let pong = ctl.lock().map(|mut w| write_line(&mut *w, &Answer::Pong.line()));
-                        if !matches!(pong, Ok(Ok(()))) {
+                        if !ctl.say(&Answer::Pong.line()) {
+                            break;
+                        }
+                    }
+                    Some(Request::NewKey) => {
+                        let key = shared.lock().ok().and_then(|mut s| s.new_key(&code, &ctl));
+                        if !key.is_some_and(|k| ctl.say(&Answer::Key(k).line())) {
                             break;
                         }
                     }
@@ -129,20 +146,19 @@ fn host(mut stream: TcpStream, ip: IpAddr, shared: Shared, config: Config) {
             break;
         }
         if heard.elapsed() >= config.ping && sent.elapsed() >= config.ping {
-            let ping = ctl.lock().map(|mut w| write_line(&mut *w, &Answer::Ping.line()));
-            if !matches!(ping, Ok(Ok(()))) {
+            if !ctl.say(&Answer::Ping.line()) {
                 break;
             }
             sent = Instant::now();
         }
     }
-    retire(&shared, &code);
-    log(&config, &format!("close {code}"));
+    retire(shared, &code, &ctl);
+    log(config, &format!("close {code}"));
 }
 
-fn retire(shared: &Shared, code: &str) {
+fn retire(shared: &Shared, code: &str, ctl: &Control) {
     if let Ok(mut s) = shared.lock() {
-        s.retire_code(code);
+        s.retire_code(code, ctl);
     }
 }
 
@@ -156,8 +172,7 @@ fn join(mut stream: TcpStream, ip: IpAddr, code: String, shared: Shared, config:
         Err(_) => return,
     };
     log(&config, &format!("join {code}"));
-    let told = enlisted.ctl.lock().map(|mut w| write_line(&mut *w, &Answer::Join(enlisted.token.clone()).line()));
-    if !matches!(told, Ok(Ok(()))) {
+    if !enlisted.ctl.say(&Answer::Join(enlisted.token.clone()).line()) {
         claim(&shared, &enlisted.token);
         return refuse(&mut stream, "host did not answer");
     }

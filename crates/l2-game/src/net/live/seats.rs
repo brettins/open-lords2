@@ -31,13 +31,24 @@ pub(super) fn admit_sender(peers: &mut Vec<(PeerId, PlayerSlot)>, peer: PeerId, 
     true
 }
 
+/// `[D]` C388, C403: whether a player who goes is waited for. Who left is told here only if no lord takes the realm.
+pub(super) fn goodbye(game: &mut Game, slot: PlayerSlot) -> bool {
+    let waits = game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r));
+    if waits || words::fallen(game, slot) {
+        game.net.notice = Some((words::left(&name_of(game, slot)), NOTICE));
+    }
+    waits
+}
+
 impl Live {
     /// C260: a seat taken back into a game under way; `game` is `resync::rebuild`'s.
     pub fn rejoin(transport: TcpTransport, game: &mut Game, r: &Rejoin) -> Result<Live, String> {
         let mut malformed = 0;
+        r.check()?;
         super::super::resync::adopt(game, &mut malformed, &r.state)?;
         seat_battle(game);
         game.net.lockstep = true;
+        game.net.host = Some(r.authority);
         let sim = Stepper { game: &mut *game, malformed: &mut malformed };
         if state_hash(&sim) != r.hash {
             return Err("the host's world did not load the same here".into());
@@ -51,9 +62,10 @@ impl Live {
         self.relay = relay;
     }
 
-    /// C260: a host's goodbye is `Halt(Ended)`, a joiner's `Leaving`; then every connection closes.
+    /// C260: a joiner's goodbye is `Leaving`, a host's `Halt(Left)` (#359: no room follows);
+    /// then every connection closes.
     pub fn leave(&mut self) {
-        let bye = if self.is_host() { Message::Halt(HaltReason::Ended) } else { Message::Leaving };
+        let bye = if self.is_host() { Message::Halt(HaltReason::Left) } else { Message::Leaving };
         self.send_all(&bye);
         for _ in 0..GOODBYE {
             let _ = self.transport.flush();
@@ -118,21 +130,39 @@ impl Live {
     }
 
     /// C260: the waiting box's *Let the computer play*, drained here; C262 a silent seat too.
+    /// #359: a joiner's goes to the host, whose order it is (`Claim::Host`).
     pub(super) fn control(&mut self, game: &mut Game) {
-        if std::mem::take(&mut game.net.computer_plays) && self.is_host() {
-            for slot in self.waiting.clone().into_iter().chain(self.quiet.clone()) {
-                self.to_computer(game, slot);
+        if !std::mem::take(&mut game.net.computer_plays) {
+            return;
+        }
+        for slot in self.awaited() {
+            if self.is_host() {
+                self.stop_waiting(game, slot);
+            } else {
+                self.send_all(&Message::ComputerPlays(slot));
             }
         }
     }
 
-    /// C260: a closed connection. The host waits for that seat; a joiner lost its host.
-    pub(super) fn dropped(&mut self, gone: &[PeerId]) {
+    fn awaited(&self) -> Vec<PlayerSlot> {
+        self.waiting.iter().chain(&self.quiet).copied().collect()
+    }
+
+    /// `[D]` #359: a joiner's answer; a seat that is back, or was never awaited, keeps its realm.
+    pub(super) fn stop_waiting(&mut self, game: &mut Game, slot: PlayerSlot) {
+        // C403: a player still finding the new host is not given away.
+        if self.may_give(slot) && self.awaited().contains(&slot) {
+            self.to_computer(game, slot);
+        }
+    }
+
+    /// C260: a closed connection. The host waits for that seat; a joiner lost its host (C403).
+    pub(super) fn dropped(&mut self, game: &mut Game, gone: &[PeerId]) {
         self.strangers.retain(|p| !gone.contains(p));
         self.rejoining.retain(|(p, _)| !gone.contains(p));
         self.resting.retain(|(p, _)| !gone.contains(p));
         if !self.is_host() {
-            self.session.halt(HaltReason::Left);
+            self.lose_host(game, HaltReason::Left, false);
             return;
         }
         let slots: Vec<PlayerSlot> = self.peers.iter().filter(|(p, _)| gone.contains(p)).map(|&(_, s)| s).collect();
@@ -153,17 +183,20 @@ impl Live {
 
     /// Silent past [`QUIET`]: every seat names it (C262; a joiner names a silent host
     /// alone, whose forwarding stopped too). Past [`TIMEOUT`]: the host waits for that
-    /// seat as for a drop; a joiner stops when its host's packet is the one missing (C240).
-    /// C389: a joiner stops too when a stalled host has said nothing for [`TIMEOUT`],
+    /// seat as for a drop; a joiner has lost its host when that packet is the one missing (C240, C403).
+    /// C389: and when a stalled host has said nothing for [`TIMEOUT`],
     /// whoever's packet is missing: only the host can wait for that seat or retire it.
-    pub(super) fn silent(&mut self, missing: &[PlayerSlot]) {
+    pub(super) fn silent(&mut self, game: &mut Game, missing: &[PlayerSlot]) {
         self.hush += 1;
         if self.is_host() && self.hush >= BEAT {
             self.hush = 0;
             self.send_all(&Message::Delay(self.session.config().input_delay as u8));
+            for (peer, _) in self.rejoining.clone() {
+                self.send(peer, &Message::Held);
+            }
         }
         if !self.is_host() && self.hush >= TIMEOUT {
-            self.session.halt(HaltReason::Timeout);
+            self.lose_host(game, HaltReason::Timeout, false);
             return;
         }
         if missing.iter().all(|s| self.waiting.contains(s)) {
@@ -188,7 +221,7 @@ impl Live {
         }
         if !self.is_host() {
             if missing.contains(&self.session.authority()) {
-                self.session.halt(HaltReason::Timeout);
+                self.lose_host(game, HaltReason::Timeout, false);
             }
             return;
         }
@@ -205,21 +238,18 @@ impl Live {
 
     pub(super) fn leaving(&mut self, game: &mut Game, peer: PeerId) {
         let Some(slot) = self.slot_of(peer) else { return };
-        let fallen = words::fallen(game, slot);
-        if game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r)) {
-            self.hold(peer);
-            game.net.notice = Some((words::left(&name_of(game, slot), true), NOTICE));
-            return;
+        if goodbye(game, slot) {
+            self.hold(game, peer);
+        } else {
+            self.to_computer(game, slot);
         }
-        self.to_computer(game, slot);
-        game.net.notice = Some((words::left(&name_of(game, slot), fallen), NOTICE));
     }
 
     /// `[D]` C260, C388: the seat is waited for, and the waiting box's *Let the computer play* alone
     /// gives its realm to the computer.
-    pub(super) fn hold(&mut self, peer: PeerId) {
+    pub(super) fn hold(&mut self, game: &mut Game, peer: PeerId) {
         self.transport.disconnect(peer);
-        self.dropped(&[peer]);
+        self.dropped(game, &[peer]);
     }
 
     /// [D] #172: a joiner's refused tick hands its seat to the computer, as a leave does (C260), and tells it why (`NoSeat::Retired`); in a battle it is waited for (C388).
@@ -228,16 +258,13 @@ impl Live {
             self.transport.disconnect(peer);
             return;
         };
-        let fallen = words::fallen(game, slot);
-        if game.realm_of(slot).is_some_and(|r| crate::turn::battle_waits_for(game, r)) {
-            self.hold(peer);
-            game.net.notice = Some((words::removed(&name_of(game, slot), true), NOTICE));
+        if goodbye(game, slot) {
+            self.hold(game, peer);
             return;
         }
         self.send(peer, &Message::NoSeat(NoSeat::Retired));
         let _ = self.transport.flush();
         self.to_computer(game, slot);
-        game.net.notice = Some((words::removed(&name_of(game, slot), fallen), NOTICE));
     }
 
     /// C260: the host stops expecting `slot` after what it has, tells the others, and
@@ -249,12 +276,15 @@ impl Live {
         self.waiting.retain(|&s| s != slot);
         self.quiet.retain(|&s| s != slot);
         if let Some(realm) = game.realm_of(slot) {
-            let fallen = words::fallen(game, slot);
             game.issue(ToComputer { realm });
-            if let Some(line) = words::handed_over(&name_of(game, slot), fallen) {
-                game.net.notice = Some((line, NOTICE));
-            }
         }
+        // #359: a player back but not yet seated would play a retired seat.
+        for (peer, _) in self.rejoining.clone().into_iter().filter(|&(_, s)| s == slot) {
+            self.send(peer, &Message::NoSeat(NoSeat::Retired));
+            let _ = self.transport.flush();
+            self.transport.disconnect(peer);
+        }
+        self.rejoining.retain(|&(_, s)| s != slot);
         for (peer, _) in self.peers.iter().filter(|&&(_, s)| s == slot) {
             self.transport.disconnect(*peer);
         }
@@ -267,14 +297,19 @@ impl Live {
         self.strangers.retain(|&p| p != peer);
         let host = super::super::start::hello(&game.kingdom.tables, 0, PlayerSlot::new(0));
         let why = host.joinable(&join.hello);
-        let mine = |i: &super::super::InstallId| !i.is_nil() && i.0 == join.install;
-        let slot = game.net.installs.iter().find(|(_, i)| mine(i)).map(|&(s, _)| s);
+        let slot = self.seat_of(game, super::super::InstallId(join.install));
         let retired = |s: PlayerSlot| self.session.retired().iter().any(|&(r, _)| r == s);
         let answer = match slot {
             Some(s) if retired(s) => Message::NoSeat(NoSeat::Retired),
             Some(_) if !why.is_empty() => Message::Refused(why.clone()),
             Some(s) if self.waiting.contains(&s) => {
+                // [D] C403: a seat that asked twice sits on its last connection.
+                for (old, _) in self.rejoining.iter().filter(|&&(_, r)| r == s) {
+                    self.transport.disconnect(*old);
+                }
+                self.rejoining.retain(|&(_, r)| r != s);
                 self.rejoining.push((peer, s));
+                self.send(peer, &Message::Held);
                 return;
             }
             _ => Message::NoSeat(NoSeat::Started),
@@ -327,15 +362,15 @@ impl Live {
             self.waiting.retain(|&s| s != slot);
             self.send_but(peer, &Canonical::bytes_of(&Message::Back(slot)));
             self.peers.push((peer, slot));
-            game.net.notice = Some((format!("{} is back.", name_of(game, slot)), NOTICE));
+            self.welcome(game, slot);
+            self.retell();
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::admit_sender;
-    use l2_net::{PeerId, PlayerSlot};
+    use super::*;
 
     fn bound() -> Vec<(PeerId, PlayerSlot)> {
         vec![(PeerId(1), PlayerSlot::new(1)), (PeerId(2), PlayerSlot::new(2))]
@@ -358,5 +393,24 @@ mod tests {
         assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(2)));
         assert!(admit_sender(&mut peers, PeerId(9), PlayerSlot::new(3)), "a free seat binds");
         assert!(!admit_sender(&mut peers, PeerId(9), PlayerSlot::new(1)), "and holds it from then on");
+    }
+
+    /// #359. Ablations: `rejoining.retain` in `to_computer` (the player is seated on a retired seat);
+    /// the `awaited` test in `stop_waiting` (a joiner gives away a seat that plays).
+    #[test]
+    fn a_player_back_too_late_is_not_seated_and_one_who_plays_keeps_the_realm() {
+        let mut game = Game::new(1);
+        game.seats = (0..3).map(|s| (PlayerSlot::new(s), s + 1)).collect();
+        game.net.hosting = true;
+        game.net.me = Some(PlayerSlot::new(0));
+        let mut live = Live::new(TcpTransport::empty(), &mut game, 1).expect("a seat");
+        let late = PlayerSlot::new(1);
+        live.peers = vec![(PeerId(2), PlayerSlot::new(2))];
+        (live.waiting, live.rejoining) = (vec![late], vec![(PeerId(9), late)]);
+        live.stop_waiting(&mut game, PlayerSlot::new(2));
+        assert!(live.session.retired().is_empty(), "nobody waits for this one");
+        live.stop_waiting(&mut game, late);
+        assert_eq!(live.session.retired().len(), 1);
+        assert!(live.rejoining.is_empty());
     }
 }

@@ -60,6 +60,7 @@ pub mod desync;
 pub mod fixed;
 pub mod hash;
 pub mod lobby;
+mod mark;
 pub mod lockstep;
 pub mod nat;
 pub mod packet;
@@ -68,6 +69,7 @@ pub mod quirks;
 pub mod replay;
 pub mod rng;
 pub mod seat;
+pub mod takeover;
 pub mod tcp;
 #[cfg(feature = "trace")]
 pub mod trace;
@@ -103,7 +105,9 @@ pub use packet::{
 pub use quirks::{Group, Quirk, Quirks, Section};
 pub use replay::{Replay, ReplayMismatch, REPLAY_MAGIC, REPLAY_VERSION};
 pub use rng::{Pcg32, DEFAULT_STREAM};
-pub use seat::{NoSeat, Rejoin};
+pub use seat::{NoSeat, Rejoin, DAMAGED};
+pub use mark::mark;
+pub use takeover::{Heir, Pass, Way};
 pub use tcp::{TcpTransport, MAX_OUTBOX};
 pub use transport::{
     frame, Endpoint, FrameReader, Loopback, PeerId, Transport, TransportError, MAX_FRAME,

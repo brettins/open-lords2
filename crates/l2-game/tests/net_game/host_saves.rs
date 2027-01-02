@@ -6,7 +6,7 @@ use crate::live_tcp::connect;
 use crate::seats::{assets, two_worlds};
 use l2_game::command::{self as cmd, Answer};
 use l2_game::net::{self, Driver, InstallId, Live};
-use l2_game::screens::leave::{save_name, Leaving};
+use l2_game::screens::leave::Leaving;
 use l2_game::{saves, turn, Game};
 use l2_kingdom::tables::Tables;
 use l2_net::PlayerSlot;
@@ -75,7 +75,7 @@ fn scratch(tag: &str) -> std::path::PathBuf {
 }
 
 /// Ablations: `game.net.hosting` in `keep_season_save` (the joiner holds
-/// one too); `write_season` in `end_session` (nothing on disk); `own_seat` (the save
+/// one too); `write_season` in `save_due` (nothing on disk); `own_seat` (the save
 /// names no install); `alone` in `saves::read_path` (realm 2 waits for nobody).
 #[test]
 fn only_the_host_writes_the_seasons_autosave_and_it_records_the_hosts_install() {
@@ -105,7 +105,7 @@ fn only_the_host_writes_the_seasons_autosave_and_it_records_the_hosts_install() 
 }
 
 /// C447: a battle save still waiting as the host ends the game goes under the network's name.
-/// Ablation: `write_battle` in `end_session`.
+/// Ablation: `write_battle` in `save_due`.
 #[test]
 fn a_battle_save_is_written_before_the_link_goes() {
     let Some(mut seats) = seats() else { l2_testkit::skip!("no install") };
@@ -145,10 +145,10 @@ fn leave_game_closes_the_joiners_session_and_the_computer_takes_its_realm() {
     assert!(!host.game.kingdom.realms[2].is_human, "the computer plays the leaver's realm");
 }
 
-/// *End game for everyone*: the host's session closes and the joiner's stops.
+/// A host whose game is over goes to the room, and the joiner's session stops.
 /// Ablation: `send_all(Halt(Ended))` in `Live::into_room`.
 #[test]
-fn end_game_for_everyone_stops_the_joiner() {
+fn a_host_going_to_the_room_stops_the_joiner() {
     let Some(mut seats) = seats() else { l2_testkit::skip!("no install") };
     for _ in 0..60 {
         seats.iter_mut().for_each(|s| {
@@ -168,25 +168,14 @@ fn end_game_for_everyone_stops_the_joiner() {
     assert!(seats[1].game.net.halted.is_some(), "the joiner was not told");
 }
 
-/// C262: every name a network game writes fits one column of the load list, with a
-/// space before the next. Ablation: the old `"{host}, {season} {year}"` in
-/// `leave::save_name` ("Richard, Spring 1268", 175 px of 116).
+/// C262: the season saves' names fit one column of the load list, with a space before the next.
+/// Ablation: a longer name in `saves::NET_AUTOSAVES`.
 #[test]
 fn a_network_saves_name_fits_one_column_of_the_load_list() {
     let Some(assets) = assets() else { l2_testkit::skip!("no install") };
     let font = assets.shell.body.as_ref().expect("the body font");
     let room = l2_game::screens::saveload::COL_W - font.width(" ");
-    let mut g = Game::new(1);
-    let mut names: Vec<String> = saves::NET_AUTOSAVES.iter().chain(&[saves::NET_BATTLE_SAVE, saves::BATTLE_SAVE]).map(|s| s.to_string()).collect();
-    for year in 1268..1400 {
-        for season in 1..=4 {
-            (g.kingdom.season, g.kingdom.year) = (season, year);
-            names.push(save_name(&g));
-        }
-    }
-    for n in &names {
+    for n in saves::NET_AUTOSAVES.iter().chain(&[saves::NET_BATTLE_SAVE, saves::BATTLE_SAVE]) {
         assert!(font.width(n) <= room, "{n:?}: {} px of {room}", font.width(n));
     }
-    (g.kingdom.season, g.kingdom.year) = (1, 1268);
-    assert_eq!(save_name(&g), "net Spr 1268");
 }

@@ -116,6 +116,7 @@ fn a_joiner_names_its_silent_host() {
         only(&mut peers[1]);
     }
     assert_eq!(peers[1].game.net.quiet, vec!["Richard".to_string()]);
+    assert!(peers[1].game.net.host_silent, "no answer reaches a silent host");
 }
 
 /// Ablation: the joiner's `HaltReason::Timeout` in `Live::silent` (it waits forever).

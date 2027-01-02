@@ -47,7 +47,7 @@ fn stopped_box() {
     m.update(&mut ctx);
     assert_eq!(m.top_id(), Some(ScreenId::NetHalt), "the halt opens the box");
     let said = ctx.game.net.halted.clone().unwrap();
-    assert_eq!(said, "Richard ended the game.");
+    assert_eq!(said, "Richard left.");
 
     let mut canvas = Canvas::screen();
     m.draw(&ctx, &mut canvas);
@@ -77,7 +77,7 @@ fn stopped_box() {
     assert_eq!(m.top_id(), top, "something replaced the screen the player was answering");
 }
 
-/// mp-seat-polish (3): after the host's *Save, then end*, with a tip up, the room (C342), then the
+/// mp-seat-polish (3): after the host's *Leave game*, with a tip up, the
 /// title, options and load pages present in their own palettes on every frame. Ablations: `SetupScreen::palette`
 /// returning `None` (the campaign palette, as the one 2026-10-12 shot showed);
 /// `tips.unhost()` in `leave::to_front_end` (a tip host over the title takes every click).
@@ -108,8 +108,7 @@ fn front_end_palette() {
     let mut seen = Vec::new();
     let click = |x, y| Event::Click { x, y };
     for (e, palette) in [
-        (click(end.x + 4, end.y + 4), "Custom.256"),
-        (Event::KeyDown(Key::Escape), "Gateway.256"),
+        (click(end.x + 4, end.y + 4), "Gateway.256"),
         (click(320, 103), "Gateway.256"),
         (click(320, 138), "Gateway.256"),
     ] {
@@ -124,8 +123,8 @@ fn front_end_palette() {
     assert_eq!(seen.last().unwrap(), &vec![ScreenId::Setup(SetupPage::Load)]);
 }
 
-/// C342: a host that ended the game is in the room; one that is lost has none. Ablations: the
-/// `net.room` arm in `answer`; `game.net.room = true` in `Live::report`.
+/// C342: a host that ended the game is in the room; one that left (#359) has none. Ablation: the
+/// `net.room` arm in `answer`.
 #[test]
 fn the_stopped_boxs_way_out_is_the_room_when_the_host_ended_the_game_else_the_title() {
     kit::big_stack(way_out);
@@ -135,7 +134,7 @@ fn way_out() {
     let Some(mut a) = halted() else { l2_testkit::skip!("no install") };
     let assets = assets().unwrap();
     let title = ScreenId::Setup(SetupPage::Title);
-    assert!(a.game.net.room, "the host said Ended");
+    assert!(!a.game.net.room, "the host said Left");
     for (room, want) in [(false, vec![title]), (true, vec![title, ScreenId::Lobby])] {
         a.game.net.room = room;
         a.game.net.after_halt = None;

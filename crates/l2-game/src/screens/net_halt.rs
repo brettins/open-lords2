@@ -1,5 +1,5 @@
 //! A network game stopped (`docs/netcode.md` §8 *A dropped seat*, C240): what
-//! happened, then Continue alone or Leave game (C342: *To the lobby* in its place when the
+//! happened, then [`CONTINUE`] or Leave game (C342: *To the lobby* in its place when the
 //! host ended the game). `[D]` ours: `L2.eng` has no group for it (C243). The box is [`super::choice_box`]
 //! (C359, `Diplo_DrawScreen` `0x00416CF3` `[V]`), and it takes every event until answered.
 
@@ -11,7 +11,8 @@ use crate::screen::{Ctx, Screen, ScreenId, Transition};
 use crate::screens::choice_box::ChoiceBox;
 
 const HEADING: &str = "The game has stopped";
-pub const ALONE: &str = "Continue alone";
+/// `[D]` with this box up the computer has every other realm, however many played.
+pub const CONTINUE: &str = "Play on against the computer";
 pub const LEAVE: &str = "Leave game";
 /// `[D]` C342: shown when the host ended the game.
 pub const ROOM: &str = "To the lobby";
@@ -28,7 +29,7 @@ impl NetHaltScreen {
         ChoiceBox::new(ctx, ctx.game.net.halted.as_deref().unwrap_or_default(), 2)
     }
 
-    /// [`ALONE`], then [`LEAVE`] or [`ROOM`].
+    /// [`CONTINUE`], then [`LEAVE`] or [`ROOM`].
     pub fn buttons(ctx: &Ctx) -> [Rect; 2] {
         let r = NetHaltScreen::layout(ctx).rects();
         [r[0], r[1]]
@@ -42,7 +43,7 @@ impl NetHaltScreen {
             // C257's leave: the app closes the session between ticks.
             ctx.game.net.after_halt = Some(AfterHalt::Leave);
             if ctx.game.net.room {
-                return crate::screens::leave::to_room(ctx);
+                return crate::screens::leave::to_room(ctx, crate::screens::leave::Leaving::ToRoom);
             }
             ctx.game.leaving = Some(crate::screens::leave::Leaving::Leave);
             crate::screens::leave::to_front_end(ctx)
@@ -74,6 +75,6 @@ impl Screen for NetHaltScreen {
 
     fn draw(&mut self, ctx: &Ctx, canvas: &mut Canvas) {
         let go = if ctx.game.net.room { ROOM } else { LEAVE };
-        NetHaltScreen::layout(ctx).draw(ctx, canvas, HEADING, &[ALONE, go]);
+        NetHaltScreen::layout(ctx).draw(ctx, canvas, HEADING, &[CONTINUE, go]);
     }
 }

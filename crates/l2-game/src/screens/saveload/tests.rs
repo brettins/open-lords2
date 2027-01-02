@@ -196,9 +196,9 @@ mod tests {
         assert!(touched.iter().all(|&x| x <= r.x + r.w), "to {:?}, column ends {}", touched.iter().max(), r.x + r.w);
     }
 
-    /// C257. Ablation: the `is_joiner` gate in `confirm`'s Save arm.
+    /// C403. Ablation: `saves::write` in `confirm`'s Save arm.
     #[test]
-    fn a_joiner_writes_no_save_and_the_host_does() {
+    fn every_seat_of_a_network_game_can_save() {
         let dir = std::env::temp_dir().join(format!("l2-netsave-{}", std::process::id()));
         let _scope = saves::scoped_dir(&dir);
         let assets = crate::game::Assets::placeholder();
@@ -210,7 +210,7 @@ mod tests {
             let _ = s.confirm(&mut Ctx { game: &mut game, assets: &assets });
         }
         let names: Vec<String> = saves::list().into_iter().map(|e| e.name).collect();
-        assert_eq!(names, vec!["hosts".to_string()]);
+        assert_eq!(names.len(), 2, "{names:?}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

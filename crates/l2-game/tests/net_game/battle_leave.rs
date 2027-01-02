@@ -50,7 +50,7 @@ fn left(assets: &Assets) -> (Vec<Seat>, u16) {
     (seats, port)
 }
 
-/// Ablation: the `battle_waits_for` arm of `Live::leaving` (the computer fights on at once).
+/// Ablation: `battle_waits_for` in `seats::goodbye` (the computer fights on at once).
 #[test]
 fn a_battle_stands_still_when_a_player_leaves_until_the_host_lets_the_computer_play() {
     kit::big_stack(|| {
@@ -75,7 +75,7 @@ fn a_battle_stands_still_when_a_player_leaves_until_the_host_lets_the_computer_p
     });
 }
 
-/// Ablation: the `battle_waits_for` arm of `Live::leaving` (her seat is retired).
+/// Ablation: `battle_waits_for` in `seats::goodbye` (her seat is retired).
 #[test]
 fn a_player_who_left_a_battle_can_come_back_to_it() {
     kit::big_stack(|| {
@@ -98,6 +98,9 @@ fn a_player_removed_in_a_battle_is_waited_for() {
         let _scope = kit::scope("battleremoved");
         let (mut seats, _) = resumed_at(&assets, saved_in_battle(&assets), false);
         seats[1].live.as_mut().unwrap().session.set_input_delay(5_000);
+        kit::until(&mut seats, &assets, "she is removed", |s| s[0].game.net.waiting == ["Matilda"]);
+        // C403: her game would ask for its seat back.
+        seats.pop();
         waits(&mut seats, &assets);
     });
 }

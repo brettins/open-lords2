@@ -65,20 +65,18 @@ pub fn assign_lords(setup: &NewGame, lords: usize) -> Assignment {
         let Some(shield) = (1..=5u8).find(|s| !shield_taken[*s as usize]) else { continue };
         shield_taken[shield as usize] = true;
         a.shield[realm] = shield;
-        for n in 0..4usize {
-            let at = group * 0x14 + shield as usize * 4 + n;
-            let candidate = LORD_CHOICE.get(at).copied().unwrap_or(0);
-            if candidate == 0 {
-                continue;
-            }
-            if !lord_taken[candidate as usize & 7] {
-                a.lord[realm] = candidate;
-                lord_taken[candidate as usize & 7] = true;
-                break;
-            }
+        if let Some(lord) = free_lord(group, shield, |l| lord_taken[l as usize & 7]) {
+            a.lord[realm] = lord;
+            lord_taken[lord as usize & 7] = true;
         }
     }
     a
+}
+
+/// `Realms_AssignLords` (`0x0049CAAA`)'s inner loop: the first of the shield's four lords nobody has.
+pub fn free_lord(group: usize, shield: u8, taken: impl Fn(u8) -> bool) -> Option<u8> {
+    let at = group * 0x14 + shield as usize * 4;
+    LORD_CHOICE.get(at..at + 4)?.iter().copied().find(|&l| l != 0 && !taken(l))
 }
 
 

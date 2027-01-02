@@ -20,7 +20,7 @@ impl TcpTransport {
         })
     }
 
-    /// No port and no connection: what is left where a transport was taken (C342).
+    /// No port and no connection: what is left where a transport was taken (C342), or what `add` fills (C403).
     pub fn empty() -> TcpTransport {
         TcpTransport {
             listener: None,
@@ -30,7 +30,7 @@ impl TcpTransport {
             joined: Vec::new(),
             gone: Vec::new(),
             faults: Vec::new(),
-            scratch: Vec::new(),
+            scratch: vec![0u8; READ_CHUNK],
         }
     }
 
@@ -87,6 +87,11 @@ impl TcpTransport {
 
     pub fn peer_addr(&self, peer: PeerId) -> Option<SocketAddr> {
         self.conns.iter().find(|c| c.id == peer)?.stream.peer_addr().ok()
+    }
+
+    /// This machine's own end of a connection (C403).
+    pub fn own_addr(&self, peer: PeerId) -> Option<SocketAddr> {
+        self.conns.iter().find(|c| c.id == peer).and_then(|c| c.stream.local_addr().ok())
     }
 
     pub fn nodelay(&self, peer: PeerId) -> Option<bool> {

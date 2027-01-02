@@ -11,7 +11,8 @@ use std::time::{Duration, Instant};
 /// Ablations: the `installs` lookup in `net::own_seat` (the save names the host alone,
 /// Matilda arrives unseated); `realm.is_human = seated(..)` in `resume::build`
 /// (Geoffrey's realm stays human); `rebuild_move_cost` in `resume::build` (B108);
-/// #29's `forget_offers` loop in `resume::build`; C451's `from_the_save` there.
+/// #29's `forget_offers` loop in `resume::build`; C451's `from_the_save` there; the lord, the names and
+/// `seat_lords` there.
 #[test]
 fn a_saved_game_continues_with_its_players_seated_by_install_and_a_newcomer_placed() {
     kit::big_stack(resume);
@@ -26,12 +27,19 @@ fn resume() {
     first[0].game.kingdom.realms[realms[2] as usize].pair_mut(realms[0]).gift_offered = 300;
     assert_eq!(first[0].game.owners.len(), 4, "the save names every seat's install");
     kit::a_letter_each(&mut first[0].game, &realms[..2]);
+    // John's realm had gone to the Bishop.
+    let given = &mut first[0].game.kingdom.realms[realms[2] as usize];
+    (given.is_human, given.lord) = (false, 4);
+    first[0].game.player_names[realms[2] as usize] = l2_game::text::PlayerName::EMPTY;
     let bytes = l2_game::save::encode(&first[0].game);
     let turns = first[0].game.turns_played;
     drop(first);
 
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
-    let resume = Resume::of(&saved, bytes);
+    let resume = Resume::of(&saved, bytes, &assets.shell);
+    // #728. Ablation: `realm_name` replaced by the kept name there.
+    let bishop = resume.saved.iter().find(|r| r.realm == realms[2]).unwrap();
+    assert_eq!(bishop.name, "The Bishop", "the room's list has a blank row");
     // #300. Ablation: `fixes` in `Resume::of`.
     assert_eq!(resume.fixes, saved.kingdom.options.quirks.online());
     // #172. Ablation: `without_owners` in `Resume::of`.
@@ -69,6 +77,10 @@ fn resume() {
         assert!(c.move_cost == c.map.cost_map(), "every seat builds the cost map the save leaves out");
         let human: Vec<u8> = (1..6u8).filter(|&r| g.kingdom.realms[r as usize].is_human).collect();
         assert_eq!(human, seated, "Geoffrey's realm {} is the computer's", realms[3]);
+        let lords: Vec<u8> = seated.iter().map(|&r| g.kingdom.realms[r as usize].lord).collect();
+        assert_eq!(lords, [0; 3], "a seated player shares the realm with a lord");
+        assert_ne!(g.kingdom.realms[realms[3] as usize].lord, 0, "nobody plays Geoffrey's realm");
+        assert_eq!(g.player_names[realms[2] as usize].as_str(), "Eleanor", "Eleanor plays as John");
         assert!(g.kingdom.realms.iter().all(|r| r.pairs.iter().all(|p| p.gift_offered == 0)), "a saved offer's reply is lost");
     }
     assert_eq!(seats[1].game.player, realms[2], "Eleanor plays John's realm");
@@ -79,8 +91,5 @@ fn resume() {
     for s in &seats {
         assert!(s.game.net.halted.is_none() && s.game.net.phase == Phase::Started, "{:?}", s.game.net.halted);
     }
-    let t = kit::common_tick(&seats);
-    assert!(seats[0].hash_at(t).is_some());
-    assert!(seats.iter().all(|s| s.hash_at(t) == seats[0].hash_at(t)), "the seats disagree at {t:?}");
-    assert_eq!(seats.iter().map(|s| s.live().session.divergences()).sum::<u32>(), 0);
+    kit::agree(&seats);
 }

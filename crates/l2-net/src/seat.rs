@@ -22,6 +22,23 @@ pub struct Rejoin {
     pub delay: u8,
 }
 
+/// Why a [`Rejoin`] is refused, as the player reads it.
+pub const DAMAGED: &str = "the host's game is damaged";
+
+impl Rejoin {
+    /// `[D]` C403: any player may host by now, so its word is checked before [`crate::Session::rejoin`] asserts it.
+    pub fn check(&self) -> Result<(), &'static str> {
+        let known = |s: PlayerSlot| self.slots.contains(&s);
+        let once = |i: usize| !self.slots[..i].contains(&self.slots[i]);
+        match () {
+            _ if !known(self.slot) || !known(self.authority) || self.slot == self.authority => Err(DAMAGED),
+            _ if !(0..self.slots.len()).all(once) || !self.retired.iter().all(|&(s, _)| known(s)) => Err(DAMAGED),
+            _ if self.next.0 > u32::MAX / 2 => Err(DAMAGED),
+            _ => Ok(()),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoSeat {
     /// C260: no seat in this game was this install's.

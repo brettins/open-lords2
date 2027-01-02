@@ -7,8 +7,9 @@ no accounts, no persistence, nothing on disk.
 
 ## What it is, and is not
 
-- It holds a table of live codes in memory. A code lives exactly as long as the host's
-  control connection; restart the relay and every code is gone, which is fine, the lobby
+- It holds a table of live codes in memory. A code lives as long as the host's control connection,
+  and one somebody has joined by for 2 minutes more, so that the next host can take it
+  with its key (`TAKE`, C403). The code limits below do not refuse a takeover, the connection limits do. Restart the relay and every code is gone, which is fine, the lobby
   just shows none.
 - `STATUS 1` tells anyone how many codes, joined players and connections there are. The codes themselves are for
   a program on the relay's own machine only: a code is all a stranger needs to join.
@@ -59,7 +60,8 @@ Measured 2026-12-25 with `load.py` on a 16 GB x86-64 Linux machine, over loopbac
 | 9,000 (1,000 five-seat games) | 9,001 | 179 MB | 74 µs median |
 
 The kernel's memory for threads and sockets is not in those figures. Each connection also
-takes two file handles, so 768 need `ulimit -n` at 1600 or more; the systemd unit sets
+takes two file handles, and a host's control connection a third (C403), so 768 with 256 codes need
+`ulimit -n` at 1800 or more; the systemd unit sets
 4096, and fly.io's own limit is unread. With enough handles, threads run out first: Linux allows
 one user about one per 256 KiB of memory, so about 900 on the 256 MB machine (worked out
 from the kernel's rule, not measured on fly.io). 768 stays under that. For more games,

@@ -135,6 +135,10 @@ impl ApplicationHandler for App {
             WindowEvent::CloseRequested => {
                 let App { game, assets, machine, .. } = self;
                 if !machine.holds_close(&Ctx { game, assets }) {
+                    // [D] C402: a fallen host's goodbye to those who play on behind the room.
+                    if let Some(d) = self.net.as_mut() {
+                        d.leave_behind();
+                    }
                     event_loop.exit();
                 }
             }

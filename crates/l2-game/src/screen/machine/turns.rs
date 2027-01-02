@@ -12,6 +12,7 @@ impl Machine {
         ctx.game.films.speech_wait = ctx.game.films.speech_wait.saturating_sub(1);
         self.chat_frame(ctx.game);
         self.update_screens(ctx);
+        crate::net::tell_who_took(ctx.game, ctx.assets);
         self.keep_halt_on_top(ctx.game);
     }
 
@@ -26,8 +27,12 @@ impl Machine {
             || (net.lockstep && l2_kingdom::victory::opponents_in_play(&game.kingdom.realms, game.player) == 0);
         let stopped = net.halted.is_some() && net.after_halt.is_none();
         let halt = stopped && !over;
-        let awaited = net.awaits();
+        let awaited = net.names_missing();
         let wait = !stopped && !over && net.lockstep && awaited && game.leaving.is_none();
+        if halt {
+            // [D] C474: the stopped box has its own way out, and a game played on alone has the exit box.
+            self.keep_on_top(ScreenId::Leave, false);
+        }
         self.keep_on_top(ScreenId::NetWait, wait);
         self.keep_on_top(ScreenId::NetHalt, halt);
     }

@@ -17,7 +17,7 @@ pub fn army(g: &mut Game, realm: u8, at: (u8, u8), men: i32) -> usize {
     (u.men, u.troops[0]) = (men, men);
     u.county = g.kingdom.campaign.map.county_at(at.0, at.1);
     u.home_county = u.county;
-    u.moving = false;
+    (u.moving, u.player_driven) = (false, true);
     u.owner_is_human = g.kingdom.realms[realm as usize].is_human;
     g.kingdom.campaign.units.spawn(u).expect("a free slot")
 }
@@ -92,14 +92,14 @@ fn a_question_the_host_can_answer_waits_for_the_host() {
     }
 }
 
-fn resumed(assets: &l2_game::game::Assets, bytes: Vec<u8>, newcomer: bool) -> Vec<Seat> {
+pub fn resumed(assets: &l2_game::game::Assets, bytes: Vec<u8>, newcomer: bool) -> Vec<Seat> {
     resumed_at(assets, bytes, newcomer).0
 }
 
 /// The seats, and the host's port.
 pub fn resumed_at(assets: &l2_game::game::Assets, bytes: Vec<u8>, newcomer: bool) -> (Vec<Seat>, u16) {
     let saved = l2_game::save::decode(&bytes, Tables::DEFAULT).expect("the save reads");
-    let (first, port) = kit::host_of(assets, Some(Resume::of(&saved, bytes)));
+    let (first, port) = kit::host_of(assets, Some(Resume::of(&saved, bytes, &assets.shell)));
     let mut seats = vec![first, Seat::joiner("Matilda", if newcomer { 9 } else { 1 }, port)];
     let t0 = Instant::now();
     while seats[0].game.net.roster.len() < 2 {
@@ -176,14 +176,15 @@ fn the_computer_fights_for_a_player_who_did_not_come_back() {
 
 /// Ablation: the `hand_over` call in `hand_to_ai`; `b.deferred = false` (the battle never moves again) and `unsaved = true` in `continue_alone`.
 #[test]
-fn a_joiner_who_loses_the_host_in_mid_battle_fights_the_computer() {
+fn a_joiner_whose_game_stops_in_mid_battle_fights_the_computer() {
     kit::big_stack(|| {
         let Some(assets) = assets() else { l2_testkit::skip!("no install") };
         let _scope = kit::scope("midbattle3");
         let mut seats = resumed(&assets, saved_in_battle(&assets), false);
         kit::until(&mut seats, &assets, "both run", |s| s.iter().all(|x| x.tick() > 20));
-        drop(seats.remove(0));
-        kit::until(&mut seats, &assets, "the loss is told", |s| s[0].game.net.halted.is_some());
+        seats[0].game.leaving = Some(l2_game::screens::leave::Leaving::ToRoom);
+        kit::until(&mut seats, &assets, "the end is told", |s| s[1].game.net.halted.is_some());
+        seats.remove(0);
         let g = &seats[0].game;
         assert!(!commanded(g, SIDE_B), "the lost host's men wait for the host");
         assert!(commanded(g, SIDE_A), "the joiner's men are the joiner's");
@@ -197,6 +198,24 @@ fn a_joiner_who_loses_the_host_in_mid_battle_fights_the_computer() {
         ctx.issue(cmd::BattleOrder { op: l2_game::battlefield::BattleOp::Pause });
         (0..60).for_each(|_| m.update(&mut ctx));
         assert!(g.battle.as_deref().unwrap().runner.tick > tick, "the battle stands still");
+    });
+}
+
+/// C403. Ablation: `hosting = true` in `take_over` (nobody orders the lost host's men).
+#[test]
+fn a_joiner_who_loses_the_host_in_mid_battle_hosts_it_and_fights_on() {
+    kit::big_stack(|| {
+        let Some(assets) = assets() else { l2_testkit::skip!("no install") };
+        let _scope = kit::scope("midbattle4");
+        let mut seats = resumed(&assets, saved_in_battle(&assets), false);
+        kit::until(&mut seats, &assets, "both run", |s| s.iter().all(|x| x.tick() > 20));
+        drop(seats.remove(0));
+        kit::until(&mut seats, &assets, "a new host", |s| s[0].game.net.hosting);
+        let at = seats[0].tick();
+        seats[0].game.net.computer_plays = true;
+        kit::until(&mut seats, &assets, "the battle goes on", |s| s[0].tick() > at + 100);
+        let g = &seats[0].game;
+        assert!(g.net.halted.is_none() && !commanded(g, SIDE_B) && commanded(g, SIDE_A));
     });
 }
 

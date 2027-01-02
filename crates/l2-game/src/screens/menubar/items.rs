@@ -15,29 +15,24 @@ pub enum Item {
     Slider(crate::screens::slider::Spin),
     Help(u32),
     About,
-    /// C257: a joiner's Quit.
+    /// C257, C403: a network game's Quit.
     LeaveGame,
     /// Ours, issue 205.
     BattleKeys,
-    /// C257: the host's Quit.
-    EndGame,
 }
 
 /// C257: an item with no `L2.eng` string; [`ours`] says it.
 pub const OURS: usize = usize::MAX;
 
-/// C257: a network game's File menu. No New Game and no Load (C245: a load would
-/// change one seat's world); Save is the host's alone; Quit is *Leave game* for a
-/// joiner and *End game for all* for the host. `[D]` ours: the original kept
+/// C257, C403: a network game's File menu, the same on every seat. No New Game and no Load (C245: a
+/// load would change one seat's world); Quit is *Leave game*. `[D]` ours: the original kept
 /// all four on every seat (`Menu_SaveGame` `0x00433F49` globs `.sva`/`.svb` by
 /// `g_netIsMaster`; `SaveLoad_Tick` `0x004AD9F0` sends net command `0x17`/`0x18`).
-pub const HOST_FILE: &[(i32, usize, Item)] = &[(0, 3, Item::Save), (20, OURS, Item::EndGame)];
-pub const JOINER_FILE: &[(i32, usize, Item)] = &[(0, OURS, Item::LeaveGame)];
+pub const NET_FILE: &[(i32, usize, Item)] = &[(0, 3, Item::Save), (20, OURS, Item::LeaveGame)];
 
 pub fn rows(game: &crate::Game, menu: usize) -> &'static [(i32, usize, Item)] {
-    match (menu, game.net.lockstep, game.net.hosting) {
-        (0, true, true) => HOST_FILE,
-        (0, true, false) => JOINER_FILE,
+    match (menu, game.net.lockstep) {
+        (0, true) => NET_FILE,
         (2, ..) if !game.battle.as_ref().is_some_and(|b| b.is_modern()) => MENUS[2].originals(),
         _ => MENUS[menu].items,
     }
@@ -47,8 +42,6 @@ pub fn rows(game: &crate::Game, menu: usize) -> &'static [(i32, usize, Item)] {
 pub fn ours(item: Item) -> &'static str {
     match item {
         Item::LeaveGame => "Leave game",
-        // [D] the plate is the original's 192 px; the box it opens says "Everyone goes back to the lobby."
-        Item::EndGame => "End game for all",
         Item::BattleKeys => crate::screens::battle_keys::CAPTION,
         Item::Options(Page::Enhanced) => "Enhanced",
         Item::Options(Page::Quirks) => crate::screens::options::TITLE,

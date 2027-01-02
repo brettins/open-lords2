@@ -32,6 +32,18 @@ pub fn from(at: &str, ip: &str, request: &Request) -> TcpStream {
     stream
 }
 
-pub fn answer(stream: &mut TcpStream) -> Option<Answer> {
+fn line(stream: &mut TcpStream) -> Option<Answer> {
     parse_answer(&read_line(stream).ok()?)
+}
+
+/// The next answer but the `KEY` a host is told first (C403).
+pub fn answer(stream: &mut TcpStream) -> Option<Answer> {
+    line(stream).and_then(|a| if matches!(a, Answer::Key(_)) { line(stream) } else { Some(a) })
+}
+
+pub fn key(ctl: &mut TcpStream) -> String {
+    match line(ctl) {
+        Some(Answer::Key(k)) => k,
+        other => panic!("{other:?}"),
+    }
 }

@@ -67,6 +67,8 @@ pub struct Link {
     pub roster: Roster,
     pub me: Option<PlayerSlot>,
     pub hosting: bool,
+    /// C403: the seat that hosts the running game, the same on every seat; `None` is slot 0.
+    pub host: Option<PlayerSlot>,
     /// Where the others reach this host, for the lobby screen.
     pub reach: Vec<std::net::SocketAddr>,
     pub port: PortMap,
@@ -97,6 +99,8 @@ pub struct Link {
     pub after_halt: Option<AfterHalt>,
     /// C256: a passing line, such as a resync; counts down in pumps.
     pub notice: Option<(String, u32)>,
+    /// Each player whose realm a lord took this tick, and the realm; [`super::tell_who_took`] puts it in words.
+    pub taken: Vec<(String, u8)>,
     /// The season `net::frame` finished, or a battle's order in either kind of game (#493), for the campaign screen to show.
     pub done: Option<Box<crate::turn::TurnOutcome>>,
     /// `[D]` C431: battles decided and not yet read here, oldest first; the world does not wait for them.
@@ -112,9 +116,18 @@ pub struct Link {
     pub seat_peers: Vec<(l2_net::PeerId, PlayerSlot)>,
     /// C260: dropped players the game waits for, by name.
     pub waiting: Vec<String>,
+    /// `[D]` C403: the game stands while players move to a new host; no box says so.
+    pub moving: bool,
     /// C262: seats silent past `QUIET` on an open connection, by name.
     pub quiet: Vec<String>,
-    /// C260: the host's answer on the waiting box; `Live` hands those realms over.
+    /// `[D]` #359: only *Leave the game* is offered: the host is the one awaited, or the others are
+    /// still finding a new host (C403).
+    pub host_silent: bool,
+    /// C402: this host's own game is over and the room waits for the others' to end.
+    pub others_play: bool,
+    /// `[D]` C403: this seat plays through the join-code service, not by the host's address.
+    pub by_code: bool,
+    /// C260, #359: this seat's answer on the waiting box; `Live::control` acts on it.
     pub computer_plays: bool,
     /// C260: the host's `Rejoin` this world was built from; the app starts its session from it.
     pub rejoin: Option<Box<l2_net::Rejoin>>,
@@ -137,9 +150,14 @@ impl Link {
         self.lockstep && !self.hosting
     }
 
-    /// C260, C262: the game waits for a dropped or a silent player.
-    pub fn awaits(&self) -> bool {
+    /// C260, C262: the game waits for a dropped or a silent player, and the box names them.
+    pub fn names_missing(&self) -> bool {
         !self.waiting.is_empty() || !self.quiet.is_empty()
+    }
+
+    /// No tick runs: somebody is missing, or on the way to a new host.
+    pub fn awaits(&self) -> bool {
+        self.moving || self.names_missing()
     }
 }
 
@@ -196,8 +214,10 @@ fn started(
         Ok(mut world) => {
             let origin = Some(Box::new(super::replay::Origin { start }));
             let own_fixes = Some(game.own_quirks());
+            // A battle nobody came back for ends in `resume::build`, and its season with it.
+            let done = world.net.done.take();
             world.net =
-                Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, ..game.net.clone() };
+                Link { phase: Phase::Started, requests: Vec::new(), origin, seat_peers, own_fixes, done, ..game.net.clone() };
             // `NetCmd_ReadStartGame` (`0x004419F9`) clears both chat buffers. [V]
             world.net.chat = Default::default();
             world.net.reports.clear();
@@ -267,6 +287,7 @@ pub fn lobby(
                 let install = game.prefs.install;
                 let far = game.prefs.battle_zoomed_out;
                 let resume = link.resume.take();
+                link.by_code = false;
                 let file = resume.as_ref().map_or(id.map_file.clone(), |r| r.map_file.clone());
                 let setup = id.setup.encode_with(file.as_deref());
                 let fixes = resume.as_ref().map_or(own.online(), |r| r.fixes);
@@ -282,6 +303,7 @@ pub fn lobby(
                 // `[I]` a joiner asks for slot 0 and the host reseats it (`on_join`).
                 let hello = super::hello(&tables, 0, PlayerSlot::new(0));
                 let joined = Driver::join(&address, hello, &id.name, id.shield);
+                link.by_code = l2_relay::as_code(&address).is_some();
                 joined.map(|d| {
                     *driver = Some(d.with_install(game.prefs.install));
                     link.phase = Phase::Connecting(address);
@@ -295,8 +317,10 @@ pub fn lobby(
             (Request::Leave, _, _) => {
                 if let Some(d) = driver.as_mut() {
                     d.release();
+                    d.leave_behind();
                 }
                 *driver = None;
+                link.others_play = false;
                 link.phase = Phase::Idle;
                 Ok(())
             }
@@ -330,6 +354,7 @@ pub fn lobby(
         link.back_to = None;
     }
     link.hosting = d.lobby().role() == l2_net::Role::Host;
+    link.others_play = d.is_behind();
     link.reach = d.reach().to_vec();
     link.port = d.port().clone();
     link.code = d.code().map(String::from);
@@ -370,7 +395,7 @@ pub fn continue_alone(game: &mut Game) {
     let reports = std::mem::take(&mut game.net.reports);
     game.net = Link { identity, reports, ..Link::default() };
     game.multiplayer = false;
-    // C468: a network save is the host's, so this player has none.
+    // C468: the game goes on alone from here, so leaving offers a save.
     game.unsaved = true;
     // C388: `Live` no longer carries this seat's clicks, so the battle's screen steps it again.
     if let Some(b) = game.battle.as_deref_mut() {

@@ -30,12 +30,16 @@ pub(crate) use crate::screens::county::county_name;
 /// into `g_playerNames`, so falling back to it *is* reconstructing what the
 /// front end would have put there. **[V]**
 pub fn lord_name(ctx: &Ctx, realm: u8) -> String {
-    let named = ctx.game.player_names.get(realm as usize).map(|n| n.as_str()).unwrap_or_default();
+    realm_name(ctx.game, &ctx.assets.shell, realm)
+}
+
+pub fn realm_name(game: &crate::Game, shell: &shell::ShellAssets, realm: u8) -> String {
+    let named = game.player_names.get(realm as usize).map(|n| n.as_str()).unwrap_or_default();
     if !named.is_empty() {
         return named;
     }
-    let lord = ctx.game.kingdom.realms.get(realm as usize).map_or(0, |r| r.lord);
-    let title = shell::lord_title(&ctx.assets.shell, lord);
+    let lord = game.kingdom.realms.get(realm as usize).map_or(0, |r| r.lord);
+    let title = shell::lord_title(shell, lord);
     if title.is_empty() {
         format!("REALM {realm}")
     } else {

@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use crate::limits::{Gate, Pass, CODES_PER_IP, CONNECTIONS, CONNECTIONS_PER_IP, SMALLEST_GAME};
 use crate::finish::{Handle, RESTARTING};
-use crate::protocol::{Answer, Word, CODE_LEN, MAX_WAITING, TOKEN_LEN};
+use crate::protocol::{Answer, Word, CODE_LEN, KEY_LEN, MAX_WAITING, TOKEN_LEN};
 use crate::rand;
 
 /// The timings of C254: ping idle hosts every 20 s, drop one silent for 90 s,
@@ -33,6 +33,7 @@ pub struct Config {
     pub idle: Duration,
     /// While finishing with no pair, the relay waits this long after the last
     /// [`State::stir`], so that a dropped player can come back or host again (C409).
+    /// A joined game's code waits as long for a `TAKE` after its host is gone (C403).
     pub rejoin: Duration,
     /// A proxy in front names the client in a PROXY v1 line (#14).
     pub proxied: bool,
@@ -69,8 +70,33 @@ const RETRY: Duration = Duration::from_millis(100);
 
 pub(crate) type Shared = Arc<Mutex<State>>;
 
+/// A host's control connection. `end` is apart from the writer's lock, which a host that never
+/// reads holds for `config.handshake`: closing it must not wait, [`State`] being locked (C403).
+pub(crate) struct Line {
+    pub write: Mutex<TcpStream>,
+    end: TcpStream,
+}
+
+impl Line {
+    pub fn new(stream: &TcpStream) -> io::Result<Control> {
+        Ok(Arc::new(Line { write: Mutex::new(stream.try_clone()?), end: stream.try_clone()? }))
+    }
+
+    pub fn say(&self, line: &str) -> bool {
+        self.write.lock().is_ok_and(|mut w| crate::protocol::write_line(&mut *w, line).is_ok())
+    }
+}
+
+pub(crate) type Control = Arc<Line>;
+
 pub(crate) struct HostEntry {
-    pub ctl: Arc<Mutex<TcpStream>>,
+    pub ctl: Control,
+    /// Who shows it may take the code over (C403).
+    key: String,
+    /// When the control connection closed: nobody hosts the code (C403).
+    orphaned: Option<Instant>,
+    /// Someone joined by this code: only a game is worth taking over (C403).
+    joined: bool,
     pub waiting: usize,
     pub source: IpAddr,
     pairs: usize,
@@ -115,7 +141,7 @@ impl State {
     pub fn finished(&self, config: &Config, now: Instant) -> bool {
         self.finishing.is_some_and(|quiet| {
             let recent = |at| now.saturating_duration_since(at) < config.rejoin;
-            let nobody = self.codes.is_empty() && !self.players.values().any(|(_, at)| recent(*at));
+            let nobody = self.live_codes() == 0 && !self.players.values().any(|(_, at)| recent(*at));
             self.pairs == 0 && (nobody || !recent(quiet))
         })
     }
@@ -133,7 +159,7 @@ impl State {
     }
 
     pub fn games(&self, now: Instant) -> Vec<Answer> {
-        let mut hosts: Vec<_> = self.codes.iter().collect();
+        let mut hosts: Vec<_> = self.codes.iter().filter(|(_, h)| h.orphaned.is_none()).collect();
         hosts.sort_by_key(|(_, h)| h.since);
         let minutes = |h: &HostEntry| now.saturating_duration_since(h.since).as_secs() / 60;
         hosts.iter().map(|(c, h)| Answer::Game { code: c.to_string(), pairs: h.pairs, minutes: minutes(h) }).collect()
@@ -157,6 +183,7 @@ impl State {
         }
         if let Some(host) = self.codes.get_mut(&pair.code) {
             step(&mut host.pairs);
+            host.joined |= joined;
         }
         self.stir();
     }
@@ -165,17 +192,18 @@ impl State {
     /// `config.codes_per_ip` for one address (#14).
     pub fn issue_code(
         &mut self,
-        ctl: Arc<Mutex<TcpStream>>,
+        ctl: Control,
         source: IpAddr,
         config: &Config,
-    ) -> Result<String, &'static str> {
+    ) -> Result<(String, String), &'static str> {
         if self.finishing.is_some() && !self.playing(source, config) {
             return Err(RESTARTING);
         }
-        if self.codes.values().filter(|h| h.source == source).count() >= config.codes_per_ip {
+        self.codes.retain(|_, h| h.orphaned.is_none_or(|at| at.elapsed() < config.rejoin));
+        if self.hosted().filter(|h| h.source == source).count() >= config.codes_per_ip {
             return Err("too many games from your address");
         }
-        if self.codes.len() >= config.codes() {
+        if self.live_codes() >= config.codes() {
             return Err("too many games");
         }
         let code = loop {
@@ -184,20 +212,51 @@ impl State {
                 break c;
             }
         };
-        self.codes.insert(code.clone(), HostEntry { ctl, waiting: 0, source, pairs: 0, since: Instant::now() });
+        let (key, since) = (rand::symbols(KEY_LEN), Instant::now());
+        let host = HostEntry { ctl, key: key.clone(), orphaned: None, joined: false, waiting: 0, source, pairs: 0, since };
+        self.codes.insert(code.clone(), host);
         self.stir();
-        Ok(code)
+        Ok((code, key))
     }
 
-    /// C254: the code lives exactly as long as the control connection.
-    pub fn retire_code(&mut self, code: &str) {
-        self.codes.remove(code);
+    /// C403: the code goes to `ctl`, with a new key, so the host before cannot take it back. A host
+    /// still connected loses it: the relay hears of a dead one only after `config.silence`.
+    /// Past the code limits too, or a full service would end games that are being played; each still
+    /// needs a connection.
+    pub fn take_code(&mut self, code: &str, key: &str, ctl: Control, source: IpAddr) -> Result<(String, String), &'static str> {
+        let host = self.codes.get_mut(code).filter(|h| h.key == key).ok_or("unknown code")?;
+        let _ = std::mem::replace(&mut host.ctl, ctl).end.shutdown(std::net::Shutdown::Both);
+        host.key = rand::symbols(KEY_LEN);
+        (host.source, host.orphaned, host.waiting) = (source, None, 0);
+        let key = host.key.clone();
+        self.tokens.retain(|_, p| p.code != code);
+        self.stir();
+        Ok((code.to_string(), key))
+    }
+
+    /// C403: only the host at `ctl` changes its key.
+    pub fn new_key(&mut self, code: &str, ctl: &Control) -> Option<String> {
+        let host = self.codes.get_mut(code).filter(|h| Arc::ptr_eq(&h.ctl, ctl))?;
+        host.key = rand::symbols(KEY_LEN);
+        Some(host.key.clone())
+    }
+
+    /// C254: the code ends with its control connection; a joined game's waits for a `TAKE` (C403).
+    pub fn retire_code(&mut self, code: &str, ctl: &Control) {
+        let Some(host) = self.codes.get_mut(code).filter(|h| Arc::ptr_eq(&h.ctl, ctl)) else { return };
+        host.orphaned = Some(Instant::now());
+        if !host.joined {
+            self.codes.remove(code);
+        }
         self.tokens.retain(|_, p| p.code != code);
     }
 
     /// At most [`MAX_WAITING`] joiners per code (C254: 4, the game seats 5).
     pub fn enlist(&mut self, code: &str) -> Result<Enlisted, &'static str> {
         let host = self.codes.get_mut(code).ok_or("unknown code")?;
+        if host.orphaned.is_some() {
+            return Err("host left");
+        }
         if host.waiting >= MAX_WAITING {
             return Err("too many waiting");
         }
@@ -223,14 +282,18 @@ impl State {
         Some(pending.hand)
     }
 
+    fn hosted(&self) -> impl Iterator<Item = &HostEntry> {
+        self.codes.values().filter(|h| h.orphaned.is_none())
+    }
+
     pub fn live_codes(&self) -> usize {
-        self.codes.len()
+        self.hosted().count()
     }
 }
 
 pub(crate) struct Enlisted {
     pub token: String,
-    pub ctl: Arc<Mutex<TcpStream>>,
+    pub ctl: Control,
     /// The host's.
     pub source: IpAddr,
     pub wait: Receiver<HostSide>,

@@ -257,7 +257,10 @@ fn advance(game: &mut Game, resume: Resume, interactive: bool) -> TurnStep {
         // world, `DAT_004E31B0[0x13]` is 1, for five seconds at most, `Battle_ReportTimedOut` (`0x004BBF15`) [V].
         if interactive && game.multiplayer {
             if let Some(r) = game.turn.as_mut().and_then(|p| p.unseen.take()) {
-                game.net.reports.push(r);
+                // C403: a seat set back a few ticks by a new host meets its last battle again.
+                if !game.net.reports.contains(&r) {
+                    game.net.reports.push(r);
+                }
                 continue;
             }
         }

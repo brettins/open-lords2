@@ -45,11 +45,17 @@ pub fn to_menu(ctx: &mut Ctx) -> Transition {
     crate::screens::leave::to_front_end(ctx)
 }
 
+/// "Win 1268".
+fn season_and_year(game: &Game) -> String {
+    let season: String = crate::screens::map::season_name(game.kingdom.season).chars().take(3).collect();
+    format!("{season} {}", game.kingdom.year)
+}
+
 /// The season and year, and a number when that name is taken: an exit writes over no save.
 pub fn save_name(game: &Game) -> String {
     let base = match game.battle.as_ref() {
         Some(b) if b.skirmish => "Skirmish".to_string(),
-        _ => crate::screens::leave::season_and_year(game),
+        _ => season_and_year(game),
     };
     let taken: Vec<_> = crate::saves::list().into_iter().map(|e| e.name.to_ascii_lowercase()).collect();
     let free = |n: &String| !taken.contains(&n.to_ascii_lowercase());
@@ -64,10 +70,10 @@ pub struct ExitMenuScreen {
 }
 
 impl ExitMenuScreen {
-    fn layout(&self, ctx: &Ctx) -> ChoiceBox {
+    pub fn layout(&self, ctx: &Ctx) -> ChoiceBox {
         use crate::screens::saveload::{ERROR_INDEX, GROUP};
         let said = if self.failed { ctx.assets.shell.text_or(GROUP, ERROR_INDEX, NOT_SAVED) } else { Default::default() };
-        ChoiceBox::question(ctx, &said, ROWS.len())
+        ChoiceBox::new(ctx, &said, ROWS.len())
     }
 
     pub fn rects(ctx: &Ctx) -> Vec<Rect> {

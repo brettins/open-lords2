@@ -62,6 +62,7 @@ fn hostile(w: &World) -> Vec<GameCommand> {
         SendSupplies { from: 17, to: 2, grain: 500, cattle: 5 }.into(),
         SendSupplies { from: 2, to: 40, grain: 1, cattle: 0 }.into(),
         ToggleOption { option: GameOption::AdvancedFarming }.into(),
+        ToggleOption { option: GameOption::Exploration }.into(),
         SetTaxRate { county: 1, rate: 5 }.into(),
         SetRation { county: 200, level: 4 }.into(),
         SetRationSplit { county: 1, split: 10, sweep: true }.into(),
@@ -138,13 +139,29 @@ fn a_seat_naming_its_own_is_admitted() {
         MoveUnit { unit: mine, dest: (63, 63), merge: 0 }.into(),
         SendSupplies { from: 2, to: 1, grain: 1, cattle: 0 }.into(),
         PostLetter { to: 1, kind: 0, gold: 0, county: 0 }.into(),
-        ToggleOption { option: GameOption::Exploration }.into(),
     ];
     for cmd in own {
         assert_eq!(w.game.refusal(&cmd), None, "{cmd:?}");
     }
     w.game.player = 1;
     assert_eq!(w.game.refusal(&ToComputer { realm: 2 }.into()), None, "the host's");
+}
+
+/// #719, C403. Ablations: `Host` in `ToggleOption`'s claims; `net.host` in `admits`.
+#[test]
+fn only_the_host_of_the_day_changes_the_four_rules() {
+    let mut w = world();
+    for host in [None, Some(PlayerSlot::new(1))] {
+        w.game.net.host = host;
+        for option in GAME_OPTIONS.into_iter().filter(|&o| o != GameOption::AdvancedFarming) {
+            for slot in [0, 1].map(PlayerSlot::new) {
+                let before = digest(&w.game);
+                w.game.apply(slot, &ToggleOption { option }.into());
+                let hosts = slot == host.unwrap_or(PlayerSlot::new(0));
+                assert_eq!(digest(&w.game) != before, hosts, "{option:?} from {slot:?}, hosted by {host:?}");
+            }
+        }
+    }
 }
 
 /// [D] C311: a march's `+0x152` merge target is claimed as the sender's, since

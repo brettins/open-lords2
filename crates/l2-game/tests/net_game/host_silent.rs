@@ -23,7 +23,8 @@ fn three(tag: &str, body: impl FnOnce(&Assets, Vec<Seat>) + Send + 'static) {
     });
 }
 
-/// John's own box names the host after [`QUIET`], and his game stops after [`TIMEOUT`].
+/// John's own box names the host after [`QUIET`]. After [`TIMEOUT`] he hosts if he is next in line (C403),
+/// else he looks for whoever is, and his game stops after another.
 fn john_gives_up(seats: &mut [Seat], assets: &Assets) {
     let at = seats.len() - 1;
     only(seats, assets, &[at], QUIET + 50);
@@ -31,7 +32,13 @@ fn john_gives_up(seats: &mut [Seat], assets: &Assets) {
     assert_eq!(john.live().session.halt_reason(), None, "stopped too soon");
     assert!(john.game.net.quiet.contains(&"Richard".to_string()), "named {:?}", john.game.net.quiet);
     only(seats, assets, &[at], TIMEOUT);
+    assert!(seats[at].game.net.host_silent || seats[at].game.net.hosting, "he waits for ever");
+    // The search dials on threads, which need real time.
+    kit::until_only(&mut seats[at], assets, |s| s.game.net.hosting || s.game.net.halted.is_some());
     let john = &seats[at];
+    if john.game.net.hosting {
+        return;
+    }
     assert_eq!(john.live().session.halt_reason(), Some(&HaltReason::Timeout), "he waits for ever");
     assert_eq!(john.game.net.halted.as_deref(), Some("The connection to Richard's game was lost."));
 }

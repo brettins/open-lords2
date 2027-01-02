@@ -2,6 +2,9 @@
 //! sessions, pumped in one thread the way the app loop pumps them (`app_frame.rs`
 //! `pump_net`, `Live::pump`, `net::end_session`).
 
+#[path = "kit/tools.rs"]
+mod tools;
+
 use crate::seats::setup;
 use l2_game::command::{self as cmd, Answer};
 use l2_game::game::Assets;
@@ -10,7 +13,9 @@ use l2_game::{turn, Game};
 use l2_kingdom::tables::Tables;
 use l2_net::{PeerId, TcpTransport, Tick};
 use std::time::{Duration, Instant};
+pub use tools::*;
 
+const NAMES: [&str; 3] = ["Matilda", "John", "Geoffrey"];
 pub const PATIENCE: Duration = Duration::from_secs(30);
 
 pub fn install(n: u8) -> InstallId {
@@ -59,9 +64,11 @@ impl Seat {
     pub fn pump(&mut self, assets: &Assets) {
         if let Some(live) = self.live.as_mut() {
             live.pump(&mut self.game);
+            l2_game::net::tell_who_took(&mut self.game, assets);
             net::end_session(&mut self.live, &mut self.driver, &mut self.game);
             return;
         }
+        net::play_on(&mut self.driver);
         let Some(world) = net::service(&mut self.driver, &mut self.game, assets, Tables::DEFAULT) else {
             return;
         };
@@ -85,7 +92,7 @@ impl Seat {
         let me = g.player;
         if turn::pending_question(g).is_some_and(|q| q.side_of(me).is_some()) {
             g.issue(cmd::AnswerBattle { answer: Answer::Decline });
-        } else if turn::pending_report(g).is_some() {
+        } else if turn::pending_report(g).is_some() && !g.outcome().is_over() {
             g.issue(cmd::DismissReport {});
         } else if !turn::turn_in_flight(g) && g.kingdom.realms[me as usize].ai_step < l2_kingdom::AI_STEP_DONE {
             self.idle += 1;
@@ -115,6 +122,12 @@ pub fn host_of(assets: &Assets, resume: Option<net::Resume>) -> (Seat, u16) {
 
 /// #300: the host, with its own rule fixes chosen before it hosts; with any, its battles zoomed out.
 pub fn host_fixing(assets: &Assets, resume: Option<net::Resume>, fixes: l2_kingdom::Quirks) -> (Seat, u16) {
+    host_through(assets, resume, fixes, "")
+}
+
+/// `relay`: the join-code service, "" for none.
+fn host_through(assets: &Assets, resume: Option<net::Resume>, fixes: l2_kingdom::Quirks, relay: &str) -> (Seat, u16) {
+    net::relay::configure_here(relay);
     let mut h = Seat::new("Richard", install(0), Request::Host { addr: crate::loopback::ANY_PORT }, 30);
     // C315: `Game::own_quirks` reads the prefs, not the world.
     h.game.prefs.fixes = fixes;
@@ -170,12 +183,38 @@ pub fn game(assets: &Assets, n: u8) -> (Vec<Seat>, u16) {
     game_fixing(assets, n, l2_kingdom::Quirks::FAITHFUL)
 }
 
+/// [`game`] with every joiner in by the host's code, through the relay `at`.
+pub fn game_by_code(assets: &Assets, n: u8, at: &str) -> (Vec<Seat>, String) {
+    coded(assets, n, at, true)
+}
+
+/// `by_code` false: the host has a code while every joiner came by address.
+pub fn coded(assets: &Assets, n: u8, at: &str, by_code: bool) -> (Vec<Seat>, String) {
+    let (mut host, port) = host_through(assets, None, l2_kingdom::Quirks::FAITHFUL, at);
+    let t0 = Instant::now();
+    while host.game.net.code.is_none() {
+        assert!(t0.elapsed() < PATIENCE, "no code: {:?}", host.game.net.phase);
+        host.pump(assets);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let code = host.game.net.code.clone().unwrap();
+    let mut seats = vec![host];
+    seats.extend((1..n).map(|i| {
+        let mut s = Seat::joiner(NAMES[i as usize - 1], i, port);
+        s.game.net.requests.extend(by_code.then(|| Request::Join { address: code.clone() }));
+        s.game.net.requests.drain(..usize::from(by_code));
+        s
+    }));
+    start(&mut seats, assets, n as usize);
+    run(&mut seats, assets, 80);
+    (seats, code)
+}
+
 /// [`game`] under a host with its own rule fixes.
 pub fn game_fixing(assets: &Assets, n: u8, fixes: l2_kingdom::Quirks) -> (Vec<Seat>, u16) {
     let (host, port) = host_fixing(assets, None, fixes);
     let mut seats = vec![host];
-    let names = ["Matilda", "John", "Geoffrey"];
-    seats.extend((1..n).map(|i| Seat::joiner(names[i as usize - 1], i, port)));
+    seats.extend((1..n).map(|i| Seat::joiner(NAMES[i as usize - 1], i, port)));
     start(&mut seats, assets, n as usize);
     run(&mut seats, assets, 80);
     assert!(seats[0].tick() > 30, "the game never ran");
@@ -202,50 +241,36 @@ pub fn until(seats: &mut [Seat], assets: &Assets, what: &str, done: impl Fn(&[Se
     }
 }
 
+/// [`until`] for one seat, the others frozen.
+pub fn until_only(seat: &mut Seat, assets: &Assets, done: impl Fn(&Seat) -> bool) {
+    let t0 = Instant::now();
+    while !done(seat) {
+        assert!(t0.elapsed() < PATIENCE, "never; {:?}", seat.game.net.phase);
+        seat.pump(assets);
+        std::thread::sleep(Duration::from_micros(500));
+    }
+}
+
 /// The last tick every listed seat has run and still holds a hash for.
 pub fn common_tick(seats: &[Seat]) -> Tick {
     Tick(seats.iter().map(Seat::tick).min().unwrap_or(0).saturating_sub(2))
 }
 
-/// A save's decode needs more than a test thread's 2 MB in a debug build; the app's
-/// main thread has 8.
-pub fn big_stack(body: impl FnOnce() + Send + 'static) {
-    let t = std::thread::Builder::new().stack_size(32 << 20).spawn(body).expect("a thread");
-    if let Err(e) = t.join() {
-        std::panic::resume_unwind(e);
+/// One hash on a common tick, no divergence, no resync.
+pub fn agree(seats: &[Seat]) {
+    let t = common_tick(seats);
+    assert!(seats[0].hash_at(t).is_some());
+    assert!(seats.iter().all(|s| s.hash_at(t) == seats[0].hash_at(t)), "the seats disagree at {t:?}");
+    assert_eq!(seats.iter().map(|s| s.live().session.divergences() + s.live().resyncs).sum::<u32>(), 0);
+}
+
+/// Pumps the seats behind until all have run the same ticks.
+pub fn meet(seats: &mut [Seat], assets: &Assets) {
+    for _ in 0..2_000 {
+        let last = seats.iter().map(Seat::tick).max().unwrap();
+        for s in seats.iter_mut().filter(|s| s.tick() < last) {
+            s.pump(assets);
+        }
     }
-}
-
-/// Saves, dumps and replays go under a scratch directory, never the player's (thread-local).
-pub fn scope(tag: &str) -> l2_game::saves::ScopedDir {
-    let dir = std::env::temp_dir().join(format!("l2-c260-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    l2_game::saves::scoped_dir(dir.join("saves"))
-}
-
-/// `LORDS2_SHOT_DIR` set: the whole screen as `<name>.ppm`, for a person to look at.
-pub fn shot(m: &mut l2_game::screen::Machine, ctx: &l2_game::screen::Ctx, name: &str) {
-    let Ok(dir) = std::env::var("LORDS2_SHOT_DIR") else { return };
-    let mut canvas = l2_view::Canvas::screen();
-    m.draw(ctx, &mut canvas);
-    let mut rgba = vec![0u8; 640 * 480 * 4];
-    m.present(ctx.assets, &canvas, &mut rgba);
-    let mut out = b"P6 640 480 255\n".to_vec();
-    out.extend(rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]));
-    std::fs::write(format!("{dir}/{name}.ppm"), out).unwrap();
-}
-
-/// C451: a report with a letter about a county of each of `realms`.
-pub fn a_letter_each(g: &mut l2_game::Game, realms: &[u8]) {
-    let mut report = l2_kingdom::report::SeasonReport::default();
-    for &r in realms {
-        let county = g.kingdom.county_ids().find(|&c| g.kingdom.counties[c].owner == r).expect("a county") as u8;
-        report.message(l2_kingdom::report::Message::UnrestWarning { county });
-    }
-    g.last_report = Some(report);
-}
-
-pub fn reads_its_own_letters(g: &l2_game::Game) {
-    let to: Vec<u8> = g.season.letters.iter().map(|r| g.kingdom.counties[usize::from(r.county)].owner).collect();
-    assert_eq!(to, [g.player], "{:?}", g.season);
+    assert!(seats.iter().all(|s| s.tick() == seats[0].tick()), "the seats never met on a tick");
 }

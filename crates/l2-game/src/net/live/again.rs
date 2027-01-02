@@ -18,12 +18,19 @@ impl Live {
         let host = self.is_host();
         if host {
             self.send_all(&Message::Halt(HaltReason::Ended));
+            self.spend_key();
         }
         let here = self.peers.iter().chain(&self.resting).chain(&self.rejoining);
         let named = |&(peer, slot): &(PeerId, PlayerSlot)| Some((peer, game.net.roster.get(slot)?.clone()));
         let players = if host { here.filter_map(named).collect() } else { Vec::new() };
         let transport = std::mem::replace(&mut self.transport, TcpTransport::empty());
         Mates { transport, relay: self.relay.take(), players }
+    }
+
+    /// C402: a joiner is still in the game this host ran. Dropped seats alone are not waited for:
+    /// no joiner is left to choose *Let the computer play*.
+    pub fn others_play(&self) -> bool {
+        self.is_host() && !self.session.is_halted() && !self.peers.is_empty()
     }
 
     /// A joiner's game is over: the computer has what is left of its realm, as on a leave,
