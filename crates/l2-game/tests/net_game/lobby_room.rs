@@ -216,6 +216,34 @@ fn clicking_the_shield_on_the_join_page_cycles_through_the_five() {
     assert_eq!(seen, vec![2, 3, 4, 5, 1]);
 }
 
+/// The same palette index means different colours in Gateway.256 and Custom.256.
+/// Using the shield picker's Panels2 frames here breaks all five shields.
+#[test]
+fn join_uses_the_custom_game_shields_in_the_custom_palette() {
+    let Some(assets) = crate::seats::assets() else { l2_testkit::skip!("no install") };
+    let mut game = Game::new(1);
+    let mut screen = LobbyScreen::new();
+    send(&mut screen, &mut game, &assets, Event::KeyDown(Key::Down));
+    send(&mut screen, &mut game, &assets, Event::KeyDown(Key::Enter));
+    assert_eq!(screen.page(), Page::Join);
+    assert_eq!(screen.palette(), Some(SetupPage::Custom.palette()));
+    let sheet = assets.shell.sheet("Misc_sel.pl8").unwrap();
+    let mut canvas = l2_view::Canvas::screen();
+    for i in 0..5 {
+        screen.draw(&Ctx { game: &mut game, assets: &assets }, &mut canvas);
+        let f = sheet.frame(2 * i).unwrap();
+        let w = f.width as usize;
+        // The 64 x 72 frame is centred on the original 60 x 65 hit box.
+        let (x, y) = (0x1C8 - 2, 0xE8 - 3);
+        for (j, &opaque) in f.opaque.iter().enumerate() {
+            if opaque {
+                assert_eq!(canvas.at(x + j % w, y + j / w), f.indices[j], "shield {}", i + 1);
+            }
+        }
+        send(&mut screen, &mut game, &assets, Event::Click { x: 0x1C8 + 30, y: 0xE8 + 30 });
+    }
+}
+
 /// C263. Red on ablation of `realm_at` in `handle`'s click arm (a click on a realm
 /// does nothing); `roster.unseated()` in `blocker` (Start lit with John unseated).
 #[test]

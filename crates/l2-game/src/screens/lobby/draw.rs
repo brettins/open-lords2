@@ -136,11 +136,14 @@ pub(super) fn plate(canvas: &mut Canvas, pen: &Pen, r: Rect, field: &TextField, 
     }
 }
 
-/// `FUN_0041F1DD`'s shield frame; `false` without the sheet.
+/// Join uses Custom.256, so draw the same shields as Custom game's player
+/// cards (FUN_0041FBCB). The shield picker uses Panels2 with Gateway.256.
 pub(super) fn shield(canvas: &mut Canvas, pen: &Pen, shield: u8, x: i32, y: i32) -> bool {
-    let frame = shield.clamp(1, 5) as usize * 2 + 0xCB;
-    match pen.assets.sheet(crate::shell::WINDOW_SHEET).and_then(|s| s.frame(frame)) {
+    let frame = (shield.clamp(1, 5) as usize - 1) * 2;
+    match pen.assets.sheet(crate::screens::setup::ICON_SHEET).and_then(|s| s.frame(frame)) {
         Some(f) => {
+            let x = x + (SHIELD_W - i32::from(f.width)) / 2;
+            let y = y + (SHIELD_H - i32::from(f.height)) / 2;
             canvas.blit(&f, x, y);
             true
         }
